@@ -20,7 +20,7 @@ No evidence paragraphs, hashes, logs, crash reports or "Record" commits. Never c
 - Stop and report when: a failure comes from code you did not change; a behavior assertion still fails after 3 genuine fix attempts; upstream behavior conflicts with tested RustUI behavior; the fix would leave the ticket's scope; the ticket exceeds 2 hours.
 - Native/manual GUI check inconclusive: report once, do not retry. The owner checks natively.
 - Compiler crash (ICE): rebuild once; then delete only that crate's incremental folder in the build cache; third crash: stop.
-- Tool mechanics fail: retry with plain shell commands.
+- Routine execution errors (wrong directory, malformed command, temporary tool failure): diagnose, correct and retry once without owner intervention; record the error and recovery. Use absolute paths or explicit `git -C` for every checkout/worktree operation. An execution error, including a diff check on the unresolved intermediate merge left by that error, is not a completed validation failure; rerun every required check on the resolved result. Stop for a repeated execution failure, substantive validation failure, unresolved architectural decision or scope violation. Never weaken or waive a check.
 - Before stopping for ANY reason (interrupted, blocked, or reporting a failure): commit work in progress as "wip: <ticket>" and push. Never leave uncommitted work.
 
 ## Standing rules

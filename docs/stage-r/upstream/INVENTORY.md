@@ -1,5 +1,7 @@
 # R-PRE-1 upstream diff inventory
 
+Overlap superseded by R-PRE-2 overlap-v2 files (name-based matching missed renamed packages).
+
 This is a commit inventory and pristine source mirror verification, with no porting decisions or specifications. RustUI patch/manifest baseline: `d20e706fe3f43a1658c792be09c48ba4e2fe3b28`; `patches/approved` tree: `7abf9c74bc3e1c73def16a9810f751cd1b81596a`.
 
 ## Method and CSV schema

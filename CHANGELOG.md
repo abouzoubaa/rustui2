@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add upstream archive mirrors and provisional crate provenance, an incomplete ancestry dry run, and the owner’s routine-merge policy.
+- Verify upstream crate provenance, archive mirrors, categorized overlap and two-merge ancestry; document the owner’s routine-merge and execution-recovery rules.
 
 - Add pristine GPUI Fast/Kit version mirrors and a categorized Stage R upstream diff inventory.
 
