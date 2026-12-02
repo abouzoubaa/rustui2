@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add pristine GPUI Fast/Kit version mirrors and a categorized Stage R upstream diff inventory.
+
 - Bootstrap the public rustui2 development repository and document the Stage R plan from RustUI v0.6.0.
 - Release verification now compares vendored files with authenticated upstream archives and reports independent native check failures before packaging.
 - Native release verification now checks the shipped Fast and Kit graph and exercises the focused text input through macOS accessibility.
