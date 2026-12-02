@@ -358,9 +358,9 @@ dependencies = [
 
 [[package]]
 name = "gpui-pre-http-client"
-version = "0.3.14"
+version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "440eb71f2d746612f6527b08f9606b1688b39307b84b6a6dc9996f39ccd0a24d"
+checksum = "1dc6edb8f69c70e4a704e48e5c88b3f09b08fb4eafba0066550f974994f3213e"
 dependencies = [
  "anyhow",
  "bytes",
@@ -376,9 +376,9 @@ dependencies = [
 
 [[package]]
 name = "gpui-pre-http-client-tls"
-version = "0.3.14"
+version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2aec285c608baac7151e1850ea7a347fb9b94d59bfbf65df635450fdd24577a9"
+checksum = "79cb71cea20196bc126e3b59794da183dfca1424241f1bb44846b191f28dcb62"
 dependencies = [
  "log",
  "rustls",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "gpui-pre-reqwest-client"
-version = "0.3.14"
+version = "0.3.15"
 dependencies = [
  "anyhow",
  "bytes",
@@ -452,9 +452,9 @@ dependencies = [
 
 [[package]]
 name = "gpui-pre-util"
-version = "0.3.14"
+version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27c41cd20c86d5bcc8e8c86efd075f1c3727b2b2f14c01e2d0f11d8bc11a5c0a"
+checksum = "98b60b110ffac423e62a2cfebe92d35685945295082b9911d566d1066194c1ea"
 dependencies = [
  "anyhow",
  "log",
