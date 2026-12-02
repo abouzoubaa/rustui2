@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add upstream archive mirrors and provisional crate provenance, an incomplete ancestry dry run, and the owner’s routine-merge policy.
+
 - Add pristine GPUI Fast/Kit version mirrors and a categorized Stage R upstream diff inventory.
 
 - Bootstrap the public rustui2 development repository and document the Stage R plan from RustUI v0.6.0.

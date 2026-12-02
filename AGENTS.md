@@ -31,7 +31,17 @@ No evidence paragraphs, hashes, logs, crash reports or "Record" commits. Never c
 ## Git
 - Stage explicit paths only; never `git add -A` or `git add .`. Show `git status --porcelain --untracked-files=all` before committing; it must list only intended files.
 - One commit per ticket unless told otherwise.
-- After checks pass and CI's source job is green: merge the PR with a merge commit (unless the owner says otherwise), verify on origin/main, delete the remote branch.
+Routine merge (owner standing rule, 2 Dec 2026). Codex merges its own PR without waiting for the owner only when ALL of these hold:
+1. Every acceptance criterion of the ticket is DONE; nothing is NOT DONE or NOT VERIFIED.
+2. On the exact PR head SHA, every CI check-run concluded success. The only exceptions: macos-and-web-builds and native-mvp-smoke may be skipped while no self-hosted runner exists. Any failure, cancellation, timeout, pending or other skipped check blocks the merge. A runner-acquisition failure may be re-run once.
+3. @codex review was requested on the final head SHA, a review of that SHA exists, every finding is fixed or answered with evidence, and all review threads are resolved.
+4. The branch is up to date with main. If main moved, merge main into the branch (never rebase) and repeat 2–3.
+5. The PR needs none of the owner approvals listed below.
+Merge with `gh pr merge <n> --merge --match-head-commit <head SHA> --delete-branch`. Never use --squash, --rebase or --admin, and never bypass branch protection. After merging, verify: the merge commit has two parents; for upstream-integration PRs, `git merge-base --is-ancestor <upstream vendor commit> origin/main` returns 0 for every package merged; the CI on the new main commit concludes success (runner-acquisition failure: re-run once). Do not start the next ticket until it does. If main CI fails: stop and report; do not revert without the owner.
+Owner approval required (open the PR, report, stop, do not merge): architecture decisions (R0 layout, crate structure, public API changes, dependency or version changes beyond the ticket's stated scope); performance exceptions (accepting any REGRESSION or INCONCLUSIVE, recalibrating or loosening any budget, waiving any measured gate); visual or default changes (screen-oracle differences, screenshot approval, env-switch defaults); releases (tags, version bumps, publishing); repository settings changes; anything touching abouzoubaa/rustui. Codex never waives a failed gate.
+
+Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
+
 - Never regenerate lockfiles wholesale; only targeted `cargo update -p <crate> --offline`, unless the ticket approves a broader update.
 - Capture exit codes (`cmd > /tmp/x.log 2>&1; echo "exit=$?"`); never pipe a check into head/tail before reading its exit code.
 - Never keep important work only in /tmp.

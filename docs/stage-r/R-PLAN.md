@@ -18,6 +18,12 @@ Require NEUTRAL or GAIN in each affected scene; REGRESSION or INCONCLUSIVE
 does not complete the gate. Keep controls, raw measurements, and unmeasured
 endpoints explicit. A proposed gate below is not a claim that it has passed.
 
+## Workflow
+
+Follow the [AGENTS.md routine-merge rule](../../AGENTS.md#git) for PR review, merge commits, and verification on main.
+
+Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
+
 ## Pre-R0 — Repositories and upstream-to-spec pipeline
 
 **Goal.** Establish the separate public development repository with the complete

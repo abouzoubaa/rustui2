@@ -34,8 +34,8 @@ Phase A — process (in order)
 
 ## T7 — Open the main pull request
 **Do:** Open one PR into `main` after confirming the three README commits merge cleanly.
-**Done when:** The PR is open with a clean merge result; after the owner merges it, delete stale `work/*` branches.
-**Stop if:** The README commits conflict or the owner has not merged; do not delete branches early.
+**Done when:** The PR meets the AGENTS.md routine-merge rule, is merged with a merge commit, and source CI succeeds on the resulting main; then delete stale `work/*` branches.
+**Stop if:** The README commits conflict or any AGENTS.md routine-merge condition is unmet; do not delete branches before the merge and successful main CI.
 
 ## T8 — Split preview gallery source
 **Do:** Split `compiled_preview_gallery.rs` into a folder with one file per component family plus registry, transport, and tests.
