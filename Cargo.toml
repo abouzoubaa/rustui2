@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-component-macros"
-version = "0.11.0"
+version = "0.12.0"
 build = false
 publish = true
 autolib = false
