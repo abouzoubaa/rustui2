@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-kit"
-version = "0.11.0"
+version = "0.12.0"
 build = false
 publish = true
 autolib = false
@@ -44,9 +44,11 @@ decimal = [
     "gpui-component/decimal",
 ]
 default = [
+    "gpui-pre",
     "component",
     "assets",
     "x11",
+    "web-threads",
 ]
 gpui-fast = [
     "dep:gpui-fast",
@@ -56,14 +58,22 @@ gpui-fast = [
     "gpui-component?/gpui-fast",
     "gpui-kit-assets?/gpui-fast",
 ]
+gpui-pre = [
+    "dep:gpui",
+    "dep:gpui_platform",
+    "dep:gpui_web",
+    "gpui-base/gpui-pre",
+    "gpui-component?/gpui-pre",
+    "gpui-kit-assets?/gpui-pre",
+]
 inspector = [
-    "gpui/inspector",
+    "gpui?/inspector",
     "gpui-base/inspector",
     "gpui-component?/inspector",
     "gpui-fast?/inspector",
 ]
 profiler = [
-    "gpui/profiler",
+    "gpui?/profiler",
     "gpui-fast?/profiler",
 ]
 speech = [
@@ -75,8 +85,8 @@ syntect = [
     "gpui-component/syntect",
 ]
 test-support = [
-    "gpui/test-support",
-    "gpui_platform/test-support",
+    "gpui?/test-support",
+    "gpui_platform?/test-support",
     "gpui-base/test-support",
     "gpui-component?/test-support",
     "gpui-fast?/test-support",
@@ -234,8 +244,14 @@ tree-sitter-zig = [
     "component",
     "gpui-component/tree-sitter-zig",
 ]
+web-threads = [
+    "gpui_platform?/multithreaded",
+    "gpui_web?/multithreaded",
+    "gpui-fast-platform?/multithreaded",
+    "gpui-fast-web?/multithreaded",
+]
 x11 = [
-    "gpui_platform/x11",
+    "gpui_platform?/x11",
     "gpui-fast-platform?/x11",
 ]
 
@@ -273,37 +289,41 @@ required-features = [
 ]
 
 [dependencies.gpui]
-version = "=0.3.14"
+version = "=0.3.15"
+optional = true
 package = "gpui-pre"
 
 [dependencies.gpui-base]
-version = "0.11.0"
+version = "0.12.0"
+default-features = false
 
 [dependencies.gpui-component]
-version = "0.11.0"
+version = "0.12.0"
 optional = true
+default-features = false
 
 [dependencies.gpui-fast]
-version = "0.1.19"
+version = "0.1.20"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.gpui-kit-assets]
-version = "0.11.0"
+version = "0.12.0"
 optional = true
+default-features = false
 
 [dependencies.gpui_macros]
-version = "=0.3.14"
+version = "=0.3.15"
 package = "gpui-pre-macros"
 
 [dev-dependencies.gpui]
-version = "=0.3.14"
+version = "=0.3.15"
 features = ["test-support"]
 package = "gpui-pre"
 
 [dev-dependencies.gpui-fast]
-version = "0.1.19"
+version = "0.1.20"
 features = [
     "windows-manifest-provided-by-host",
     "test-support",
@@ -317,32 +337,41 @@ version = "1.0"
 version = "0.97.0"
 features = ["proposed"]
 
+[dev-dependencies.serde_json]
+version = "1"
+
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies.gpui-fast-platform]
-version = "0.1.19"
+version = "0.1.20"
 features = [
     "font-kit",
     "wayland",
     "runtime_shaders",
 ]
 optional = true
+default-features = false
 package = "gpui-fast-platform"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies.gpui_platform]
-version = "=0.3.14"
+version = "=0.3.15"
 features = [
     "font-kit",
     "wayland",
     "runtime_shaders",
 ]
+optional = true
+default-features = false
 package = "gpui-pre-platform"
 
 [target.'cfg(target_family = "wasm")'.dependencies.gpui-fast-web]
-version = "0.1.19"
+version = "0.1.20"
 optional = true
+default-features = false
 package = "gpui-fast-web"
 
 [target.'cfg(target_family = "wasm")'.dependencies.gpui_web]
-version = "=0.3.14"
+version = "=0.3.15"
+optional = true
+default-features = false
 package = "gpui-pre-web"
 
 [lints.clippy]
