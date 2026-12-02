@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-kit"
-version = "0.10.0"
+version = "0.11.0"
 build = false
 publish = true
 autolib = false
@@ -46,6 +46,7 @@ decimal = [
 default = [
     "component",
     "assets",
+    "x11",
 ]
 gpui-fast = [
     "dep:gpui-fast",
@@ -233,6 +234,10 @@ tree-sitter-zig = [
     "component",
     "gpui-component/tree-sitter-zig",
 ]
+x11 = [
+    "gpui_platform/x11",
+    "gpui-fast-platform?/x11",
+]
 
 [lib]
 name = "gpui_kit"
@@ -268,55 +273,54 @@ required-features = [
 ]
 
 [dependencies.gpui]
-version = "=0.3.12"
+version = "=0.3.14"
 package = "gpui-pre"
 
 [dependencies.gpui-base]
-version = "0.10.0"
+version = "0.11.0"
 
 [dependencies.gpui-component]
-version = "0.10.0"
+version = "0.11.0"
 optional = true
 
 [dependencies.gpui-fast]
-version = "0.1.16"
+version = "0.1.19"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.gpui-kit-assets]
-version = "0.10.0"
+version = "0.11.0"
 optional = true
 
 [dependencies.gpui_macros]
-version = "=0.3.12"
+version = "=0.3.14"
 package = "gpui-pre-macros"
 
-[dev-dependencies.chrono]
-version = "0.4.38"
-
 [dev-dependencies.gpui]
-version = "=0.3.12"
+version = "=0.3.14"
 features = ["test-support"]
 package = "gpui-pre"
 
 [dev-dependencies.gpui-fast]
-version = "0.1.16"
+version = "0.1.19"
 features = [
     "windows-manifest-provided-by-host",
     "test-support",
 ]
 package = "gpui-fast"
 
+[dev-dependencies.jiff]
+version = "1.0"
+
 [dev-dependencies.lsp-types]
 version = "0.97.0"
 features = ["proposed"]
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies.gpui-fast-platform]
-version = "0.1.16"
+version = "0.1.19"
 features = [
     "font-kit",
-    "x11",
     "wayland",
     "runtime_shaders",
 ]
@@ -324,22 +328,21 @@ optional = true
 package = "gpui-fast-platform"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies.gpui_platform]
-version = "=0.3.12"
+version = "=0.3.14"
 features = [
     "font-kit",
-    "x11",
     "wayland",
     "runtime_shaders",
 ]
 package = "gpui-pre-platform"
 
 [target.'cfg(target_family = "wasm")'.dependencies.gpui-fast-web]
-version = "0.1.16"
+version = "0.1.19"
 optional = true
 package = "gpui-fast-web"
 
 [target.'cfg(target_family = "wasm")'.dependencies.gpui_web]
-version = "=0.3.12"
+version = "=0.3.14"
 package = "gpui-pre-web"
 
 [lints.clippy]
