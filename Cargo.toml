@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-kit"
-version = "0.9.1"
+version = "0.10.0"
 build = false
 publish = true
 autolib = false
@@ -272,20 +272,20 @@ version = "=0.3.12"
 package = "gpui-pre"
 
 [dependencies.gpui-base]
-version = "0.9.1"
+version = "0.10.0"
 
 [dependencies.gpui-component]
-version = "0.9.1"
+version = "0.10.0"
 optional = true
 
 [dependencies.gpui-fast]
-version = "0.1.14"
+version = "0.1.16"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.gpui-kit-assets]
-version = "0.9.1"
+version = "0.10.0"
 optional = true
 
 [dependencies.gpui_macros]
@@ -301,7 +301,7 @@ features = ["test-support"]
 package = "gpui-pre"
 
 [dev-dependencies.gpui-fast]
-version = "0.1.14"
+version = "0.1.16"
 features = [
     "windows-manifest-provided-by-host",
     "test-support",
@@ -313,7 +313,7 @@ version = "0.97.0"
 features = ["proposed"]
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies.gpui-fast-platform]
-version = "0.1.14"
+version = "0.1.16"
 features = [
     "font-kit",
     "x11",
@@ -334,7 +334,7 @@ features = [
 package = "gpui-pre-platform"
 
 [target.'cfg(target_family = "wasm")'.dependencies.gpui-fast-web]
-version = "0.1.14"
+version = "0.1.16"
 optional = true
 package = "gpui-fast-web"
 
@@ -352,6 +352,7 @@ manual_is_multiple_of = "allow"
 map_entry = "allow"
 module_inception = "allow"
 non_canonical_partial_ord_impl = "allow"
+redundant_clone = "deny"
 reversed_empty_ranges = "allow"
 single_range_in_vec_init = "allow"
 todo = "deny"
