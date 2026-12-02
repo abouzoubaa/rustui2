@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-kit-assets"
-version = "0.10.0"
+version = "0.11.0"
 build = "build.rs"
 links = "gpui-kit-default-icons"
 publish = true
@@ -63,11 +63,11 @@ path = "tests/icons.rs"
 version = "1"
 
 [dependencies.gpui]
-version = "=0.3.12"
+version = "=0.3.14"
 package = "gpui-pre"
 
 [dependencies.gpui-fast]
-version = "0.1.16"
+version = "0.1.19"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
@@ -76,22 +76,22 @@ package = "gpui-fast"
 version = "0.4"
 
 [dev-dependencies.gpui-fast-platform]
-version = "0.1.16"
+version = "0.1.19"
 features = [
     "font-kit",
-    "x11",
     "wayland",
     "runtime_shaders",
+    "x11",
 ]
 package = "gpui-fast-platform"
 
 [dev-dependencies.gpui_platform]
-version = "=0.3.12"
+version = "=0.3.14"
 features = [
     "font-kit",
-    "x11",
     "wayland",
     "runtime_shaders",
+    "x11",
 ]
 package = "gpui-pre-platform"
 
