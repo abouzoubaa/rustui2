@@ -1,3 +1,5 @@
+**Work in progress (Stage R).** rustui2 is RustUI with GPUI Fast and GPUI Kit merged in as ordinary code. For a stable version use [RustUI v0.6.0](https://github.com/abouzoubaa/rustui/releases/tag/v0.6.0).
+
 ## WORK STILL IN PROGRESS 
 
 # RustUI
