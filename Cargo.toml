@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-pre-ztracing"
-version = "0.3.12"
+version = "0.3.14"
 build = "build.rs"
 publish = true
 autolib = false
@@ -20,7 +20,7 @@ autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Zed's `ztracing` crate (gpui-pre snapshot of zed@d2a4fb6)"
+description = "Zed's `ztracing` crate (gpui-pre snapshot of zed@f126950)"
 readme = false
 license = "Apache-2.0"
 repository = "https://github.com/zed-industries/zed"
@@ -29,7 +29,7 @@ resolver = "2"
 [package.metadata.gpui-pre]
 zed-crate = "ztracing"
 zed-version = "0.1.0"
-zed-rev = "d2a4fb6ded7c470be25d1541281da3882495b65b"
+zed-rev = "f126950f9d3b62666f97437ae5d4ccac2272c4db"
 
 [features]
 tracing-tracy = [
@@ -63,12 +63,12 @@ version = "0.3"
 optional = true
 
 [dependencies.zlog]
-version = "=0.3.12"
+version = "=0.3.14"
 optional = true
 package = "gpui-pre-zlog"
 
 [dependencies.ztracing_macro]
-version = "=0.3.12"
+version = "=0.3.14"
 package = "gpui-pre-ztracing-macro"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.tracing-tracy]
