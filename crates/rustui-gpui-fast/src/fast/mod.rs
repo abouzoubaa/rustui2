@@ -39,6 +39,8 @@ pub(crate) mod number_shaping;
 pub(crate) mod observers;
 pub(crate) mod path_cache;
 pub(crate) mod pointer;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod budget_clock;
 pub(crate) mod edit_present;
 pub(crate) mod owner_present;
 pub(crate) mod latency_breakdown;

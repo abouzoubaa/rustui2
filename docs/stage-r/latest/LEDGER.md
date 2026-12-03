@@ -743,3 +743,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 L-0203 through L-0226 identify the tagged Fast and Kit extension methods encountered during compilation. The source digest in each of these group iii rows is the v0.6.0 file digest. L-0227 through L-0229 track wrapper failures. L-0230 through L-0232 identify the missing configuration query and virtual frame methods needed for the full Lab work budgets. All parity dispositions remain open. [Known failures](KNOWN-FAILURES.md)
 
 - L-0230. The v0.6.0 work-budget gate passes both slot configurations. The query reads the same GPUI_FAST_REFRESH_SLOT_COALESCE switch. Native frame-source hookup remains in L-0144.
+
+- L-0231. The standard callback admits one virtual scene build per configured period, preserves force-render recovery and never throttles another window. The tagged Lab used this virtual branch before its live platform branch. Native G5 scheduling remains independently gated.

@@ -691,6 +691,13 @@ impl TestAppContext {
         .unwrap();
     }
 
+    /// Start deterministic refresh admission for a single test window.
+    #[doc(hidden)]
+    pub fn p3_budget_start(&self, window: AnyWindowHandle, period: std::time::Duration) {
+        crate::fast::budget_clock::start(window.window_id(), period);
+        self.test_platform.set_active_window(Some(self.test_window(window)));
+    }
+
     /// Returns the `TestWindow` backing the given handle.
     pub(crate) fn test_window(&self, window: AnyWindowHandle) -> TestWindow {
         test_window(&self.app, window)

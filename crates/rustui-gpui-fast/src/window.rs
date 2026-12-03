@@ -2109,6 +2109,10 @@ impl Window {
                                     // atlas tile references after a GPU device recovery.
                                     window.refresh();
                                 }
+                                #[cfg(any(test, feature = "test-support"))]
+                                if !force_render && !crate::fast::budget_clock::allow_build(handle.window_id()) {
+                                    return;
+                                }
                                 let arena_clear_needed = window.draw(cx);
                                 window.advance_scene_animations(cx);
                                 window.present();
