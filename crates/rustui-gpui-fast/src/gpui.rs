@@ -138,7 +138,7 @@ pub use fast::latency_breakdown::fast_latency_tick;
 #[doc(hidden)]
 pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 #[doc(hidden)]
-pub use fast::edit_present::fast_draw_first_enabled;
+pub use fast::edit_present::{fast_draw_first_enabled, fast_refresh_slot_requested};
 pub use fast::edit_present::{fast_g5_profile_enabled, fast_immediate_enabled};
 pub use fast::composition::{
     ComposedScene, ComposedSceneLayer, CompositionSurfaceId, CompositionSurfaceKind,

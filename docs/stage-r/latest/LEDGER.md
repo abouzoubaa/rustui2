@@ -741,3 +741,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0202. The v0.6.0 instrumented Lab passed all nine workloads and their negative controls. Latest instruments real full syntax queries and every kept primitive (including batched replay), tags geometry bytes by tile/curve payload and includes native view primitives. A focused native scene test passed. The full Lab fixture now reaches the three missing G5 clock/slot APIs in KNOWN-FAILURES.md. No threshold or workload changed.
 
 L-0203 through L-0226 identify the tagged Fast and Kit extension methods encountered during compilation. The source digest in each of these group iii rows is the v0.6.0 file digest. L-0227 through L-0229 track wrapper failures. L-0230 through L-0232 identify the missing configuration query and virtual frame methods needed for the full Lab work budgets. All parity dispositions remain open. [Known failures](KNOWN-FAILURES.md)
+
+- L-0230. The v0.6.0 work-budget gate passes both slot configurations. The query reads the same GPUI_FAST_REFRESH_SLOT_COALESCE switch. Native frame-source hookup remains in L-0144.

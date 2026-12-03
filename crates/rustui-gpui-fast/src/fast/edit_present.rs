@@ -31,3 +31,9 @@ pub fn fast_draw_first_enabled() -> bool {
                 || std::env::var("RUSTUI_DRAW_FIRST").as_deref() == Ok("1")
         })
 }
+
+/// Whether the caller requested refresh-slot coalescing.
+pub fn fast_refresh_slot_requested() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("GPUI_FAST_REFRESH_SLOT_COALESCE").as_deref() == Ok("1"))
+}
