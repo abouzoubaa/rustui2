@@ -434,6 +434,8 @@ pub struct TableState<D: TableDelegate> {
     /// - Keyboard navigation works at the cell level (arrow keys move between cells)
     /// - Right-click and double-click events are supported for cells
     pub cell_selectable: bool,
+    /// Use the accessibility roles and metadata supplied by the table delegate.
+    pub delegate_accessibility: bool,
     /// Whether the row header column is visible when `cell_selectable` is enabled,
     /// default is `true`.
     ///
@@ -528,6 +530,7 @@ where
             row_selectable: true,
             select_on_modifier_click: true,
             cell_selectable: false,
+            delegate_accessibility: false,
             row_header: true,
             sortable: true,
             col_movable: true,
@@ -613,6 +616,12 @@ where
     /// ```
     pub fn cell_selectable(mut self, cell_selectable: bool) -> Self {
         self.cell_selectable = cell_selectable;
+        self
+    }
+
+    /// Use accessibility roles and metadata supplied by the table delegate.
+    pub fn delegate_accessibility(mut self, enabled: bool) -> Self {
+        self.delegate_accessibility = enabled;
         self
     }
 
@@ -1833,6 +1842,9 @@ where
     where
         E: gpui::StatefulInteractiveElement + FluentBuilder,
     {
+        if self.delegate_accessibility {
+            return cell;
+        }
         let cell = if self.cell_selectable {
             let is_selected = self.selected_cell() == Some((row_ix, col_ix));
             cell.role(gpui::Role::GridCell)
@@ -2201,9 +2213,11 @@ where
                         |this| this.py_0(),
                     )
                     .id(("col-header", col_ix))
-                    .role(gpui::Role::ColumnHeader)
-                    .aria_label(name.clone())
-                    .aria_column_index(col_ix)
+                    .when(!self.delegate_accessibility, |this| {
+                        this.role(gpui::Role::ColumnHeader)
+                            .aria_label(name.clone())
+                            .aria_column_index(col_ix)
+                    })
                     .test_support()
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.on_col_head_click(col_ix, window, cx);
@@ -2384,8 +2398,9 @@ where
         header
             // One header row holds every column header, including the pinned
             // ones, which are laid out in a separate container.
-            .role(gpui::Role::Row)
-            .aria_row_index(0)
+            .when(!self.delegate_accessibility, |header| {
+                header.role(gpui::Role::Row).aria_row_index(0)
+            })
             .h_flex()
             .w_full()
             .flex_shrink_0()
@@ -2819,17 +2834,19 @@ where
             };
 
             tr.test_support()
-                .role(gpui::Role::Row)
-                // Row 0 is the header row.
-                .aria_row_index(row_ix + 1)
-                .when_some(label, |this, label| this.aria_label(label))
-                .aria_selected(is_selected)
-                // While the table has focus, the selected row is the focused
-                // node for assistive technology.
-                .when(
-                    is_selected && self.focus_handle.is_focused(window),
-                    |this| this.aria_active_descendant(),
-                )
+                .when(!self.delegate_accessibility, |tr| {
+                    tr.role(gpui::Role::Row)
+                        // Row 0 is the header row.
+                        .aria_row_index(row_ix + 1)
+                        .when_some(label, |this, label| this.aria_label(label))
+                        .aria_selected(is_selected)
+                        // While the table has focus, the selected row is the focused
+                        // node for assistive technology.
+                        .when(
+                            is_selected && self.focus_handle.is_focused(window),
+                            |this| this.aria_active_descendant(),
+                        )
+                })
                 .h_flex()
                 .w_full()
                 .h(row_height)

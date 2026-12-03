@@ -231,6 +231,7 @@ where
             let delegate = state.delegate();
             (role, delegate.rows_count(cx), delegate.columns_count(cx))
         });
+        let delegate_accessibility = self.state.read(cx).delegate_accessibility;
 
         // The element that holds the keyboard focus is the table's
         // accessibility node: GPUI reports focus only on an element with a
@@ -238,7 +239,7 @@ where
         div()
             .id("table")
             .test_support()
-            .role(role)
+            .when(!delegate_accessibility, |this| this.role(role))
             .when_some(self.accessibility_label, |this, label| {
                 this.aria_label(label)
             })
