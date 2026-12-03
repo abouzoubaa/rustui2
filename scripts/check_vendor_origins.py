@@ -186,6 +186,8 @@ def main():
     args = parser.parse_args()
     with PINS.open() as stream:
         pins = list(csv.DictReader(stream, delimiter="\t"))
+    with (ROOT / "scripts/data/latest-vendor-additions.tsv").open() as stream:
+        pins.extend(csv.DictReader(stream, delimiter="\t"))
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
     checksums = {(p["name"], p["version"]): p["checksum"] for p in lock["package"]
                  if p.get("source") == "registry+https://github.com/rust-lang/crates.io-index"}
