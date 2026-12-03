@@ -53,7 +53,7 @@ pub(crate) fn compile(scene: &mut Scene) {
     let mut stack = vec![new_scene(trees.take(None))];
     let mut shapes = Vec::new();
     let mut redundant = Vec::new();
-    for operation in &operations {
+    for (index, operation) in operations.iter().enumerate() {
         match operation {
             PaintOperation::FastRoundedClip(ClipOperation::Begin(shape)) => {
                 let already_active = shapes.contains(shape);
@@ -120,10 +120,12 @@ pub(crate) fn compile(scene: &mut Scene) {
                     stack.last_mut().unwrap().insert_primitive(*view);
                 }
             }
-            PaintOperation::Primitive(primitive) => stack
-                .last_mut()
-                .unwrap()
-                .insert_primitive(primitive.clone()),
+            PaintOperation::Primitive(primitive) => crate::fast::damage::replay::compile(
+                stack.last_mut().unwrap(),
+                primitive.clone(),
+                &scene.fast_damage,
+                index,
+            ),
             PaintOperation::StartLayer(bounds) => stack.last_mut().unwrap().push_layer(*bounds),
             PaintOperation::EndLayer => stack.last_mut().unwrap().pop_layer(),
         }
@@ -133,6 +135,9 @@ pub(crate) fn compile(scene: &mut Scene) {
         "balanced rounded clips"
     );
     let mut compiled = stack.pop().unwrap();
+    compiled
+        .fast_damage
+        .restore_operations(mem::take(&mut scene.fast_damage));
     compiled.paint_operations = operations;
     compiled.fast_rounded_clip = mem::take(&mut scene.fast_rounded_clip);
     // The scene keeps the tree it was painted with, for the next paint.

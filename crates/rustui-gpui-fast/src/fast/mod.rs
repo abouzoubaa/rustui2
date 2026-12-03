@@ -17,16 +17,20 @@
 
 pub(crate) mod a11y;
 pub(crate) mod app_borrow;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod budget_clock;
 pub(crate) mod clock;
 pub(crate) mod composition;
 pub(crate) mod dependencies;
 pub(crate) mod dispatch;
 pub(crate) mod dynamic_textures;
+pub(crate) mod edit_present;
 pub(crate) mod em_metrics;
 pub(crate) mod global_id;
 pub(crate) mod glyphs;
 pub(crate) mod interactive_text;
 pub(crate) mod interactivity;
+pub(crate) mod latency_breakdown;
 pub(crate) mod layers;
 pub(crate) mod layout;
 pub(crate) mod layout_bounds;
@@ -35,16 +39,12 @@ pub(crate) mod layout_key;
 mod line_break;
 pub(crate) mod list_measure;
 pub(crate) mod misc;
+pub(crate) mod native_scheduler;
 pub(crate) mod number_shaping;
 pub(crate) mod observers;
+pub(crate) mod owner_present;
 pub(crate) mod path_cache;
 pub(crate) mod pointer;
-#[cfg(any(test, feature = "test-support"))]
-pub(crate) mod budget_clock;
-pub(crate) mod edit_present;
-pub(crate) mod owner_present;
-pub(crate) mod latency_breakdown;
-pub(crate) mod native_scheduler;
 pub(crate) mod retained;
 pub(crate) mod rounded_clip;
 pub(crate) mod rounded_clip_scene;
@@ -59,3 +59,7 @@ pub(crate) mod truncation;
 
 #[cfg(test)]
 mod tests;
+
+pub(crate) mod present_hint;
+
+pub(crate) mod damage;

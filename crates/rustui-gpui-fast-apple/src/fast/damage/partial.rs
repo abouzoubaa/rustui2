@@ -129,4 +129,5 @@ pub(crate) fn pass_scissor(
     });
 }
 
-mod proof;
+#[cfg(any(test, feature = "test-support"))]
+pub(super) mod proof;

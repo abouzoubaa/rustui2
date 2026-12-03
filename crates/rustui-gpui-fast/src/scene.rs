@@ -52,7 +52,7 @@ struct Layer {
 #[derive(Default)]
 #[expect(missing_docs)]
 pub struct Scene {
-    pub(crate) scroll_viewports: Vec<crate::FastScrollViewport>,
+    pub(crate) fast_damage: crate::fast::damage::replay::Provenance,
     pub(crate) paint_operations: Vec<PaintOperation>,
     pub(crate) primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<usize>,
@@ -75,9 +75,15 @@ pub struct Scene {
 
 #[expect(missing_docs)]
 impl Scene {
+    /// True when presenting the scene advances sprite pixels without repainting.
+    #[doc(hidden)]
+    pub fn has_animated_sprites(&self) -> bool {
+        !self.animations.is_empty()
+    }
+
     pub fn clear(&mut self) {
         crate::fast::rounded_clip::clear(self);
-        self.scroll_viewports.clear();
+        self.fast_damage.clear();
         self.paint_operations.clear();
         self.primitive_bounds.clear();
         self.layer_stack.clear();
@@ -178,7 +184,7 @@ impl Scene {
             if let PaintOperation::Primitive(primitive) = &mut self.paint_operations[index] {
                 crate::fast::scene::set_draw_order(primitive, order);
                 let primitive = primitive.clone();
-                self.push_primitive(primitive, order);
+                self.push_primitive(primitive, order, index);
             }
         }
     }
@@ -225,7 +231,7 @@ impl Scene {
             if let PaintOperation::Primitive(painted) = &mut self.paint_operations[index] {
                 crate::fast::scene::set_draw_order(painted, order);
             }
-            self.push_primitive(primitive, order);
+            self.push_primitive(primitive, order, index);
         }
     }
 
@@ -243,6 +249,7 @@ impl Scene {
             return false;
         }
 
+        crate::fast::damage::replay::record_operation(self);
         let kind = primitive.kind();
         if let Some(&layer) = self.layer_stack.last()
             && let Some(layer) = self.pending_layers.get_mut(layer)
@@ -260,7 +267,7 @@ impl Scene {
             let order = self.primitive_bounds.insert(clipped_bounds);
             // fast: the painted primitive keeps its draw order too (fast::layers reads it).
             crate::fast::scene::set_draw_order(&mut primitive, order);
-            self.push_primitive(primitive.clone(), order);
+            self.push_primitive(primitive.clone(), order, self.paint_operations.len());
         }
         #[cfg(feature = "p2-counters")]
         crate::p2_work::inserted();
@@ -278,12 +285,14 @@ impl Scene {
     pub(crate) fn fast_push_painted(&mut self, primitive: &Primitive, order: DrawOrder) {
         let mut primitive = primitive.clone();
         crate::fast::scene::set_draw_order(&mut primitive, order);
+        crate::fast::damage::replay::record_operation(self);
+        crate::fast::damage::replay::emitted(self, &primitive, order, self.paint_operations.len());
         match &primitive {
             Primitive::Quad(quad) => self.quads.push(*quad),
             Primitive::MonochromeSprite(sprite) => self.monochrome_sprites.push(*sprite),
             Primitive::SubpixelSprite(sprite) => self.subpixel_sprites.push(*sprite),
             Primitive::PolychromeSprite(sprite) => self.polychrome_sprites.push(*sprite),
-            _ => self.push_primitive(primitive.clone(), order),
+            _ => self.push_to_batch(primitive.clone(), order),
         }
         #[cfg(feature = "p2-counters")]
         crate::p2_work::inserted();
@@ -293,6 +302,13 @@ impl Scene {
 
     pub(crate) fn fast_push_quad(&mut self, quad: Quad, order: DrawOrder) {
         let quad = Quad { order, ..quad };
+        crate::fast::damage::replay::record_operation(self);
+        crate::fast::damage::replay::emitted(
+            self,
+            &Primitive::Quad(quad),
+            order,
+            self.paint_operations.len(),
+        );
         self.quads.push(quad);
         #[cfg(feature = "p2-counters")]
         crate::p2_work::inserted();
@@ -300,7 +316,11 @@ impl Scene {
             .push(PaintOperation::Primitive(Primitive::Quad(quad)));
     }
 
-    fn push_primitive(&mut self, primitive: Primitive, order: DrawOrder) {
+    fn push_primitive(&mut self, primitive: Primitive, order: DrawOrder, index: usize) {
+        crate::fast::damage::replay::emitted(self, &primitive, order, index);
+        self.push_to_batch(primitive, order);
+    }
+    fn push_to_batch(&mut self, primitive: Primitive, order: DrawOrder) {
         match primitive {
             Primitive::Shadow(shadow) => self.shadows.push(Shadow { order, ..shadow }),
             Primitive::Quad(quad) => self.quads.push(Quad { order, ..quad }),
@@ -336,7 +356,8 @@ impl Scene {
         let before = crate::p2_work::snapshot().inserted;
         crate::fast::layers::paint::replay_layers(self, range.clone(), prev_scene);
         let mut quads = crate::fast::scene::QuadRun::default(); // fast: split quads insert together
-        let operations = &prev_scene.paint_operations[range]; // fast
+        let start = self.paint_operations.len();
+        let operations = &prev_scene.paint_operations[range.clone()]; // fast
         let mut next = 0; // fast
         while let Some(operation) = operations.get(next) {
             next += 1; // fast
@@ -379,11 +400,13 @@ impl Scene {
         quads.flush(self); // fast
         #[cfg(feature = "p2-counters")]
         crate::p2_work::after_replay(before);
+        crate::fast::damage::replay::replayed(self, start, prev_scene, range);
     }
 
     pub fn finish(&mut self) {
         debug_assert!(self.layer_stack.is_empty(), "unbalanced scene layers");
         crate::fast::scene::sort_in_drawing_order(self);
+        self.fast_damage.finish();
         self.native_views
             .sort_by_key(|native_view| native_view.order);
         self.keep_first_painted_native_views();

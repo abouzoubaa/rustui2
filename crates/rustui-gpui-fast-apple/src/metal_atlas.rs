@@ -15,9 +15,13 @@ use std::{borrow::Cow, ptr::NonNull};
 pub struct MetalAtlas(Mutex<AtlasState<MetalAtlasTextures>>);
 
 impl MetalAtlas {
-    #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn damage_uploads(&self, after: u64) -> crate::fast::damage::inputs::Snapshot {
-        self.0.lock().backend.damage.since(after)
+        self.0
+            .lock()
+            .backend
+            .damage
+            .get_or_insert_with(Default::default)
+            .since(after)
     }
 
     pub(crate) fn new(
@@ -27,8 +31,7 @@ impl MetalAtlas {
         MetalAtlas(Mutex::new(AtlasState::new(MetalAtlasTextures {
             device,
             supports_shared_storage,
-            #[cfg(any(test, feature = "test-support"))]
-            damage: Default::default(),
+            damage: None,
             monochrome_textures: AtlasTextureList::default(),
             polychrome_textures: AtlasTextureList::default(),
         })))
@@ -47,8 +50,7 @@ impl MetalAtlas {
 }
 
 struct MetalAtlasTextures {
-    #[cfg(any(test, feature = "test-support"))]
-    damage: crate::fast::damage::inputs::Tracker,
+    damage: Option<crate::fast::damage::inputs::Tracker>,
     device: Retained<ProtocolObject<dyn MTLDevice>>,
     supports_shared_storage: bool,
     monochrome_textures: AtlasTextureList<MetalAtlasTexture>,
@@ -82,14 +84,16 @@ impl AtlasBackend for MetalAtlasTextures {
             .texture(tile.texture_id)
             .context("looking up allocated atlas texture")?;
         texture.upload(tile.bounds.origin, &upload)?;
-        #[cfg(any(test, feature = "test-support"))]
-        self.damage.record(&tile);
+        if let Some(observer) = &mut self.damage {
+            observer.record(&tile);
+        }
         Ok(tile)
     }
 
     fn remove(&mut self, tile: AtlasTile) {
-        #[cfg(any(test, feature = "test-support"))]
-        self.damage.clear();
+        if let Some(observer) = &mut self.damage {
+            observer.clear();
+        }
         let id = tile.texture_id;
 
         let textures = match id.kind {

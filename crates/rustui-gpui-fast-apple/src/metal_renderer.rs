@@ -125,9 +125,11 @@ pub struct MetalRenderer {
     pub(crate) layer: Option<Retained<CAMetalLayer>>,
     is_apple_gpu: bool,
     pub(crate) is_unified_memory: bool,
-    presents_with_transaction: bool,
+    pub(crate) presents_with_transaction: bool,
     /// For headless rendering, tracks whether output should be opaque
-    opaque: bool,
+    pub(crate) opaque: bool,
+    pub(crate) damage: crate::fast::damage::frame::State,
+    damage_pipelines: Option<crate::fast::damage::shaders::Pipelines>,
     /// Whether the last scene drawn to the layer let native views show through it.
     shows_native_views: bool,
     pub(crate) fast_layers: crate::fast::layers::TileCache,
@@ -206,8 +208,11 @@ impl MetalRenderer {
         // Allow texture reading for visual tests and UI automation screenshots
         // (captures without ScreenCaptureKit). Only debug builds pay the
         // presentation cost, even when `test-support` is compiled in.
-        #[cfg(all(feature = "test-support", debug_assertions))]
-        layer.setFramebufferOnly(false);
+        if cfg!(all(feature = "test-support", debug_assertions))
+            || crate::fast::damage::frame::verification_requested()
+        {
+            layer.setFramebufferOnly(false);
+        }
         layer.setNeedsDisplayOnBoundsChange(true);
         // UIKit sizes a view's backing layer itself; only AppKit-hosted
         // layers need to track their superlayer's bounds.
@@ -257,7 +262,9 @@ impl MetalRenderer {
         MTLCreateSystemDefaultDevice().context("accessing a compatible Metal device")
     }
 
-    pub(crate) fn shader_library(device: &ProtocolObject<dyn MTLDevice>) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>> {
+    pub(crate) fn shader_library(
+        device: &ProtocolObject<dyn MTLDevice>,
+    ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>> {
         #[cfg(feature = "runtime_shaders")]
         let library = device
             .newLibraryWithSource_options_error(
@@ -419,12 +426,24 @@ impl MetalRenderer {
             depth_write_state,
             depth_test_state,
             depth_texture: None,
+            damage: Default::default(),
+            damage_pipelines: None,
             instance_buffer_pool,
             sprite_atlas,
             core_video_texture_cache,
             #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
             headless_render_target: None,
         })
+    }
+
+    pub(crate) fn damage_pipelines(&mut self) -> Result<crate::fast::damage::shaders::Pipelines> {
+        if let Some(existing) = &self.damage_pipelines {
+            return Ok(existing.clone());
+        }
+        let library = Self::shader_library(&self.device)?;
+        let p = crate::fast::damage::shaders::Pipelines::new(&self.device, &library)?;
+        self.damage_pipelines = Some(p.clone());
+        Ok(p)
     }
 
     pub fn layer(&self) -> Option<&CAMetalLayer> {
@@ -454,6 +473,7 @@ impl MetalRenderer {
     }
 
     pub fn update_drawable_size(&mut self, size: Size<DevicePixels>) {
+        self.damage.resized(size);
         crate::fast::layers::TileCache::clear(&mut self.fast_layers);
         if let Some(layer) = &self.layer {
             layer.setDrawableSize(CGSize::new(size.width.0 as f64, size.height.0 as f64));
@@ -461,6 +481,9 @@ impl MetalRenderer {
     }
 
     pub fn update_transparency(&mut self, transparent: bool) {
+        if self.opaque == transparent {
+            self.damage.invalidate();
+        }
         self.opaque = !transparent;
         if let Some(layer) = &self.layer {
             layer.setOpaque(self.opaque && !self.shows_native_views);
@@ -488,6 +511,16 @@ impl MetalRenderer {
             self.shows_native_views = shows_native_views;
             layer.setOpaque(self.opaque && !shows_native_views);
         }
+        let prepared = crate::fast::damage::frame::choose(self, scene);
+        if prepared.mode == crate::fast::damage::frame::Mode::Same {
+            crate::fast::damage::encode::skipped(scene);
+            crate::fast::damage::frame::skip(self, prepared);
+            return;
+        }
+        #[cfg(any(test, feature = "test-support"))]
+        {
+            self.damage.acquisitions += 1;
+        }
         let Some(drawable) = layer.nextDrawable() else {
             log::error!(
                 "failed to retrieve next drawable, drawable size: {:?}",
@@ -503,7 +536,15 @@ impl MetalRenderer {
             (texture.height() as i32).into(),
         );
 
-        let command_buffer = match self.render_frame(scene, &drawable.texture(), viewport_size) {
+        let command_buffer = match crate::fast::damage::frame::render_with_instances(
+            self,
+            scene,
+            &texture,
+            viewport_size,
+            prepared,
+            None,
+            crate::fast::damage::encode::Scope::new(scene),
+        ) {
             Ok(command_buffer) => command_buffer,
             Err(error) => {
                 log::error!("failed to render: {error:#}");
@@ -518,6 +559,9 @@ impl MetalRenderer {
         } else {
             command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
             command_buffer.commit();
+        }
+        if let Some(reference) = self.damage.take_verification() {
+            reference.commit();
         }
     }
 
@@ -538,6 +582,14 @@ impl MetalRenderer {
         viewport_size: Size<DevicePixels>,
         command: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+        let (writer, bindings) = self.prepare_frame_instances(scene)?;
+        self.encode_frame(scene, texture, viewport_size, writer, bindings, command)
+    }
+
+    pub(crate) fn prepare_frame_instances(
+        &mut self,
+        scene: &Scene,
+    ) -> Result<(InstanceBufferWriter, InstanceBindings)> {
         crate::fast::layers::raster::rasterize_tiles(self, scene);
         let mut writer = InstanceBufferWriter::new(
             &self.device,
@@ -556,10 +608,25 @@ impl MetalRenderer {
                 scene.surfaces.len(),
             )
         })?;
+        Ok((writer, instance_bindings))
+    }
+
+    pub(crate) fn encode_frame(
+        &mut self,
+        scene: &Scene,
+        texture: &ProtocolObject<dyn MTLTexture>,
+        viewport_size: Size<DevicePixels>,
+        mut writer: InstanceBufferWriter,
+        instance_bindings: InstanceBindings,
+        command: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
+    ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
         let mut surface_textures = Vec::new();
         let command = match command {
             Some(command) => command,
-            None => self.command_queue.commandBuffer().context("creating scene command buffer")?,
+            None => self
+                .command_queue
+                .commandBuffer()
+                .context("creating scene command buffer")?,
         };
         let command_buffer = self.fast_frame(
             command,
@@ -1337,7 +1404,6 @@ fn new_command_encoder_for_texture(
     color_attachment.setTexture(Some(texture));
     color_attachment.setStoreAction(MTLStoreAction::Store);
     let clear_color = Some(clear_color);
-    #[cfg(any(test, feature = "test-support"))]
     let clear_color = crate::fast::damage::partial::pass_clear(texture, clear_color);
     if let Some(color) = clear_color {
         color_attachment.setLoadAction(MTLLoadAction::Clear);
@@ -1364,7 +1430,6 @@ fn new_command_encoder_for_texture(
         znear: 0.0,
         zfar: 1.0,
     });
-    #[cfg(any(test, feature = "test-support"))]
     crate::fast::damage::partial::pass_scissor(texture, &command_encoder);
     Ok(command_encoder)
 }
@@ -1481,6 +1546,7 @@ pub(crate) fn write_instances(
     for path in &scene.paths {
         path.append_to(&mut path_paints, &mut path_curves, &mut path_tiles);
     }
+    crate::fast::damage::encode::uploaded_regular(scene);
     Ok(InstanceBindings {
         quads: writer.write(&scene.quads)?,
         path_tiles: writer.write(&path_tiles)?,
@@ -1715,6 +1781,10 @@ impl gpui::PlatformHeadlessRenderer for MetalHeadlessRenderer {
         scene: &Scene,
         size: Size<DevicePixels>,
     ) -> anyhow::Result<image::RgbaImage> {
+        #[cfg(feature = "test-support")]
+        if std::env::var_os("RUSTUI_G_R2_EDITOR_ORACLE").as_deref() == Some("1".as_ref()) {
+            return crate::fast::damage::frame::editor_image(&mut self.renderer, scene, size);
+        }
         self.renderer.render_scene_to_image(scene, size)
     }
 

@@ -2540,6 +2540,14 @@ impl Interactivity {
                             let result = window.with_element_opacity(style.opacity, |window| {
                                 f(&style, scroll_offset, hitbox, window, cx)
                             });
+                            if let (Some(state), Some(offset)) =
+                                (element_state.as_mut(), self.scroll_offset.as_ref())
+                            {
+                                window.fast_damage_observe_scroll(
+                                    &mut state.damage_scroll_offset,
+                                    *offset.borrow(),
+                                );
+                            }
                             (result, element_state)
                         },
                     )
@@ -3827,6 +3835,7 @@ impl Interactivity {
 /// and scroll offsets.
 #[derive(Default)]
 pub struct InteractiveElementState {
+    damage_scroll_offset: Option<Point<Pixels>>,
     pub(crate) focus_handle: Option<FocusHandle>,
     pub(crate) clicked_state: Option<Rc<RefCell<ElementClickedState>>>,
     pub(crate) hover_state: Option<Rc<RefCell<ElementHoverState>>>,

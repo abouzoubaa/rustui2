@@ -36,6 +36,7 @@ fn new_sharing_atlas(
     let mut renderer =
         MetalRenderer::new_internal(device, Some(layer), !transparent, instance_buffer_pool)?;
     renderer.sprite_atlas = base.sprite_atlas().clone();
+    renderer.damage.share_window_budget(&base.damage);
     Ok(renderer)
 }
 

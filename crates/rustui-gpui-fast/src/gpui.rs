@@ -38,10 +38,6 @@ mod element;
 mod elements;
 mod executor;
 mod fast;
-#[cfg(feature = "p2-counters")]
-#[doc(hidden)]
-#[path = "fast/p2_work.rs"]
-pub mod p2_work;
 mod geometry;
 mod gestures;
 mod global;
@@ -50,6 +46,10 @@ mod inspector;
 mod interactive;
 mod key_dispatch;
 mod keymap;
+#[cfg(feature = "p2-counters")]
+#[doc(hidden)]
+#[path = "fast/p2_work.rs"]
+pub mod p2_work;
 mod path_builder;
 mod path_winding;
 mod platform;
@@ -133,13 +133,6 @@ pub use elements::*;
 pub use executor::*;
 #[doc(hidden)]
 pub use fast::app_borrow::app_is_borrowed;
-#[doc(hidden)]
-pub use fast::latency_breakdown::fast_latency_tick;
-#[doc(hidden)]
-pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
-#[doc(hidden)]
-pub use fast::edit_present::{fast_draw_first_enabled, fast_refresh_slot_requested};
-pub use fast::edit_present::{fast_g5_profile_enabled, fast_immediate_enabled};
 pub use fast::composition::{
     ComposedScene, ComposedSceneLayer, CompositionSurfaceId, CompositionSurfaceKind,
     PlatformCompositionSurface, PlatformCompositionSurfaceContent, PlatformSurfaceAttachment,
@@ -148,10 +141,21 @@ pub use fast::composition::{
 pub use fast::dynamic_textures::{
     DynamicTexture, DynamicTextureId, DynamicTexturePlatform, set_dynamic_texture_platform,
 };
+#[doc(hidden)]
+pub use fast::edit_present::{fast_draw_first_enabled, fast_refresh_slot_requested};
+pub use fast::edit_present::{fast_g5_profile_enabled, fast_immediate_enabled};
+#[doc(hidden)]
+pub use fast::latency_breakdown::fast_latency_tick;
 pub use fast::layers::scene::{
     LAYER_TILE_TEXTURE_BASE, LayerContent, LayerFrame, LayerKey, SceneLayers, TileCoord,
     decode_layer_tile, layer_tile_id, layer_tile_texture_id, painted_path_key,
 };
+#[doc(hidden)]
+pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
+#[doc(hidden)]
+pub use fast::present_hint::fast_present_required;
+#[cfg(any(test, feature = "test-support"))]
+pub use fast::present_hint::with_fast_present_required;
 #[doc(hidden)]
 pub use fast::scroll_damage::{FastScrollViewport, fast_scroll_shift_enabled};
 #[cfg(any(test, feature = "test-support"))]

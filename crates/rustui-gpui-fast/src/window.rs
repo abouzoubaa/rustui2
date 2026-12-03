@@ -1993,6 +1993,10 @@ impl Window {
                 // Keep presenting briefly after high-rate input to prevent display
                 // underclocking, but subject to the same power limits as redraws.
                 let high_rate_input = input_rate_tracker.borrow_mut().is_high_rate();
+                let _present_hint = crate::fast::present_hint::for_request(
+                    request_frame_options.require_presentation || needs_present.get(),
+                    high_rate_input,
+                );
                 let has_next_frame_callbacks = !next_frame_callbacks.borrow().is_empty();
                 let has_demand_besides_animation = invalidator.is_dirty()
                     || force_render
@@ -2110,7 +2114,9 @@ impl Window {
                                     window.refresh();
                                 }
                                 #[cfg(any(test, feature = "test-support"))]
-                                if !force_render && !crate::fast::budget_clock::allow_build(handle.window_id()) {
+                                if !force_render
+                                    && !crate::fast::budget_clock::allow_build(handle.window_id())
+                                {
                                     return;
                                 }
                                 let arena_clear_needed = window.draw(cx);
@@ -3086,7 +3092,8 @@ impl Window {
 
     /// Repositions this window as a native anchored popup.
     pub fn set_anchored_popup_anchor_rect(&mut self, anchor_rect: Bounds<Pixels>) -> bool {
-        self.platform_window.set_anchored_popup_anchor_rect(anchor_rect)
+        self.platform_window
+            .set_anchored_popup_anchor_rect(anchor_rect)
     }
 
     /// Return the `WindowBounds` excluding insets (Wayland and X11)
@@ -3845,7 +3852,7 @@ impl Window {
         self.invalidator.debug_assert_paint();
         let underline = self.underline(origin, width, style);
         if exclusions.is_empty() {
-            self.next_frame.scene.insert_primitive(underline);
+            self.fast_damage_insert_primitive(underline);
             return;
         }
 
@@ -3863,13 +3870,13 @@ impl Window {
             })
             .collect::<SmallVec<[_; 4]>>();
         if exclusions.is_empty() {
-            self.next_frame.scene.insert_primitive(underline);
+            self.fast_damage_insert_primitive(underline);
             return;
         }
         exclusions.sort_unstable_by_key(|span| span.start);
 
         let mut paint_span = |start, end| {
-            self.next_frame.scene.insert_primitive(Underline {
+            self.fast_damage_insert_primitive(Underline {
                 content_mask: ContentMask {
                     bounds: Bounds::from_corners(
                         point(start, bounds.top()),
@@ -5259,7 +5266,7 @@ impl Window {
                 continue;
             }
             let blur_radius = shadow.blur_radius.scale(scale_factor);
-            self.next_frame.scene.insert_primitive(Shadow {
+            self.fast_damage_insert_primitive(Shadow {
                 order: 0,
                 blur_radius,
                 // Leave room for the tail of the blur.
@@ -5305,7 +5312,7 @@ impl Window {
                 bottom_right: (corner_radii.bottom_right - shadow.spread_radius).max(zero),
                 bottom_left: (corner_radii.bottom_left - shadow.spread_radius).max(zero),
             };
-            self.next_frame.scene.insert_primitive(Shadow {
+            self.fast_damage_insert_primitive(Shadow {
                 order: 0,
                 blur_radius: shadow.blur_radius.scale(scale_factor),
                 bounds: element_bounds,
@@ -5401,7 +5408,7 @@ impl Window {
         let is_rectangle =
             quad.border_widths == Edges::default() && quad.corner_radii == Corners::default();
         if has_background && is_rectangle {
-            self.next_frame.scene.insert_primitive(quad);
+            self.fast_damage_insert_primitive(quad);
             return;
         }
 
@@ -5434,13 +5441,13 @@ impl Window {
         };
 
         if inner_bounds.is_empty() {
-            self.next_frame.scene.insert_primitive(strip_quad);
+            self.fast_damage_insert_primitive(strip_quad);
             return;
         }
 
         crate::fast::scene::begin_quad_pieces(&mut self.next_frame.scene);
         if has_background {
-            self.next_frame.scene.insert_primitive(Quad {
+            self.fast_damage_insert_primitive(Quad {
                 content_mask: ContentMask {
                     bounds: quad.content_mask.bounds.intersect(&inner_bounds),
                 },
@@ -5474,7 +5481,7 @@ impl Window {
         ];
 
         for strip in strips {
-            self.next_frame.scene.insert_primitive(Quad {
+            self.fast_damage_insert_primitive(Quad {
                 content_mask: ContentMask {
                     bounds: quad.content_mask.bounds.intersect(&strip),
                 },
@@ -5494,7 +5501,7 @@ impl Window {
         let content_mask = self.content_mask();
         let opacity = self.element_opacity();
         let color: Background = color.into();
-        self.next_frame.scene.insert_primitive(PaintedPath::new(
+        self.fast_damage_insert_primitive(PaintedPath::new(
             path,
             scale_factor,
             content_mask,
@@ -5513,7 +5520,7 @@ impl Window {
     ) {
         self.invalidator.debug_assert_paint();
         let underline = self.underline(origin, width, style);
-        self.next_frame.scene.insert_primitive(underline);
+        self.fast_damage_insert_primitive(underline);
     }
 
     /// Paint a strikethrough into the scene for the next frame at the current z-index.
@@ -5535,7 +5542,7 @@ impl Window {
         };
         let opacity = self.element_opacity();
 
-        self.next_frame.scene.insert_primitive(Underline {
+        self.fast_damage_insert_primitive(Underline {
             order: 0,
             pad: 0,
             bounds,
@@ -5598,7 +5605,7 @@ impl Window {
             let content_mask = self.snapped_content_mask();
 
             if subpixel_rendering {
-                self.next_frame.scene.insert_primitive(SubpixelSprite {
+                self.fast_damage_insert_primitive(SubpixelSprite {
                     order: 0,
                     pad: 0,
                     bounds,
@@ -5608,7 +5615,7 @@ impl Window {
                     transformation: TransformationMatrix::unit(),
                 });
             } else {
-                self.next_frame.scene.insert_primitive(MonochromeSprite {
+                self.fast_damage_insert_primitive(MonochromeSprite {
                     order: 0,
                     animation: SpriteAnimationId::NONE,
                     bounds,
@@ -5691,7 +5698,7 @@ impl Window {
             let content_mask = self.snapped_content_mask();
             let opacity = self.element_opacity();
 
-            self.next_frame.scene.insert_primitive(PolychromeSprite {
+            self.fast_damage_insert_primitive(PolychromeSprite {
                 order: 0,
                 pad: 0,
                 grayscale: false.into(),
@@ -5786,7 +5793,7 @@ impl Window {
                 .next_frame
                 .scene
                 .insert_animated_sprite(sprite, animation),
-            None => self.next_frame.scene.insert_primitive(sprite),
+            None => self.fast_damage_insert_primitive(sprite),
         }
 
         Ok(())
@@ -5885,7 +5892,7 @@ impl Window {
             .scale(self.scale_factor());
         let opacity = self.element_opacity();
 
-        self.next_frame.scene.insert_primitive(PolychromeSprite {
+        self.fast_damage_insert_primitive(PolychromeSprite {
             order: 0,
             pad: 0,
             grayscale: grayscale.into(),
@@ -5913,7 +5920,7 @@ impl Window {
 
         let bounds = self.snap_bounds(bounds);
         let content_mask = self.snapped_content_mask();
-        self.next_frame.scene.insert_primitive(PaintSurface {
+        self.fast_damage_insert_primitive(PaintSurface {
             order: 0,
             bounds,
             content_mask,
@@ -6189,7 +6196,7 @@ impl Window {
         f: impl FnOnce(&mut Self) -> R,
     ) -> R {
         self.rendered_entity_stack.push(id);
-        let result = f(self);
+        let result = crate::fast::damage::replay::with_view(id, || f(self));
         self.rendered_entity_stack.pop();
         result
     }

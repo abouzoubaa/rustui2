@@ -35,7 +35,7 @@ fn quad(scene: &mut Scene, x: f32, y: f32, w: f32, h: f32, color: gpui::Hsla, ra
         ..Default::default()
     });
 }
-fn partial_scene(case: &str, changed: bool) -> Result<Scene> {
+pub(in crate::fast::damage) fn partial_scene(case: &str, changed: bool) -> Result<Scene> {
     let mut scene = Scene::default();
     let color = |h, a| gpui::Hsla {
         h,

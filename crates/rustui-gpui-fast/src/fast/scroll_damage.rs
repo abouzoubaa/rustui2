@@ -45,20 +45,17 @@ impl FastScrollViewport {
             })
     }
 }
-thread_local! {
-    static SCROLL_OWNER: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
-}
-
 impl Window {
     pub(crate) fn declare_scroll_rows(&mut self, revision: u64, row_height: Pixels) {
-        let id = SCROLL_OWNER.get();
+        let id = super::damage::replay::current_scroll_owner();
         let height = row_height.to_f64() as f32 * self.scale_factor();
         if let Some(v) = self
             .next_frame
             .scene
-            .scroll_viewports
+            .fast_damage
+            .scrolls
             .iter_mut()
-            .find(|v| Some(v.id) == id)
+            .find(|v| v.id == id)
         {
             v.content_revision = Some(revision);
             v.row_height = height;
@@ -83,15 +80,13 @@ impl Window {
             offset: offset.borrow().scale(scale),
         };
         self.next_frame.scene.record_scroll_viewport(viewport);
-        let previous = SCROLL_OWNER.replace(Some(viewport.id));
-        let _restore = gpui_util::defer(move || SCROLL_OWNER.set(previous));
-        paint(self)
+        super::damage::replay::with_scroll_owner(viewport.id, || paint(self))
     }
 }
 impl Scene {
     #[doc(hidden)]
     pub fn record_scroll_viewport(&mut self, viewport: FastScrollViewport) {
-        let v = &mut self.scroll_viewports;
+        let v = &mut self.fast_damage.scrolls;
         if let Some(slot) = v.iter_mut().find(|s| s.id == viewport.id) {
             *slot = viewport;
         } else {
@@ -100,7 +95,7 @@ impl Scene {
     }
     #[doc(hidden)]
     pub fn fast_scroll_viewports(&self) -> &[FastScrollViewport] {
-        &self.scroll_viewports
+        &self.fast_damage.scrolls
     }
 }
 

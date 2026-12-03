@@ -325,3 +325,76 @@ fn stage_g_retained_surfaces_obey_the_window_budget_on_metal() {
 fn stage_g_scroll_blits_and_repairs_match_fresh_frames_in_both_directions() {
     gpui_apple::metal_renderer::MetalRenderer::test_retained_scroll_blits().unwrap();
 }
+
+#[test]
+fn stage_g_retained_frame_modes_preserve_pixels_and_skip_acquisition() {
+    gpui_apple::metal_renderer::MetalRenderer::test_damage_frames().unwrap();
+}
+#[test]
+fn stage_g_planned_partial_frames_preserve_pixels() {
+    gpui_apple::metal_renderer::MetalRenderer::test_damage_partials().unwrap();
+}
+#[test]
+fn stage_g_verification_disables_a_window_on_first_bad_pixel() {
+    gpui_apple::metal_renderer::MetalRenderer::test_damage_verify().unwrap();
+}
+
+#[test]
+fn deferred_layer_replay_preserves_each_painted_quads_owner_and_revision() {
+    use gpui::{Bounds, ContentMask, Quad, ScaledPixels};
+    Scene::with_fast_damage_provenance(|| {
+        let bounds = |x, width| {
+            Bounds::new(
+                point(ScaledPixels(x), ScaledPixels(0.)),
+                size(ScaledPixels(width), ScaledPixels(20.)),
+            )
+        };
+        let paint_bounds = bounds(0., 60.);
+        let mut original = Scene::default();
+        original.push_layer(paint_bounds);
+        for (x, owner, revision) in [(0., 11, 31), (30., 12, 32)] {
+            let b = bounds(x, 10.);
+            Scene::with_test_scroll_owner(owner, || {
+                original.with_test_damage_region(b, revision, |scene| {
+                    scene.insert_primitive(Quad {
+                        bounds: b,
+                        content_mask: ContentMask {
+                            bounds: paint_bounds,
+                        },
+                        background: rgb(0x009955).into(),
+                        ..Default::default()
+                    });
+                });
+            });
+        }
+        original.pop_layer();
+        original.finish();
+        let mut replayed = Scene::default();
+        replayed.replay(0..original.len(), &original);
+        replayed.finish();
+        let mut ids = Vec::new();
+        for (scene, reused) in [(&original, false), (&replayed, true)] {
+            assert_eq!(scene.quads.len(), 2);
+            for (i, quad) in scene.quads.iter().enumerate() {
+                let (owner, rev) = if quad.bounds.origin.x == ScaledPixels(0.) {
+                    (11, 31)
+                } else {
+                    assert_eq!(quad.bounds.origin.x, ScaledPixels(30.));
+                    (12, 32)
+                };
+                assert_eq!(scene.fast_scroll_owner(0, i), owner);
+                let region = scene.fast_damage_region(0, i).unwrap();
+                assert_eq!((region.bounds, region.revision), (quad.bounds, rev));
+                let (id, replay) = scene.fast_damage_source(0, i).unwrap();
+                assert_ne!(id, 0);
+                assert_eq!(replay, reused);
+                if reused {
+                    assert_eq!(ids[i], id);
+                } else {
+                    ids.push(id);
+                }
+            }
+        }
+        assert_ne!(ids[0], ids[1]);
+    });
+}
