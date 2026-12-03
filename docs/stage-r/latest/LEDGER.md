@@ -635,3 +635,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0053. The wrapper label reaches the Base trigger through its accessible name.
 
 - L-0104. The owner-provided accessible name reaches the actual close button. The default remains Close.
+
+- L-0066. The Base tree owns the semantic node. Component forwards its wrapper name to that node.

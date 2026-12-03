@@ -510,6 +510,7 @@ pub struct Tree {
     state: Entity<TreeState>,
     style: StyleRefinement,
     list_style: StyleRefinement,
+    accessibility_label: Option<gpui::SharedString>,
     render_item: Rc<RenderItem>,
 }
 
@@ -520,8 +521,15 @@ impl Tree {
             state: state.clone(),
             style: StyleRefinement::default(),
             list_style: StyleRefinement::default(),
+            accessibility_label: None,
             render_item: Rc::new(|_, _, _, _, _| div().into_any_element()),
         }
+    }
+
+    /// Sets the accessible name of the tree.
+    pub fn accessibility_label(mut self, label: impl Into<gpui::SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Supplies the application-owned content for each visible entry.
@@ -558,6 +566,9 @@ impl RenderOnce for Tree {
             .id(self.id)
             .test_support()
             .role(gpui::Role::Tree)
+            .when_some(self.accessibility_label, |tree, label| {
+                tree.aria_label(label)
+            })
             .key_context(CONTEXT)
             .track_focus(&focus_handle)
             .on_action(window.listener_for(&self.state, TreeState::on_action_confirm))

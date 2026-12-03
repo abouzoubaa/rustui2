@@ -33,6 +33,7 @@ pub struct Tree {
     id: ElementId,
     state: Entity<TreeState>,
     style: StyleRefinement,
+    accessibility_label: Option<gpui::SharedString>,
     render_item: Rc<RenderItem>,
     context_menu_builder: Option<Rc<ContextMenuBuilder>>,
     scroll_bounce: Option<bool>,
@@ -47,10 +48,17 @@ impl Tree {
             id: ElementId::Name(format!("tree-{}", state.entity_id()).into()),
             state: state.clone(),
             style: StyleRefinement::default(),
+            accessibility_label: None,
             render_item: Rc::new(render_item),
             context_menu_builder: None,
             scroll_bounce: None,
         }
+    }
+
+    /// Sets the accessible name of the tree.
+    pub fn accessibility_label(mut self, label: impl Into<gpui::SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Add a context menu to the tree's rows, built for the row right-clicked.
@@ -107,6 +115,9 @@ impl RenderOnce for Tree {
             })
             .child(
                 gpui_base::Tree::new(&self.state)
+                    .when_some(self.accessibility_label, |tree, label| {
+                        tree.accessibility_label(label)
+                    })
                     .item(move |ix, entry, entry_state, window, cx| {
                         // Capture only the id: cloning the entry would deep-clone
                         // its whole subtree for every visible row on every frame.
