@@ -555,6 +555,7 @@ pub struct DatePicker {
     cleanable: bool,
     placeholder: Option<SharedString>,
     display_value: Option<SharedString>,
+    accessibility_label: Option<SharedString>,
     size: Size,
     number_of_months: usize,
     presets: Option<Vec<DateRangePreset>>,
@@ -614,6 +615,7 @@ impl DatePicker {
             cleanable: false,
             placeholder: None,
             display_value: None,
+            accessibility_label: None,
             size: Size::default(),
             style: StyleRefinement::default(),
             number_of_months: 1,
@@ -627,6 +629,12 @@ impl DatePicker {
     /// Set the localized representation of the owner's selected date.
     pub fn display_value(mut self, value: impl Into<SharedString>) -> Self {
         self.display_value = Some(value.into());
+        self
+    }
+
+    /// Set the accessible name of the date picker.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
         self
     }
 
@@ -714,6 +722,7 @@ impl RenderOnce for DatePicker {
 
         BaseDatePicker::new(self.id, &state.focus_handle)
             .open(state.open)
+            .when_some(self.accessibility_label, |this, label| this.aria_label(label))
             .when(has_value, |this| this.aria_value(display_title.clone()))
             .disabled(self.disabled)
             .on_open_change(move |open, window, cx| {
