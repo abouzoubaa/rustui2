@@ -39,6 +39,7 @@ resolver = "2"
 ignored = ["gpui_macros"]
 
 [features]
+p2-counters = ["gpui-fast", "gpui-fast/p2-counters"]
 decimal = ["gpui-base/decimal"]
 default = ["gpui-fast"]
 gpui-fast = [

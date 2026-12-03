@@ -14,6 +14,8 @@ pinned_cargo check --workspace --all-targets --locked --offline
 pinned_cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 pinned_cargo test --workspace --lib --locked --offline
 
+RUSTUI_P2_COUNTERS=1 pinned_cargo test -p rustui --features p2-counters --test work_count_scene --locked --offline
+
 # Isolate the diagnostic allocator and each scripted workload from the normal test suite.
 budget_fixture="$(mktemp -d "${TMPDIR:-/tmp}/rustui-work-budgets.XXXXXXXX")"
 trap 'rm -rf "$budget_fixture"' EXIT

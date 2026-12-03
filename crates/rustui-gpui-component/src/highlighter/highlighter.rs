@@ -897,6 +897,8 @@ impl SyntaxHighlighter {
             ControlFlow::Continue(())
         };
         let mut cursor = QueryCursor::new();
+        #[cfg(feature = "p2-counters")]
+        gpui::p2_work::note_full_syntax(true);
         let mut matches = cursor.matches_with_options(
             &data.query,
             root_node,
@@ -1268,6 +1270,10 @@ impl SyntaxHighlighter {
         };
 
         let root_node = tree.root_node();
+        #[cfg(feature = "p2-counters")]
+        if range.start == 0 && range.end >= self.text.len() {
+            gpui::p2_work::note_full_syntax(false);
+        }
         let source = &self.text;
 
         // Query pre-parsed injection layers.

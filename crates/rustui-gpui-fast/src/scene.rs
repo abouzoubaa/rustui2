@@ -262,6 +262,8 @@ impl Scene {
             crate::fast::scene::set_draw_order(&mut primitive, order);
             self.push_primitive(primitive.clone(), order);
         }
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::inserted();
         self.paint_operations
             .push(PaintOperation::Primitive(primitive));
         true
@@ -283,6 +285,8 @@ impl Scene {
             Primitive::PolychromeSprite(sprite) => self.polychrome_sprites.push(*sprite),
             _ => self.push_primitive(primitive.clone(), order),
         }
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::inserted();
         self.paint_operations
             .push(PaintOperation::Primitive(primitive));
     }
@@ -290,6 +294,8 @@ impl Scene {
     pub(crate) fn fast_push_quad(&mut self, quad: Quad, order: DrawOrder) {
         let quad = Quad { order, ..quad };
         self.quads.push(quad);
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::inserted();
         self.paint_operations
             .push(PaintOperation::Primitive(Primitive::Quad(quad)));
     }
@@ -326,6 +332,8 @@ impl Scene {
     }
 
     pub fn replay(&mut self, range: Range<usize>, prev_scene: &Scene) {
+        #[cfg(feature = "p2-counters")]
+        let before = crate::p2_work::snapshot().inserted;
         crate::fast::layers::paint::replay_layers(self, range.clone(), prev_scene);
         let mut quads = crate::fast::scene::QuadRun::default(); // fast: split quads insert together
         let operations = &prev_scene.paint_operations[range]; // fast
@@ -369,6 +377,8 @@ impl Scene {
             }
         }
         quads.flush(self); // fast
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::after_replay(before);
     }
 
     pub fn finish(&mut self) {

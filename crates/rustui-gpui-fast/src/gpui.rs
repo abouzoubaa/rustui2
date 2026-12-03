@@ -38,6 +38,10 @@ mod element;
 mod elements;
 mod executor;
 mod fast;
+#[cfg(feature = "p2-counters")]
+#[doc(hidden)]
+#[path = "fast/p2_work.rs"]
+pub mod p2_work;
 mod geometry;
 mod gestures;
 mod global;

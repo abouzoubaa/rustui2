@@ -429,6 +429,8 @@ impl<E: Element> Drawable<E> {
     }
 
     pub(crate) fn prepaint(&mut self, window: &mut Window, cx: &mut App) {
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::prepaint();
         match mem::take(&mut self.phase) {
             ElementDrawPhase::RequestLayout {
                 layout_id,

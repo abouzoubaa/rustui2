@@ -737,3 +737,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0122. FastScrollViewport and the scroll-shift policy remain callable through the internal doc-hidden re-export used on v0.6.0.
 
 - L-0191. The same two keyboard tests pass at v0.6.0 and fail on latest. At chrono MIN and MAX, moving one day inward keeps the binding unchanged because extreme-year interaction is pending. Both tests stay active.
+
+- L-0202. The v0.6.0 instrumented Lab passed all nine workloads and their negative controls. Latest instruments real full syntax queries and every kept primitive (including batched replay), tags geometry bytes by tile/curve payload and includes native view primitives. A focused native scene test passed. The full Lab fixture now reaches the three missing G5 clock/slot APIs in KNOWN-FAILURES.md. No threshold or workload changed.
