@@ -9,7 +9,7 @@ fn bounds(x: f32, y: f32, w: f32, h: f32) -> Bounds<ScaledPixels> {
         size(ScaledPixels(w), ScaledPixels(h)),
     )
 }
-fn scene(offset: f32) -> Scene {
+fn scene(offset: f32, stripe: u32, footer: u32) -> Scene {
     let mut scene = Scene::default();
     let view = bounds(0., 0., 128., 128.);
     let clip = bounds(8., 8., 96., 112.);
@@ -31,8 +31,8 @@ fn scene(offset: f32) -> Scene {
         );
     }
     // A stationary stripe inside the moving clip and a stationary footer outside it.
-    quad(bounds(48., 40., 8., 5.), clip, 0xffff00);
-    quad(bounds(0., 122., 128., 4.), view, 0xffffff);
+    quad(bounds(48., 40., 8., 5.), clip, stripe);
+    quad(bounds(0., 122., 128., 4.), view, footer);
     scene.finish();
     scene
 }
@@ -49,11 +49,11 @@ impl MetalRenderer {
             let reference = retained::texture(&renderer.device, 128, 128)?;
             let size = gpui::size(DevicePixels(128), DevicePixels(128));
             let view = Area::of(&bounds(0., 0., 128., 128.));
-            let mut old_scene = scene(0.);
+            let mut old_scene = scene(0., 0xffff00, 0xffffff);
             let command = renderer.render_frame(&old_scene, &previous, size)?;
             let mut old_pixels = read(&renderer, &command, &previous)?;
             for dy in [-3., -6., -9., -6., -3., 0.] {
-                let new_scene = scene(dy);
+                let new_scene = scene(dy, 0xffff00, 0xffffff);
                 let sigs = |s| {
                     plan::signatures(s, &Default::default(), &inputs::dynamic)
                         .context("scroll scene signatures")
@@ -112,6 +112,38 @@ impl MetalRenderer {
                 std::mem::swap(&mut previous, &mut next);
                 old_scene = new_scene;
                 old_pixels = expected;
+            }
+            // Two disjoint changes require the second encoder to load the first repair.
+            let changed = scene(0., 0x0000ff, 0xff0000);
+            let dirty = [
+                Area::of(&bounds(48., 40., 8., 5.)),
+                Area::of(&bounds(0., 122., 128., 4.)),
+            ];
+            let command = renderer.render_frame(&changed, &reference, size)?;
+            let expected = read(&renderer, &command, &reference)?;
+            for repairs in [&dirty[..1], &dirty[..]] {
+                let command = encode(
+                    &mut renderer,
+                    &changed,
+                    &previous,
+                    &next,
+                    &[(view, view)],
+                    repairs,
+                    &pipelines,
+                )?;
+                let actual = read(&renderer, &command, &next)?;
+                if repairs.len() == 1 {
+                    let footer = 4 * (123 * 128 + 1);
+                    ensure!(
+                        actual[footer..footer + 4] != expected[footer..footer + 4],
+                        "omitting the footer must leave its old pixel"
+                    );
+                } else {
+                    ensure!(
+                        actual == expected,
+                        "two disjoint repair passes must preserve every pixel"
+                    );
+                }
             }
             Ok(())
         })

@@ -398,3 +398,69 @@ fn deferred_layer_replay_preserves_each_painted_quads_owner_and_revision() {
         assert_ne!(ids[0], ids[1]);
     });
 }
+
+#[test]
+fn declared_editor_row_invalidates_on_style_only_changes() {
+    use gpui::{StrikethroughStyle, TextRun, TextSystem, UnderlineStyle, WindowTextSystem, font};
+    use std::sync::Arc;
+
+    let text = WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(
+        gpui_apple::AppleTextSystem::new(),
+    ))));
+    let base = TextRun {
+        len: 3,
+        font: font(".SystemUIFont"),
+        color: black(),
+        ..Default::default()
+    };
+    let shape = |runs: &[TextRun]| text.shape_line("row".into(), px(16.), runs, None);
+    let original = shape(std::slice::from_ref(&base));
+    assert!(original.same_paint_as(&shape(std::slice::from_ref(&base))));
+    for styled in [
+        TextRun {
+            color: white(),
+            ..base.clone()
+        },
+        TextRun {
+            background_color: Some(white()),
+            ..base.clone()
+        },
+        TextRun {
+            underline: Some(UnderlineStyle {
+                thickness: px(1.),
+                ..Default::default()
+            }),
+            ..base.clone()
+        },
+        TextRun {
+            strikethrough: Some(StrikethroughStyle {
+                thickness: px(1.),
+                ..Default::default()
+            }),
+            ..base.clone()
+        },
+    ] {
+        assert!(!original.same_paint_as(&shape(std::slice::from_ref(&styled))));
+        let first = shape(&[
+            TextRun {
+                len: 1,
+                ..styled.clone()
+            },
+            TextRun {
+                len: 2,
+                ..base.clone()
+            },
+        ]);
+        let second = shape(&[
+            TextRun { len: 2, ..styled },
+            TextRun {
+                len: 1,
+                ..base.clone()
+            },
+        ]);
+        assert!(
+            !first.same_paint_as(&second),
+            "moving a decoration boundary must invalidate the row"
+        );
+    }
+}
