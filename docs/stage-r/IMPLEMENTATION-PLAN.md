@@ -1,10 +1,10 @@
 # RustUI Stage R — Implementation Plan and Roadmap
 
-Owner: Adil Bouzoubaa · Version: 3 Dec 2026 · Source of truth for ticket scope and gates. R-PLAN.md holds the phase order and points here.
+Owner: Adil Bouzoubaa · Version: 3 Dec 2026 (architecture approved) · Source of truth: the Claude Docs plan; this file is a copy for the repository.
 
 ## Summary
 
-Stage R runs in phases 0 to 10, with baseline phase 1M alongside phase 1: rustui2 first moves to the latest GPUI Fast 0.1.20, GPUI Kit 0.12.0 and gpui-pre 0.3.15, and every feature in the two source files then lands on that validated base. The two sources are the handoff for this reviewer role and "Stage R addons" Parts 0–8. Every item they contain appears in the traceability index below, mapped to a ticket and phase, or to a written reason why it is conditional or not adopted.
+Stage R runs in phases 0 to 10, with baseline phase 1M alongside phase 1: rustui2 first moves to the latest GPUI Fast 0.1.20, GPUI Kit 0.12.0, with GPUI Fast as the only UI engine on every platform, and every feature in the two source files then lands on that validated base. The two sources are the handoff for this reviewer role and "Stage R addons" Parts 0–8. Every item they contain appears in the traceability index below, mapped to a ticket and phase, or to a written reason why it is conditional or not adopted. The end state is one framework: rustui is the only public API, over two internal layers that rustui2 owns, the GPUI Fast engine and the toolkit taken from GPUI Kit (architecture approved 3 Dec 2026).
 
 Three decisions shape the order:
 
@@ -36,7 +36,7 @@ These rules come from the handoff, Part 1 §1, Part 5.12 and AGENTS.md, and they
 
 ## Roadmap overview
 
-*Roadmap diagram: see the PDF or the whiteboard. Phases run 0 → 1 (with 1M alongside) → 2 → … → 10, each closing on its gate.*
+*Roadmap diagram: see the PDF or the live plan (phases 0–10 plus 1M baselines and 1U R-UNIFY, each with its gate).*
 
 Read it top to bottom: each phase closes on the gate at its right. Phase 1M only measures the v0.6.0 code and runs beside Phase 1. Phase 5 tickets may interleave with Phase 4 when the Mac is free for measuring.
 
@@ -57,7 +57,7 @@ All 411 upstream commits since RustUI's pins (146 in GPUI Fast 0.1.15–0.1.20, 
 | Telemetry and benches | Input-latency histograms, frame telemetry, instruction-count bench harness | P1M-02, P1M-03 and the R1 HUD reuse them |
 | Accessibility | AccessKit built in; visible-only clicks; LiveRegion; many disabled, focus and naming fixes | R5 re-scoped to audit and gaps; many RustUI patches likely solved upstream |
 | Dates | Kit calendar and Fast scheduler moved to jiff | Calendar becomes batch R-LATEST-6a; jiff is an owner decision |
-| gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | R-LATEST-PLAN may find gpui-pre only in the web and wgpu crates |
+| gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | Zed-engine crates leave every supported graph before R-LATEST-V (macOS in R-LATEST-0, others in R-LATEST-7) |
 
 Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame scheduling (G5 patches vs CADisplayLink), the editor (fold caches, Enter cheap-first and visible-row reuse vs Kit's soft wrap, display-map versions and parse budgets), the calendar, right-to-left (Kit's global direction), and accessibility semantics. Note: the renderer redesign is tagged 0.1.18 and shipped with 0.1.19.
 
@@ -87,28 +87,59 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 ### Phase 1 — R-LATEST migration (owner decision: latest-first)
 
 1. **R-LATEST-PLAN:** roadmap rewrite, dependency resolution against RustUI's real lockfile, patch-replay and vendoring inventory, AGENTS.md branch rules.
-2. **R-LATEST-LEDGER** (2–3 tickets): every active RustUI change in four groups (187 approved patches incl. block and cosmic-text; owned-crate files; RustUI-added GPUI APIs; wrapper code in crates/rustui and the apps), each with a test ID; shared tests allowed when they assert each item. It also records the GPUI dependency and feature audit, before and planned after (see "GPUI Fast only on macOS" below).
-3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only on macOS" check below.
+2. **R-LATEST-LEDGER** (2–3 tickets): every active RustUI change in four groups (187 approved patches incl. block and cosmic-text; owned-crate files; RustUI-added GPUI APIs; wrapper code in crates/rustui and the apps), each with a test ID; shared tests allowed when they assert each item. It also records the GPUI dependency and feature audit, before and planned after (see "GPUI Fast only, on every platform" below), the component audit (categories A–D, see Phase 1U), the public API inventory, and commits the v0.6.0 public API snapshot before any migration code changes.
+3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only, on every platform" check below and an unchanged public API snapshot (any difference needs owner approval).
 4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area.
 5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
 6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
 7. **R-LATEST-5 Accessibility, input, IME.** RustUI's accessibility patches (disabled states, focus, naming; many now fixed upstream) vs upstream accessibility focus, dead-key input, keyboard navigation and accessibility memory fixes; Arabic and Japanese IME checked.
 8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and jiff needs the owner. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
-9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; web stays deferred.
-10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main. Then r-latest merges into main.
+9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
+10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. Then r-latest merges into main.
 
 Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase.
 
-### GPUI Fast only on macOS (owner requirement, 3 Dec 2026)
+### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
-GPUI Fast is RustUI's only UI engine in the default macOS build, and the migration must not bring gpui-pre back. gpui-kit-assets 0.12.0 declares `default = ["gpui-pre"]`, and its `gpui-fast` feature does not turn that default off, so RustUI's current `features = ["gpui-fast"]` line alone would pull gpui-pre in.
+GPUI Fast is RustUI2's only UI engine on every platform, and the migration must not bring the Zed engine (gpui-pre) back anywhere. gpui-kit-assets 0.12.0 declares `default = ["gpui-pre"]`, and its `gpui-fast` feature does not turn that default off, so RustUI's current `features = ["gpui-fast"]` line alone would pull gpui-pre in.
 
 1. **Audit (R-LATEST-LEDGER):** every direct and transitive GPUI Kit dependency and its enabled Cargo features, gpui-kit-assets included, on v0.6.0 and on the planned latest graph.
 2. **Configure (R-LATEST-0):** gpui-kit-assets with `default-features = false` and `features = ["gpui-fast"]`, plus any other feature the audit shows RustUI needs. Each other Kit dependency gets the same treatment only where its own audit justifies it.
-3. **Verify:** `cargo tree --target aarch64-apple-darwin -e normal,features -i <gpui-pre package>` for every workspace default member and app shows no path. Any remaining path is either removed or explained with code evidence before an owner decision.
-4. **Other targets:** gpui-pre stays only on non-macOS targets that demonstrably need it, with their source and compatibility kept. Web execution stays deferred until MVP.
+3. **Verify:** `cargo tree --target aarch64-apple-darwin -e normal,features -i <gpui-pre package>` for every workspace default member and app shows no path; from R-LATEST-7 the same check covers the Linux, Windows and wasm32 graphs. Any remaining path is either removed or explained with code evidence before an owner decision.
+4. **Other targets:** GPUI Fast is the only UI engine on every platform (owner decision, 3 Dec 2026). Zed-engine crates (gpui-pre and its engine crates) are never an alternative or fallback: on Linux, Windows and the wasm32 build graph they are replaced by GPUI Fast's own platform crates in R-LATEST-7, and their old source folders are archived, not deleted. GPUI Fast's own gpui-pre-\* helper crates (collections, sum-tree, util and others) are part of GPUI Fast and stay. Web execution stays deferred until MVP.
 5. **No lost function:** icons, images, widgets, accessibility and every existing behaviour still work: full check.sh, Playground stories rendered, side-by-side screenshots of icons and images (light and dark), accessibility tests. A dependency is never removed by disabling a function RustUI uses.
-6. **Record and guard:** the dependency graph before and after, package counts and test results go into the ledger. A check in scripts/check.sh fails if gpui-pre reappears in the default macOS graph. R-LATEST-V repeats checks 3, 5 and 6.
+6. **Record and guard:** the dependency graph before and after, package counts and test results go into the ledger. A check in scripts/check.sh fails if a Zed-engine crate appears in the macOS graph, and from R-LATEST-7 also in the Linux, Windows or wasm32 graph. R-LATEST-V repeats checks 3 to 6 and fails if any Zed-engine crate remains in any of those graphs.
+
+### Phase 1U — R-UNIFY: one framework (owner-approved 3 Dec 2026)
+
+R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It changes structure, not behaviour: every R-UNIFY PR must keep the v0.6.0 public API snapshot unchanged (except the U-2 boundary change, which needs explicit owner approval) and pass the same visual, behaviour and performance gates as Phase 1.
+
+**Architecture rules (the six approved decisions):**
+
+1. One public API: `rustui`. Apps never import the engine or the toolkit directly.
+2. Two internal layers that rustui2 owns: the GPUI Fast engine and the toolkit taken from GPUI Kit. Kit stays in its own internal crates; it is not merged into `rustui`.
+3. U-2 removes `pub use gpui;` and `pub use gpui_component;` from `rustui`. Anything an app still needs is re-exported by name, one item at a time.
+4. The Zed-engine folders are archived (moved to `archive/`, kept in git history), never deleted.
+5. Order: R-LATEST-V → R-UNIFY → R-DOC.
+6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
+
+**Component categories** (assigned per component in R-LATEST-LEDGER-2):
+
+- **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
+- **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
+- **C — RustUI's own:** no Kit widget. Stays as it is; only imports change.
+- **D — Kit-only:** Kit has it, RustUI does not expose it. Internal until approved (rule 6).
+
+**Tickets:**
+
+- **U-0** — confirm the public API snapshot from LEDGER-2 still matches main; no code change.
+- **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
+- **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
+- **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
+- **U-4 … U-n** — one PR per component family (categories A and B), each with its tests from the ledger. The exact count comes from LEDGER-2.
+- **U-Z** — closing check: re-run the GPUI Fast-only check on the macOS, Linux, Windows and wasm32 graphs (GPUI Fast's helper crates are allowed) and confirm the Zed-engine folders archived in R-LATEST-7 are still unused.
+
+**Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
 
 ### Phase 2 — Upstream pipeline (needed before the first post-migration upstream release)
 
@@ -118,7 +149,7 @@ GPUI Fast is RustUI's only UI engine in the default macOS build, and the migrati
 4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
 5. **P2-05 Second-agent spec check** against the diff.
 6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
-7. **P2-07 Release watch:** GPUI Fast, GPUI Kit, gpui-pre and Zed GPUI releases checked weekly for input, IME, accessibility and macOS fixes.
+7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
 8. **P2-08 MVP definition** written now (see Phase 10).
 
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
@@ -532,6 +563,8 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | 14 | Slug licence confirmation for outline text | P8-04 |
 | 15 | MVP definition and rename timing | P2-08, Phase 10 |
 | 16 | Each upstream feature newly exposed through RustUI's API | P9-UP |
+
+**Approved 3 Dec 2026 (architecture):** the owner approved all six decisions of the architecture proposal — one public API over two internal layers rustui2 owns; Kit kept in separate internal crates; whole-crate re-exports removed in U-2; Zed-engine folders archived, not deleted; R-UNIFY after R-LATEST-V and before R-DOC; Kit-only widgets internal until approved. GPUI Fast is the only UI engine on every platform.
 
 ## Risks
 
