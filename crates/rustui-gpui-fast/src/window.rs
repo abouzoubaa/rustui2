@@ -2874,6 +2874,13 @@ impl Window {
         self.modal_focus_scope = scope.map(|scope| (scope.downgrade(), owner, seen));
     }
 
+    /// The active focus scope in a test window.
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn modal_focus_scope_for_test(&self) -> Option<FocusHandle> {
+        self.modal_focus_scope.as_ref()?.0.upgrade()
+    }
+
     pub fn modal_focus_contains(&self, scope: &FocusHandle, target: &FocusHandle) -> bool {
         self.rendered_frame
             .dispatch_tree

@@ -191,47 +191,54 @@ fn open_modal(
     });
     window.simulate_event(gpui::KeyUpEvent { keystroke: key });
     draw(window);
-    let modal_root = window.update(|window, app| {
+    let scope = window.update(|window, app| {
+        let scope = window
+            .modal_focus_scope_for_test()
+            .expect("active modal scope");
         match kind {
-            ModalKind::Dialog => assert!(window.has_active_dialog(app)),
-            ModalKind::Sheet => assert!(window.has_active_sheet(app)),
+            ModalKind::Dialog => {
+                assert!(window.has_active_dialog(app));
+                assert!(
+                    scope.contains_focused(window, app) && !scope.is_focused(window),
+                    "Kit opens a dialog with its first eligible child focused"
+                );
+            }
+            ModalKind::Sheet => {
+                assert!(window.has_active_sheet(app));
+                assert!(scope.is_focused(window));
+                window.focus_next(app);
+            }
         }
-        let initial = window.focused(app).expect("modal starts with focus");
-        assert_ne!(initial, trigger);
-        assert_ne!(&initial, behind);
-        window.focus_next(app);
-        initial
+        scope
     });
     draw(window);
-    let first_modal = window.update(|window, app| {
-        let first = window.focused(app).expect("modal has a first tab stop");
+    let first = window.update(|window, app| {
+        let first = window.focused(app).expect("modal first tab stop");
+        assert!(scope.contains(&first, window));
+        assert_ne!(first, scope);
         assert_ne!(first, trigger);
         assert_ne!(&first, behind);
-        assert_ne!(
-            first, modal_root,
-            "forward traversal must leave the modal root"
+        assert_ne!(&first, second);
+        window.focus(second, app);
+        assert!(scope.contains(second, window));
+        window.focus(behind, app);
+        window.focus(&trigger, app);
+        assert_eq!(
+            window.focused(app).as_ref(),
+            Some(second),
+            "neither background handle may steal focus from a modal child"
         );
-        assert_ne!(
-            &first, second,
-            "first tab stop must survive the removal case"
-        );
-        assert!(modal_root.contains(&first, window));
         first
     });
-    window.update(|window, app| window.focus(second, app));
     draw(window);
-    window.update(|window, app| {
-        assert_eq!(window.focused(app).as_ref(), Some(second));
-        assert!(modal_root.contains(second, window));
-    });
     assert!(window.debug_bounds("modal-first").is_some());
     assert!(window.debug_bounds("modal-second").is_some());
-    (trigger, modal_root, first_modal)
+    (trigger, scope, first)
 }
 
 fn recover(cx: &mut gpui::TestAppContext, kind: ModalKind, remove_focused: bool) {
-    let (owner, window, _first, second, behind) = setup(cx, kind);
-    let (trigger, modal_root, first_modal) = open_modal(window, kind, &second, &behind);
+    let (owner, window, _, second, behind) = setup(cx, kind);
+    let (trigger, scope, first) = open_modal(window, kind, &second, &behind);
     let background_events = Rc::new(Cell::new(0));
     let subscriptions = window.update(|window, app| {
         let trigger_events = background_events.clone();
@@ -292,15 +299,14 @@ fn recover(cx: &mut gpui::TestAppContext, kind: ModalKind, remove_focused: bool)
             ModalKind::Dialog => assert!(window.has_active_dialog(app)),
             ModalKind::Sheet => assert!(window.has_active_sheet(app)),
         }
-        let expected = if remove_focused {
-            &first_modal
-        } else {
-            &second
-        };
+        let expected = if remove_focused { &first } else { &second };
         assert!(
-            modal_root.contains(expected, window),
-            "expected focus must remain inside the modal"
+            scope.contains(expected, window),
+            "expected focus is in the modal"
         );
+        assert_eq!(window.focused(app).as_ref(), Some(expected));
+        window.focus(&behind, app);
+        window.focus(&trigger, app);
         assert_eq!(window.focused(app).as_ref(), Some(expected));
         assert_ne!(window.focused(app).as_ref(), Some(&behind));
         assert_ne!(window.focused(app).as_ref(), Some(&trigger));
@@ -631,7 +637,7 @@ fn popup_confirmation_without_selection_keeps_menu_open_and_arrows_skip_disabled
 #[gpui::test]
 fn sheet_close_button_exposes_localized_accessible_name(cx: &mut gpui::TestAppContext) {
     let (_, window, _, second, behind) = setup(cx, ModalKind::Sheet);
-    let _ = open_modal(window, ModalKind::Sheet, &second, &behind);
+    open_modal(window, ModalKind::Sheet, &second, &behind);
     window.update(|window, app| {
         window.draw(app).clear(app);
         let tree: serde_json::Value =
@@ -677,7 +683,7 @@ fn sheet_close_button_uses_french_catalog_label(cx: &mut gpui::TestAppContext) {
         .unwrap();
     cx.update(|app| activate_localization(catalogs, fr, app));
     let (_, window, _, second, behind) = setup(cx, ModalKind::Sheet);
-    let _ = open_modal(window, ModalKind::Sheet, &second, &behind);
+    open_modal(window, ModalKind::Sheet, &second, &behind);
     window.update(|window, app| {
         window.draw(app).clear(app);
         let tree: serde_json::Value =
