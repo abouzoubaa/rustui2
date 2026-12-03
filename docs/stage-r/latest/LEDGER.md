@@ -661,3 +661,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0078. The parent is re-resolved by GPUI window handle before repositioning. Baseline moving and resizing anchor tests passed.
 
 - L-0079. Ported the original child-window filter with its focused native regression.
+
+- L-0080. AppKit setFrame can synchronously re-enter GPUI. The foreground task checks that the child is still open and applies the new frame outside the state lock.
