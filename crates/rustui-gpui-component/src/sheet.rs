@@ -62,6 +62,7 @@ pub struct Sheet {
     pub(crate) selection_scope: TextSelectionScopeId,
     resizable: bool,
     on_close: Rc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>,
+    close_accessibility_label: Option<gpui::SharedString>,
     title: Option<AnyElement>,
     footer: Option<AnyElement>,
     style: StyleRefinement,
@@ -79,6 +80,7 @@ impl Sheet {
             size: DefiniteLength::Absolute(px(350.).into()),
             selection_scope: TextSelectionScopeId::default(),
             resizable: true,
+            close_accessibility_label: None,
             title: None,
             footer: None,
             style: StyleRefinement::default(),
@@ -87,6 +89,12 @@ impl Sheet {
             overlay_closable: true,
             on_close: Rc::new(|_, _, _| {}),
         }
+    }
+
+    /// Sets the accessible name of the sheet close button.
+    pub fn close_accessibility_label(mut self, label: impl Into<gpui::SharedString>) -> Self {
+        self.close_accessibility_label = Some(label.into());
+        self
     }
 
     /// Sets the title of the sheet.
@@ -226,7 +234,11 @@ impl RenderOnce for Sheet {
                             .small()
                             .ghost()
                             .icon(IconName::Close)
-                            .accessibility_label("Close")
+                            .accessibility_label(
+                                self.close_accessibility_label
+                                    .clone()
+                                    .unwrap_or_else(|| "Close".into()),
+                            )
                             .on_click(|_, window, cx| {
                                 window.dispatch_action(Box::new(Cancel), cx);
                             }),

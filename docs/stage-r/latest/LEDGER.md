@@ -633,3 +633,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0191. The public binding retains chrono. The civil conversion passed a focused test at both Kit limits, at year zero and on leap day. Unrepresentable owner values retain their display, suppress write-back and disable interaction. Extreme-year navigation is pending by owner decision. The initial fixture had a wrong relative module path. Its corrected absolute path executed the same source.
 
 - L-0053. The wrapper label reaches the Base trigger through its accessible name.
+
+- L-0104. The owner-provided accessible name reaches the actual close button. The default remains Close.
