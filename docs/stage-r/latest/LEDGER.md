@@ -629,3 +629,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0039. text_field_validation_lifecycle passed on v0.6.0 before the ordinary-source port.
 
 - L-0076. input_placeholder_override_survives_theme_resolution passed on v0.6.0 before the ordinary-source port.
+
+- L-0191. The public binding retains chrono. The civil conversion passed a focused test at both Kit limits, at year zero and on leap day. Unrepresentable owner values retain their display, suppress write-back and disable interaction. Extreme-year navigation is pending by owner decision. The initial fixture had a wrong relative module path. Its corrected absolute path executed the same source.

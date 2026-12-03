@@ -305,6 +305,15 @@ impl DatePickerState {
     }
 
     /// Get the date part of the value.
+    pub fn week_start(&self) -> Weekday {
+        self.first_day_of_week
+    }
+
+    pub fn set_week_start(&mut self, day: Weekday, cx: &mut Context<Self>) {
+        self.first_day_of_week = day;
+        cx.notify();
+    }
+
     pub fn date(&self) -> Date {
         self.date
     }
@@ -545,6 +554,7 @@ pub struct DatePicker {
     state: Entity<DatePickerState>,
     cleanable: bool,
     placeholder: Option<SharedString>,
+    display_value: Option<SharedString>,
     size: Size,
     number_of_months: usize,
     presets: Option<Vec<DateRangePreset>>,
@@ -603,6 +613,7 @@ impl DatePicker {
             state: state.clone(),
             cleanable: false,
             placeholder: None,
+            display_value: None,
             size: Size::default(),
             style: StyleRefinement::default(),
             number_of_months: 1,
@@ -611,6 +622,12 @@ impl DatePicker {
             focus_ring_enabled: true,
             disabled: false,
         }
+    }
+
+    /// Set the localized representation of the owner's selected date.
+    pub fn display_value(mut self, value: impl Into<SharedString>) -> Self {
+        self.display_value = Some(value.into());
+        self
     }
 
     /// Set the placeholder of the date picker, default: "".
@@ -685,9 +702,10 @@ impl RenderOnce for DatePicker {
             .placeholder
             .clone()
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
-        let display_title = state
-            .date_time()
-            .format(&state.display_format())
+        let has_value = self.display_value.is_some() || state.date.is_some();
+        let display_title = self
+            .display_value
+            .or_else(|| state.date_time().format(&state.display_format()))
             .unwrap_or(placeholder);
 
         let (bg, fg) = input_style(self.disabled, cx);
@@ -696,9 +714,7 @@ impl RenderOnce for DatePicker {
 
         BaseDatePicker::new(self.id, &state.focus_handle)
             .open(state.open)
-            .when(state.date.is_some(), |this| {
-                this.aria_value(display_title.clone())
-            })
+            .when(has_value, |this| this.aria_value(display_title.clone()))
             .disabled(self.disabled)
             .on_open_change(move |open, window, cx| {
                 picker_state.update(cx, |state, cx| state.set_open(open, window, cx));
@@ -763,7 +779,7 @@ impl RenderOnce for DatePicker {
                                     .when(state.edited_time_precision().is_some(), |this| {
                                         this.font_features(tabular_figures())
                                     })
-                                    .when(!state.date.is_some(), |this| {
+                                    .when(!has_value, |this| {
                                         this.text_color(cx.theme().muted_foreground)
                                     })
                                     .child(display_title),

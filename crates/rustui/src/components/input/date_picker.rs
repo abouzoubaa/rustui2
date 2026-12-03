@@ -2,13 +2,15 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use chrono::{Datelike, NaiveDate, Weekday};
+use super::date_boundary::{chrono_date, kit_date};
+use chrono::{Datelike, NaiveDate};
 use gpui::{AnyElement, AppContext as _, IntoElement, SharedString};
 use gpui_component::{
     Disableable as _,
     calendar::Date as CalendarDate,
     date_picker::{DatePicker as GpuiDatePicker, DatePickerEvent, DatePickerState, DateTime},
 };
+use jiff::civil::Weekday;
 use rustui_core::{Binding, Identity};
 use rustui_i18n::{
     CivilDate, DateLength, LayoutDirection, Locale, LocaleFormatter, Weekday as LocaleWeekday,
@@ -24,16 +26,16 @@ fn localized_calendar(
     value: Option<NaiveDate>,
 ) -> (Weekday, Option<String>) {
     let Some(formatter) = locale.and_then(|locale| LocaleFormatter::try_new(locale).ok()) else {
-        return (Weekday::Sun, None);
+        return (Weekday::Sunday, None);
     };
     let week_start = match formatter.first_weekday() {
-        Ok(LocaleWeekday::Monday) => Weekday::Mon,
-        Ok(LocaleWeekday::Tuesday) => Weekday::Tue,
-        Ok(LocaleWeekday::Wednesday) => Weekday::Wed,
-        Ok(LocaleWeekday::Thursday) => Weekday::Thu,
-        Ok(LocaleWeekday::Friday) => Weekday::Fri,
-        Ok(LocaleWeekday::Saturday) => Weekday::Sat,
-        Ok(LocaleWeekday::Sunday) | Err(_) => Weekday::Sun,
+        Ok(LocaleWeekday::Monday) => Weekday::Monday,
+        Ok(LocaleWeekday::Tuesday) => Weekday::Tuesday,
+        Ok(LocaleWeekday::Wednesday) => Weekday::Wednesday,
+        Ok(LocaleWeekday::Thursday) => Weekday::Thursday,
+        Ok(LocaleWeekday::Friday) => Weekday::Friday,
+        Ok(LocaleWeekday::Saturday) => Weekday::Saturday,
+        Ok(LocaleWeekday::Sunday) | Err(_) => Weekday::Sunday,
     };
     let title = value.and_then(|date| {
         formatter
@@ -259,9 +261,9 @@ impl View for DatePickerView {
         let (bridge, created) = context.retained_entity(identity.clone(), move |window, cx| {
             let state = cx.new(|cx| {
                 let mut state = DatePickerState::new(window, cx);
-                state.set_date(CalendarDate::Single(initial_value), window, cx);
-                if let Some(date) = initial_value {
-                    state.set_year_range(year_range_around(date), cx);
+                if let Some(date) = initial_value.and_then(kit_date) {
+                    state.set_date(CalendarDate::Single(Some(date)), window, cx);
+                    state.set_year_range(year_range_around(chrono_date(date)), cx);
                 }
                 state
             });
@@ -273,7 +275,12 @@ impl View for DatePickerView {
 
         let state = bridge.read(context.app()).state.clone();
         let current = self.value.value();
-        let (week_start, display_value) = localized_calendar(context.locale(), current);
+        let (week_start, mut display_value) = localized_calendar(context.locale(), current);
+        // Keep an out-of-range owner value intact until the extreme-year UI is available.
+        let outside_kit = current.filter(|date| kit_date(*date).is_none());
+        if let Some(date) = outside_kit {
+            display_value.get_or_insert_with(|| date.format("%Y/%m/%d").to_string());
+        }
         if state.read(context.app()).week_start() != week_start {
             context.update_entity(&state, move |state, _window, cx| {
                 state.set_week_start(week_start, cx);
@@ -283,17 +290,18 @@ impl View for DatePickerView {
             CalendarDate::Single(value) => value,
             CalendarDate::Range(_, _) => unreachable!("RustUI DatePicker retains one date"),
         };
-        if retained != current {
+        if outside_kit.is_none() && retained != current.and_then(kit_date) {
             context.update_entity(&state, move |state, window, cx| {
-                state.set_date(CalendarDate::Single(current), window, cx);
-                if let Some(date) = current {
+                state.set_date(CalendarDate::Single(current.and_then(kit_date)), window, cx);
+                if let Some(date) = current.filter(|d| kit_date(*d).is_some()) {
                     state.set_year_range(year_range_around(date), cx);
                 }
             });
         }
 
         let writer = bridge.read(context.app()).writer.clone();
-        if self.disabled {
+        let disabled = self.disabled || outside_kit.is_some();
+        if disabled {
             *writer.borrow_mut() = None;
         } else {
             replace_event_writer(&writer, context.binding_writer(self.value.clone()));
@@ -309,7 +317,7 @@ impl View for DatePickerView {
                     match *value {
                         DateTime::Single(value) => write_with_current_writer(
                             &current_writer,
-                            value.map(|value| value.date()),
+                            value.map(|value| chrono_date(value.date())),
                             cx,
                         ),
                         DateTime::Range(_, _) => {
@@ -323,8 +331,8 @@ impl View for DatePickerView {
         context.update_entity(&state, |state, window, cx| {
             use gpui::Focusable as _;
             let focus = state.focus_handle(cx);
-            crate::components::input::leave_disabled_focus(self.disabled, &focus, window, cx);
-            focus.tab_stop(!self.disabled);
+            crate::components::input::leave_disabled_focus(disabled, &focus, window, cx);
+            focus.tab_stop(!disabled);
         });
         let mut picker = GpuiDatePicker::new(&state)
             .placeholder(self.visible_label(|id| context.localized_message(id)))
@@ -332,7 +340,7 @@ impl View for DatePickerView {
             .cleanable(self.cleanable)
             .number_of_months(self.number_of_months)
             .appearance(self.appearance)
-            .disabled(self.disabled);
+            .disabled(disabled);
         if let Some(display_value) = display_value {
             picker = picker.display_value(display_value);
         }
@@ -411,10 +419,13 @@ mod tests {
                 cx.notify();
             });
             let _ = window.draw(app);
-            assert_eq!(state.read(app).date(), CalendarDate::Single(Some(external)));
+            assert_eq!(
+                state.read(app).date(),
+                CalendarDate::Single(kit_date(external))
+            );
             state.update(app, |_, cx| {
                 cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
-                    late.and_hms_opt(0, 0, 0).unwrap(),
+                    kit_date(late).unwrap().at(0, 0, 0, 0),
                 ))))
             });
         });
@@ -428,7 +439,7 @@ mod tests {
             let _ = window.draw(app);
             state.update(app, |_, cx| {
                 cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
-                    late.and_hms_opt(0, 0, 0).unwrap(),
+                    kit_date(late).unwrap().at(0, 0, 0, 0),
                 ))))
             });
         });
@@ -447,16 +458,19 @@ mod tests {
         let (en_week, en_date) = localized_calendar(Some(&english), Some(date));
         assert_eq!(
             (fr_week, ar_week, en_week),
-            (Weekday::Mon, Weekday::Sat, Weekday::Sun)
+            (Weekday::Monday, Weekday::Saturday, Weekday::Sunday)
         );
         let (fr_date, ar_date, en_date) = (fr_date.unwrap(), ar_date.unwrap(), en_date.unwrap());
         assert_ne!(fr_date, en_date);
         assert_ne!(ar_date, en_date);
         assert_eq!(
             localized_calendar(Some(&french), None),
-            (Weekday::Mon, None)
+            (Weekday::Monday, None)
         );
-        assert_eq!(localized_calendar(None, Some(date)), (Weekday::Sun, None));
+        assert_eq!(
+            localized_calendar(None, Some(date)),
+            (Weekday::Sunday, None)
+        );
     }
 
     #[gpui::test]
@@ -575,8 +589,8 @@ mod tests {
                 GpuiDatePicker::new(&self.state).right_to_left(true)
             }
         }
-        let initial = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
-        let disabled = initial.succ_opt().unwrap();
+        let initial = jiff::civil::Date::constant(2026, 10, 28);
+        let disabled = initial.tomorrow().ok().unwrap();
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -625,7 +639,7 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date(),
-                CalendarDate::Single(initial.succ_opt().unwrap().succ_opt())
+                CalendarDate::Single(initial.tomorrow().ok().unwrap().tomorrow().ok())
             );
         });
     }
@@ -642,8 +656,8 @@ mod tests {
                 GpuiDatePicker::new(&self.state)
             }
         }
-        let start = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
-        let initial = CalendarDate::Range(Some(start), Some(start.succ_opt().unwrap()));
+        let start = jiff::civil::Date::constant(2026, 10, 28);
+        let initial = CalendarDate::Range(Some(start), Some(start.tomorrow().ok().unwrap()));
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -684,7 +698,10 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date(),
-                CalendarDate::Range(start.succ_opt(), start.succ_opt().unwrap().succ_opt())
+                CalendarDate::Range(
+                    start.tomorrow().ok(),
+                    start.tomorrow().ok().unwrap().tomorrow().ok()
+                )
             )
         });
     }
@@ -702,10 +719,7 @@ mod tests {
                 GpuiDatePicker::new(&self.state)
             }
         }
-        let initial = NaiveDate::from_ymd_opt(2026, 10, 28)
-            .unwrap()
-            .and_hms_opt(13, 45, 0)
-            .unwrap();
+        let initial = jiff::civil::Date::constant(2026, 10, 28).at(13, 45, 0, 0);
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -740,7 +754,7 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date_time(),
-                DateTime::Single(Some(initial + chrono::Duration::days(1)))
+                DateTime::Single(Some(initial + jiff::Span::new().days(1)))
             )
         });
     }
@@ -960,27 +974,27 @@ mod tests {
         let (probe, window) = cx.add_window_view(|window, cx| Probe {
             calendar: cx.new(|cx| CalendarState::new(window, cx)),
             items: Rc::new(RefCell::new(Vec::new())),
-            first_day: Weekday::Sun,
+            first_day: Weekday::Sunday,
         });
-        for date in [NaiveDate::MIN, NaiveDate::MAX] {
+        for date in [jiff::civil::Date::MIN, jiff::civil::Date::MAX] {
             window.update(|window, app| {
                 let calendar = probe.read(app).calendar.clone();
                 calendar.update(app, |calendar, cx| {
                     calendar.set_date(Date::Single(Some(date)), window, cx);
-                    if date == NaiveDate::MIN {
+                    if date == jiff::civil::Date::MIN {
                         calendar.prev_month();
                     } else {
                         calendar.next_month();
                     }
                     assert_eq!(
                         (calendar.current_year(), calendar.current_month()),
-                        (date.year(), date.month() as u8)
+                        (i32::from(date.year()), date.month() as u8)
                     );
                     assert!(calendar.days().iter().flatten().any(|day| *day == date));
                 });
                 let _ = window.draw(app);
                 let items = probe.read(app).items.borrow();
-                let disabled_kind = if date == NaiveDate::MIN {
+                let disabled_kind = if date == jiff::civil::Date::MIN {
                     CalendarItemKind::Previous
                 } else {
                     CalendarItemKind::Next
@@ -992,7 +1006,7 @@ mod tests {
                 );
             });
         }
-        for first_day in [Weekday::Mon, Weekday::Sat] {
+        for first_day in [Weekday::Monday, Weekday::Saturday] {
             window.update(|window, app| {
                 probe.update(app, |probe, cx| {
                     probe.first_day = first_day;
