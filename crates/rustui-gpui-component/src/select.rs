@@ -79,7 +79,16 @@ where
 
 // MARK: SelectOptions (builder only — applied to SearchableListState during render)
 
+struct AutoWidthCache {
+    titles: Vec<SharedString>,
+    font: gpui::Font,
+    font_size: gpui::Pixels,
+    text_width: gpui::Pixels,
+}
+
 struct SelectOptions {
+    auto_fit_menu: bool,
+    right_to_left: Option<bool>,
     style: StyleRefinement,
     size: Size,
     icon: Option<Icon>,
@@ -104,6 +113,8 @@ impl Default for SelectOptions {
             size: Size::default(),
             icon: None,
             cleanable: false,
+            auto_fit_menu: false,
+            right_to_left: None,
             placeholder: None,
             accessibility_label: None,
             title_prefix: None,
@@ -134,6 +145,9 @@ where
     searchable: bool,
     icon: Option<Icon>,
     title_prefix: Option<SharedString>,
+    auto_width_cache: Option<AutoWidthCache>,
+    auto_fit_menu: bool,
+    right_to_left: Option<bool>,
     focus_ring_enabled: bool,
 }
 
@@ -300,6 +314,9 @@ where
             searchable: false,
             icon: None,
             title_prefix: None,
+            auto_width_cache: None,
+            auto_fit_menu: false,
+            right_to_left: None,
             focus_ring_enabled: true,
         }
     }
@@ -555,6 +572,77 @@ where
         let show_clean = self.state.cleanable && self.selected_index(cx).is_some();
         let bounds = self.state.bounds;
         let menu_side = self.state.menu_side.clone();
+        // The list virtualizes rows, so its intrinsic width cannot represent every
+        // title. Cache measurements while the visible titles and font are unchanged.
+        let automatic_menu_width = if self.state.open
+            && self.auto_fit_menu
+            && matches!(self.state.menu_width, Length::Auto)
+        {
+            let style = window.text_style();
+            let font = style.font();
+            let font_size = match self.state.size {
+                Size::XSmall => window.rem_size() * 0.75,
+                Size::Small | Size::Medium => window.rem_size() * 0.875,
+                Size::Large => window.rem_size(),
+                Size::Size(size) => size * 0.875,
+            };
+            let list = self.state.list.read(cx);
+            let delegate = &list.delegate().delegate;
+            let mut titles = Vec::new();
+            for section in 0..delegate.sections_count(cx) {
+                for row in 0..delegate.items_count(section) {
+                    if let Some(item) = delegate.item(IndexPath::new(row).section(section)) {
+                        titles.push(item.title());
+                    }
+                }
+            }
+            let text_width = match &self.auto_width_cache {
+                Some(cache)
+                    if cache.titles == titles
+                        && cache.font == font
+                        && cache.font_size == font_size =>
+                {
+                    cache.text_width
+                }
+                _ => {
+                    let mut width = px(0.);
+                    for title in &titles {
+                        for line in title.lines() {
+                            let text: SharedString = line.to_owned().into();
+                            let run = gpui::TextRun {
+                                len: text.len(),
+                                font: font.clone(),
+                                color: style.color,
+                                background_color: None,
+                                underline: None,
+                                strikethrough: None,
+                            };
+                            width = width.max(
+                                window
+                                    .text_system()
+                                    .shape_line(text, font_size, &[run], None)
+                                    .width,
+                            );
+                        }
+                    }
+                    self.auto_width_cache = Some(AutoWidthCache {
+                        titles,
+                        font,
+                        font_size,
+                        text_width: width,
+                    });
+                    width
+                }
+            };
+            (text_width + window.rem_size() * 3.0)
+                .max(bounds.size.width)
+                .min(window.viewport_size().width)
+        } else {
+            bounds.size.width
+        };
+        let rtl = self
+            .right_to_left
+            .unwrap_or_else(|| gpui_base::LayoutDirection::global(cx).is_rtl());
         let allow_open = !(self.state.open || self.state.disabled);
         let outline_visible = self.state.open || (is_focused && !self.state.disabled);
 
@@ -605,7 +693,14 @@ where
                         })
                         .child(
                             h_flex()
-                                .flex_row_dir(cx)
+                                .flex()
+                                .map(|row| {
+                                    if rtl {
+                                        row.flex_row_reverse()
+                                    } else {
+                                        row.flex_row()
+                                    }
+                                })
                                 .id("inner")
                                 .w_full()
                                 .min_w_0()
@@ -617,6 +712,7 @@ where
                                 .child(
                                     div()
                                         .id("title")
+                                        .when(rtl, |title| title.text_right())
                                         .flex_1()
                                         .min_w_0()
                                         .overflow_hidden()
@@ -650,38 +746,45 @@ where
                 )
                 .when(self.state.open, |this| {
                     this.child(
-                        deferred(menu_popup(
-                            &menu_side,
-                            ("select-popup", cx.entity_id()),
-                            bounds,
-                            v_flex()
-                                .occlude()
-                                .map(|this| match self.state.menu_width {
-                                    Length::Auto => this.w(bounds.size.width),
-                                    Length::Definite(w) => this.w(w),
-                                })
-                                .popover_style(cx)
-                                .child(
-                                    List::new(&self.state.list)
-                                        .when_some(
-                                            self.state.search_placeholder.clone(),
-                                            |this, placeholder| {
-                                                this.search_placeholder(placeholder)
-                                            },
-                                        )
-                                        .with_size(self.state.size)
-                                        .max_h(self.state.menu_max_h)
-                                        .hold_items_height(menu_side.is_above())
-                                        .when_some(self.state.scroll_bounce, |list, on| {
-                                            list.scroll_bounce(on)
-                                        })
-                                        .paddings(Edges::all(DROPDOWN_LIST_PADDING)),
-                                )
-                                .on_mouse_down_out(cx.listener(|this, _, window, cx| {
-                                    this.escape(&Cancel, window, cx);
-                                })),
-                            cx,
-                        ))
+                        deferred(
+                            menu_popup(
+                                &menu_side,
+                                ("select-popup", cx.entity_id()),
+                                bounds,
+                                v_flex()
+                                    .occlude()
+                                    .map(|this| match self.state.menu_width {
+                                        Length::Auto => this.w(automatic_menu_width),
+                                        Length::Definite(w) => this.w(w),
+                                    })
+                                    .popover_style(cx)
+                                    .child(
+                                        List::new(&self.state.list)
+                                            .when_some(
+                                                self.state.search_placeholder.clone(),
+                                                |this, placeholder| {
+                                                    this.search_placeholder(placeholder)
+                                                },
+                                            )
+                                            .with_size(self.state.size)
+                                            .max_h(self.state.menu_max_h)
+                                            .hold_items_height(menu_side.is_above())
+                                            .when_some(self.state.scroll_bounce, |list, on| {
+                                                list.scroll_bounce(on)
+                                            })
+                                            .paddings(Edges::all(DROPDOWN_LIST_PADDING)),
+                                    )
+                                    .on_mouse_down_out(cx.listener(|this, _, window, cx| {
+                                        this.escape(&Cancel, window, cx);
+                                    })),
+                                cx,
+                            )
+                            .align(if rtl {
+                                gpui_base::Align::End
+                            } else {
+                                gpui_base::Align::Start
+                            }),
+                        )
                         .with_priority(gpui_base::POPUP_PRIORITY),
                     )
                 }),
@@ -706,6 +809,18 @@ where
     /// Sets an explicit identity for the select root.
     pub fn id(mut self, id: impl Into<ElementId>) -> Self {
         self.id = id.into();
+        self
+    }
+
+    /// Set the width of the dropdown menu, default: `Length::Auto`.
+    pub fn right_to_left(mut self, value: bool) -> Self {
+        self.options.right_to_left = Some(value);
+        self
+    }
+
+    /// Fit automatic menu width to option titles, within the window.
+    pub fn auto_fit_menu(mut self, value: bool) -> Self {
+        self.options.auto_fit_menu = value;
         self
     }
 
@@ -886,6 +1001,8 @@ where
             this.state.placeholder = opts.placeholder;
             this.state.search_placeholder = opts.search_placeholder;
             this.state.highlight_matches = opts.highlight_matches;
+            this.auto_fit_menu = opts.auto_fit_menu;
+            this.right_to_left = opts.right_to_left;
             this.state.menu_width = opts.menu_width;
             this.state.menu_max_h = opts.menu_max_h;
             this.state.scroll_bounce = opts.scroll_bounce;
