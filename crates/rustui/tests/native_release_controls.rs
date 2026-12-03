@@ -52,9 +52,8 @@ mod tracked_dialog {
     include!("../../../scripts/kit08_family_proofs/tests/tracked_dialog.rs");
 }
 
-mod slider_accessibility {
-    include!("../../../scripts/kit08_family_proofs/tests/slider_accessibility.rs");
-}
+#[path = "native_release_controls/slider_accessibility.rs"]
+mod slider_accessibility;
 
 mod resize_panel {
     include!("../../../scripts/kit08_family_proofs/tests/resize_panel.rs");

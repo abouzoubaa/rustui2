@@ -705,3 +705,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0201. Replaces migrated-tree replay with exact archive, content, file mode and two-parent import verification for eight packages and the native runtime controls. Historical replay and candidate fixtures run against the pinned v0.6.0 tree. The five unchanged mirrors retain byte checks. Product and standalone-consumer graphs resolve their exact latest owned paths.
 
 - L-0042. resize_drag_finishes_when_left_button_is_no_longer_pressed passed on v0.6.0. Kit cancels a released drag during capture before the group receives the final position during bubbling.
+
+- L-0046. Negative minimum -10 and step 6 put SetValue(8.8) at 8. The retained v0.6.0 release fixture proves its historical result of 6. The bounds, range-start, accessibility advertisement and pointer assertions are preserved.
