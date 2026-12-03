@@ -4,7 +4,7 @@ The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 an
 
 ## Workspace library tests
 
-The seven library targets reported 1,856 passed, 26 failed and 7 ignored. All 26 failing cases passed on v0.6.0, including the two extreme-year keyboard tests run against the tagged sources. The separate native work-counter assertion passed.
+At R-LATEST-4 the seven workspace library groups reported 1,860 passed, 22 failed and 7 ignored. All 22 failures below previously passed on v0.6.0. Both native work-counter assertions passed.
 
 | Failing test | Assertion location | First error | Ledger |
 | --- | --- | --- | --- |
@@ -17,15 +17,12 @@ The seven library targets reported 1,856 passed, 26 failed and 7 ignored. All 26
 | `components::disabled_tests::picker::recovery` | `crates/rustui/src/components/disabled_tests.rs:530:18` | second popup option | L-0081 |
 | `components::disabled_tests::property_choice::recovery` | `crates/rustui/src/components/disabled_tests.rs:530:18` | second popup option | L-0081 |
 | `components::disabled_tests::sidebar_item::accessibility` | `crates/rustui/src/components/disabled_tests.rs:938:21` | assertion left == right failed: SidebarItem: disabled AX node: {"role":"TreeItem","label":"Target","selected":false} (actual Null, expected true) | L-0064 |
-| `components::disabled_tests::tab_item::recovery` | `crates/rustui/src/components/disabled_tests.rs:971:13` | TabItem: disabling focused target did not immediately focus next element | L-0228 |
 | `components::disabled_tests::tree_item::accessibility` | `crates/rustui/src/components/disabled_tests.rs:938:21` | assertion left == right failed: TreeItem: disabled AX node: {"role":"TreeItem","label":"Target","selected":false} (actual Null, expected true) | L-0085, L-0091 |
 | `components::disabled_tests::tree_item::recovery` | `crates/rustui/src/components/disabled_tests.rs:947:13` | TreeItem: enabled control has no focusable element | L-0085, L-0091 |
 | `components::input::color_picker::rendered_locale_tests::hsla_keyboard_controls_and_hex_commit_update_owner` | `crates/rustui/src/components/input/color_picker.rs:1567:13` | assertion failed: (owner.read(app).component().color.unwrap().h - 0.26).abs() < 0.0001 | L-0227 |
 | `components::input::color_picker::rendered_locale_tests::open_picker_retains_color_and_mode_across_locale_switch` | `crates/rustui/src/components/input/color_picker.rs:1433:13` | assertion left == right failed (actual 1, expected 0) | L-0227 |
 | `components::input::date_picker::tests::keyboard_selects_day_after_chrono_minimum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(-262143-01-01), expected Some(-262143-01-02)) | L-0191 |
 | `components::input::date_picker::tests::keyboard_selects_day_before_chrono_maximum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(+262142-12-31), expected Some(+262142-12-30)) | L-0191 |
-| `components::navigation::tab_view::tests::implicit_tabs_preserve_keyboard_focus_when_items_change` | `crates/rustui/src/components/navigation/tab_view.rs:716:32` | assertion left == right failed (actual "first", expected "second") | L-0228 |
-| `components::navigation::tab_view::tests::native_keyboard_skips_disabled_tabs_and_commits_only_on_activation` | `crates/rustui/src/components/navigation/tab_view.rs:798:13` | assertion left == right failed (actual "first", expected "third") | L-0228 |
 | `components::overlay::dialog::tests::native_dialog_text_field_updates_original_owner` | `crates/rustui/src/components/overlay/dialog.rs:681:13` | assertion left == right failed (actual "", expected "RustUI") | L-0097, L-0105, L-0115 |
 | `components::overlay::drawer::tests::unfocused_components_modal_does_not_tab_to_background` | `crates/rustui/src/components/overlay/drawer_tests.rs:234:21` | focus escaped the modal | L-0097, L-0105, L-0115 |
 | `overlay_focus_recovery_tests::dialog_restores_first_child_when_focused_child_was_removed` | `crates/rustui/src/components/overlay/focus_recovery_tests.rs:218:9` | assertion failed: modal_root.contains(&first, window) | L-0097, L-0105, L-0115 |
@@ -33,7 +30,6 @@ The seven library targets reported 1,856 passed, 26 failed and 7 ignored. All 26
 | `overlay_focus_recovery_tests::modal_owner_removal_releases_focus_guard` | `crates/rustui/src/components/overlay/focus_recovery_tests.rs:218:9` | assertion failed: modal_root.contains(&first, window) | L-0097, L-0105, L-0115 |
 | `runtime::window::tests::initial_traversal_is_scoped_to_its_root_window` | `crates/rustui/src/runtime/window.rs:936:42` | assertion failed: window.focused(app).is_none() | L-0229 |
 | `story_smoke_tests::f0_list_keyed_grid_and_editor_resize_with_the_window` | `apps/rustui-playground/src/story_smoke_tests.rs:504:36` | missing List/Some("RustUI List") viewport | L-0081 |
-| `story_smoke_tests::f0_tab_switch_keeps_rows_and_editor_text_and_caret` | `apps/rustui-playground/src/story_smoke_tests.rs:260:5` | editor text/caret was not retained | L-0168, L-0196 |
 
 ## Owner decisions
 
@@ -57,7 +53,7 @@ At the R-LATEST-1 checkpoint the native preflight accepted the latest package im
 
 At the R-LATEST-2 checkpoint the optional `p2-motion-diagnostics` Lab build also stopped at `apps/rustui-lab/src/g0/motion.rs:45` with E0425. Its configuration log reads `gpui::fast_coalesce_enabled()`, which Fast 0.1.20 does not export. R-LATEST-3 owns the diagnostic together with L-0118 and L-0144. It must report the actual coalescing state. The round 2 display-sync probe uses the ordinary G0 scroll workload on both versions.
 
-## Deterministic Lab work budgets
+## Historical deterministic Lab work budgets
 
 All nine baseline workloads and their injected-extra-operation controls passed at v0.6.0. On latest, five normal workloads meet every counter budget: hover, both scroll configurations and both drag configurations. Four workloads fail. Eight injected operations produced a rejected measurement. The idle control failed its own runtime assertion before comparison. For typing and log, the normal measurements already differ from the baseline, so an extra-operation rejection alone does not establish parity.
 
@@ -116,4 +112,35 @@ The independent synchronization gate passed both warmups. It failed during the t
 
 ## R-LATEST-4 editor and text
 
-The active plain CoreText fixture `core_text_plain_line_hits_and_caret_follow_visual_rtl_edges` expects the left edge of a Hebrew line to select logical byte 6. Both v0.6.0 Fast and 0.1.20 return byte 4. The legacy Kit fixture and both wrapped Fast tests pass. L-0102 remains unverified. R-LATEST-4 owns the plain-line hit and caret fix and must pass the same active assertion.
+Distinct open cases fell **31 → 26**. The four L-0228 tab cases passed with their original assertions, including the Playground editor text-and-caret case. The L-0102 plain Hebrew CoreText fixture also passed, including its interior caret checks. The remaining cases are the 22 workspace library tests above and four deterministic Lab workloads. The negative idle control hits the same assertion as normal idle. [Stage P evidence](LEDGER.md#r-latest-4-editor-and-text)
+
+| Scene | v0.6.0 | Latest | Gate |
+| --- | --- | --- | --- |
+| Typing, borrowed text | 223 frames, 452 views, 4,048 layout nodes | 224 frames, 1,123 views, 6,308 nodes | Fail |
+| Typing, copy text | 223 frames, 452 views, 4,048 layout nodes | 224 frames, 1,123 views, 6,308 nodes | Fail |
+| Idle | 20 frames, 40 views | 20 frames, 100 views | Fail, unrelated root/overlay renders |
+| Log | 3,361 rendered rows | 3,300 rendered rows | Fail, exact count |
+| Hover | 2,700 rows | 2,700 rows | Pass |
+| Scroll, slot off / on | 200 frames, 6,716 primitives each | Same in both modes | Pass / pass |
+| Drag, slot off / on | 300 frames, 2,400 primitives each | Same in both modes | Pass / pass |
+
+**Typing.** The previous checkpoint counted 839 views in 209 frames and at least 5,620 layout nodes. Type-level counters showed the styled editor state was absent from those totals. L-0235 now registers it exactly once per render. In 224 frames the latest trace counted 224 renders each for the editor, its host, Kit Root, WindowState and WindowTouchSelectionOverlay, plus three single renders. On the tag the editor and host rendered 223 times each and six ancillary views rendered once each. The branch ran zero full injection and highlight queries, matched the tag’s three-frame maximum, and still exceeded the layout and prepaint budgets (10,836 prepaints vs 6,764). Computing colours off-thread and suppressing notifications when the visible result is unchanged reduced redundant work. Three independent processes per mode produced identical reported work counts within each mode, including allocations. Each of the six recorded 224 frames, 1,123 views, 6,308 layout nodes and 10,836 prepaints. Borrowing allocated 382,206,403 bytes per workload, compared with 715,123,852 when copying. Both typing gates stay open under L-0202. No timing result is associated with these counts.
+
+A second disposable probe attributed each newly computed layout bound to the view issuing the bounds request, including parent bounds computed by that request. The probe reconciled exactly to the unmodified counter in both runs.
+
+| Typing layout-bound requester | v0.6.0 | Latest | Difference |
+| --- | ---: | ---: | ---: |
+| Kit WindowState | 7 | 1,568 | +1,561 |
+| Kit Root | 449 | 1,120 | +671 |
+| EditorState | 2,477 | 2,500 | +23 |
+| RustUI component host | 892 | 896 | +4 |
+| Outside an attributed view | 223 | 224 | +1 |
+| **Total** | **4,048** | **6,308** | **+2,260** |
+
+Root and WindowState account for 2,232 of the 2,260 additional layout nodes. R-LATEST-6 must also rerun both typing variants when repairing the shared root layers. The remaining 28 nodes and the extra frame are still R-LATEST-4 work.
+
+**Idle.** Every one of the 60 excess renders is accounted for by 20 renders each of Kit Root, WindowState and the touch-selection overlay. Base mounts each plugin view under its [root](../../../crates/rustui-gpui-base/src/root.rs), and Component mounts the touch overlay as a child of [WindowState](../../../crates/rustui-gpui-component/src/root.rs). The overlay renders even when it returns an empty div. The focused input and its host each render 20 times on both revisions. R-LATEST-6 owns the shared root/overlay invalidation; idle blinks still have to meet the original gate. The same root renders account for most of the typing excess.
+
+**Log.** The row-range trace showed matching visible tail rows and measurement rows on both versions. On promotion only the tag requested `909..970` in addition. Those 61 offscreen rows account for the full difference. Fast #170 deliberately paints the visible rows on promotion and grows overscan on subsequent frames. The exact gate stays open under L-0202. The owner decision is how to reconcile upstream’s reduced promotion work with the existing exact log-row requirement. [Upstream change and tests](https://github.com/longbridge/gpui-fast/commit/a6bf056ba4b9a1b9fa3413aab38fce2ad0479288)
+
+The full native check exited 101. Rust test groups reported 1,880 passed, 22 failed and 7 ignored. The nine normal workloads contributed five passes and four failures; the nine injected controls contributed eight passes and the idle assertion failure. Across all groups, **1,893 passed, 27 failed and 7 ignored**. The v0.6.0 Lab passed all nine workloads and rejected all nine injected operations. The paired timing and energy gates for rendering, scheduling and Stage P remain deferred. Levien shadows remain pending owner review.

@@ -26,6 +26,7 @@ type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 pub struct Tab {
     id: ElementId,
     base: Div,
+    tracked_focus: Option<FocusHandle>,
     style: StyleRefinement,
     semantic_styles: TabStyles,
     selected: bool,
@@ -42,6 +43,7 @@ impl Tab {
         Self {
             id: id.into(),
             base: div(),
+            tracked_focus: None,
             style: StyleRefinement::default(),
             semantic_styles: TabStyles::default(),
             selected: false,
@@ -142,6 +144,12 @@ impl ParentElement for Tab {
 }
 
 impl InteractiveElement for Tab {
+    fn track_focus(mut self, focus: &FocusHandle) -> Self {
+        self.base = self.base.track_focus(focus);
+        self.tracked_focus = Some(focus.clone());
+        self
+    }
+
     fn interactivity(&mut self) -> &mut Interactivity {
         self.base.interactivity()
     }
@@ -158,9 +166,17 @@ impl RenderOnce for Tab {
         // tab's id so focus survives rerenders and controlled selection
         // changes; the list decides which tab is the single tab stop.
         let focus_handle = TabListScope::current().map(|registry| {
+            let tracked = self.tracked_focus.as_ref();
             let state = window.use_keyed_state(self.id.clone(), cx, |_, cx| {
-                cx.focus_handle().tab_stop(false)
+                tracked
+                    .cloned()
+                    .unwrap_or_else(|| cx.focus_handle().tab_stop(false))
             });
+            if let Some(focus) = tracked
+                && state.read(cx) != focus
+            {
+                state.update(cx, |handle, _| *handle = focus.clone());
+            }
             let handle = state.read(cx).clone();
             registry.borrow_mut().push(TabEntry {
                 state,

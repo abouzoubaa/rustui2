@@ -6,7 +6,7 @@ use crate::Side;
 
 use super::{WrappingIndent, display_map::LineLayout};
 
-#[derive(Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct WhitespaceIndicators {
     pub(crate) space: ShapedLine,
     pub(crate) tab: ShapedLine,
@@ -96,7 +96,7 @@ pub(super) struct LastLayout {
     pub(super) visible_top: Pixels,
     pub(super) anchor_display_row: usize,
     pub(super) visible_range_offset: Range<usize>,
-    pub(super) lines: Rc<Vec<LineLayout>>,
+    pub(super) lines: super::prepaint_reuse::LayoutRows,
     pub(super) line_height: Pixels,
     pub(super) wrap_width: Option<Pixels>,
     pub(super) wrapping_indent: WrappingIndent,
@@ -212,7 +212,7 @@ impl LastLayout {
 /// Paint revisions belong to a particular editor and immutable shaped input. Only the
 /// visible rows of the preceding frame are held. The normal painter always runs.
 pub(super) struct DamageRows {
-    lines: Rc<Vec<LineLayout>>,
+    lines: super::prepaint_reuse::LayoutRows,
     width: Pixels,
     line_height: Pixels,
     document_lines: usize,

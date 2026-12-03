@@ -2,6 +2,7 @@
 use gpui::{App, Pixels, Point, ShapedLine, SharedString, TextAlign, Window, point, px};
 use std::ops::Range;
 
+#[derive(Debug)]
 pub(crate) struct InlineFragment {
     pub(crate) range: Range<usize>,
     pub(crate) x: Pixels,
@@ -9,6 +10,7 @@ pub(crate) struct InlineFragment {
     pub(crate) text: Option<ShapedLine>,
 }
 
+#[derive(Debug)]
 pub(crate) struct InputLine {
     pub(crate) len: usize,
     pub(crate) width: Pixels,
@@ -19,6 +21,7 @@ pub(crate) struct InputLine {
 // per row, and a long wrapped line lays out tens of thousands of unshaped rows
 // that would otherwise each be that large. Only shaped rows near the viewport
 // pay the allocation.
+#[derive(Debug)]
 enum Content {
     Text(Box<ShapedLine>),
     Inline(Vec<InlineFragment>),

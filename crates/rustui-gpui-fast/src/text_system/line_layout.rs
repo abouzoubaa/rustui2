@@ -132,6 +132,32 @@ impl BackendWrappedRow {
 }
 
 impl LineLayout {
+    // Plain CoreText lines expose clusters in visual order. A strictly reversing
+    // sequence of distinct byte offsets has its logical end at the left edge.
+    fn reversed_cluster_edges(&self) -> Option<impl Iterator<Item = (Pixels, usize)> + '_> {
+        let glyphs = || self.runs.iter().flat_map(|run| &run.glyphs);
+        if glyphs().next()?.index == 0 || glyphs().next_back()?.index != 0 {
+            return None;
+        }
+        if !glyphs()
+            .map(|glyph| glyph.index)
+            .is_sorted_by(|a, b| a >= b)
+        {
+            return None;
+        }
+        let mut preceding = self.len;
+        let edges = glyphs().filter_map(move |glyph| {
+            if glyph.index == preceding {
+                return None;
+            }
+            Some((
+                glyph.position.x,
+                std::mem::replace(&mut preceding, glyph.index),
+            ))
+        });
+        Some(edges.chain(std::iter::once((self.width, 0))))
+    }
+
     /// The index for the character at the given x coordinate
     pub fn index_for_x(&self, x: Pixels) -> Option<usize> {
         if x >= self.width {
@@ -151,6 +177,13 @@ impl LineLayout {
     /// closest_index_for_x returns the character boundary closest to the given x coordinate
     /// (e.g. to handle aligning up/down arrow keys)
     pub fn closest_index_for_x(&self, x: Pixels) -> usize {
+        if let Some(edges) = self.reversed_cluster_edges() {
+            return edges
+                .min_by(|(a, _), (b, _)| {
+                    f32::from(*a - x).abs().total_cmp(&f32::from(*b - x).abs())
+                })
+                .map_or(0, |(_, index)| index);
+        }
         let mut prev_index = 0;
         let mut prev_x = px(0.);
 
@@ -181,6 +214,13 @@ impl LineLayout {
 
     /// The x position of the character at the given index
     pub fn x_for_index(&self, index: usize) -> Pixels {
+        if let Some(edges) = self.reversed_cluster_edges() {
+            return edges
+                .filter(|&(_, byte)| byte <= index)
+                .map(|(edge, _)| edge)
+                .next()
+                .unwrap_or(self.width);
+        }
         for run in &self.runs {
             for glyph in &run.glyphs {
                 if glyph.index >= index {

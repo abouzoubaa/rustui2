@@ -747,6 +747,11 @@ impl Selectable for Tab {
 }
 
 impl InteractiveElement for Tab {
+    fn track_focus(mut self, focus: &gpui::FocusHandle) -> Self {
+        self.base = self.base.track_focus(focus);
+        self
+    }
+
     fn interactivity(&mut self) -> &mut gpui::Interactivity {
         self.base.interactivity()
     }

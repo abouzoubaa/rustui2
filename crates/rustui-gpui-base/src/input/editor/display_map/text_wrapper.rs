@@ -1493,6 +1493,7 @@ impl WrapDisplayPoint {
 }
 
 /// The layout info of a line with soft wrapped lines.
+#[derive(Debug)]
 pub(crate) struct LineLayout {
     /// Total bytes length of this line.
     len: usize,
@@ -2495,7 +2496,7 @@ mod tests {
             visible_top: px(0.),
             anchor_display_row: 0,
             visible_range_offset: 0..0,
-            lines: Rc::new(vec![]),
+            lines: crate::input::prepaint_reuse::LayoutRows::plain(vec![]),
             line_height,
             wrap_width: None,
             wrapping_indent: WrappingIndent::default(),
@@ -2839,7 +2840,7 @@ mod tests {
             visible_top: px(0.),
             anchor_display_row: 0,
             visible_range_offset: 0..0,
-            lines: Rc::new(vec![]),
+            lines: crate::input::prepaint_reuse::LayoutRows::plain(vec![]),
             line_height: px(20.0),
             wrap_width: Some(px(10.)),
             wrapping_indent: WrappingIndent::Same,

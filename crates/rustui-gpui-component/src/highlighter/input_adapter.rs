@@ -22,6 +22,9 @@ use super::{
     highlighter::{INJECTION_PARSE_TIMEOUT, parse_input_bytes},
 };
 
+#[path = "draw_first_folds.rs"]
+mod draw_first_folds;
+
 pub(crate) fn input_highlighter_factory() -> InputHighlighterFactory {
     Rc::new(|language| {
         LanguageRegistry::singleton().has_parser(language).then(|| {
@@ -37,6 +40,10 @@ const PARSE_DEBOUNCE: Duration = Duration::from_millis(150);
 struct TreeSitterInputHighlighter {
     inner: Rc<RefCell<SyntaxHighlighter>>,
     parse_task: Rc<RefCell<Option<Task<()>>>>,
+    fold_cache: Rc<RefCell<Option<Arc<draw_first_folds::Cache>>>>,
+    pending_edits: Rc<RefCell<Vec<InputEdit>>>,
+    revision: Rc<std::cell::Cell<u64>>,
+    visible: RefCell<Range<usize>>,
 }
 
 impl TreeSitterInputHighlighter {
@@ -44,6 +51,22 @@ impl TreeSitterInputHighlighter {
         Self {
             inner: Rc::new(RefCell::new(SyntaxHighlighter::new(language))),
             parse_task: Rc::new(RefCell::new(None)),
+            fold_cache: Default::default(),
+            pending_edits: Default::default(),
+            revision: Default::default(),
+            visible: RefCell::new(0..4096),
+        }
+    }
+
+    fn record_edit(&self, edit: Option<InputEdit>) {
+        self.revision.set(self.revision.get().wrapping_add(1));
+        if let Some(edit) = edit {
+            if self.fold_cache.borrow().is_some() {
+                self.pending_edits.borrow_mut().push(edit);
+            }
+        } else {
+            self.fold_cache.borrow_mut().take();
+            self.pending_edits.borrow_mut().clear();
         }
     }
 
@@ -59,14 +82,28 @@ impl TreeSitterInputHighlighter {
     ) {
         if completed {
             self.parse_task.borrow_mut().take();
+            self.fold_cache.borrow_mut().take();
+            self.pending_edits.borrow_mut().clear();
             return;
         }
 
         let highlighter = self.inner.clone();
         let parse_task = self.parse_task.clone();
+        let fold_cache = self.fold_cache.clone();
+        let previous = fold_cache.borrow().clone();
+        let pending = self.pending_edits.clone();
+        let edits = pending.borrow().clone();
+        let revision = self.revision.clone();
+        let requested = revision.get();
         let language = highlighter.borrow().language().clone();
         let old_tree = highlighter.borrow().tree().cloned();
         let injection_data = highlighter.borrow().injection_parse_data();
+        let query = gpui::fast_draw_first_enabled()
+            .then(|| highlighter.borrow().highlight_query())
+            .flatten();
+        let viewport = self.visible.borrow().clone();
+        let viewport = viewport.start.min(text.len())..viewport.end.min(text.len());
+        let mut index = highlighter.borrow().scoped_rust.clone();
         let text = text.clone();
         let text_for_apply = text.clone();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -79,7 +116,9 @@ impl TreeSitterInputHighlighter {
                 }
             }
             let _cancel_guard = CancelOnDrop(cancel.clone());
-            cx.background_executor().timer(PARSE_DEBOUNCE).await;
+            if !gpui::fast_draw_first_enabled() {
+                cx.background_executor().timer(PARSE_DEBOUNCE).await;
+            }
 
             let parse_cancel = cancel.clone();
             let result = cx
@@ -110,33 +149,71 @@ impl TreeSitterInputHighlighter {
                     // completion.
                     let injections = injection_data
                         .and_then(|data| {
-                            SyntaxHighlighter::compute_injection_layers(
+                            let captures = index
+                                .as_mut()
+                                .and_then(|idx| idx.update(&data, old_tree.as_ref(), &tree, &text));
+                            SyntaxHighlighter::compute_layers(
                                 data,
                                 &tree,
                                 &text,
                                 Some(INJECTION_PARSE_TIMEOUT),
                                 None,
+                                captures,
                             )
                         })
                         .unwrap_or_default();
-                    let folds = if folding {
-                        extract_fold_ranges(&tree, &text)
-                    } else {
-                        Vec::new()
-                    };
-                    Some((tree, injections, folds))
+                    let folds = folding.then(|| {
+                        Arc::new(draw_first_folds::Cache::update(
+                            previous.as_deref(),
+                            old_tree.as_ref(),
+                            &tree,
+                            &text,
+                            &edits,
+                            requested,
+                        ))
+                    });
+                    let colors = query
+                        .filter(|_| injections.deferred.is_empty())
+                        .map(|query| {
+                            super::highlighter::VisibleHighlights::build(
+                                &tree,
+                                &query,
+                                &text,
+                                &injections.layers,
+                                viewport,
+                            )
+                        });
+                    Some((tree, injections, folds, index, colors))
                 })
                 .await;
 
-            if let Some((tree, injections, folds)) = result {
-                if !highlighter.borrow().text().eq(&text_for_apply) {
+            if let Some((tree, injections, folds, index, colors)) = result {
+                if revision.get() != requested {
                     return;
                 }
-                highlighter
-                    .borrow_mut()
-                    .apply_background_tree(tree, &text_for_apply, injections);
+                let ranges = folds
+                    .as_ref()
+                    .map(|c| c.ranges.as_ref().clone())
+                    .unwrap_or_default();
+                fold_cache.replace(folds);
+                pending.borrow_mut().clear();
                 let _ = entity.update(cx, |state, cx| {
-                    state.apply_highlighter_fold_candidates(folds, cx);
+                    let mut syntax = highlighter.borrow_mut();
+                    if !syntax.text().eq(&text_for_apply) {
+                        return;
+                    }
+                    let same = state.highlighter_visible_range().is_some_and(|visible| {
+                        colors
+                            .as_ref()
+                            .zip(syntax.visible_cache.as_ref())
+                            .is_some_and(|(new, old)| new.same_visible(old, &visible))
+                    });
+                    syntax.apply_background_tree(tree, &text_for_apply, injections);
+                    syntax.scoped_rust = index;
+                    syntax.visible_cache = colors;
+                    drop(syntax);
+                    let _wake = gpui::fast_wake_cause(4);
+                    state.apply_highlighter_fold_candidates_quiet(ranges, !same, cx);
                 });
             }
         });
@@ -169,6 +246,7 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         cx: &mut gpui::Context<EditorState>,
     ) {
         let edit = edit.map(to_tree_sitter_edit);
+        self.record_edit(edit);
         let completed = {
             let mut highlighter = self.inner.borrow_mut();
             if gpui::fast_draw_first_enabled() || text.len() > SYNC_PARSE_MAX_BYTES {
@@ -195,6 +273,9 @@ impl InputHighlighter for TreeSitterInputHighlighter {
             .iter()
             .map(|(edit, _)| to_tree_sitter_edit(*edit))
             .collect();
+        for &edit in &edits {
+            self.record_edit(Some(edit));
+        }
         let completed = {
             let mut highlighter = self.inner.borrow_mut();
             if gpui::fast_draw_first_enabled() || text.len() > SYNC_PARSE_MAX_BYTES {
@@ -214,6 +295,7 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
+        self.visible.replace(range.clone());
         self.inner.borrow().styles(range, resolver)
     }
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
@@ -259,36 +341,52 @@ fn extract_fold_ranges_in_rows(
     text: &Rope,
     rows: RangeInclusive<usize>,
 ) -> Vec<FoldRange> {
-    fn collect(
-        node: tree_sitter::Node,
-        text: &Rope,
-        rows: &RangeInclusive<usize>,
-        ranges: &mut Vec<FoldRange>,
-    ) {
-        let start = node.start_position().row;
-        let end = node.end_position().row;
-        // A node on one row has no child that spans two rows.
-        if end == start || end + 1 < *rows.start() || start > *rows.end() {
-            return;
-        }
-        if let Some(range) = fold_range_for_node(node, text) {
-            ranges.push(range);
-        }
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            collect(child, text, rows, ranges);
-        }
-    }
-
-    let root = tree.root_node();
     let mut ranges = Vec::new();
-    let mut cursor = root.walk();
-    for child in root.named_children(&mut cursor) {
-        collect(child, text, &rows, &mut ranges);
-    }
+    let mut cursor = tree.walk();
+    collect_fold_children(&mut cursor, text, &rows, &mut ranges, true);
     ranges.sort_by_key(|range| range.start_line);
     ranges.dedup_by_key(|range| range.start_line);
     ranges
+}
+
+fn collect_fold_children(
+    cursor: &mut tree_sitter::TreeCursor<'_>,
+    text: &Rope,
+    rows: &RangeInclusive<usize>,
+    out: &mut Vec<FoldRange>,
+    seek: bool,
+) {
+    // Kit 0.12 may hide a node's last line, making its fold end one
+    // row past the syntax node. Include that row when seeking siblings.
+    let first = *rows.start();
+    let found = if seek && first > 2 {
+        cursor
+            .goto_first_child_for_point(Point::new(first - 2, 0))
+            .is_some()
+    } else {
+        cursor.goto_first_child()
+    };
+    if !found {
+        return;
+    }
+    loop {
+        let node = cursor.node();
+        let start = node.start_position().row;
+        let end = node.end_position().row;
+        if start > *rows.end() {
+            break;
+        }
+        if node.is_named() && end > start && end.saturating_add(1) >= first {
+            if let Some(range) = fold_range_for_node(node, text) {
+                out.push(range);
+            }
+            collect_fold_children(cursor, text, rows, out, seek);
+        }
+        if !cursor.goto_next_sibling() {
+            break;
+        }
+    }
+    cursor.goto_parent();
 }
 
 /// The fold of a multi-row node. The node's last row goes with the fold (hidden), unless it
@@ -297,10 +395,14 @@ fn extract_fold_ranges_in_rows(
 fn fold_range_for_node(node: tree_sitter::Node, text: &Rope) -> Option<FoldRange> {
     let start = node.start_position().row;
     let end = node.end_position().row;
+    fold_range_at(text, start, end, node.end_byte())
+}
+
+fn fold_range_at(text: &Rope, start: usize, end: usize, end_byte: usize) -> Option<FoldRange> {
     let start_line = text.get_line(start, LineType::LF)?.to_string();
     let end_line = text.get_line(end, LineType::LF)?.to_string();
     let line_start = text.line_to_byte_idx(end, LineType::LF);
-    let rest = end_line.get(node.end_byte().checked_sub(line_start)?..)?;
+    let rest = end_line.get(end_byte.checked_sub(line_start)?..)?;
     if closes_opened_bracket(&start_line, &end_line) || has_code_after(rest) {
         (end - start >= 2).then(|| FoldRange::new(start, end))
     } else {
@@ -401,5 +503,131 @@ mod tests {
     #[test]
     fn one_line_node_is_not_a_fold() {
         assert!(fold_spans("sql", "SELECT 1;\n").is_empty());
+    }
+}
+
+#[cfg(all(test, feature = "tree-sitter-rust"))]
+mod scoped_fold_tests {
+    use super::*;
+
+    #[test]
+    fn seeking_fold_children_preserves_ranges_and_edit_boundaries() {
+        let source = (0..30)
+            .map(|n| {
+                format!("fn f{n}() {{\n if true {{\n  println!(\"x\");\n }}\n}} // trailing\n")
+            })
+            .collect::<String>();
+        let text = Rope::from(source.as_str());
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_rust::LANGUAGE.into())
+            .unwrap();
+        let tree = parser.parse(&source, None).unwrap();
+        for first in 0..150 {
+            let rows = first..=first + 2;
+            let mut expected = Vec::new();
+            collect_fold_children(&mut tree.walk(), &text, &rows, &mut expected, false);
+            expected.sort_by_key(|r| r.start_line);
+            expected.dedup_by_key(|r| r.start_line);
+            assert_eq!(
+                extract_fold_ranges_in_rows(&tree, &text, rows),
+                expected,
+                "row {first}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod fold_end_tests {
+    use super::*;
+
+    #[test]
+    fn last_line_visibility_uses_closing_brackets_and_trailing_code() {
+        let visible = |first: &str, last: &str, end: usize| {
+            let source = format!("{first}\nbody\n{last}");
+            let byte = first.len() + "\nbody\n".len() + end;
+            fold_range_at(&Rope::from(source.as_str()), 0, 2, byte)
+                .unwrap()
+                .end_line
+        };
+        assert_eq!(visible("f(", ") // done", 1), 2);
+        assert_eq!(visible("select", "end; more()", 3), 2);
+        assert_eq!(visible("select", "end; // done", 3), 3);
+    }
+}
+
+#[cfg(all(test, feature = "tree-sitter-rust"))]
+mod worker_parity_tests {
+    use super::*;
+    use gpui::{AppContext as _, TestAppContext};
+
+    // L-0161–L-0165. Use the actual editor adapter, executor, injected Rust
+    // ranges and viewport resolver for a replacement, undo and stale worker.
+    #[gpui::test]
+    fn latest_edit_wins_and_offscreen_styles_match_a_fresh_parse(cx: &mut TestAppContext) {
+        assert!(gpui::fast_draw_first_enabled());
+        cx.update(crate::init);
+        let window = cx.add_empty_window();
+        let editor = window.update(|window, app| app.new(|cx| EditorState::new(window, cx)));
+        let mut adapter = TreeSitterInputHighlighter::new("rust");
+        let theme = crate::highlighter::HighlightTheme::default_dark();
+        let initial = "fn main() {\n let first = 1;\n println!(\"text\");\n}\n";
+        let mut latest = Rope::from(initial);
+        window.update(|w, app| {
+            editor.update(app, |_, cx| adapter.update(None, &latest, true, w, cx))
+        });
+        window.run_until_parked();
+        let visible = 0..initial.find("println!").unwrap();
+        adapter.styles(&visible, theme.as_ref());
+        for replacements in [&["2", "value", "42"][..], &["1"][..], &["名前", "2"][..]] {
+            for replacement in replacements {
+                let old = latest.to_string();
+                let start = old.find("= ").unwrap() + 2;
+                let end = start + old[start..].find(';').unwrap();
+                let mut next = old.clone();
+                next.replace_range(start..end, replacement);
+                let next = Rope::from(next.as_str());
+                let edit = BaseInputEdit {
+                    start_byte: start,
+                    old_end_byte: end,
+                    new_end_byte: start + replacement.len(),
+                    start_position: latest.offset_to_point(start),
+                    old_end_position: latest.offset_to_point(end),
+                    new_end_position: next.offset_to_point(start + replacement.len()),
+                };
+                // Queue another edit before permitting the previous worker to apply.
+                window.update(|w, app| {
+                    editor.update(app, |_, cx| adapter.update(Some(edit), &next, true, w, cx))
+                });
+                latest = next;
+            }
+            window.run_until_parked();
+            let mut full = SyntaxHighlighter::new("rust");
+            assert!(full.update(None, &latest, None));
+            let expected_tree = full.tree().unwrap();
+            let actual = adapter.inner.borrow();
+            assert_eq!(
+                actual.tree().unwrap().root_node().to_sexp(),
+                expected_tree.root_node().to_sexp()
+            );
+            assert_eq!(actual.text(), &latest);
+            assert_eq!(
+                adapter
+                    .fold_cache
+                    .borrow()
+                    .as_ref()
+                    .unwrap()
+                    .ranges
+                    .as_slice(),
+                extract_fold_ranges(expected_tree, &latest)
+            );
+            for range in [visible.clone(), visible.end..latest.len(), 0..latest.len()] {
+                assert_eq!(
+                    adapter.styles(&range, theme.as_ref()),
+                    full.styles(&range, theme.as_ref())
+                );
+            }
+        }
     }
 }

@@ -109,13 +109,13 @@ Build makes the minimum source changes for all workspace targets to build and te
 | --- | --- |
 | R-LATEST-2 | Rendering + Stage G damage/scroll shift. Score each scene across renderers. An individual ledger item needs its own isolated measurement and passing behavioral and visual tests. [Native proof and measurement status](latest/RENDERING.md). |
 | R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. Prove [all six G5 source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) on Fast 0.1.20 and retain their v0.6.0 references. |
-| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series and the plain CoreText Hebrew edge hit (L-0102). |
+| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series and the plain CoreText Hebrew edge hit (L-0102). [Port and tests](latest/LEDGER.md#r-latest-4-editor-and-text). Exact typing and log budgets remain open. |
 | R-LATEST-5 | Accessibility (AccessKit), input and IME |
-| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
+| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs. Restore shared root-layer reuse and recheck idle and typing (L-0202). |
 | R-LATEST-6a | Calendar and date picker. Keep RustUI's public chrono API and convert civil dates only at the Kit boundary. Interactive navigation beyond jiff's year range remains pending. |
 | R-LATEST-7 | Platform builds: Linux, Windows and wgpu; replace remaining Zed-engine edges on all supported targets, including the deferred wasm32 dependency graph. Archive retired Zed-engine folders, preserve Fast helper crates; web execution remains deferred until MVP. |
 
-R-LATEST-3 pairs the latest renderer and scheduler against v0.6.0 after independent display qualification and identical-binary A/A. The six G5 controls run on both sources. A whole-app result leaves individual performance rows open until their own controlled comparisons pass. The typing-to-screen median remains 14.4 ms. [Combined measurement](latest/RENDERING.md#r-latest-3-combined-measurement)
+R-LATEST-2 rendering and R-LATEST-3 frame scheduling are implementation-complete. Their performance gates remain open. Run deterministic Lab work budgets on every porting ticket. Reserve all timing, energy and speed comparisons for the two baseline tickets and R-LATEST-V, on a freshly restarted Mac on mains power with no other sessions or agents. Keep display qualification, A/A, five matched pairs, the 14.4 ms typing median and the ±3% thresholds. A performance ledger item stays open until its isolated comparison passes. [Measurement evidence](latest/RENDERING.md#r-latest-3-combined-measurement)
 
 
 R-LATEST-3 retains these six acceptance tests, with tagged controls and equivalent assertions on the live Fast 0.1.20 paths.
@@ -128,7 +128,7 @@ R-LATEST-3 retains these six acceptance tests, with tagged controls and equivale
 - `test_order_source_drain_dirty_retry_and_legacy_capacity`
 
 
-Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Every previously closed optimization must measure NEUTRAL or GAIN vs v0.6.0 on its own metric. Measure and record optimizations awaiting their batch without blocking on them. Keep unrelated repairs in their own batch.
+Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Record deterministic behaviour and work counts on each batch. The two baseline tickets and R-LATEST-V provide the NEUTRAL or GAIN evidence against v0.6.0 on each optimization’s own metric. Keep unrelated repairs in their own batch.
 
 ## R-LATEST-V Final validation vs v0.6.0
 

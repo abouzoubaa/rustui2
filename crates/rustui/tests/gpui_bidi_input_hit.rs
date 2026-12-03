@@ -150,6 +150,9 @@ fn core_text_plain_line_hits_and_caret_follow_visual_rtl_edges() {
         0,
         "right edge of the first RTL glyph"
     );
+    for (byte, _) in text.char_indices() {
+        assert_eq!(line.closest_index_for_x(line.x_for_index(byte)), byte);
+    }
     assert_eq!(line.x_for_index(0), line.width, "logical start caret");
     assert_eq!(line.x_for_index(text.len()), px(0.), "logical end caret");
 }

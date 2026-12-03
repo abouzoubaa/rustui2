@@ -185,10 +185,7 @@ mod any_view {
             .a11y
             .view_type_names
             .insert(view.entity_id(), std::any::type_name::<V>());
-        crate::fast::dependencies::render_next(&mut cx.entities, view.entity_id());
-        #[cfg(feature = "p2-counters")]
-        crate::p2_work::rendered::<V>(view.entity_id());
-        view.update(cx, |view, cx| view.render(window, cx).into_any_element())
+        view.render_with(cx, |view, cx| view.render(window, cx).into_any_element())
     }
 }
 
@@ -238,16 +235,27 @@ impl<T: Render> View for Entity<T> {
 
     #[inline]
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        crate::fast::dependencies::render_next(&mut cx.entities, self.entity_id());
-        #[cfg(feature = "p2-counters")]
-        crate::p2_work::rendered::<T>(self.entity_id());
-        self.update(cx, |this, cx| {
+        self.render_with(cx, |this, cx| {
             Render::render(this, window, cx).into_any_element()
         })
     }
 }
 
 impl<T: Render> Entity<T> {
+    /// Render this entity using presentation supplied by its parent view. The
+    /// lease has the same dependency and work accounting as an ordinary render.
+    #[doc(hidden)]
+    pub fn render_with<R>(
+        &self,
+        cx: &mut App,
+        render: impl FnOnce(&mut T, &mut Context<T>) -> R,
+    ) -> R {
+        crate::fast::dependencies::render_next(&mut cx.entities, self.entity_id());
+        #[cfg(feature = "p2-counters")]
+        crate::p2_work::rendered::<T>(self.entity_id());
+        self.update(cx, render)
+    }
+
     /// Embed this entity as a cached [`ViewElement`] laid out at `style`.
     ///
     /// The rendered subtree is reused until the entity is notified (or the

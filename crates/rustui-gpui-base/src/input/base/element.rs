@@ -33,6 +33,7 @@ use super::{
     GutterColumn, InputBaseState, PrepaintCaretGeometry, RangeDecorationStyle, TextDecoration,
     layout::{LastLayout, WhitespaceIndicators},
     mode::LayoutMode,
+    prepaint_reuse::{self, LayoutRows, RowReuse, RunCursor, ShapeSettings},
     tab_stops::{expand_tabs, expanded_width, tab_stop_width},
 };
 
@@ -283,7 +284,7 @@ struct EditorScrollbarLayout {
 /// prepaint reuses the stored width instead of copying the line and asking
 /// the text system for it again on every frame.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct LongestLineKey {
+struct LongestLineKey {
     document_revision: u64,
     row: usize,
     len: usize,
@@ -291,6 +292,91 @@ pub(super) struct LongestLineKey {
     text_size: Pixels,
     wrap_width: Option<Pixels>,
     tab_size: usize,
+}
+
+pub(super) struct LongestLineMeasurement {
+    key: LongestLineKey,
+    candidate_width: Pixels,
+    observed_width: Pixels,
+    content: Option<SharedString>,
+}
+
+impl LongestLineMeasurement {
+    // Another visible row may be wider than this candidate. Only the same
+    // revision can reuse that observation; cross-revision reuse is limited to
+    // this exact line and requires all shaping inputs to match.
+    fn widths_for(
+        &self,
+        key: &LongestLineKey,
+        line: &ropey::RopeSlice<'_>,
+        trim: bool,
+    ) -> Option<(Pixels, Pixels)> {
+        if &self.key == key {
+            return Some((self.candidate_width, self.observed_width));
+        }
+        if !trim
+            || self.key.row != key.row
+            || self.key.len != key.len
+            || self.key.font != key.font
+            || self.key.text_size != key.text_size
+            || self.key.wrap_width != key.wrap_width
+            || self.key.tab_size != key.tab_size
+        {
+            return None;
+        }
+        self.content
+            .as_ref()
+            .filter(|prior| line.chunks().flat_map(str::bytes).eq(prior.bytes()))
+            .map(|_| (self.candidate_width, px(0.)))
+    }
+}
+
+#[cfg(test)]
+mod longest_line_reuse_tests {
+    use super::*;
+
+    #[test]
+    fn unchanged_candidate_reuses_shaping_but_discards_previous_visible_width() {
+        let key = LongestLineKey {
+            document_revision: 4,
+            row: 3,
+            len: 4,
+            font: gpui::font("Menlo"),
+            text_size: px(14.),
+            wrap_width: None,
+            tab_size: 4,
+        };
+        let cached = LongestLineMeasurement {
+            key: key.clone(),
+            candidate_width: px(40.),
+            observed_width: px(64.),
+            content: Some("f\t()".into()),
+        };
+        let text = Rope::from("f\t()");
+        let line = text.slice_line(0);
+        assert_eq!(
+            cached.widths_for(&key, &line, true),
+            Some((px(40.), px(64.)))
+        );
+        let next = LongestLineKey {
+            document_revision: 5,
+            ..key
+        };
+        assert_eq!(
+            cached.widths_for(&next, &line, true),
+            Some((px(40.), px(0.)))
+        );
+        assert_eq!(cached.widths_for(&next, &line, false), None);
+        assert_eq!(
+            cached.widths_for(&next, &Rope::from("f ()").slice_line(0), true),
+            None
+        );
+        let different_tab = LongestLineKey {
+            tab_size: 8,
+            ..next
+        };
+        assert_eq!(cached.widths_for(&different_tab, &line, true), None);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -3275,8 +3361,6 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
             return vec![line_layout];
         }
 
-        use crate::input::display_map::InputLine;
-
         let mut lines = Vec::with_capacity(last_layout.visible_buffer_lines.len());
         // run_offset tracks position in the runs vec coordinate space (only visible line bytes).
         // This is separate from the visible_text offset because runs from highlight_lines
@@ -3293,70 +3377,198 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
 
             debug_assert_eq!(line_item.len(), line_text.len());
 
-            let mut wrapped_lines: SmallVec<[InputLine; 1]> = SmallVec::with_capacity(1);
-            let mut line_has_background = false;
-            // One logical line can wrap into far more rows than the viewport shows. Rows away
-            // from it keep their length unshaped, so offsets and row positions stay exact. The
-            // first row is always shaped: continuation rows are indented by its glyphs.
-            let first_display_row = state
-                .display_map
-                .buffer_line_to_display_row_range(buffer_line)
-                .map(|rows| rows.start);
-
-            for (row, range) in line_item.wrapped_lines.iter().enumerate() {
-                let near_viewport = row == 0
-                    || first_display_row
-                        .is_none_or(|first| shaped_display_rows.contains(&(first + row)));
-                if !near_viewport {
-                    wrapped_lines.push(InputLine::unshaped(range.len()));
-                    continue;
-                }
-                let line_runs = run_index.runs_for_range(run_offset, range);
-                let line_runs = if bg_segments.is_empty() {
-                    line_runs
-                } else {
-                    split_runs_by_bg_segments(
-                        last_layout.visible_line_byte_offsets[vi] + (range.start),
-                        &line_runs,
-                        bg_segments,
-                    )
-                };
-
-                let sub_line: SharedString = line_text[range.clone()].to_string().into();
-                let line_runs =
-                    align_runs_to_char_boundaries(&sub_line, &line_runs).unwrap_or(line_runs);
-                let mut shaped_line = window
-                    .text_system()
-                    .shape_line(sub_line, font_size, &line_runs, None);
-                expand_tabs(&mut shaped_line, tab_stop);
-
-                line_has_background |= has_background(&line_runs);
-                wrapped_lines.push(InputLine::from(shaped_line));
-            }
-
-            // Use the first visual line's indentation width for continuation lines.
-            let wrap_indent = if line_item.indent > 0 && wrapped_lines.len() > 1 {
-                let indent_byte_len = line_text
-                    .char_indices()
-                    .nth(line_item.indent as usize)
-                    .map(|(ix, _)| ix)
-                    .unwrap_or(line_text.len());
-                wrapped_lines[0].x_for_index(indent_byte_len)
-            } else {
-                px(0.)
-            };
-
-            let line_layout = LineLayout::new()
-                .inline_lines(wrapped_lines)
-                .wrap_indent(wrap_indent)
-                .with_background(line_has_background)
-                .with_whitespaces(whitespace_indicators.clone());
-            lines.push(line_layout);
+            let shaped = Self::shaped_rows(
+                state,
+                buffer_line,
+                &shaped_display_rows,
+                line_item.wrapped_lines.len(),
+            );
+            lines.push(Self::shape_editor_row(
+                &line_text,
+                &line_item.wrapped_lines,
+                line_item.indent,
+                shaped,
+                &run_index,
+                run_offset,
+                last_layout.visible_line_byte_offsets[vi],
+                bg_segments,
+                &whitespace_indicators,
+                font_size,
+                tab_stop,
+                window,
+            ));
 
             // +1 for the `\n`
             run_offset += line_text.len() + 1;
         }
 
+        lines
+    }
+
+    fn shaped_rows(
+        state: &InputBaseState<M>,
+        buffer_line: usize,
+        viewport: &Range<usize>,
+        count: usize,
+    ) -> Range<usize> {
+        state
+            .display_map
+            .buffer_line_to_display_row_range(buffer_line)
+            .map_or(0..count, |rows| {
+                viewport.start.saturating_sub(rows.start).min(count)
+                    ..viewport.end.saturating_sub(rows.start).min(count)
+            })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn shape_editor_row(
+        line_text: &str,
+        wraps: &[Range<usize>],
+        indent: u32,
+        shaped_rows: Range<usize>,
+        run_index: &RunIndex<'_>,
+        run_offset: usize,
+        line_start: usize,
+        bg_segments: &[(Range<usize>, Hsla)],
+        whitespace_indicators: &Option<WhitespaceIndicators>,
+        font_size: Pixels,
+        tab_stop: Pixels,
+        window: &mut Window,
+    ) -> LineLayout {
+        use crate::input::display_map::InputLine;
+        let mut wrapped_lines: SmallVec<[InputLine; 1]> = SmallVec::with_capacity(1);
+        let mut line_has_background = false;
+        // One logical line can wrap into far more rows than the viewport shows. Rows away
+        // from it keep their length unshaped, so offsets and row positions stay exact. The
+        // first row is always shaped: continuation rows are indented by its glyphs.
+        for (row, range) in wraps.iter().enumerate() {
+            let near_viewport = row == 0 || shaped_rows.contains(&row);
+            if !near_viewport {
+                wrapped_lines.push(InputLine::unshaped(range.len()));
+                continue;
+            }
+            let line_runs = run_index.runs_for_range(run_offset, range);
+            let line_runs = if bg_segments.is_empty() {
+                line_runs
+            } else {
+                split_runs_by_bg_segments(line_start + (range.start), &line_runs, bg_segments)
+            };
+
+            let sub_line: SharedString = line_text[range.clone()].to_string().into();
+            let line_runs =
+                align_runs_to_char_boundaries(&sub_line, &line_runs).unwrap_or(line_runs);
+            let mut shaped_line = window
+                .text_system()
+                .shape_line(sub_line, font_size, &line_runs, None);
+            expand_tabs(&mut shaped_line, tab_stop);
+
+            line_has_background |= has_background(&line_runs);
+            wrapped_lines.push(InputLine::from(shaped_line));
+        }
+
+        // Use the first visual line's indentation width for continuation lines.
+        let wrap_indent = if indent > 0 && wrapped_lines.len() > 1 {
+            let indent_byte_len = line_text
+                .char_indices()
+                .nth(indent as usize)
+                .map(|(ix, _)| ix)
+                .unwrap_or(line_text.len());
+            wrapped_lines[0].x_for_index(indent_byte_len)
+        } else {
+            px(0.)
+        };
+
+        let line_layout = LineLayout::new()
+            .inline_lines(wrapped_lines)
+            .wrap_indent(wrap_indent)
+            .with_background(line_has_background)
+            .with_whitespaces(whitespace_indicators.clone());
+        line_layout
+    }
+
+    fn reuse_plain_lines(
+        state: &InputBaseState<M>,
+        layout: &LastLayout,
+        shaped_display_rows: &Range<usize>,
+        font_size: Pixels,
+        runs: &[TextRun],
+        whitespace: &Option<WhitespaceIndicators>,
+        window: &mut Window,
+    ) -> LayoutRows {
+        let font = window.text_style().font();
+        let tab_size = state.mode.tab_size().tab_size;
+        let settings = ShapeSettings {
+            window: window.window_handle().window_id(),
+            scale: window.scale_factor(),
+            align: state.text_align,
+            font: font.clone(),
+            size: font_size,
+            content_width: layout.content_width,
+            wrap_width: layout.wrap_width,
+            wrapping_indent: layout.wrapping_indent,
+            tab_size,
+            whitespace_color: whitespace.as_ref().map(|_| {
+                state
+                    .editor_style
+                    .editor_invisible
+                    .unwrap_or(state.editor_style.muted_foreground)
+            }),
+        };
+        let prior = state
+            .last_layout
+            .as_ref()
+            .map(|prior| (&prior.lines, prior.visible_buffer_lines.as_slice()));
+        let mut rows = RowReuse::new(
+            prior,
+            settings,
+            layout.visible_buffer_lines.len(),
+            state.text.lines_len(),
+        );
+        let mut cursor = RunCursor::new(runs);
+        let mut offset = 0;
+        let mut tab_stop = None;
+        for (index, &row) in layout.visible_buffer_lines.iter().enumerate() {
+            let text = state.text.slice_line(row);
+            let item = state
+                .display_map
+                .line(row)
+                .expect("visible row in wrap map");
+            let len = text.len();
+            let shaped_rows =
+                Self::shaped_rows(state, row, shaped_display_rows, item.wrapped_lines.len());
+            rows.line(
+                index,
+                row,
+                text,
+                &item.wrapped_lines,
+                item.indent,
+                shaped_rows.clone(),
+                cursor.line(offset, len),
+                |text, line_runs| {
+                    let tab_stop = *tab_stop.get_or_insert_with(|| {
+                        tab_stop_width(window.text_system(), &font, font_size, tab_size)
+                    });
+                    let mut line = Self::shape_editor_row(
+                        text,
+                        &item.wrapped_lines,
+                        item.indent,
+                        shaped_rows,
+                        &RunIndex::new(line_runs),
+                        0,
+                        0,
+                        &[],
+                        whitespace,
+                        font_size,
+                        tab_stop,
+                        window,
+                    );
+                    line.align = state.text_align;
+                    line
+                },
+            );
+            offset += len + 1;
+        }
+        let (lines, _) = rows.finish();
         lines
     }
 
@@ -3814,7 +4026,10 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
         let (display_text, text_color) = if is_empty {
             (
                 &Rope::from(placeholder.as_str()),
-                dim(state.editor_style.placeholder_foreground.unwrap_or(state.editor_style.muted_foreground)),
+                dim(state
+                    .editor_style
+                    .placeholder_foreground
+                    .unwrap_or(state.editor_style.muted_foreground)),
             )
         } else if state.masked {
             (
@@ -3983,7 +4198,7 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
             gutter_origin_x,
             text_width,
             space_width,
-            lines: Rc::new(vec![]),
+            lines: LayoutRows::plain(vec![]),
             cursor_bounds: None,
             text_align: state.text_align,
             content_width: bounds.size.width,
@@ -4055,28 +4270,58 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
         let margin = visible_display_rows.len();
         let shaped_display_rows = visible_display_rows.start.saturating_sub(margin)
             ..visible_display_rows.end.saturating_add(margin);
-        let mut lines = Self::layout_lines(
-            &state,
-            &display_text,
-            &last_layout,
-            shaped_display_rows,
-            text_size,
-            &runs,
-            &document_colors,
-            whitespace_indicators,
-            window,
-        );
-        // A text area starts each paragraph at the edge it reads from, the way
-        // a native text view's natural alignment does; a field and a code
-        // editor keep one alignment for the whole.
-        for line in &mut lines {
-            line.align = if state.is_single_line() || state.is_code_editor() {
-                state.text_align
-            } else {
-                line.start_align()
-            };
-        }
+        let full_shape = |window: &mut Window, whitespace| {
+            let mut lines = Self::layout_lines(
+                &state,
+                &display_text,
+                &last_layout,
+                shaped_display_rows.clone(),
+                text_size,
+                &runs,
+                &document_colors,
+                whitespace,
+                window,
+            );
+            // A text area starts each paragraph at the edge it reads from, the way
+            // a native text view's natural alignment does; a field and a code
+            // editor keep one alignment for the whole.
+            for line in &mut lines {
+                line.align = if state.is_single_line() || state.is_code_editor() {
+                    state.text_align
+                } else {
+                    line.start_align()
+                };
+            }
 
+            lines
+        };
+        let lines = if prepaint_reuse::enabled()
+            && state.is_code_editor()
+            && !is_empty
+            && !state.masked
+            && !state.tokens_visible()
+            && document_colors.is_empty()
+        {
+            let reused = Self::reuse_plain_lines(
+                state,
+                &last_layout,
+                &shaped_display_rows,
+                text_size,
+                &runs,
+                &whitespace_indicators,
+                window,
+            );
+            if prepaint_reuse::verify() {
+                let full = full_shape(window, whitespace_indicators.clone());
+                assert_eq!(reused.len(), full.len());
+                for (actual, expected) in reused.iter().zip(&full) {
+                    assert_eq!(format!("{actual:?}"), format!("{expected:?}"));
+                }
+            }
+            reused
+        } else {
+            LayoutRows::plain(full_shape(window, whitespace_indicators))
+        };
         let mut longest_line_width = wrap_width.unwrap_or(px(0.));
         // 1. Single line
         // 2. Multi-line with soft wrap disabled.
@@ -4108,12 +4353,16 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
                 wrap_width,
                 tab_size: state.mode.tab_size().tab_size,
             };
-            let cached = state
-                .longest_line_width
-                .take()
-                .filter(|(cached_key, _)| *cached_key == key);
-            longest_line_width = match cached {
-                Some((_, width)) => width.max(widest_laid_out_line),
+            // Keep the previous visible lower bound only for the same
+            // document revision. Across edits, reuse just the exact candidate.
+            let trim = crate::input::trim_editor() && longest_line.len() <= 4096;
+            let cached = state.longest_line_width.take();
+            let reusable = cached.and_then(|prior| {
+                let (width, visible) = prior.widths_for(&key, &longest_line, trim)?;
+                Some((width, visible, prior.content))
+            });
+            let (candidate_width, previous_visible, content) = match reusable {
+                Some(measurement) => measurement,
                 None => {
                     let longest_line: SharedString = longest_line.to_string().into();
                     let tab_stop =
@@ -4131,12 +4380,22 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
                         }],
                         wrap_width,
                     );
-                    expanded_width(&shaped, &longest_line, tab_stop).max(widest_laid_out_line)
+                    (
+                        expanded_width(&shaped, &longest_line, tab_stop),
+                        px(0.),
+                        trim.then_some(longest_line),
+                    )
                 }
             };
-            state
-                .longest_line_width
-                .set(Some((key, longest_line_width)));
+            longest_line_width = candidate_width
+                .max(widest_laid_out_line)
+                .max(previous_visible);
+            state.longest_line_width.set(Some(LongestLineMeasurement {
+                key,
+                candidate_width,
+                observed_width: longest_line_width,
+                content,
+            }));
         }
         if state.tokens_visible() {
             longest_line_width = if let Some(width) = wrap_width {
@@ -4148,7 +4407,7 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
                     .map_or(px(0.), |cache| cache.unwrapped_width)
             };
         }
-        last_layout.lines = Rc::new(lines);
+        last_layout.lines = lines;
 
         let (ghost_first_line, ghost_lines) = Self::layout_inline_completion(
             state,
@@ -4538,7 +4797,9 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
         let (focus_handle, show_cursor, disabled, editor_style, editor_paddings) = {
             let state = self.state.read(cx);
             if gpui::fast_draw_first_enabled() {
-                state.last_painted_revision.set(Some(state.document_revision));
+                state
+                    .last_painted_revision
+                    .set(Some(state.document_revision));
             }
             (
                 state.focus_handle.clone(),
@@ -7335,9 +7596,7 @@ mod tests {
     #[cfg(feature = "gpui-fast")]
     #[gpui::test]
     fn drawing_an_input_leaves_the_view_around_it_clean(cx: &mut TestAppContext) {
-        use gpui::{
-            InteractiveElement as _, ScrollDelta, ScrollEvent, StatefulInteractiveElement as _,
-        };
+        use gpui::{InteractiveElement as _, ScrollDelta, ScrollEvent, StatefulInteractiveElement as _};
         use std::{cell::Cell, rc::Rc};
 
         struct Form(Entity<crate::input::InputState>);
@@ -10123,7 +10382,7 @@ mod tests {
                     visible_top,
                     anchor_display_row: first_display,
                     visible_range_offset: 0..0,
-                    lines: Rc::new(Vec::new()),
+                    lines: LayoutRows::plain(Vec::new()),
                     line_height,
                     wrap_width: None,
                     wrapping_indent: crate::input::WrappingIndent::None,

@@ -362,7 +362,7 @@ impl<R: EditorLineNumberRenderer> View for Editor<R> {
 
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         // Preserve the entity's identity for invalidation and element-state scoping.
-        self.state.update(cx, |state, cx| {
+        self.state.render_with(cx, |state, cx| {
             state
                 .render_with_line_numbers(self.line_number_renderer, window, cx)
                 .into_any_element()

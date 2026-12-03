@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.
+
 - Port G5 frame admission, draw-first scheduling and late drawable acquisition to the Fast 0.1.20 view display link.
 
 - Add a measurement-only Metal presentation probe for the v0.6.0 and latest renderer comparison.
