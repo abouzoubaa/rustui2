@@ -15,6 +15,8 @@ pub(crate) mod composition;
 // Stage G planner and native Metal proofs (L-0121 and L-0124).
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod damage {
+    mod budget;
+    pub(crate) mod retained;
     pub(crate) mod inputs;
     pub(crate) mod partial;
     pub(crate) mod plan;

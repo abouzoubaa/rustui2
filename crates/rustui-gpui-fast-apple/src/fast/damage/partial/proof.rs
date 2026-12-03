@@ -14,30 +14,8 @@ use crate::{
 };
 use anyhow::{Context as _, Result};
 use gpui::{DevicePixels, Scene};
-use objc2::{rc::Retained, runtime::ProtocolObject};
-use objc2_metal::{
-    MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
-};
 
-pub(crate) fn texture(
-    device: &ProtocolObject<dyn MTLDevice>,
-    width: usize,
-    height: usize,
-) -> Result<Retained<ProtocolObject<dyn MTLTexture>>> {
-    anyhow::ensure!(width > 0 && height > 0, "empty damage texture");
-    let descriptor = MTLTextureDescriptor::new();
-    // SAFETY: Positive dimensions describe a two-dimensional BGRA8 target.
-    unsafe {
-        descriptor.setWidth(width);
-        descriptor.setHeight(height);
-    }
-    descriptor.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-    descriptor.setStorageMode(MTLStorageMode::Private);
-    descriptor.setUsage(MTLTextureUsage::RenderTarget | MTLTextureUsage::ShaderRead);
-    device
-        .newTextureWithDescriptor(&descriptor)
-        .context("allocating retained damage texture")
-}
+use crate::fast::damage::retained::texture;
 
 fn box_at(x: f32, y: f32, w: f32, h: f32) -> gpui::Bounds<gpui::ScaledPixels> {
     gpui::Bounds {

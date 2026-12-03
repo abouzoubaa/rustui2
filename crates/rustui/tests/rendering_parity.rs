@@ -315,3 +315,8 @@ fn metal_texture_upload_updates_retained_scene_pixels(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+#[test]
+fn stage_g_retained_surfaces_obey_the_window_budget_on_metal() {
+    gpui_apple::metal_renderer::MetalRenderer::test_retained_texture_allocations().unwrap();
+}
