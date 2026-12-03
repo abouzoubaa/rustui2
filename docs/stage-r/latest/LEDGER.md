@@ -707,3 +707,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0042. resize_drag_finishes_when_left_button_is_no_longer_pressed passed on v0.6.0. Kit cancels a released drag during capture before the group receives the final position during bubbling.
 
 - L-0046. Negative minimum -10 and step 6 put SetValue(8.8) at 8. The retained v0.6.0 release fixture proves its historical result of 6. The bounds, range-start, accessibility advertisement and pointer assertions are preserved.
+
+- L-0191. A queued clear or ordinary Kit selection cannot overwrite an intervening owner update to chrono::NaiveDate::MIN or MAX, even before a repaint installs the disabled writer. Extreme-year interactive navigation remains pending by owner direction.

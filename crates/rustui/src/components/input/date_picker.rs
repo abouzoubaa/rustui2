@@ -304,7 +304,16 @@ impl View for DatePickerView {
         if disabled {
             *writer.borrow_mut() = None;
         } else {
-            replace_event_writer(&writer, context.binding_writer(self.value.clone()));
+            // The owner may replace the date between painting and a queued Kit event.
+            let current_writer =
+                context.binding_event_updater(self.value.clone(), |current, next| {
+                    if current.is_some_and(|date| kit_date(date).is_none()) {
+                        return false;
+                    }
+                    *current = next;
+                    true
+                });
+            replace_event_writer(&writer, current_writer);
         }
 
         if created {
@@ -445,6 +454,30 @@ mod tests {
         });
         window.cx.run_until_parked();
         window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(late)));
+        for extreme in [NaiveDate::MIN, NaiveDate::MAX] {
+            window.update(|_, app| {
+                owner.update(app, |host, cx| {
+                    host.component_mut().date = Some(extreme);
+                    cx.notify();
+                });
+                // The registered picker still has the previously rendered writer.
+                state.update(app, |_, cx| {
+                    cx.emit(DatePickerEvent::Change(DateTime::Single(None)))
+                });
+            });
+            window.run_until_parked();
+            window.update(|window, app| {
+                assert_eq!(owner.read(app).component().date, Some(extreme));
+                window.draw(app).clear(app);
+                state.update(app, |_, cx| {
+                    cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
+                        kit_date(late).unwrap().at(23, 59, 59, 0),
+                    ))))
+                });
+            });
+            window.run_until_parked();
+            window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(extreme)));
+        }
     }
 
     #[test]
