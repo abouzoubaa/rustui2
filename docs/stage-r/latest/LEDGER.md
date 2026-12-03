@@ -689,3 +689,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0200. The collector observed 439 packages in a native release build. objc2-core-services 0.3.2 uses the same revision and license guidance as objc2-foundation 0.3.2. The packaged notice freshness check passed with zero unresolved collection gaps.
 
 - L-0045. The baseline rendered_slider_thumb_drag_updates_owner passes on both axes. Its first movement was lost on 0.12 before restoring track and thumb drag-start updates.
+
+- L-0047. zero_sized_track_ignores_pointer_updates passed on v0.6.0 and reproduced a jump to the maximum on 0.12.

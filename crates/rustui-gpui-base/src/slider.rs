@@ -426,8 +426,12 @@ impl SliderState {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.dragging = true;
         let bounds = self.bounds;
+        let length = bounds.size.along(axis);
+        if !f32::from(length).is_finite() || length <= px(0.) {
+            return;
+        }
+        self.dragging = true;
         let step = self.step;
 
         let inner_pos = self.offset_along(axis, position, cx);
