@@ -76,7 +76,7 @@ PX-1's observer proof necessarily compares `RUSTUI_FRAME_PROFILE=0` versus `1`, 
 
 ## R-LATEST display observer qualification
 
-On the single 120 Hz reference display, match each on-screen Metal drawable to an observed display timestamp within 1 ms. Identify gaps from the display stream alone. An interval longer than 1.5 nominal periods qualifies as a gap only when the median of the three intervals on **each** side agrees with the nominal period within 1 ms. Only unmatched timestamps inside those intervals are unobserved. Require unobserved frames ≤0.5% of shown frames, full window coverage, every submitted drawable callback and enabled layer sync at submission and callback. Any observed violation fails. A combined rendering and scheduling result cannot close an individual ledger item.
+On the single 120 Hz reference display, match each on-screen Metal drawable to an observed display timestamp within 1 ms. Identify gaps from the display stream alone. An interval longer than 1.5 nominal periods qualifies as a gap only when the median of the three intervals on **each** side agrees with the nominal period within 1 ms. Only unmatched timestamps inside those intervals are unobserved. Require unobserved frames ≤0.5% of shown frames, full window coverage, every submitted drawable callback and enabled layer sync at submission and callback. Any observed violation fails. A combined rendering and scheduling result cannot close an individual ledger item. Within a gap, a presentation must also fall within 1 ms of a missing nominal refresh edge anchored to the preceding observed callback. An off-phase presentation inside a gap fails. A disabled layer at any recorded submission or delivered callback, including warmup, fails.
 
 ## Verdict per scene
 

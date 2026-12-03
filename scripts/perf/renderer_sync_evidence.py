@@ -49,12 +49,13 @@ def qualify(probe, log, display_id):
         raise ValueError("incomplete observer output")
     if not all(math.isfinite(t) and t > 0 for t in refresh) or any(b <= a for a, b in zip(refresh, refresh[1:])):
         raise ValueError("invalid display-frame timestamps")
-    frames = [r for r in frames if begin <= int(r[1]) < end]
     for row in frames:
         if len(row) != 10 or any(row[col] not in ("0", "1") for col in (3, 4, 5, 7)):
             raise ValueError("malformed drawable record")
         if not math.isfinite(float(row[6])) or float(row[6]) < 0:
             raise ValueError("invalid on-screen presentation timestamp")
+    disabled = any(r[3] == "0" or (r[5] == "1" and r[4] == "0") for r in frames)
+    frames = [r for r in frames if begin <= int(r[1]) < end]
     shown = [float(row[6]) for row in frames if row[5] == "1" and float(row[6]) > 0]
     sync = sum(r[3] == "1" and r[4] == "1" for r in frames)
     missed = sum(r[5] != "1" for r in frames)
@@ -66,7 +67,11 @@ def qualify(probe, log, display_id):
         offset = 1000 * min(abs(t - stamp) for t in refresh[max(0, i - 1):i + 1])
         offsets.append(offset)
         if offset > MAX_SEPARATION_MS and i in gaps:
-            unobserved += 1
+            # An off-phase presentation inside a gap is still a violation.
+            elapsed = stamp - refresh[i - 1]
+            slot = round(elapsed * 120)
+            if slot >= 1 and abs(elapsed - slot / 120) * 1000 <= MAX_SEPARATION_MS:
+                unobserved += 1
     scale = numer / denom * 1e-9
     observed_window = refresh[0] <= begin * scale and refresh[-1] >= end * scale
     present_window = bool(shown) and min(shown) >= refresh[0] and max(shown) <= refresh[-1]
@@ -74,7 +79,7 @@ def qualify(probe, log, display_id):
     broken = []
     if not frames or len(set(shown)) < 2:
         broken.append("insufficient distinct on-screen presentations")
-    if sync != len(frames) or missed:
+    if disabled or sync != len(frames) or missed:
         broken.append("missing callback or live layer sync not continuously enabled")
     if not observed_window or not present_window:
         broken.append("display timestamps do not bracket the full block and its presentations")

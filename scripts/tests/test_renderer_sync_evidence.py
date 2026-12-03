@@ -35,7 +35,7 @@ class RendererSyncTests(unittest.TestCase):
         self.assertFalse(self.evaluate(last_refresh=1.019)["proven"])
         self.assertFalse(self.evaluate(presentation=0)["proven"])
 
-    def gap_capture(self, shown, off_phase=False, disabled=False):
+    def gap_capture(self, shown, off_phase=False, disabled=False, off_phase_in_gap=False):
         # Omit one independent refresh at tick 10. All drawables are still delivered.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -47,6 +47,8 @@ class RendererSyncTests(unittest.TestCase):
             for i in range(2, shown + 2):
                 t = i / 120
                 stamp = t + (0.003 if off_phase and i == 20 else 0)
+                if off_phase_in_gap and i == 10:
+                    stamp += 0.003
                 sync = int(not (disabled and i == 10))
                 rows.append(f"frame {int(t*1e9)} {i} {sync} 1 1 {stamp:.9f} 1 1.0 1.1")
             (root / "probe").write_text("\n".join(rows))
@@ -67,3 +69,9 @@ class RendererSyncTests(unittest.TestCase):
 
     def test_more_than_half_percent_unobserved_fails(self):
         self.assertFalse(self.gap_capture(199)["proven"])
+
+
+    def test_gap_does_not_excuse_off_phase_presentation(self):
+        result = self.gap_capture(201, off_phase_in_gap=True)
+        self.assertEqual((result["unobserved"], result["observed_violations"], result["proven"]),
+                         (0, 1, False))
