@@ -122,6 +122,55 @@ struct Probe {
     panel: String,
     child: gpui::AnyElement,
 }
+impl gpui::Element for Probe {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+    fn id(&self) -> Option<gpui::ElementId> {
+        None
+    }
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+    fn request_layout(
+        &mut self,
+        _: Option<&gpui::GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) -> (gpui::LayoutId, ()) {
+        (self.child.request_layout(window, cx), ())
+    }
+    fn prepaint(
+        &mut self,
+        _: Option<&gpui::GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        bounds: gpui::Bounds<gpui::Pixels>,
+        _: &mut (),
+        window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) {
+        let rect = bounds.intersect(&window.content_mask().bounds);
+        let size = window.viewport_size();
+        eprintln!(
+            "RUSTUI_VIEWPORT_LOG {}",
+            serde_json::json!({"panel":self.panel, "x":f32::from(rect.origin.x),"y":f32::from(rect.origin.y),"width":f32::from(rect.size.width),"height":f32::from(rect.size.height),"window_width":f32::from(size.width),"window_height":f32::from(size.height),"scale":window.scale_factor()})
+        );
+        self.child.prepaint(window, cx);
+    }
+    fn paint(
+        &mut self,
+        _: Option<&gpui::GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        _: gpui::Bounds<gpui::Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) {
+        self.child.paint(window, cx);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
