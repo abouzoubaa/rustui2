@@ -25,6 +25,7 @@ Follow the [AGENTS.md routine-merge rule](../../AGENTS.md#git) for PR review, me
 Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved foundation and upstream integration tickets, preserving verified ancestry.
 
 ## Stage order
+Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md); this table is the order.
 
 | Phase | Ordered work |
 | --- | --- |
