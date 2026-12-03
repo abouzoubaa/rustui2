@@ -645,3 +645,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0063. Measure virtualized option titles using the selected font, retain the measurement cache and align the positioned popup to the scoped trigger.
 
 - L-0105. Ported tracked identity, focus-chain repair and targeted close against Kit’s latest exit transition lifecycle. Focus recovery is still subject to the native integration suite.
+
+- L-0094. The dropdown refresh now uses the approved enabled-item wraparound algorithm and its regression test.
