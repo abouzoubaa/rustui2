@@ -246,6 +246,7 @@ pub struct Input {
     role: RoleOverride,
     accessibility_id: Option<SharedString>,
     aria_label: Option<SharedString>,
+    aria_description: Option<SharedString>,
 
     /// An optional context menu builder to allow a custom context menu on the input.
     ///
@@ -362,6 +363,7 @@ impl Input {
             role: RoleOverride::default(),
             accessibility_id: None,
             aria_label: None,
+            aria_description: None,
             context_menu_builder: None,
             paste_handler: None,
             token_renderer: None,
@@ -385,6 +387,12 @@ impl Input {
 
     pub(crate) fn is_disabled(&self) -> bool {
         self.disabled
+    }
+
+    /// Set supplementary information announced on the input editor node.
+    pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
+        self.aria_description = Some(description.into());
+        self
     }
 
     /// Offer a [`List`](crate::list::List) under the field while the user
@@ -872,6 +880,8 @@ impl RenderOnce for Input {
         state.set_accessibility(
             gpui_base::input::InputAccessibility::new(accessibility_role)
                 .with_label(aria_label)
+                .with_description(self.aria_description)
+                .with_disabled(self.disabled)
                 .with_placeholder(placeholder)
                 .with_accessibility_id(self.accessibility_id)
                 .with_value_exposed(exposes_accessibility_value(content_type)),

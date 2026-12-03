@@ -648,6 +648,8 @@ pub struct InputBaseState<M: InputModeKind> {
 pub struct InputAccessibility {
     role: Option<gpui::Role>,
     label: Option<SharedString>,
+    description: Option<SharedString>,
+    disabled: bool,
     placeholder: Option<SharedString>,
     accessibility_id: Option<SharedString>,
     value_exposed: bool,
@@ -658,6 +660,8 @@ impl InputAccessibility {
         Self {
             role,
             label: None,
+            description: None,
+            disabled: false,
             placeholder: None,
             accessibility_id: None,
             value_exposed: true,
@@ -666,6 +670,16 @@ impl InputAccessibility {
 
     pub fn with_label(mut self, label: Option<SharedString>) -> Self {
         self.label = label;
+        self
+    }
+
+    pub fn with_description(mut self, description: Option<SharedString>) -> Self {
+        self.description = description;
+        self
+    }
+
+    pub fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 
@@ -691,6 +705,14 @@ impl InputAccessibility {
 
     pub fn label(&self) -> Option<&SharedString> {
         self.label.as_ref()
+    }
+
+    pub fn description(&self) -> Option<&SharedString> {
+        self.description.as_ref()
+    }
+
+    pub fn is_disabled(&self) -> bool {
+        self.disabled
     }
 
     pub fn placeholder(&self) -> Option<&SharedString> {
@@ -5629,6 +5651,10 @@ impl<M: InputModeKind> InputBaseState<M> {
                     .when_some(accessibility.label.clone(), |this, label| {
                         this.aria_label(label)
                     })
+                    .when_some(accessibility.description.clone(), |this, description| {
+                        this.aria_description(description)
+                    })
+                    .when(accessibility.disabled, |this| this.aria_disabled(true))
                     .when_some(accessibility.placeholder.clone(), |this, placeholder| {
                         this.aria_placeholder(placeholder)
                     })
