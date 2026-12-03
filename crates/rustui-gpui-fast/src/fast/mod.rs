@@ -40,6 +40,7 @@ pub(crate) mod observers;
 pub(crate) mod path_cache;
 pub(crate) mod pointer;
 pub(crate) mod edit_present;
+pub(crate) mod owner_present;
 pub(crate) mod retained;
 pub(crate) mod rounded_clip;
 pub(crate) mod rounded_clip_scene;

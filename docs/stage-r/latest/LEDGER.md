@@ -651,3 +651,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0192. Baseline prepares_diagonal_native_path_and_clipped_rect passed on v0.6.0. Latest runtime parity remains subject to the area suite.
 
 - L-0193. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0194. Baseline native_owner_projection_keeps_geometry_and_observer_notifications passed on v0.6.0. Latest runtime parity remains subject to the area suite.
