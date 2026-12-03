@@ -647,3 +647,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0105. Ported tracked identity, focus-chain repair and targeted close against Kit’s latest exit transition lifecycle. Focus recovery is still subject to the native integration suite.
 
 - L-0094. The dropdown refresh now uses the approved enabled-item wraparound algorithm and its regression test.
+
+- L-0192. Baseline prepares_diagonal_native_path_and_clipped_rect passed on v0.6.0. Latest runtime parity remains subject to the area suite.
