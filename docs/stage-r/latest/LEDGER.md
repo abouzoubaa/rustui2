@@ -619,3 +619,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 ## R-LATEST-1 round 2
 
 - L-0046. Owner decision, 3 Dec 2026. On b9a7a504, slider_accessibility_handlers_update_bound_value_and_respect_range_step passed with SetValue(37) → 40 for minimum 5 and step 10. On Kit 0.12.0, pointer, keyboard and accessibility use the grid starting at 5, so the new result is 35.
+
+- L-0098. The v0.6.0 inert_scope_skips_tab_and_rejects_direct_focus test passed before porting traversal and direct-focus filtering.

@@ -171,6 +171,46 @@ impl TabStopMap {
         f(index.get_or_insert_with(|| TabStopIndex::build(&self.insertion_history)))
     }
 
+    /// Find the next tab stop accepted by a predicate, preserving Fast tab order.
+    pub(crate) fn matching_preserving_order(
+        &self,
+        focused_id: Option<FocusId>,
+        reverse: bool,
+        mut allowed: impl FnMut(&FocusHandle) -> bool,
+    ) -> Option<FocusHandle> {
+        self.with_index(|index| {
+            let len = index.order.len();
+            if len == 0 {
+                return None;
+            }
+            let current = focused_id
+                .and_then(|id| index.by_id.get(&id))
+                .and_then(|node| index.position(node));
+            for offset in 0..len {
+                let position = if reverse {
+                    match current {
+                        Some(current) => (current + len - 1 - offset % len) % len,
+                        None => len - 1 - offset,
+                    }
+                } else {
+                    match current {
+                        Some(current) => (current + 1 + offset) % len,
+                        None => offset,
+                    }
+                };
+                let node = &index.order[position];
+                if !node.tab_stop {
+                    continue;
+                }
+                let handle = self.focus_handle_for_order(node)?;
+                if allowed(&handle) {
+                    return Some(handle);
+                }
+            }
+            None
+        })
+    }
+
     pub fn next(&self, focused_id: Option<&FocusId>) -> Option<FocusHandle> {
         self.with_index(|index| {
             let first_stop = || {
