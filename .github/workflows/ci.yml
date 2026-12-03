@@ -142,6 +142,12 @@ jobs:
           python3 scripts/apply_gpui_kit_09_stack.py --check
           python3 scripts/check_fast_patch_stack.py --verify --stack patches/approved/v060-fast/stack.json
           python3 scripts/verify_owned_gpui_sources.py --fast-stack patches/approved/v060-fast/stack.json
+      - name: Run the six historical G5 scheduling checks on v0.6.0
+        working-directory: ${{ runner.temp }}/rustui-v060
+        run: |
+          PYTHONPATH=scripts/tests python3 -m unittest \
+            test_g5_candidate.CandidateStateTests.test_exact_pool_and_scope_tests_and_default_off \
+            test_g5_draw_first test_g5_frame_sources test_g5_present_order_safety
       - name: Test isolated GPUI fixture build targets
         run: |
           cd "$RUNNER_TEMP/rustui-v060"
