@@ -135,10 +135,8 @@ pub struct Root {
     view: AnyView,
     style: StyleRefinement,
     plugins: Vec<Plugin>,
-    /// Runs Tab and Shift-Tab while nothing in the window is focused. GPUI
-    /// dispatches a keystroke from the focused element, or from the window's
-    /// root element when nothing is focused, which is above the root's key
-    /// context, so the bindings below match nothing there.
+    /// Routes Tab and Shift-Tab to an active Base trap after focus was lost.
+    /// Ordinary initial traversal is installed by the window owner.
     _unfocused_tab: Subscription,
 }
 
@@ -202,10 +200,11 @@ impl Root {
             .unwrap_or_default();
         let window_handle = window.window_handle();
         let unfocused_tab = cx.observe_keystrokes(move |_, event, window, cx| {
-            // Only a key no binding took, in this window, with nothing focused.
+            // Unfocused dispatch does not reach the painted Root key context.
             if event.action.is_some()
                 || window.window_handle() != window_handle
                 || window.focused(cx).is_some()
+                || crate::active_focus_trap(window, cx).is_none()
             {
                 return;
             }
