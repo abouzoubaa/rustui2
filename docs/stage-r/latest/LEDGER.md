@@ -665,3 +665,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0080. AppKit setFrame can synchronously re-enter GPUI. The foreground task checks that the child is still open and applies the new frame outside the state lock.
 
 - L-0051. Ported the per-calendar override while retaining the upstream global default. Baseline date picker and calendar tests passed.
+
+- L-0055. Kit’s animated positioner retains its motion and resolves the alignment from the picker direction.
