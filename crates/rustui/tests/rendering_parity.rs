@@ -233,3 +233,8 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
 fn stage_g_copy_and_scissored_clear_preserve_every_bgra_byte() {
     gpui_apple::metal_renderer::MetalRenderer::test_damage_shader_pixels().unwrap();
 }
+
+#[test]
+fn stage_g_damage_planner_classifies_scene_changes() {
+    gpui_apple::metal_renderer::MetalRenderer::test_base_damage_planner();
+}
