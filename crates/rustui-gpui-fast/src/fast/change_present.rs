@@ -289,9 +289,9 @@ pub(crate) fn arm(window: &Window, cx: &mut App) -> bool {
             .timer(due.saturating_duration_since(Instant::now()))
             .await;
         state().lock().unwrap().timers.remove(&id);
-        let _ = handle.update(cx, |_, window, _| {
+        let _ = handle.update(cx, |_, window, cx| {
             let _wake = crate::fast_wake_cause(7);
-            window.refresh()
+            crate::fast::immediate_present::try_draw(window, cx)
         });
     })
     .detach();

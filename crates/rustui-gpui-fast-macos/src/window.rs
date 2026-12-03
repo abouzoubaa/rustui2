@@ -3473,6 +3473,7 @@ extern "C" fn handle_key_event(
     native_event: *mut AnyObject,
     key_equivalent: bool,
 ) -> Bool {
+    let _callback = gpui::fast_native_callback(2);
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
 
@@ -3563,6 +3564,7 @@ extern "C" fn handle_key_event(
                     if input_context.is_null() {
                         Bool::NO
                     } else {
+                        let _interpret = gpui::fast_native_callback(16);
                         msg_send![input_context, handleEvent: native_event]
                     }
                 };
@@ -3608,6 +3610,7 @@ extern "C" fn handle_key_event(
                 if input_context.is_null() {
                     Bool::NO
                 } else {
+                    let _interpret = gpui::fast_native_callback(16);
                     msg_send![input_context, handleEvent: native_event]
                 }
             }
@@ -4202,7 +4205,13 @@ extern "C" fn display_layer(this: &AnyObject, _: Sel, _: *mut AnyObject) {
     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.lock();
+    if lock.renderer.immediate_allowed()
+        && gpui::fast_defer_native_layer_frame(lock.handle.window_id())
+    {
+        return;
+    }
     if let Some(mut callback) = lock.request_frame_callback.take() {
+        gpui::fast_immediate_suspend(lock.handle.window_id());
         crate::fast::composition::set_presents_with_transaction(&mut lock, true);
         lock.stop_display_link();
         drop(lock);
@@ -4374,6 +4383,7 @@ extern "C" fn insert_text(
     text: *mut AnyObject,
     replacement_range: NSRange,
 ) {
+    let _callback = gpui::fast_native_callback(4);
     unsafe {
         let is_attributed_string: Bool = msg_send![text, isKindOfClass: class!(NSAttributedString)];
         let text: *mut AnyObject = if is_attributed_string == Bool::YES {
@@ -4397,6 +4407,7 @@ extern "C" fn set_marked_text(
     selected_range: NSRange,
     replacement_range: NSRange,
 ) {
+    let _callback = gpui::fast_native_callback(8);
     unsafe {
         let is_attributed_string: Bool = msg_send![text, isKindOfClass: class!(NSAttributedString)];
         let text: *mut AnyObject = if is_attributed_string == Bool::YES {
