@@ -1,6 +1,6 @@
 # R-LATEST migration ledger, part 1
 
-Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. Groups iii and iv belong to LEDGER-2. LEDGER-3 assigns the remaining tests and verifies the baseline. Batch labels are routing proposals. Preserve each behaviour until the baseline and port tests establish its disposition.
+Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. Groups iii and iv belong to LEDGER-2. LEDGER-3 assigns the remaining tests and verifies the baseline. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
 
 JSON lists in the CSV store duplicate paths, package-relative paths (including both rename endpoints), and overlapping upstream commits. A verified test identity is attached only when provenance names it and its exact name appeared in the green check output.
 
@@ -13,6 +13,14 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 | ii | 0 | 0 | 0 | 0 |
 
 All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Group ii emits a separate row only for a file without approved-patch attribution.
+
+## Classification examples
+
+- L-0033 and L-0099 add read-only and sort semantics to the accessibility tree. L-0039 adds disabled state and validation descriptions. Each goes to R-LATEST-5 with accessibility tests.
+- L-0048 fixes row-local bidirectional geometry. Its text behavior belongs in R-LATEST-4. The file overlaps latency changes from other patches.
+- L-0078–L-0080 cover native anchored popup placement, teardown and first-frame deferral. The first two go to the widget batch. The deferral belongs with frame scheduling and carries no display-sync label.
+- L-0126 adds completed-edit draw-first scheduling. L-0155 wires the editor into that scheduling, so their G5 tests belong in their respective core and editor batches.
+- L-0154 caches empty injection results. L-0166–L-0167 change the Enter strategy. Their L9 and Enter cheap-first metrics remain separate.
 
 ## Group ii file coverage
 
