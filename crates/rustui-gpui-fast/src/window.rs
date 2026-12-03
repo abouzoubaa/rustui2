@@ -5394,7 +5394,7 @@ impl Window {
             border_widths: snapped_border_widths,
             border_style: quad.border_style,
         };
-        self.insert_quad(quad);
+        self.with_fast_damage_paint_source(|window| window.insert_quad(quad));
     }
 
     fn insert_quad(&mut self, quad: Quad) {
@@ -5408,7 +5408,7 @@ impl Window {
         let is_rectangle =
             quad.border_widths == Edges::default() && quad.corner_radii == Corners::default();
         if has_background && is_rectangle {
-            self.fast_damage_insert_primitive(quad);
+            self.next_frame.scene.insert_primitive(quad);
             return;
         }
 
@@ -5441,13 +5441,13 @@ impl Window {
         };
 
         if inner_bounds.is_empty() {
-            self.fast_damage_insert_primitive(strip_quad);
+            self.next_frame.scene.insert_primitive(strip_quad);
             return;
         }
 
         crate::fast::scene::begin_quad_pieces(&mut self.next_frame.scene);
         if has_background {
-            self.fast_damage_insert_primitive(Quad {
+            self.next_frame.scene.insert_primitive(Quad {
                 content_mask: ContentMask {
                     bounds: quad.content_mask.bounds.intersect(&inner_bounds),
                 },
@@ -5481,7 +5481,7 @@ impl Window {
         ];
 
         for strip in strips {
-            self.fast_damage_insert_primitive(Quad {
+            self.next_frame.scene.insert_primitive(Quad {
                 content_mask: ContentMask {
                     bounds: quad.content_mask.bounds.intersect(&strip),
                 },

@@ -498,3 +498,92 @@ fn metal_distinguishes_srgb_and_oklab_gradient_pixels() {
     assert_ne!(srgb.get_pixel(24, 24), oklab.get_pixel(24, 24));
     assert_eq!(srgb.get_pixel(0, 0), oklab.get_pixel(0, 0));
 }
+
+#[gpui::test]
+fn paint_order_trace_identifies_flat_and_rounded_quads_by_element(cx: &mut gpui::TestAppContext) {
+    use gpui::{
+        AppContext as _, Bounds, Corners, IntoElement, Render, Styled as _, fill, point, px, rgb,
+        size,
+    };
+    // OnceLock reads these switches at startup. Run the probe in an isolated process.
+    if std::env::var("RUSTUI_DAMAGE").as_deref() != Ok("1")
+        || std::env::var("RUSTUI_G_R2_ORDER_TRACE").as_deref() != Ok("1")
+    {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "paint_order_trace_identifies_flat_and_rounded_quads_by_element",
+            ])
+            .env("RUSTUI_DAMAGE", "1")
+            .env("RUSTUI_G_R2_ORDER_TRACE", "1")
+            .output()
+            .unwrap();
+        assert!(
+            child.status.success(),
+            "isolated paint-order probe failed\n{}{}",
+            String::from_utf8_lossy(&child.stdout),
+            String::from_utf8_lossy(&child.stderr),
+        );
+        return;
+    }
+    struct Owners;
+    impl Render for Owners {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<Self>,
+        ) -> impl IntoElement {
+            gpui::canvas(
+                |_, _, _| (),
+                |_, (), window, _| {
+                    for (name, color, y) in [("first", 0xf81731, 8.), ("second", 0x328a57, 64.)] {
+                        window.with_id(name, |window| {
+                            let bounds =
+                                |x| Bounds::new(point(px(x), px(y)), size(px(32.), px(32.)));
+                            window.paint_quad(fill(bounds(8.), rgb(color)));
+                            window.paint_quad(
+                                fill(bounds(56.), rgb(color)).corner_radii(Corners::all(px(6.))),
+                            );
+                        });
+                    }
+                },
+            )
+            .size(px(128.))
+        }
+    }
+    let handle = cx.update(|app| {
+        app.open_window(Default::default(), |_, app| app.new(|_| Owners))
+            .unwrap()
+    });
+    handle
+        .update(cx, |_, window, app| {
+            window.draw(app).clear(app);
+            let scene = window.painted_scene();
+            let mut owners = Vec::new();
+            for color in [0xf81731, 0x328a57] {
+                let mut ids = Vec::new();
+                for (i, quad) in scene.quads.iter().enumerate() {
+                    if quad.background.as_solid() == Some(rgb(color).into()) {
+                        ids.push(
+                            scene
+                                .fast_damage_order_identity(0, i)
+                                .expect("every quad piece must retain its element and paint index"),
+                        );
+                    }
+                }
+                assert!(ids.len() >= 2, "must include both flat and rounded paint");
+                assert!(ids.iter().all(|id| id.0 == ids[0].0));
+                let mut indices: Vec<_> = ids.iter().map(|id| id.1).collect();
+                indices.sort_unstable();
+                indices.dedup();
+                assert_eq!(
+                    indices.len(),
+                    ids.len(),
+                    "each piece has its own paint operation"
+                );
+                owners.push(ids[0].0);
+            }
+            assert_ne!(owners[0], owners[1]);
+        })
+        .unwrap();
+}

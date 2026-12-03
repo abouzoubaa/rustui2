@@ -303,16 +303,28 @@ impl Window {
         }
     }
 
-    pub(crate) fn fast_damage_insert_primitive(&mut self, primitive: impl Into<Primitive>) {
+    /// Keep one element identity across the deferred emission of a split quad.
+    pub(crate) fn with_fast_damage_paint_source<R>(
+        &mut self,
+        paint: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         if !Scene::fast_damage_order_probe_enabled() {
-            self.next_frame.scene.insert_primitive(primitive);
-            return;
+            return paint(self);
         }
-        let source = Source {
-            element: self.element_id_stack.hash().as_u64(),
-            ..SOURCE.with(Cell::get)
-        };
-        insert(&mut self.next_frame.scene, primitive.into(), source);
+        let element = self.element_id_stack.hash().as_u64();
+        let _restore = Restore(SOURCE.with(|source| {
+            source.replace(Source {
+                element,
+                ..source.get()
+            })
+        }));
+        paint(self)
+    }
+
+    pub(crate) fn fast_damage_insert_primitive(&mut self, primitive: impl Into<Primitive>) {
+        self.with_fast_damage_paint_source(|window| {
+            window.next_frame.scene.insert_primitive(primitive)
+        });
     }
 }
 impl Scene {
