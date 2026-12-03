@@ -3344,17 +3344,6 @@ impl Window {
         }))
     }
 
-    /// Registers a callback invoked when the window bounds change.
-    pub fn observe_window_bounds(
-        &self,
-        mut callback: impl FnMut(&mut Window, &mut App) + 'static,
-    ) -> Subscription {
-        self.bounds_observers.insert(Box::new(move |window, cx| {
-            callback(window, cx);
-            true
-        }))
-    }
-
     /// Registers a callback invoked when the window moves to another display
     /// or its display's properties change, for example its refresh
     /// interval. [`Self::refresh_interval`] already returns the new value
