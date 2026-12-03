@@ -10,6 +10,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from scripts.tests.release_source_fixture import release_bytes
 from approved_single_source_patch import run  # noqa: E402
 
 
@@ -29,12 +30,12 @@ class FastManifestPatchTests(unittest.TestCase):
                 source.parent.mkdir(parents=True, exist_ok=True)
                 manifest_path = REPO_ROOT / manifest_relative
                 manifest_hash = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-                source.write_bytes((REPO_ROOT / source_relative).read_bytes())
+                source.write_bytes(release_bytes(source_relative))
                 wiring = REPO_ROOT / "patches/approved/fast/owned-fast-path-wiring-v1.json"
                 for relative in json.loads(wiring.read_text())["files"]:
                     target = fixture / relative
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes((REPO_ROOT / relative).read_bytes())
+                    target.write_bytes(release_bytes(relative))
                 from refresh_owned_fast_sources import manifest_wiring
                 for path in reversed(manifest_wiring()):
                     subprocess.run(

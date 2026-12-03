@@ -8,6 +8,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from scripts.tests.release_source_fixture import materialize
 from apply_f0_fast_candidate_patch import run as apply_patch  # noqa: E402
 from check_f0_fast_core_stack import run as apply_stack  # noqa: E402
 
@@ -28,10 +29,14 @@ def approved_fixture(fixture):
     from check_fast_patch_stack import STACK, active_stack, load_manifests
     entries, final = load_manifests(active_stack())
     approved_count = len(load_manifests(STACK)[0])
-    for relative in final:
-        target = fixture / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((REPO_ROOT / relative).read_bytes())
+    if REPO_ROOT == Path(__file__).resolve().parents[2]:
+        materialize(fixture, final)
+    else:
+        # A candidate-stack test supplies its own release fixture and postimages.
+        for relative in final:
+            target = fixture / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((REPO_ROOT / relative).read_bytes())
     from refresh_owned_fast_sources import SOURCES, manifest_wiring, source_images, wired_manifests
     copies = json.loads(SOURCES.read_text())["copies"]
     changed_manifests = any(source_images(copy, active_stack())["Cargo.toml"] != copy["files"]["Cargo.toml"]
@@ -149,7 +154,11 @@ class FastCoreStackTests(unittest.TestCase):
 
     def test_full_approved_stack_reverses_and_reapplies_exactly(self):
         from check_fast_patch_stack import verify
-        verify()
+        from check_fast_patch_stack import active_stack, load_manifests
+        with tempfile.TemporaryDirectory() as temp:
+            fixture = Path(temp)
+            materialize(fixture, load_manifests(active_stack())[1])
+            verify(fixture)
 
     def test_core_stack_reverses_and_reapplies_exactly(self):
         stack = json.loads(STACK_PATH.read_text())
