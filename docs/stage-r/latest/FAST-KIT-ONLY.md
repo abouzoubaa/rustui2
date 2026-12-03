@@ -37,7 +37,7 @@ The owner clarified on 3 Dec 2026 at 04:00 UTC that GPUI Fast 0.1.20 with GPUI K
 | gpui-pre-ztracing | HELPER | Tracing without an independent App/element runtime |
 | gpui-pre-ztracing-macro | HELPER | Tracing attribute macros without an independent App/element runtime |
 
-`gpui-pre-macros` runs on the host at compile time. Its presence is a policy finding for engine-specific source generation. The planned graph has no GPUI Pre runtime crate on macOS. Two host macro edges remain, from Base and Component. They block the zero-engine gate on macOS until verified replacements are in place. Helper labels do not imply that every helper is a direct Fast dependency. Some are transitive or serve Kit, and target-specific transport helpers may be absent from the normal graphs.
+`gpui-pre-macros` runs on the host at compile time. Its presence is a policy finding for engine-specific source generation. The planned graph has no GPUI Pre runtime crate on macOS. Two host macro edges remain, from Base and Component. The replacement is DECIDED (L-0178); it must pass the foundation gate. Helper labels do not imply that every helper is a direct Fast dependency. Some are transitive or serve Kit, and target-specific transport helpers may be absent from the normal graphs.
 
 ## Default target summary
 
@@ -356,6 +356,49 @@ The workspace-root edges in the chains above resolve through the declarations be
 | rustui → gpui-pre-web | crates/rustui/Cargo.toml:28 | crates/rustui/src/runtime/application.rs:31, crates/rustui/src/runtime/application.rs:33, crates/rustui/src/runtime/application.rs:34. Replacement: gpui-fast-web. |
 
 Workspace edges: root `Cargo.toml:47–49` selects Component, Base and Assets. `crates/rustui/Cargo.toml:18–22` consumes the workspace dependencies. The lab links rustui at apps/rustui-lab/Cargo.toml:23 and rustui-playground at line 24. Playground selects rustui at apps/rustui-playground/Cargo.toml:14. For the deferred target, the direct GPUI Pre Web call is `crates/rustui/src/runtime/application.rs:31–35`; preserve backend choice and emoji/CJK fallback when porting.
+
+### DECIDED — Base and Component macros (L-0178)
+
+The following checks used the Base and Component 0.12.0 package trees. Their unconditional dependency blocks match.
+
+```text
+$ git show vendor-crates/gpui-base:Cargo.toml | rg -A2 '^\[dependencies.gpui_macros\]'
+[dependencies.gpui_macros]
+version = "=0.3.15"
+package = "gpui-pre-macros"
+$ git show vendor-crates/gpui-component:Cargo.toml | rg -A2 '^\[dependencies.gpui_macros\]'
+[dependencies.gpui_macros]
+version = "=0.3.15"
+package = "gpui-pre-macros"
+$ git grep -n -w gpui_macros vendor-crates/gpui-base -- '*.rs'
+vendor-crates/gpui-base:src/styled.rs:76:    gpui_macros::derive_inspector_reflection
+$ git grep -n -w gpui_macros vendor-crates/gpui-component -- '*.rs'
+[no output; exit 1]
+$ git show vendor-crates/gpui-base:src/styled.rs | sed -n '74,78p'
+#[cfg_attr(
+    any(feature = "inspector", debug_assertions),
+    gpui_macros::derive_inspector_reflection
+)]
+pub trait StyledExt: Styled + Sized {
+$ shasum -a 256 .git/ledger-2a/gpui-{pre,fast}-macros.rs
+66fee9b5820f48169cfa9c5ccb591e38c0348ce8e39060fc6bb850351f5ecd5f  .git/ledger-2a/gpui-pre-macros.rs
+66fee9b5820f48169cfa9c5ccb591e38c0348ce8e39060fc6bb850351f5ecd5f  .git/ledger-2a/gpui-fast-macros.rs
+```
+
+The hashed files are the git blobs at `vendor-crates/gpui-pre-macros:src/derive_inspector_reflection.rs` (0.3.15) and `vendor-crates/gpui-fast-macros:src/derive_inspector_reflection.rs` (0.1.20). `cmp` returned 0.
+
+R-LATEST-0 sets `gpui_macros = { package = "gpui-fast-macros", version = "=0.1.20" }` in Base and Component in the manifest-only commit. Keep the inspector feature mapping unchanged. R-LATEST-0 builds both crates with `--features inspector` and in debug configuration, and tests a reflected StyledExt method through the inspector reflection API.
+
+Applied only the two macro substitutions to local copies of the latest crates in the previously resolved Fast/Kit scratch configuration (including the Assets default-feature change). For every classified ZED-ENGINE name, ran `rustup run 1.100.1 cargo tree --workspace --target <target> --locked --offline -e normal,build,features -i <crate> --no-dedupe`. Missing package names and empty inverse trees are both absent from the selected graph.
+
+| Target | ZED-ENGINE paths after the swap |
+| --- | --- |
+| aarch64-apple-darwin | 0 |
+| x86_64-unknown-linux-gnu | 0 |
+| x86_64-pc-windows-msvc | 0 |
+| wasm32-unknown-unknown | rustui → gpui-pre-web<br>rustui → gpui-pre-web → gpui-pre<br>rustui → gpui-pre-web → gpui-pre → gpui-pre-macros<br>rustui → gpui-pre-web → gpui-pre-wgpu<br>rustui → gpui-pre-web → gpui-pre-wgpu → gpui-pre<br>rustui → gpui-pre-web → gpui-pre-wgpu → gpui-pre → gpui-pre-macros. Playground and Lab reach the same paths via RustUI. R-LATEST-7 replaces them. |
+
+This is planning evidence, not the gate. The zero-Zed-engine gate is proven by GPUI Fast-only builds and tests: macOS in R-LATEST-0, Linux and Windows in R-LATEST-7, all three again in R-LATEST-V; wasm32 by static dependency graph until MVP.
 
 ## Helper dependents
 
