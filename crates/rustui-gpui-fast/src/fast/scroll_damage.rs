@@ -84,7 +84,7 @@ impl Window {
         };
         self.next_frame.scene.record_scroll_viewport(viewport);
         let previous = SCROLL_OWNER.replace(Some(viewport.id));
-        let _restore = util::defer(move || SCROLL_OWNER.set(previous));
+        let _restore = gpui_util::defer(move || SCROLL_OWNER.set(previous));
         paint(self)
     }
 }
