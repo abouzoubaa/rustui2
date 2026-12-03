@@ -180,6 +180,17 @@ fn node_to_json(
     let mut map = serde_json::Map::new();
     map.insert("accesskit_id".into(), json!(id.0.to_string()));
 
+    if !node.labelled_by().is_empty() {
+        map.insert(
+            "labelled_by".into(),
+            json!(
+                node.labelled_by()
+                    .iter()
+                    .map(|id| id.0.to_string())
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
     let children: Vec<String> = node
         .children()
         .iter()

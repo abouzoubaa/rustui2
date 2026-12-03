@@ -364,6 +364,11 @@ impl<'a> A11ySubtreeBuilder<'a> {
         pushed
     }
 
+    /// ID of the element that owns these synthetic children.
+    pub fn parent_node_id(&self) -> NodeId {
+        self.parent_id
+    }
+
     /// A mutable reference to the parent node.
     pub fn parent_node(&mut self) -> &mut accesskit::Node {
         crate::fast::a11y::SyntheticParent::lend(&mut self.fast, self.nodes);
