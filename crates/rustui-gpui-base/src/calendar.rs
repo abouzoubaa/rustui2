@@ -299,7 +299,7 @@ impl CalendarState {
         self.date
     }
     pub fn set_number_of_months(&mut self, n: usize, _: &mut Window, cx: &mut Context<Self>) {
-        self.number_of_months = n;
+        self.number_of_months = n.max(1).min(self.months_available());
         cx.notify();
     }
     pub fn number_of_months(&self) -> usize {
@@ -428,6 +428,21 @@ impl CalendarState {
     }
 }
 impl CalendarState {
+    /// The date under keyboard navigation, prior to confirmation.
+    pub fn keyboard_cursor(&self) -> Option<civil::Date> {
+        self.focused_day
+    }
+
+    /// Move focus without changing the committed selection.
+    pub fn set_keyboard_cursor(&mut self, date: Option<civil::Date>, cx: &mut Context<Self>) {
+        if let Some(day) = date {
+            self.focus_day(day);
+        } else {
+            self.focused_day = None;
+        }
+        cx.notify();
+    }
+
     /// The day the keyboard acts on: the moved-to day, else the selected
     /// day, else today, else the first of the visible month.
     fn keyboard_day(&self) -> civil::Date {

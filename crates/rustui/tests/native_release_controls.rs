@@ -60,9 +60,8 @@ mod resize_panel {
     include!("../../../scripts/kit08_family_proofs/tests/resize_panel.rs");
 }
 
-mod calendar_date_picker {
-    include!("../../../scripts/kit08_family_proofs/tests/calendar_date_picker.rs");
-}
+#[path = "native_release_controls/calendar_date_picker.rs"]
+mod calendar_date_picker;
 
 mod input_placeholder {
     include!("../../../scripts/kit08_family_proofs/tests/input_placeholder.rs");
