@@ -681,3 +681,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0097. The matching native release control passed from a detached v0.6.0 build before this port.
 
 - L-0049. The four v0.6.0 calendar controls passed. Keep the historical fixture for its original Kit version. The latest counterpart exercises equivalent selection, alignment, accessibility and date-limit assertions.
+
+- L-0199. The pinned analyzer reports E0658 for std::mem::DropGuard. The prior private representation performs the same notify, end_lease and finish_update operations in the same order on Drop. Neither the public methods nor the pinned compilers change.
