@@ -357,7 +357,7 @@ impl TreeState {
         let Some(entry) = self.entries.get(ix) else {
             return;
         };
-        if !entry.is_folder() {
+        if !entry.is_folder() || entry.is_disabled() {
             return;
         }
 
@@ -414,7 +414,9 @@ impl TreeState {
             && self
                 .entries
                 .get(ix)
-                .is_some_and(|entry| entry.is_folder() && entry.is_expanded() != expanded)
+                .is_some_and(|entry| {
+                    entry.is_folder() && !entry.is_disabled() && entry.is_expanded() != expanded
+                })
         {
             self.toggle_expand(ix, cx);
             cx.notify();
