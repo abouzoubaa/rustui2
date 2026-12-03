@@ -733,3 +733,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0193. The tagged draw-first hook is callable and doc-hidden. Keep that visibility while the public profile and immediate-mode queries retain their documented paths.
 
 - L-0195. Tagged latency tick and scheduler callback re-exports use doc(hidden). Their paths remain available to RustUI and instrumentation.
+
+- L-0122. FastScrollViewport and the scroll-shift policy remain callable through the internal doc-hidden re-export used on v0.6.0.
