@@ -657,3 +657,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0195. Baseline native_owner_projection_rebinds_latest_target_and_normalizes passed on v0.6.0. Latest runtime parity remains subject to the area suite.
 
 - L-0196. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0078. The parent is re-resolved by GPUI window handle before repositioning. Baseline moving and resizing anchor tests passed.
