@@ -506,28 +506,33 @@ mod tests {
         );
     }
 
-    #[gpui::test]
-    fn keyboard_can_select_the_next_day(cx: &mut gpui::TestAppContext) {
-        use gpui::Focusable as _;
+    struct KeyboardDateOwner {
+        date: Option<NaiveDate>,
+    }
+    impl View for KeyboardDateOwner {
+        fn body(&self) -> impl View {
+            DatePicker(
+                "Choose a date",
+                Binding::new(
+                    self.date,
+                    |owner: &KeyboardDateOwner| owner.date,
+                    |owner, value| {
+                        owner.date = value;
+                    },
+                ),
+            )
+            .id("keyboard-date")
+        }
+    }
 
-        struct Owner {
-            date: Option<NaiveDate>,
-        }
-        impl View for Owner {
-            fn body(&self) -> impl View {
-                DatePicker(
-                    "Choose a date",
-                    Binding::new(
-                        self.date,
-                        |owner: &Owner| owner.date,
-                        |owner, value| {
-                            owner.date = value;
-                        },
-                    ),
-                )
-                .id("keyboard-date")
-            }
-        }
+    fn keyboard_date_window(
+        cx: &mut gpui::TestAppContext,
+        date: NaiveDate,
+    ) -> (
+        gpui::Entity<crate::runtime::ComponentHost<KeyboardDateOwner>>,
+        &mut gpui::VisualTestContext,
+    ) {
+        use gpui::Focusable as _;
 
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -539,9 +544,8 @@ mod tests {
             crate::theme::activate_theme(&theme, Some(crate::theme::AppearanceMode::Dark), app)
                 .unwrap();
         });
-        let date = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
         let (owner, window) = cx.add_window_view(|_, app| {
-            crate::runtime::ComponentHost::new(Owner { date: Some(date) }, app)
+            crate::runtime::ComponentHost::new(KeyboardDateOwner { date: Some(date) }, app)
         });
         window.update(|window, app| {
             let _ = window.draw(app);
@@ -555,6 +559,50 @@ mod tests {
             let state = retained.read(app).state.clone();
             state.read(app).focus_handle(app).focus(window, app);
         });
+        (owner, window)
+    }
+
+    // L-0191: moving inward must select a real neighboring chrono date at both limits.
+    fn assert_extreme_keyboard_step(
+        cx: &mut gpui::TestAppContext,
+        start: NaiveDate,
+        key: &str,
+        expected: NaiveDate,
+    ) {
+        let (owner, window) = keyboard_date_window(cx, start);
+        for stroke in ["enter", key, "enter"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| {
+                window.draw(app).clear(app);
+            });
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(expected)));
+    }
+
+    #[gpui::test]
+    fn keyboard_selects_day_after_chrono_minimum(cx: &mut gpui::TestAppContext) {
+        assert_extreme_keyboard_step(
+            cx,
+            NaiveDate::MIN,
+            "right",
+            NaiveDate::MIN.succ_opt().unwrap(),
+        );
+    }
+
+    #[gpui::test]
+    fn keyboard_selects_day_before_chrono_maximum(cx: &mut gpui::TestAppContext) {
+        assert_extreme_keyboard_step(
+            cx,
+            NaiveDate::MAX,
+            "left",
+            NaiveDate::MAX.pred_opt().unwrap(),
+        );
+    }
+
+    #[gpui::test]
+    fn keyboard_can_select_the_next_day(cx: &mut gpui::TestAppContext) {
+        let date = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
+        let (owner, window) = keyboard_date_window(cx, date);
         window.simulate_keystrokes("enter");
         window.update(|window, app| {
             let _ = window.draw(app);

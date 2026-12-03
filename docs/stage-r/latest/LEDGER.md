@@ -735,3 +735,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0195. Tagged latency tick and scheduler callback re-exports use doc(hidden). Their paths remain available to RustUI and instrumentation.
 
 - L-0122. FastScrollViewport and the scroll-shift policy remain callable through the internal doc-hidden re-export used on v0.6.0.
+
+- L-0191. The same two keyboard tests pass at v0.6.0 and fail on latest. At chrono MIN and MAX, moving one day inward keeps the binding unchanged because extreme-year interaction is pending. Both tests stay active.
