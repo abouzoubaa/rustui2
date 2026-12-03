@@ -701,3 +701,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0122. The default release and API analyzer need the declaration type independently of test-support. LayoutStats keeps its upstream feature gate.
 
 - L-0049. Four keyboard regressions passed on v0.6.0. The picker shares the Kit calendar navigation and selection logic, resets partial ranges on cancellation, and leaves time values and disabled-date matching with Kit.
+
+- L-0201. Replaces migrated-tree replay with exact archive, content, file mode and two-parent import verification for eight packages and the native runtime controls. Historical replay and candidate fixtures run against the pinned v0.6.0 tree. The five unchanged mirrors retain byte checks. Product and standalone-consumer graphs resolve their exact latest owned paths.

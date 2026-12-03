@@ -1,0 +1,82 @@
+[
+  {
+    "name": "gpui-fast",
+    "version": "0.1.20",
+    "path": "crates/rustui-gpui-fast",
+    "parent": "479d4f11c49ae14c731d848a2e37440174109ed1",
+    "tree": "8a4eb87b82fb364ebe70a3f0828ebb9765e69aa6",
+    "archive_sha256": "1d98b09cda49731ea8371d5fd64bf56483637fd226aa38d3c68fcbc7d327e112",
+    "files": 201,
+    "import": "06371100b784a570cefd402eb29c345632b9afb8"
+  },
+  {
+    "name": "gpui-fast-platform",
+    "version": "0.1.20",
+    "path": "crates/rustui-gpui-fast-platform",
+    "parent": "0118c1666755fcc31c0bfffb1a329c28c1021f48",
+    "tree": "611fd1765678e54199baecd4c46cd038c3e2fb60",
+    "archive_sha256": "93ca52a052a77eef6e27dd088af5a2158a2ea6574cd0f71da7b250b5763de582",
+    "files": 6,
+    "import": "f6b80cdd782f51b89ada88060b09f000f5b94ebd"
+  },
+  {
+    "name": "gpui-fast-macos",
+    "version": "0.1.20",
+    "path": "crates/rustui-gpui-fast-macos",
+    "parent": "490b09aa00d0786f101c88a8bf15340f1ef7a48f",
+    "tree": "73ab568b59ec2fa78d0e6291f4f54a0a49119f52",
+    "archive_sha256": "e7f699143f8229ff718cf041d7bdf83920b7918d4ee205331f72faa88702489f",
+    "files": 24,
+    "import": "5e9b2b7fbb17aa23b0161032b0143fe2651e3b22"
+  },
+  {
+    "name": "gpui-fast-apple",
+    "version": "0.1.20",
+    "path": "crates/rustui-gpui-fast-apple",
+    "parent": "e90592285249e81b3133db24efaacf155fc92519",
+    "tree": "d22ef43d3711c5915b3c3f316ddc50b356af1f35",
+    "archive_sha256": "1bd1e9537d02448ca8617e341a6c7fafef181cc92d7daf9921f2eecf278a2314",
+    "files": 56,
+    "import": "f1ee763bfa39177bd2afedff32869b86f85e24b6"
+  },
+  {
+    "name": "gpui-fast-macros",
+    "version": "0.1.20",
+    "path": "crates/rustui-gpui-fast-macros",
+    "parent": "67c855da707597a47591e9ff6c3c8b8a857563d9",
+    "tree": "2bd24a612912888b72ef2886beeb02f8b3d13aac",
+    "archive_sha256": "f95b2cbeb5868d79bdacb7116dbcbaa5baf1707f6af86c5d40877599c2f40b8c",
+    "files": 17,
+    "import": "920edcf46c5fd84017c87df0e9114cae9db61ec6"
+  },
+  {
+    "name": "gpui-base",
+    "version": "0.12.0",
+    "path": "crates/rustui-gpui-base",
+    "parent": "5e1e297eca6f0f7f704182768b6be2d2dad20577",
+    "tree": "f7b14b81c0d0eff64ebd87a894d6532ec60ce7f0",
+    "archive_sha256": "0296d93e971b951da67b429d718f38aee2779e14d0dd400fe40ee52e69475d90",
+    "files": 240,
+    "import": "b1aba6906d973a8c5428bfeb4a342568cab44995"
+  },
+  {
+    "name": "gpui-component",
+    "version": "0.12.0",
+    "path": "crates/rustui-gpui-component",
+    "parent": "77869f2d8fbe5b16091d50dfc4ddbc78e2fb710c",
+    "tree": "99bd801e1241e0dd73322e33e3f77cccc0069a1c",
+    "archive_sha256": "c69c8be4a5f947c555bbd89867529d54166f644831898c27bfe561207633a5c7",
+    "files": 292,
+    "import": "e6dd8524527de49945c1e4f3a241a2c6e07a81e3"
+  },
+  {
+    "name": "gpui-kit-assets",
+    "version": "0.12.0",
+    "path": "crates/rustui-gpui-kit-assets",
+    "parent": "23997bc5d976f9139df513c7e8f6eed4e5346071",
+    "tree": "9d72c44344edcbf9595b8cc6dc37da10fac9a3a4",
+    "archive_sha256": "43d918654cdd31b25a23a0a200239dafb8e5fbdb96da7299eecafc18ddbe5506",
+    "files": 1848,
+    "import": "174f237b9775121f8b388de25030c84cf4d78038"
+  }
+]
