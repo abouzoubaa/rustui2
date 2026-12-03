@@ -25,6 +25,8 @@ pub(crate) mod dependencies;
 pub(crate) mod dispatch;
 pub(crate) mod dynamic_textures;
 pub(crate) mod edit_present;
+pub(crate) mod change_present;
+pub(crate) mod g5_profile;
 pub(crate) mod em_metrics;
 pub(crate) mod global_id;
 pub(crate) mod glyphs;

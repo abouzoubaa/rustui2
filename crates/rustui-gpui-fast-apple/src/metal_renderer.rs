@@ -496,6 +496,10 @@ impl MetalRenderer {
         // nothing to do
     }
 
+    pub fn immediate_build_ready(&self, window: gpui::WindowId) -> bool {
+        self.presents_with_transaction || gpui::fast_surface_build_admit(window, self.order.surface())
+    }
+
     pub fn draw(&mut self, scene: &Scene) {
         let layer = match &self.layer {
             Some(l) => l.clone(),
@@ -512,6 +516,13 @@ impl MetalRenderer {
         if shows_native_views != self.shows_native_views {
             self.shows_native_views = shows_native_views;
             layer.setOpaque(self.opaque && !shows_native_views);
+        }
+        if !self.presents_with_transaction {
+            match gpui::fast_surface_admit(self.order.surface()) {
+                1 => return,
+                2 => { gpui::fast_order_defer(); return; }
+                _ => {}
+            }
         }
         let prepared = crate::fast::damage::frame::choose(self, scene);
         if prepared.mode == crate::fast::damage::frame::Mode::Same {
@@ -576,6 +587,7 @@ impl MetalRenderer {
             command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
             command_buffer.commit();
         }
+        gpui::fast_surface_submitted(self.order.surface());
         order_hold.submitted();
         if let Some(reference) = self.damage.take_verification() {
             reference.commit();

@@ -142,8 +142,16 @@ pub use fast::dynamic_textures::{
     DynamicTexture, DynamicTextureId, DynamicTexturePlatform, set_dynamic_texture_platform,
 };
 #[doc(hidden)]
-pub use fast::edit_present::{fast_draw_first_enabled, fast_refresh_slot_requested};
-pub use fast::edit_present::{fast_g5_profile_enabled, fast_immediate_enabled};
+pub use fast::edit_present::fast_draw_first_enabled;
+#[doc(hidden)]
+pub use fast::change_present::{
+    fast_any_change_enabled, fast_coalesce_enabled, fast_refresh_slot_generation,
+    fast_refresh_slot_observe, fast_refresh_slot_requested, fast_refresh_slot_reset,
+    fast_refresh_slot_source, fast_surface_admit, fast_surface_build_admit, fast_surface_submitted,
+};
+pub use fast::edit_present::fast_immediate_enabled;
+#[doc(hidden)]
+pub use fast::g5_profile::fast_g5_profile_enabled;
 #[doc(hidden)]
 pub use fast::latency_breakdown::fast_latency_tick;
 pub use fast::layers::scene::{

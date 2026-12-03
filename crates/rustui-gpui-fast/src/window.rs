@@ -2119,6 +2119,9 @@ impl Window {
                                 {
                                     return;
                                 }
+                                if !force_render && !crate::fast::change_present::before_build(window, cx) {
+                                    return;
+                                }
                                 let arena_clear_needed = window.draw(cx);
                                 window.advance_scene_animations(cx);
                                 window.present();
@@ -2792,6 +2795,7 @@ impl Window {
 
     /// Close this window.
     pub fn remove_window(&mut self) {
+        crate::fast::change_present::close(self.handle.window_id());
         crate::fast::present_order::close(self.handle.window_id());
         self.removed = true;
     }

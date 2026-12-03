@@ -718,6 +718,15 @@ extern "C" fn dealloc_overlay_view(this: &AnyObject, _: Sel) {
 /// `PlatformWindow::draw_composed`: draws each GPUI surface's part of the
 /// scene with that surface's renderer, or the whole scene on the window's
 /// view until the window composes.
+pub(crate) fn any_build_ready(state: &MacWindowState, window: gpui::WindowId) -> bool {
+    // Evaluate every surface to leave each blocked surface's pending deadline intact.
+    let mut ready = state.renderer.immediate_build_ready(window);
+    for surface in state.fast_composition.gpui_surfaces.values() {
+        ready |= surface.renderer.immediate_build_ready(window);
+    }
+    ready
+}
+
 pub(crate) fn draw_composed(window_state: &Rc<Mutex<MacWindowState>>, scene: ComposedScene<'_>) {
     // As upstream's `draw` does: the view link keeps ticking after a present.
     let view_frames = match &window_state.lock().frame_source {

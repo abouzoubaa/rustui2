@@ -2696,6 +2696,10 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().toggle_tab_bar_callback = Some(callback);
     }
 
+    fn immediate_build_ready(&self) -> bool {
+        let state = self.0.lock();
+        crate::fast::composition::any_build_ready(&state, state.handle.window_id())
+    }
     fn draw(&self, scene: &gpui::Scene) {
         if let Some(view_link) = &self.2 {
             view_link.did_present();
