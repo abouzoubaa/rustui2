@@ -1536,8 +1536,12 @@ mod tests {
         window.simulate_mouse_up(end, gpui::MouseButton::Left, Default::default());
         window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "drag"));
         window.update(|window, app| window.focus_next(app));
-        window.simulate_keystrokes("home right right right");
+        window.simulate_keystrokes("home");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 5., "Home"));
+        window.simulate_keystrokes("right right right");
         window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "keyboard"));
+        window.simulate_keystrokes("left");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 25., "Left"));
         // Window::handle_a11y_action is crate-private. Call exactly the function
         // registered by ThemedSlider's platform callbacks, including its emitted event.
         for (action, data, expected) in [
