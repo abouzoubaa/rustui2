@@ -556,6 +556,7 @@ pub struct DatePicker {
     placeholder: Option<SharedString>,
     display_value: Option<SharedString>,
     accessibility_label: Option<SharedString>,
+    rtl_override: Option<bool>,
     size: Size,
     number_of_months: usize,
     presets: Option<Vec<DateRangePreset>>,
@@ -616,6 +617,7 @@ impl DatePicker {
             placeholder: None,
             display_value: None,
             accessibility_label: None,
+            rtl_override: None,
             size: Size::default(),
             style: StyleRefinement::default(),
             number_of_months: 1,
@@ -629,6 +631,12 @@ impl DatePicker {
     /// Set the localized representation of the owner's selected date.
     pub fn display_value(mut self, value: impl Into<SharedString>) -> Self {
         self.display_value = Some(value.into());
+        self
+    }
+
+    /// Override the direction of this picker and its calendar.
+    pub fn right_to_left(mut self, rtl: bool) -> Self {
+        self.rtl_override = Some(rtl);
         self
     }
 
@@ -697,7 +705,13 @@ impl DatePicker {
 
 impl RenderOnce for DatePicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let rtl = self
+            .rtl_override
+            .unwrap_or_else(|| gpui_base::LayoutDirection::global(cx).is_rtl());
         self.state.update(cx, |state, cx| {
+            state
+                .calendar
+                .update(cx, |calendar, _| calendar.set_right_to_left(rtl));
             state.sync_children(window, cx);
         });
         let month_count = self.number_of_months.max(1) as f32;
@@ -722,7 +736,9 @@ impl RenderOnce for DatePicker {
 
         BaseDatePicker::new(self.id, &state.focus_handle)
             .open(state.open)
-            .when_some(self.accessibility_label, |this, label| this.aria_label(label))
+            .when_some(self.accessibility_label, |this, label| {
+                this.aria_label(label)
+            })
             .when(has_value, |this| this.aria_value(display_title.clone()))
             .disabled(self.disabled)
             .on_open_change(move |open, window, cx| {

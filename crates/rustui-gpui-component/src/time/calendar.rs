@@ -7,7 +7,7 @@ use rust_i18n::t;
 
 use crate::{ActiveTheme, Icon, IconName, Sizable, Size, StyledExt as _};
 
-use gpui_base::{Calendar as BaseCalendar, CalendarItemKind, LayoutDirection};
+use gpui_base::{Calendar as BaseCalendar, CalendarItemKind};
 pub use gpui_base::{CalendarEvent, CalendarState, Date, Matcher};
 
 fn month_name(month: i32) -> SharedString {
@@ -80,6 +80,7 @@ impl Styled for Calendar {
 impl RenderOnce for Calendar {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let size = self.size;
+        let rtl = self.state.read(cx).right_to_left(cx);
         let month_count = self.number_of_months.max(1) as f32;
         BaseCalendar::new(self.id, &self.state)
             .number_of_months(self.number_of_months)
@@ -105,10 +106,10 @@ impl RenderOnce for Calendar {
                     // Previous points toward the start edge: the right in RTL.
                     CalendarItemKind::Previous => item
                         .clear_children()
-                        .child(Icon::new(start_chevron(cx)).size_4()),
+                        .child(Icon::new(start_chevron(rtl)).size_4()),
                     CalendarItemKind::Next => item
                         .clear_children()
-                        .child(Icon::new(end_chevron(cx)).size_4()),
+                        .child(Icon::new(end_chevron(rtl)).size_4()),
                     _ => item,
                 };
                 item.map(|this| match size {
@@ -210,16 +211,16 @@ impl RenderOnce for Calendar {
     }
 }
 
-fn start_chevron(cx: &App) -> IconName {
-    if LayoutDirection::global(cx).is_rtl() {
+fn start_chevron(rtl: bool) -> IconName {
+    if rtl {
         IconName::ChevronRight
     } else {
         IconName::ChevronLeft
     }
 }
 
-fn end_chevron(cx: &App) -> IconName {
-    if LayoutDirection::global(cx).is_rtl() {
+fn end_chevron(rtl: bool) -> IconName {
+    if rtl {
         IconName::ChevronLeft
     } else {
         IconName::ChevronRight

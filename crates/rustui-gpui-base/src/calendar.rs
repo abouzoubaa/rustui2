@@ -1,7 +1,8 @@
 use crate::TestSupportExt as _;
 use std::rc::Rc;
 
-use crate::{LogicalStyledExt as _, h_flex, styled::StyledExt as _, v_flex};
+use crate::{h_flex, styled::StyledExt as _, v_flex};
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, ElementId, Empty, Entity, EventEmitter, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Render, RenderOnce, SharedString,
@@ -156,6 +157,19 @@ impl CalendarView {
     }
 }
 
+// RTL grids retain row order but place each row's first value on the right.
+fn calendar_grid_order(values: Vec<i32>, columns: usize, rtl: bool) -> Vec<Option<i32>> {
+    if !rtl {
+        return values.into_iter().map(Some).collect();
+    }
+    let mut ordered = Vec::new();
+    for row in values.chunks(columns) {
+        ordered.extend(std::iter::repeat_n(None, columns - row.len()));
+        ordered.extend(row.iter().rev().copied().map(Some));
+    }
+    ordered
+}
+
 fn picker_grid_layout(view: CalendarView) -> Option<(u16, f32)> {
     match view {
         CalendarView::Day => None,
@@ -170,6 +184,7 @@ pub enum CalendarEvent {
 
 pub struct CalendarState {
     pub focus_handle: FocusHandle,
+    rtl_override: Option<bool>,
     view: CalendarView,
     date: Date,
     current_year: i32,
@@ -187,6 +202,7 @@ impl CalendarState {
         let today = jiff::ZonedDateTime::now().date();
         Self {
             focus_handle: cx.focus_handle(),
+            rtl_override: None,
             view: CalendarView::Day,
             date: Date::Single(None),
             current_year: today.year().into(),
@@ -199,6 +215,16 @@ impl CalendarState {
         }
         .year_range((i32::from(today.year()) - 50, i32::from(today.year()) + 50))
     }
+    /// Override the layout direction for this calendar.
+    pub fn set_right_to_left(&mut self, rtl: bool) {
+        self.rtl_override = Some(rtl);
+    }
+
+    pub fn right_to_left(&self, cx: &App) -> bool {
+        self.rtl_override
+            .unwrap_or_else(|| crate::LayoutDirection::global(cx).is_rtl())
+    }
+
     pub fn disabled_matcher(mut self, matcher: impl Into<Matcher>) -> Self {
         self.disabled_matcher = Some(Rc::new(matcher.into()));
         self
@@ -436,6 +462,8 @@ impl CalendarState {
         let day = self.keyboard_day();
         let months = |n: i32| jiff::Span::new().months(n);
         let target = match key {
+            "left" if self.right_to_left(cx) => day.tomorrow().ok(),
+            "right" if self.right_to_left(cx) => day.yesterday().ok(),
             "left" => day.yesterday().ok(),
             "right" => day.tomorrow().ok(),
             "up" => day.checked_sub(jiff::Span::new().days(7)).ok(),
@@ -722,8 +750,9 @@ impl RenderOnce for Calendar {
         self.state
             .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
         let view = self.state.read(cx).view();
+        let rtl = self.state.read(cx).right_to_left(cx);
         let mut header = h_flex()
-            .flex_row_dir(cx)
+            .when(rtl, |row| row.flex_row_reverse())
             .items_center()
             .justify_between()
             .child({
@@ -819,7 +848,9 @@ impl RenderOnce for Calendar {
         });
 
         let mut body = match picker_grid_layout(view) {
-            None => h_flex().flex_row_dir(cx).justify_around(),
+            None => h_flex()
+                .when(rtl, |row| row.flex_row_reverse())
+                .justify_around(),
             Some((columns, horizontal_gap)) => {
                 div().grid().grid_cols(columns).gap_x(px(horizontal_gap))
             }
@@ -829,7 +860,7 @@ impl RenderOnce for Calendar {
                 let (year, month_number) = self.state.read(cx).offset_year_month(offset);
                 let weeks = days_in_month(year, month_number, self.first_day_of_week);
                 let mut month = v_flex();
-                let mut header_row = h_flex().flex_row_dir(cx);
+                let mut header_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                 for weekday in 0..7 {
                     let st = CalendarItemState::new(CalendarItemKind::Weekday)
                         .muted(true)
@@ -845,7 +876,7 @@ impl RenderOnce for Calendar {
                 month = month.child(header_row);
                 let today = self.state.read(cx).today();
                 for (week_index, week) in weeks.iter().enumerate() {
-                    let mut week_row = h_flex().flex_row_dir(cx);
+                    let mut week_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                     for date in week {
                         let date = *date;
                         let st = {
@@ -880,7 +911,13 @@ impl RenderOnce for Calendar {
             }
         } else if view.is_month() {
             let current = self.state.read(cx).current_month();
-            for month in 1..=12u8 {
+            for month in calendar_grid_order((1..=12).collect(), 3, rtl) {
+                let Some(month) = month else {
+                    body = body.child(div());
+                    continue;
+                };
+                let month = month as u8;
+
                 let st = CalendarItemState::new(CalendarItemKind::Month).active(month == current);
                 let entity = self.state.clone();
                 let item = CalendarItem::new(format!("calendar-month-{month}"), st)
@@ -896,7 +933,12 @@ impl RenderOnce for Calendar {
         } else {
             let current = self.state.read(cx).current_year();
             let years = self.state.read(cx).years_on_page().to_vec();
-            for year in years {
+            for year in calendar_grid_order(years, 5, rtl) {
+                let Some(year) = year else {
+                    body = body.child(div());
+                    continue;
+                };
+
                 let st = CalendarItemState::new(CalendarItemKind::Year).active(year == current);
                 let entity = self.state.clone();
                 let item = CalendarItem::new(format!("calendar-year-{year}"), st)
