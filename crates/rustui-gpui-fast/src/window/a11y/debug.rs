@@ -179,24 +179,6 @@ fn node_to_json(
 
     let mut map = serde_json::Map::new();
     map.insert("accesskit_id".into(), json!(id.0.to_string()));
-    if !node.labelled_by().is_empty() {
-        map.insert(
-            "labelled_by".into(),
-            json!(
-                node.labelled_by()
-                    .iter()
-                    .map(|id| id.0.to_string())
-                    .collect::<Vec<_>>()
-            ),
-        );
-    }
-    if let Some(bounds) = node.bounds() {
-        map.insert(
-            "bounds".into(),
-            json!({"x": bounds.x0, "y": bounds.y0,
-            "width": bounds.x1 - bounds.x0, "height": bounds.y1 - bounds.y0}),
-        );
-    }
 
     let children: Vec<String> = node
         .children()
@@ -229,15 +211,6 @@ fn node_to_json(
     // Accessibility semantics for this node, grouped together.
     let mut aria = serde_json::Map::new();
     aria.insert("role".into(), json!(format!("{:?}", node.role())));
-    if node.is_read_only() {
-        aria.insert("read_only".into(), json!(true));
-    }
-    if node.is_disabled() {
-        aria.insert("disabled".into(), json!(true));
-    }
-    if let Some(direction) = node.sort_direction() {
-        aria.insert("sort_direction".into(), json!(format!("{direction:?}")));
-    }
 
     // Which action types the node supports. AccessKit keeps these in a private
     // bitset with no getter or iterator, so we probe each variant. `Action::n`

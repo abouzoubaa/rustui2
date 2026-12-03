@@ -399,7 +399,7 @@ impl DispatchTree {
         }
     }
 
-    fn bindings_for_input(
+    pub(crate) fn bindings_for_input(
         &self,
         input: &[Keystroke],
         dispatch_path: &SmallVec<[DispatchNodeId; 32]>,
@@ -558,38 +558,6 @@ impl DispatchTree {
         &mut self.nodes[active_node_id.0]
     }
 
-    pub(crate) fn has_view(&self, view: EntityId) -> bool {
-        self.view_node_ids.contains_key(&view)
-    }
-
-    pub(crate) fn modal_focus_allowed(&self, scope: FocusId, target: FocusId) -> bool {
-        if scope == target {
-            return true;
-        }
-        let mut found = false;
-        for (index, _) in self
-            .nodes
-            .iter()
-            .enumerate()
-            .filter(|(_, node)| node.focus_id == Some(target))
-        {
-            found = true;
-            let mut current = Some(DispatchNodeId(index));
-            let mut inside = false;
-            while let Some(node) = current {
-                if self.nodes[node.0].focus_id == Some(scope) {
-                    inside = true;
-                    break;
-                }
-                current = self.nodes[node.0].parent;
-            }
-            if !inside {
-                return false;
-            }
-        }
-        found
-    }
-
     pub fn focusable_node_id(&self, target: FocusId) -> Option<DispatchNodeId> {
         self.focusable_node_ids.get(&target).copied()
     }
@@ -719,14 +687,6 @@ mod tests {
                     }
                 },
             );
-        }
-    }
-
-    impl IntoElement for PendingTextInputTestView {
-        type Element = Self;
-
-        fn into_element(self) -> Self::Element {
-            self
         }
     }
 
@@ -1197,14 +1157,6 @@ mod tests {
                 window.set_key_context(key_context);
                 window.handle_input(&self.focus_handle, self.clone(), cx);
                 window.on_action(std::any::TypeId::of::<TestAction>(), |_, _, _, _| {});
-            }
-        }
-
-        impl IntoElement for CustomElement {
-            type Element = Self;
-
-            fn into_element(self) -> Self::Element {
-                self
             }
         }
 
