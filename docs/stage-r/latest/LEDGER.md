@@ -675,3 +675,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0197. Clean offline consumer metadata resolved owned Fast 0.1.20 and Kit 0.12.0. Dependency boundary and four fixture tests passed. Targeted lock update used the fully qualified registry ID to disambiguate two baseline packages.
 
 - L-0198. All 1,000 package directories passed the archive and file checksum verifier, including all 32 additions.
+
+- L-0048. The matching native release control passed from a detached v0.6.0 build before this port.
