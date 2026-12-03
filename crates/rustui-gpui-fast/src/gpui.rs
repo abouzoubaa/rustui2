@@ -144,8 +144,8 @@ pub use fast::layers::scene::{
     LAYER_TILE_TEXTURE_BASE, LayerContent, LayerFrame, LayerKey, SceneLayers, TileCoord,
     decode_layer_tile, layer_tile_id, layer_tile_texture_id, painted_path_key,
 };
-#[cfg(any(test, feature = "test-support"))]
 pub use fast::scroll_damage::{FastScrollViewport, fast_scroll_shift_enabled};
+#[cfg(any(test, feature = "test-support"))]
 pub use fast::stats::LayoutStats;
 pub use geometry::*;
 pub use gestures::*;

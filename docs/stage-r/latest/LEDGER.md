@@ -697,3 +697,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0046. The native RustUI test drags to 37, steps from the home position, and dispatches SetValue(37). Each must publish 35 for minimum 5 and step 10.
 
 - L-0046. Both simulated pointer locations use the rendered track bounds.
+
+- L-0122. The default release and API analyzer need the declaration type independently of test-support. LayoutStats keeps its upstream feature gate.
