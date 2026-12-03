@@ -2640,6 +2640,12 @@ impl App {
             .spawn_with_priority(priority, async move { f(&mut cx).await }.boxed_local())
     }
 
+    pub(crate) fn fast_defer_before_effects(&mut self, f: impl FnOnce(&mut App) + 'static) {
+        self.pending_effects.push_front(Effect::Defer {
+            callback: Box::new(f),
+        });
+    }
+
     /// Schedules the given function to be run at the end of the current effect cycle, allowing entities
     /// that are currently on the stack to be returned to the app.
     pub fn defer(&mut self, f: impl FnOnce(&mut App) + 'static) {
