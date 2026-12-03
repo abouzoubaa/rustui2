@@ -2792,6 +2792,7 @@ impl Window {
 
     /// Close this window.
     pub fn remove_window(&mut self) {
+        crate::fast::present_order::close(self.handle.window_id());
         self.removed = true;
     }
 
@@ -4164,6 +4165,7 @@ impl Window {
         let previous_focus_path = self.rendered_frame.focus_path();
         let previous_window_active = self.rendered_frame.window_active;
         mem::swap(&mut self.rendered_frame, &mut self.next_frame);
+        crate::fast::present_order::painted(self.handle.window_id());
         self.scene_animation_interval
             .set(self.rendered_frame.scene.animation_frame_interval());
         self.next_frame.clear();
@@ -4261,6 +4263,7 @@ impl Window {
         let _foreground_turn = profiler::journal::foreground_turn();
         #[cfg(feature = "profiler")]
         let present_start = Instant::now();
+        let _order = crate::fast::present_order::present_scope(self.handle.window_id());
         crate::fast::composition::present(self);
         #[cfg(feature = "profiler")]
         self.window_profiler.record_present(
@@ -4272,6 +4275,7 @@ impl Window {
             self.scene_animation_interval.get().is_some(),
         );
         self.needs_present.set(false);
+        crate::fast::present_order::retry(self);
         profiling::finish_frame!();
     }
 

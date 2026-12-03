@@ -156,6 +156,9 @@ pub use fast::layers::tiles::hash_background as hash_damage_background;
 pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 #[doc(hidden)]
 pub use fast::present_hint::fast_present_required;
+#[doc(hidden)]
+pub use fast::present_order::{FastOrderTicket, fast_order_acquire, fast_order_defer,
+    fast_order_drained, fast_order_frame, fast_order_ready};
 #[cfg(any(test, feature = "test-support"))]
 pub use fast::present_hint::with_fast_present_required;
 #[doc(hidden)]

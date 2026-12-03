@@ -128,6 +128,7 @@ pub struct MetalRenderer {
     pub(crate) presents_with_transaction: bool,
     /// For headless rendering, tracks whether output should be opaque
     pub(crate) opaque: bool,
+    order: crate::fast::present_order::OrderState,
     pub(crate) damage: crate::fast::damage::frame::State,
     damage_pipelines: Option<crate::fast::damage::shaders::Pipelines>,
     /// Whether the last scene drawn to the layer let native views show through it.
@@ -426,6 +427,7 @@ impl MetalRenderer {
             depth_write_state,
             depth_test_state,
             depth_texture: None,
+            order: Default::default(),
             damage: Default::default(),
             damage_pipelines: None,
             instance_buffer_pool,
@@ -521,11 +523,20 @@ impl MetalRenderer {
         {
             self.damage.acquisitions += 1;
         }
+        if !self.order.current_ready(0) || !self.order.has_capacity(layer.maximumDrawableCount()) {
+            gpui::fast_order_defer();
+            return;
+        }
         let Some(drawable) = layer.nextDrawable() else {
+            gpui::fast_order_defer();
             log::error!(
                 "failed to retrieve next drawable, drawable size: {:?}",
                 layer.drawableSize()
             );
+            return;
+        };
+        let Some(mut order_hold) = self.order.hold(&drawable, 0) else {
+            gpui::fast_order_defer();
             return;
         };
         // The drawable was sized when the layer handed it out, which can be
@@ -552,6 +563,11 @@ impl MetalRenderer {
             }
         };
 
+        if !order_hold.submit() {
+            self.damage.invalidate();
+            gpui::fast_order_defer();
+            return;
+        }
         if self.presents_with_transaction {
             command_buffer.commit();
             command_buffer.waitUntilScheduled();
@@ -560,6 +576,7 @@ impl MetalRenderer {
             command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
             command_buffer.commit();
         }
+        order_hold.submitted();
         if let Some(reference) = self.damage.take_verification() {
             reference.commit();
         }
