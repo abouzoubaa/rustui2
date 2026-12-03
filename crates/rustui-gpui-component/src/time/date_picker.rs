@@ -430,6 +430,7 @@ impl DatePickerState {
         self.date = date;
         self.calendar.update(cx, |view, cx| {
             view.set_date(date, window, cx);
+            view.set_keyboard_cursor(None, cx);
         });
         self.open = false;
         if emit {
@@ -453,9 +454,55 @@ impl DatePickerState {
     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !open {
             self.focus_back_if_need(window, cx);
+            self.calendar.update(cx, |calendar, cx| {
+                calendar.set_date(self.date, window, cx);
+                calendar.set_keyboard_cursor(None, cx);
+            });
         }
         self.open = open;
         cx.notify();
+    }
+
+    fn on_calendar_key_down(
+        &mut self,
+        event: &gpui::KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.open
+            || !self.focus_handle.is_focused(window)
+            || event.prefer_character_input
+            || event.keystroke.is_ime_in_progress()
+            || event.keystroke.modifiers.modified()
+        {
+            return;
+        }
+        let key = event.keystroke.key.as_str();
+        if matches!(
+            key,
+            "left" | "right" | "up" | "down" | "home" | "end" | "pageup" | "pagedown"
+        ) && self.calendar.update(cx, |calendar, cx| {
+            calendar.handle_key(
+                key,
+                event.keystroke.modifiers.shift,
+                self.first_day_of_week,
+                cx,
+            )
+        }) {
+            cx.stop_propagation();
+        }
+    }
+
+    fn on_calendar_confirm(&mut self, _: &Confirm, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open
+            && self.focus_handle.is_focused(window)
+            && self.calendar.read(cx).view().is_day()
+            && let Some(day) = self.calendar.read(cx).keyboard_cursor()
+        {
+            self.calendar
+                .update(cx, |calendar, cx| calendar.activate_date(day, cx));
+            cx.stop_propagation();
+        }
     }
 
     fn on_escape(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
@@ -745,6 +792,15 @@ impl RenderOnce for DatePicker {
                 picker_state.update(cx, |state, cx| state.set_open(open, window, cx));
             })
             .key_context(CONTEXT)
+            .when(!self.disabled, |picker| {
+                picker
+                    .on_key_down(
+                        window.listener_for(&self.state, DatePickerState::on_calendar_key_down),
+                    )
+                    .capture_action(
+                        window.listener_for(&self.state, DatePickerState::on_calendar_confirm),
+                    )
+            })
             .on_action(window.listener_for(&self.state, DatePickerState::on_delete))
             .flex_none()
             .w_full()

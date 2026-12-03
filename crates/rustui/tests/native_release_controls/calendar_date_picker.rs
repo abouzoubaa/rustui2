@@ -1,6 +1,5 @@
 use std::{cell::RefCell, rc::Rc};
 
-use jiff::civil::{Date as CivilDate, Weekday};
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement, IntoElement, Modifiers, MouseButton,
     ParentElement, Render, TestAppContext, VisualTestContext, Window, div,
@@ -10,6 +9,7 @@ use gpui_component::{
     calendar::Calendar,
     date_picker::{DatePicker, DatePickerState},
 };
+use jiff::civil::{Date as CivilDate, Weekday};
 
 struct CalendarHost {
     calendar: Entity<CalendarState>,

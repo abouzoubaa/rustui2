@@ -699,3 +699,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0046. Both simulated pointer locations use the rendered track bounds.
 
 - L-0122. The default release and API analyzer need the declaration type independently of test-support. LayoutStats keeps its upstream feature gate.
+
+- L-0049. Four keyboard regressions passed on v0.6.0. The picker shares the Kit calendar navigation and selection logic, resets partial ranges on cancellation, and leaves time values and disabled-date matching with Kit.

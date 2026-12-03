@@ -473,7 +473,7 @@ impl CalendarState {
 
     /// Handles the WAI-ARIA date picker keys in the day view. Returns
     /// whether the key was consumed.
-    fn handle_key(
+    pub fn handle_key(
         &mut self,
         key: &str,
         shift: bool,
