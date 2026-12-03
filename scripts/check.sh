@@ -28,6 +28,10 @@ run_test_group() {
 run_test_group "Workspace libraries" pinned_cargo test --no-fail-fast --workspace --lib --locked --offline
 RUSTUI_P2_COUNTERS=1 run_test_group "Work-counter assertions" pinned_cargo test -p rustui --features p2-counters --test work_count_scene --locked --offline
 
+if [[ "$(uname -s)" == Darwin ]]; then
+  run_test_group "Native rendering fixtures" pinned_cargo test --no-fail-fast -p rustui --test gpui_bidi_input_hit --test rendering_parity --locked --offline
+fi
+
 # Each workload runs in its own process. Stage its allocator inputs before building.
 run_work_budgets() (
   budget_fixture="$(mktemp -d "${TMPDIR:-/tmp}/rustui-work-budgets.XXXXXXXX")" || exit $?

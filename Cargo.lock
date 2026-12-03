@@ -5699,6 +5699,7 @@ dependencies = [
  "gpui-base",
  "gpui-component",
  "gpui-fast",
+ "gpui-fast-apple",
  "gpui-fast-platform",
  "gpui-fast-web",
  "gpui-kit-assets",

@@ -1,7 +1,7 @@
 {
   "complete_license_or_compatibility_claim": false,
   "inputs": {
-    "cargo_lock_sha256": "75cb01130049efca0c0f8da6421ab8bed1cdf5929d8a1024f1c8c8197e6e3e5e",
+    "cargo_lock_sha256": "57cd785d5c390765e5e97e0bf7aa52ef116a59b02a1cc17d350ff8e60fd59906",
     "supplement_manifest_sha256": "c76f63b4852345898bd8558cdd9bb8253e157a8c849ba8be582a90a311cd8426"
   },
   "packages": [
@@ -27,7 +27,7 @@
     {
       "license_expression": "MIT",
       "manifest_path": "repository:crates/rustui/Cargo.toml",
-      "manifest_sha256": "4677d9afd17e5bfb0221d61b908dc395f6acddfdd1a338e7888fabb88e5ce52b",
+      "manifest_sha256": "eaece8ba8d864f7dd75bb9d87bf6721b502e1432e4f3097733b41261bf5f34a4",
       "name": "rustui",
       "notice_review_notes": [],
       "notices": [
@@ -84,7 +84,7 @@
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-component/Cargo.toml",
-      "manifest_sha256": "7b2a9e6a83df3cf047eae52e0bf9eae6aeed203c0df94fbc6cc542b75a930794",
+      "manifest_sha256": "12fac36eb0d803dc19dbdc87d2eb7e3c5eb309bc75c9f371f7237e193e3099c6",
       "name": "gpui-component",
       "notice_review_notes": [],
       "notices": [
@@ -103,7 +103,7 @@
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast/Cargo.toml",
-      "manifest_sha256": "afbd6c7c3d43ee0fbcafd7d51c6788cfeff1259276bdb6bb92eba4ecc42c899a",
+      "manifest_sha256": "74f7f542d479400e3ee1d50dee2943bb6de9087a4f2f61963f55830619d5d9fa",
       "name": "gpui-fast",
       "notice_review_notes": [],
       "notices": [

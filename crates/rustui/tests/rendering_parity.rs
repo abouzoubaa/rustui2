@@ -1,0 +1,230 @@
+//! Native pixel probes shared by the tagged and migrated renderers.
+#![cfg(target_os = "macos")]
+
+use gpui::{
+    App, AppContext as _, BoxShadow, Context, DevicePixels, IntoElement, ParentElement as _,
+    PlatformHeadlessRenderer as _, Render, Scene, Styled as _, TestAppContext, Window, black, div,
+    point, px, rgb, size, white,
+};
+
+struct RenderProbe {
+    dark: bool,
+}
+
+impl Render for RenderProbe {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let (paper, ink) = if self.dark {
+            (black(), white())
+        } else {
+            (white(), black())
+        };
+        div()
+            .relative()
+            .size(px(128.))
+            .bg(paper)
+            .child(
+                div()
+                    .absolute()
+                    .left(px(10.))
+                    .top(px(10.))
+                    .size(px(48.))
+                    .rounded(px(12.))
+                    .overflow_hidden()
+                    .child(div().size(px(80.)).bg(rgb(0xff0000))),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(66.))
+                    .top(px(10.))
+                    .size(px(40.))
+                    .bg(rgb(0x00ff00)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(78.))
+                    .top(px(22.))
+                    .size(px(40.))
+                    .rounded(px(9.))
+                    .bg(rgb(0x0000ff)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(30.))
+                    .top(px(80.))
+                    .w(px(60.))
+                    .h(px(24.))
+                    .rounded(px(4.))
+                    .bg(ink)
+                    .shadow(vec![BoxShadow {
+                        color: ink,
+                        offset: point(px(0.), px(3.)),
+                        blur_radius: px(8.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }]),
+            )
+    }
+}
+
+#[gpui::test]
+fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
+    let mut metal = gpui_apple::metal_renderer::MetalHeadlessRenderer::new().expect("native Metal");
+    for dark in [false, true] {
+        let window = cx.update(|app: &mut App| {
+            app.open_window(Default::default(), |_, app| {
+                app.new(|_| RenderProbe { dark })
+            })
+            .unwrap()
+        });
+        window
+            .update(cx, |_, window, app| {
+                window.draw(app).clear(app);
+                let scale = window.scale_factor();
+                let side = DevicePixels((128. * scale) as i32);
+                let extent = size(side, side);
+                let scene = window.painted_scene();
+                assert!(!scene.shadows.is_empty(), "expected a real shadow draw");
+                let image = metal.render_scene_to_image(scene, extent).unwrap();
+                let pixel = |x: u32, y: u32| {
+                    image
+                        .get_pixel((x as f32 * scale) as u32, (y as f32 * scale) as u32)
+                        .0
+                };
+                let background = if dark { [0, 0, 0, 255] } else { [255; 4] };
+                assert_eq!(pixel(3, 3), background);
+                assert_eq!(pixel(10, 10), background, "rounded corner");
+                assert_eq!(pixel(35, 35), [255, 0, 0, 255], "visible clipped child");
+                assert_eq!(pixel(60, 35), background, "child outside clip");
+                assert_eq!(pixel(70, 14), [0, 255, 0, 255], "uncovered lower quad");
+                assert_eq!(pixel(78, 22), [0, 255, 0, 255], "rounded overdraw corner");
+                assert_eq!(pixel(90, 35), [0, 0, 255, 255], "top quad interior");
+                let near = pixel(59, 106)[0];
+                let far = pixel(59, 123)[0];
+                assert!(
+                    if dark { near > far } else { near < far },
+                    "shadow falloff {near} -> {far}"
+                );
+                let mut replay = Scene::default();
+                replay.replay(0..scene.len(), scene);
+                replay.finish();
+                let retained = metal.render_scene_to_image(&replay, extent).unwrap();
+                assert!(
+                    image.as_raw() == retained.as_raw(),
+                    "replayed pixels differ from fresh paint"
+                );
+                if let Some(dir) = std::env::var_os("RUSTUI_RENDER_PROOF_IMAGES") {
+                    let name = if dark { "dark.png" } else { "light.png" };
+                    image.save(std::path::Path::new(&dir).join(name)).unwrap();
+                }
+            })
+            .unwrap();
+    }
+}
+
+struct ListProbe {
+    built_rows: std::rc::Rc<std::cell::Cell<usize>>,
+}
+
+impl Render for ListProbe {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let built_rows = self.built_rows.clone();
+        div().size_full().bg(white()).child(
+            gpui::uniform_list("rows", 180, move |range, _, _| {
+                if range != (0..1) {
+                    built_rows.set(built_rows.get() + range.len());
+                }
+                range
+                    .map(|row| div().w(px(80.)).h(px(16.)).bg(rgb(0x305000 + row as u32)))
+                    .collect()
+            })
+            .w(px(80.))
+            .h(px(64.)),
+        )
+    }
+}
+
+#[gpui::test]
+fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppContext) {
+    use gpui::{PlatformInput, ScrollDelta, ScrollEvent, TouchPhase};
+    let counts: [_; 2] = std::array::from_fn(|_| std::rc::Rc::new(std::cell::Cell::new(0)));
+    let make = |cx: &mut TestAppContext, i: usize| {
+        cx.update(|app| {
+            app.open_window(Default::default(), |window, app| {
+                window.set_scroll_layers(i == 0);
+                app.new(|_| ListProbe {
+                    built_rows: counts[i].clone(),
+                })
+            })
+            .unwrap()
+        })
+    };
+    let handles = [make(cx, 0), make(cx, 1)];
+    // Use independent renderer caches for the tiled and full-redraw paths.
+    let mut renderers =
+        handles.map(|_| gpui_apple::metal_renderer::MetalHeadlessRenderer::new().unwrap());
+    let mut reused_rows = false;
+    let mut first_row = 0i32;
+    for dy in [0, -16, -16, -16, -16, -16, 16, 16] {
+        first_row -= dy / 16;
+        for count in &counts {
+            count.set(0);
+        }
+        let [actual, expected] = std::array::from_fn(|i| {
+            cx.update_window(handles[i].into(), |_, window, app| {
+                if dy != 0 {
+                    window.dispatch_event(
+                        PlatformInput::Scroll(ScrollEvent {
+                            position: point(px(20.), px(20.)),
+                            delta: ScrollDelta::Pixels(point(px(0.), px(dy as f32))),
+                            touch_phase: TouchPhase::Moved,
+                            ..Default::default()
+                        }),
+                        app,
+                    );
+                }
+                window.draw(app).clear(app);
+                let scene = window.painted_scene();
+
+                if i == 1 {
+                    assert!(scene.layers.frames.is_empty());
+                }
+                let scale = window.scale_factor();
+                let extent = size(
+                    DevicePixels((88. * scale) as i32),
+                    DevicePixels((80. * scale) as i32),
+                );
+                let image = renderers[i].render_scene_to_image(scene, extent).unwrap();
+                for slot in 0..4 {
+                    let x = (20. * scale) as u32;
+                    let y = ((8 + 16 * slot) as f32 * scale) as u32;
+                    assert_eq!(
+                        image.get_pixel(x, y).0,
+                        [0x30, 0x50, (first_row + slot) as u8, 255],
+                        "wrong visible row on frame at {first_row}"
+                    );
+                }
+                assert_eq!(
+                    image
+                        .get_pixel((20. * scale) as u32, (70. * scale) as u32)
+                        .0,
+                    [255; 4],
+                    "list viewport clip"
+                );
+                image
+            })
+            .unwrap()
+        });
+        reused_rows |= dy != 0 && counts[0].get() < counts[1].get();
+        assert!(
+            actual.as_raw() == expected.as_raw(),
+            "composited frame differs at first row {first_row}"
+        );
+    }
+    assert!(
+        reused_rows,
+        "the retained list must reuse visible rows on a scroll frame"
+    );
+}
