@@ -57,8 +57,10 @@ Assign IDs to every active RustUI change and wrapper dependency in four groups:
 
 - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
 - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
-- **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
-- **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
+- **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count. Gather the outstanding evidence in the relevant migration batches.
+- **LEDGER-3**: add remaining tests, including the external consumer test crate, alongside the relevant migration batches. Record their passing v0.6.0 baseline before applying each port.
+
+Begin the pristine foundation after LEDGER-2a and complete outstanding LEDGER-2b/3 work within each relevant migration batch before accepting it. Keep the v0.6.0 baseline and run each covering test there before porting the item.
 
 For each item record the test ID, command, current v0.6.0 result, and kind (behaviour, performance, visual or platform). Mark missing coverage “NEW: <test name>”. A shared behavioural test explicitly asserts every covered behaviour and lists its item IDs in a comment. Record evidence with each disposition. Keep uncertainty visible as unverified.
 
@@ -72,7 +74,7 @@ Batches merge into r-latest. Main keeps the v0.6.0 product until final validatio
 
 ## R-LATEST-0 Foundation + R-LATEST-1 Build
 
-Use one ticket branch, r-latest-foundation. Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
+Use one ticket branch, r-latest-foundation. See the [foundation checkpoint](latest/FOUNDATION.md). Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
 
 For each modified package, make two commits:
 
@@ -115,7 +117,7 @@ Each batch requires a passing full build, passing area and ledger tests, and evi
 
 Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 
-The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
+The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. Main CI must also succeed before that merge. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
 
 After final validation, complete Phase 1U before R-DOC, in the stage order above. For later upstream releases merge each next vendor-crates commit into its existing path with `-X subtree=<path>`.
 
