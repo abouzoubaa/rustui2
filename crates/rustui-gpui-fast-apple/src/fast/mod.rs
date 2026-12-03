@@ -12,6 +12,11 @@
 #[cfg(feature = "font-kit")]
 pub(crate) mod color_bitmap_fonts;
 pub(crate) mod composition;
+// L-0124. The copy/clear proof can run independently of the retained-frame planner.
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod damage {
+    pub(crate) mod shaders;
+}
 pub(crate) mod dynamic_textures;
 #[cfg(feature = "font-kit")]
 pub(crate) mod font_fallbacks;

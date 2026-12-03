@@ -257,12 +257,7 @@ impl MetalRenderer {
         MTLCreateSystemDefaultDevice().context("accessing a compatible Metal device")
     }
 
-    pub(crate) fn new_internal(
-        device: Retained<ProtocolObject<dyn MTLDevice>>,
-        layer: Option<Retained<CAMetalLayer>>,
-        opaque: bool,
-        instance_buffer_pool: Arc<Mutex<InstanceBufferPool>>,
-    ) -> Result<Self> {
+    pub(crate) fn shader_library(device: &ProtocolObject<dyn MTLDevice>) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>> {
         #[cfg(feature = "runtime_shaders")]
         let library = device
             .newLibraryWithSource_options_error(
@@ -276,6 +271,16 @@ impl MetalRenderer {
                 SHADERS_METALLIB,
             ))
             .context("loading Metal library")?;
+        Ok(library)
+    }
+
+    pub(crate) fn new_internal(
+        device: Retained<ProtocolObject<dyn MTLDevice>>,
+        layer: Option<Retained<CAMetalLayer>>,
+        opaque: bool,
+        instance_buffer_pool: Arc<Mutex<InstanceBufferPool>>,
+    ) -> Result<Self> {
+        let library = Self::shader_library(&device)?;
 
         // Shared memory can be used only if CPU and GPU share the same memory space.
         // https://developer.apple.com/documentation/metal/setting-resource-storage-modes

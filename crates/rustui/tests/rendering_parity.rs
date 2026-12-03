@@ -228,3 +228,8 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
         "the retained list must reuse visible rows on a scroll frame"
     );
 }
+
+#[test]
+fn stage_g_copy_and_scissored_clear_preserve_every_bgra_byte() {
+    gpui_apple::metal_renderer::MetalRenderer::test_damage_shader_pixels().unwrap();
+}
