@@ -687,3 +687,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0122. The v0.6.0 scene test passes with per-viewport replacement and per-frame clearing. Uniform lists now submit their revision, device-space row height, clip and offset under the original opt-in flags. Metal damage replay and performance acceptance remain in R-LATEST-2.
 
 - L-0200. The collector observed 439 packages in a native release build. objc2-core-services 0.3.2 uses the same revision and license guidance as objc2-foundation 0.3.2. The packaged notice freshness check passed with zero unresolved collection gaps.
+
+- L-0045. The baseline rendered_slider_thumb_drag_updates_owner passes on both axes. Its first movement was lost on 0.12 before restoring track and thumb drag-start updates.
