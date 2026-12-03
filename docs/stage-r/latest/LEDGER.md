@@ -671,3 +671,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0034. Month navigation stops at both jiff limits. Checked padding preserves weekday columns across the boundary.
 
 - L-0078. The foundation already provides the identical bounds observer. Keep one implementation.
+
+- L-0197. Clean offline consumer metadata resolved owned Fast 0.1.20 and Kit 0.12.0. Dependency boundary and four fixture tests passed. Targeted lock update used the fully qualified registry ID to disambiguate two baseline packages.
