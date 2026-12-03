@@ -926,13 +926,13 @@ The original R-PRE-1 CSVs remain unchanged. Both overlap-v2 CSVs now include `ou
 | fast | 146 | 146 | 65 | 34 | 446 | 34 |
 | kit | 265 | 265 | 125 | 103 | 1302 | 113 |
 
-Patches, owned files, optimization files and path counts are distinct sets within each step. Optimization files are normalized identities, counting vendor/owned duplicates once. A commit can contain both a known overlap and other uncertain or outside paths.
+Patches, owned files, optimization files and path counts are distinct sets within each step. Optimization files are normalized identities, counting vendor/owned duplicates once. A commit can contain both a known overlap and other uncertain or outside paths. Uncertain-path totals retain library identity, so equal path spellings in Fast and Kit count separately.
 
-| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths | Outside paths |
+| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths (library/path) | Outside paths |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 136 | 57 | 138 | 53 | 14 | 41 | 68 | 106 |
-| B | 125 | 58 | 111 | 51 | 21 | 42 | 40 | 87 |
-| C | 150 | 75 | 108 | 45 | 13 | 54 | 66 | 78 |
+| B | 125 | 58 | 111 | 51 | 21 | 42 | 42 | 87 |
+| C | 150 | 75 | 108 | 45 | 13 | 54 | 68 | 78 |
 
 
 ### Outside-RustUI packages — positive evidence

@@ -125,7 +125,7 @@ Files are distinct repository paths in the release bucket (both rename sides); f
 
 R-PRE-2 supersedes the original literal-name matching. Each upstream path uses its nearest actual package manifest in the correct old/new tree, then the verified crate map. Nested packages never inherit parent identities. Outside-RustUI classification requires per-commit a/b/c evidence: absence from both main lockfile and metadata, no package file blob anywhere in origin/main, and no approved header under its directory. Unavailable or negative evidence remains possible conflict. See [CRATE-MAP.md](CRATE-MAP.md#exact-path-normalization) for the exact stripping rules and all per-package/commit evidence.
 
-The original R-PRE-1 CSVs and commit/category/line totals above are unchanged. The corrected overlap totals below use both overlap-v2 files, including owned RustUI changes and the new `outside_rustui_paths` column.
+The original R-PRE-1 CSVs and commit/category/line totals above are unchanged. The corrected overlap totals below use both overlap-v2 files, including owned RustUI changes and the new `outside_rustui_paths` column. Uncertain-path totals count distinct library/path identities.
 
 | Library | git commits | CSV rows | Overlapping commits | Possible-conflict commits | Commit/patch pairs | Distinct patches |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -134,11 +134,11 @@ The original R-PRE-1 CSVs and commit/category/line totals above are unchanged. T
 
 Known overlap total: **190 commits**. Approved patches: **187**; mapped non-null header pairs: **1,900**; outside packages with positive a/b/c: **40**; distinct remaining uncertain library/path pairs: **131**.
 
-| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths | Outside paths |
+| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths (library/path) | Outside paths |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 136 | 57 | 138 | 53 | 14 | 41 | 68 | 106 |
-| B | 125 | 58 | 111 | 51 | 21 | 42 | 40 | 87 |
-| C | 150 | 75 | 108 | 45 | 13 | 54 | 66 | 78 |
+| B | 125 | 58 | 111 | 51 | 21 | 42 | 42 | 87 |
+| C | 150 | 75 | 108 | 45 | 13 | 54 | 68 | 78 |
 
 
 ### Top 10 patches by overlapping commits
