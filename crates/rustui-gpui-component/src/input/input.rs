@@ -247,6 +247,7 @@ pub struct Input {
     accessibility_id: Option<SharedString>,
     aria_label: Option<SharedString>,
     aria_description: Option<SharedString>,
+    placeholder_color: Option<Hsla>,
 
     /// An optional context menu builder to allow a custom context menu on the input.
     ///
@@ -327,6 +328,12 @@ impl Input {
         self
     }
 
+    /// Override the color used for placeholder text.
+    pub fn placeholder_color(mut self, color: Hsla) -> Self {
+        self.placeholder_color = Some(color);
+        self
+    }
+
     /// Create a new [`Input`] element bind to the [`InputState`].
     pub fn new(state: &Entity<InputState>) -> Self {
         Self::with_state(state.clone().into())
@@ -364,6 +371,7 @@ impl Input {
             accessibility_id: None,
             aria_label: None,
             aria_description: None,
+            placeholder_color: None,
             context_menu_builder: None,
             paste_handler: None,
             token_renderer: None,
@@ -714,6 +722,7 @@ impl RenderOnce for Input {
             gpui_base::input::InputEditorStyle {
                 foreground: cx.theme().foreground,
                 muted_foreground: cx.theme().muted_foreground,
+                placeholder_foreground: self.placeholder_color,
                 background: cx.theme().editor_background(),
                 border: cx.theme().border,
                 selection: cx.theme().selection,

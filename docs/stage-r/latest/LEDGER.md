@@ -627,3 +627,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0042. rendered_split_divider_drag_resizes_the_first_panel passed on v0.6.0 before the ordinary-source port.
 
 - L-0039. text_field_validation_lifecycle passed on v0.6.0 before the ordinary-source port.
+
+- L-0076. input_placeholder_override_survives_theme_resolution passed on v0.6.0 before the ordinary-source port.

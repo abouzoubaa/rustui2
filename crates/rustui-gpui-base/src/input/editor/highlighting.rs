@@ -114,6 +114,8 @@ pub struct DiagnosticColors {
 pub struct InputEditorStyle {
     pub foreground: Hsla,
     pub muted_foreground: Hsla,
+    /// Optional placeholder ink; falls back to muted foreground.
+    pub placeholder_foreground: Option<Hsla>,
     pub background: Hsla,
     pub border: Hsla,
     pub selection: Hsla,
@@ -175,6 +177,7 @@ impl Default for InputEditorStyle {
         Self {
             foreground: Hsla::default(),
             muted_foreground: Hsla::default(),
+            placeholder_foreground: None,
             background: Hsla::default(),
             border: Hsla::default(),
             selection: Hsla::default(),
