@@ -42,6 +42,8 @@ The seven library targets reported 1,856 passed, 26 failed and 7 ignored. All 26
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
+**Current status.** All six cases below pass on Fast 0.1.20 and at the v0.6.0 tag. The table preserves their earlier failure messages. The latest optional motion build also compiles. Performance acceptance remains open.
+
 At the R-LATEST-1 checkpoint the native preflight accepted the latest package imports, the offline external consumer and all 1,000 vendor origins. Release-source passed notice freshness, 17 native behaviour checks and both inspector tests. Its Python group still has six failures. The owner independently verified that the source suite at both 22b76fb and 6340b08 passed 798 of 804 tests and failed the same six below. R-LATEST-3 must exercise pool and scope defaults, coalescing, both ordering/admission paths, frame-source handoff and capacity on live Fast 0.1.20. Keep the v0.6.0 reference checks and the API, behavior, performance and single-engine gates. All six named historical controls passed again against the tagged source during R-LATEST-2. All six equivalent live cases must pass on Fast 0.1.20 for R-LATEST-3 acceptance.
 
 | Failing test | First error | Ledger |
@@ -53,7 +55,7 @@ At the R-LATEST-1 checkpoint the native preflight accepted the latest package im
 | `test_g5_frame_sources.FrameSourceTests.test_runtime_selection_and_generation_safe_handoff` | FileNotFoundError: [Errno 2] No such file or directory: 'crates/rustui-gpui-fast-macos/src/fast/frame_pacing.rs' | L-0127 |
 | `test_g5_present_order_safety.PresentOrderSafetyTests.test_order_source_drain_dirty_retry_and_legacy_capacity` | FileNotFoundError: [Errno 2] No such file or directory: 'crates/rustui-gpui-fast/src/fast/present_order.rs' | L-0146 |
 
-The optional `p2-motion-diagnostics` Lab build also stops at `apps/rustui-lab/src/g0/motion.rs:45` with E0425. Its configuration log reads `gpui::fast_coalesce_enabled()`, which Fast 0.1.20 does not export. R-LATEST-3 owns the diagnostic together with L-0118 and L-0144. It must report the actual coalescing state. The round 2 display-sync probe uses the ordinary G0 scroll workload on both versions.
+At the R-LATEST-2 checkpoint the optional `p2-motion-diagnostics` Lab build also stopped at `apps/rustui-lab/src/g0/motion.rs:45` with E0425. Its configuration log reads `gpui::fast_coalesce_enabled()`, which Fast 0.1.20 does not export. R-LATEST-3 owns the diagnostic together with L-0118 and L-0144. It must report the actual coalescing state. The round 2 display-sync probe uses the ordinary G0 scroll workload on both versions.
 
 ## Deterministic Lab work budgets
 
@@ -96,6 +98,19 @@ The R-LATEST-2 `scripts/check.sh` run exited 101. Workspace libraries reported 1
 The release-source run exited 101 at the plain CoreText test after notice verification. Its Python group ran separately and passed 798 of 804 tests, reproducing exactly the six mandatory R-LATEST-3 errors above. Counting distinct open cases as at the previous checkpoint gives **36 → 37**: the same 26 library tests, four workloads and six G5 checks, plus the new plain CoreText coverage.
 
 Round 2 reproduced the same `scripts/check.sh` totals (exit 101 with 1,887 passed, 32 failed and 7 ignored) and the same failing test names and workloads. The existing mandatory suite remains at 37 distinct open cases. With the newly identified optional motion-diagnostic compilation failure above, the inventory now contains 38. The display-sync evidence gap is a separate measurement prerequisite. [Round 2 result](RENDERING.md#round-2-qualification)
+
+## R-LATEST-3 scheduling checkpoint
+
+The distinct failure count fell from **38 to 31**. All six G5 source errors and the motion-diagnostic compile error are fixed. The remaining cases are the same 26 workspace library tests, the CoreText hit test L-0102 and four Lab workloads. The six G5 controls and the nine native Metal proofs pass independently on both revisions. The rustui API gate exits 0 with an empty diff.
+
+| Lab workload | v0.6.0 | Fast 0.1.20 | Remaining failure |
+|---|---:|---:|---|
+| Typing | 223 builds, 452 views, 6,764 prepaints | 209 builds, 839 views, 9,837 prepaints | Exact work budgets, including eight full injection passes against zero allowed |
+| Copy-text typing | 223 builds, 452 views, 6,764 prepaints | 209 builds, 839 views, 9,837 prepaints | Same work-count failures |
+| Idle | 20 frames, 40 views | 20 frames, 100 views | Unrelated WindowState render. The injected control also stops at the unrelated-view assertion. |
+| Log | 3,361 rows | 3,300 rows | Exact row-count budget |
+
+The production cadence calculation now drives virtual refreshes in the Lab. All nine tagged workloads and nine injected controls passed. On the branch five workloads and eight injected controls passed. A scratch trial suppressed the empty deferred notification layer and limited selection notifications to changed touch geometry. Idle still rendered the touch-selection overlay, with 41 views normally and 43 after injection against 40 and 42 on the tag. The trial was discarded. The full native check exited 101 with **1,887 passed, 32 failed and 7 ignored**, counting each Lab evaluation once. See [the combined qualification](RENDERING.md#r-latest-3-combined-measurement).
 
 ## R-LATEST-4 editor and text
 

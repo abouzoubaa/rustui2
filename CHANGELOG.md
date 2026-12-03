@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Port G5 frame admission, draw-first scheduling and late drawable acquisition to the Fast 0.1.20 view display link.
+
 - Add a measurement-only Metal presentation probe for the v0.6.0 and latest renderer comparison.
 
 - Port Stage G retained drawing, scroll repair and Kit editor damage to Fast 0.1.20, with native pixel comparisons against v0.6.0.

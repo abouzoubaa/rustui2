@@ -1,4 +1,15 @@
-# R-LATEST-2 native rendering
+# Native rendering and frame scheduling
+
+## R-LATEST-3 combined measurement
+
+The scheduling build uses Fast 0.1.20’s NSView CADisplayLink and retains the CVDisplayLink fallback below macOS 14. Both release executables draw the same 1200 × 800-point G0 window at 2× scale through their GPUI Fast Metal renderer. One 120 Hz display was online, with AC power and no competing Lab or measurement session. Both arms requested the shipping G5 profile, Metal display sync, damage off, native input and buffered logging. The [observer](../../../scripts/perf/renderer_present_probe.m) was identical in the two detached builds. It captures drawable callbacks and layer sync independently from display refresh callbacks. Skipped drawables have a callback and zero presented time.
+
+| Build | Submitted / callbacks | Shown | Synced | Unobserved | Observed violations | Maximum offset |
+|---|---:|---:|---:|---:|---:|---:|
+| v0.6.0 | 1859 / 1859 | 1857 | 1857 | 0 (0%) | 0 | 0.0325 ms |
+| Fast 0.1.20 + G5 | 1866 / 1866 | 1864 | 1864 | 0 (0%) | 0 | 0.0326 ms |
+
+The frozen release source was v0.6.0 and `ed18ea883212b0ac3b8fb322c00d5741266ab1bd`. The tag executable’s SHA-256 was `8aae44f31e3d5f48cb590b0470595d280312c1020c36e98cfcfe36bd25a233aa` and the scheduling executable’s was `267553751fabac3beae47066230f376a25ebf3a3a51cc49c94a02620cb1fda5a`. The common instrumentation and build command are described under [round 2 qualification](#round-2-qualification). Six focused tests cover the qualifying boundary, live layer flags, missing callbacks and off-phase presentations both inside and outside independently identified gaps. Raw probes, block counters, executable receipts and host-load readings are retained locally in `.git/r-latest-3/`.
 
 ## Measurement ledger, 3 December 2026
 
@@ -136,3 +147,6 @@ The rustui gate passed with an empty diff. The [Fast and Kit report](public-api/
 | Fast default and Fast test support | Restoring declared damage removes three entries from each configuration’s missing-item list: `Window::declare_damage_rect`, `Window::declared_damage_enabled` and `Window::paint_with_declared_damage`. The separate inherent implementation contributes one additional `impl gpui::Window` entry to each configuration. | L-0119, L-0135, L-0156 |
 | Fast test support | Restoring `with_fast_present_required` removes one missing item. The window draw test exercises the required-present branch after an otherwise skippable frame. The live G5 scheduling tests remain due in R-LATEST-3. | L-0147 |
 | Base, Component and Kit Assets | Their compared declarations are identical to the R-LATEST-1 report. | L-0201 |
+
+
+The [R-LATEST-3 Fast and Kit report](public-api/reports/R-LATEST-3.txt) contains 7,975 lines. The rustui gate produced an empty diff. Compared with R-LATEST-2, thirteen historical Fast signatures returned in both configurations. Eight PlatformWindow hooks cover view selection, admission, restored demand and drawable availability. Five functions expose immediate scheduling scope, demand, suspension and native-layer deferral. L-0127, L-0138, L-0143 and L-0146 cover these changes. All other reported differences retain their prior ledger explanations.

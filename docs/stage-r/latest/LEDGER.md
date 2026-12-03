@@ -39,6 +39,20 @@ L-0118, L-0126, L-0127, L-0138, L-0144, L-0146 and L-0155 retain six mandatory R
 
 R-LATEST-3 exercises the actual Fast 0.1.20 ordering, admission, handoff and coalescing paths alongside the immutable v0.6.0 controls. All six historical controls passed on the tag during R-LATEST-2. Their commands are in the CSV. Their live equivalents must pass on 0.1.20.
 
+### R-LATEST-3 scheduling on Fast 0.1.20
+
+| Items | Current implementation | Behavior exercised |
+|---|---|---|
+| L-0127 | Fast’s NSView CADisplayLink on macOS 14 or later with the selector available. CVDisplayLink below 14 or with the explicit legacy switch. RustUI’s optional frame-ahead gate follows the command buffer generation. | Runtime selection, stale completions and handoff |
+| L-0118, L-0146 | Per-surface scene versions, drawable capacity, dirty retry and CPU admission before ordinary and immediate scene builds | Surface coalescing, present order and CPU admission |
+| L-0138, L-0143 | Drawable release wakes queued work. The outer native event releases the scheduling callback on GPUI’s foreground executor. | Pool slots, nested scopes, native wake coalescing and default-off control |
+| L-0126, L-0155 | Kit queues the local edit before ordinary effects. Fast draws after the editor borrow ends. Component discards superseded background highlighting. | Draw-first ordering and stale-text guards |
+| L-0140 | On direct frames Fast prepares its native tile/instance data before taking the drawable. Retained/partial work still uses the actual acquired size. | Metal pre-acquisition output compared byte for byte with the ordinary path |
+| L-0144 | Synchronized drawable presentation timestamps feed the optional per-window phase clock. Screen changes invalidate old generations. | Refresh-slot boundary, generation and newest-input checks |
+| L-0230–L-0232 | The deterministic Lab drives the same per-surface admission calculation as the live renderer. | Nine workloads plus their injected-operation controls |
+
+The six named G5 tests run against the tag and current implementation. The optional motion diagnostic reads the live coalescing switch. These rows remain unverified until each has a controlled comparison and passing behavior evidence. The combined result and the 14.4 ms typing-to-screen gate are tracked in [Rendering](RENDERING.md#r-latest-3-combined-measurement).
+
 ## Classification examples
 
 - L-0033 and L-0099 add read-only and sort semantics to the accessibility tree. L-0039 adds disabled state and validation descriptions. Each goes to R-LATEST-5 with accessibility tests.

@@ -115,6 +115,9 @@ Build makes the minimum source changes for all workspace targets to build and te
 | R-LATEST-6a | Calendar and date picker. Keep RustUI's public chrono API and convert civil dates only at the Kit boundary. Interactive navigation beyond jiff's year range remains pending. |
 | R-LATEST-7 | Platform builds: Linux, Windows and wgpu; replace remaining Zed-engine edges on all supported targets, including the deferred wasm32 dependency graph. Archive retired Zed-engine folders, preserve Fast helper crates; web execution remains deferred until MVP. |
 
+R-LATEST-3 pairs the latest renderer and scheduler against v0.6.0 after independent display qualification and identical-binary A/A. The six G5 controls run on both sources. A whole-app result leaves individual performance rows open until their own controlled comparisons pass. The typing-to-screen median remains 14.4 ms. [Combined measurement](latest/RENDERING.md#r-latest-3-combined-measurement)
+
+
 R-LATEST-3 retains these six acceptance tests, with tagged controls and equivalent assertions on the live Fast 0.1.20 paths.
 
 - `test_exact_pool_and_scope_tests_and_default_off`
