@@ -655,3 +655,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0194. Baseline native_owner_projection_keeps_geometry_and_observer_notifications passed on v0.6.0. Latest runtime parity remains subject to the area suite.
 
 - L-0195. Baseline native_owner_projection_rebinds_latest_target_and_normalizes passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0196. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.

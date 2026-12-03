@@ -4517,6 +4517,9 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
     ) {
         let (focus_handle, show_cursor, disabled, editor_style, editor_paddings) = {
             let state = self.state.read(cx);
+            if gpui::fast_draw_first_enabled() {
+                state.last_painted_revision.set(Some(state.document_revision));
+            }
             (
                 state.focus_handle.clone(),
                 state.show_cursor(window, cx),

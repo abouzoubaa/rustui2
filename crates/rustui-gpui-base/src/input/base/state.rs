@@ -458,6 +458,7 @@ pub struct InputBaseState<M: InputModeKind> {
     pub(super) replaying_history: bool,
     pub(super) validated_token_edit: bool,
     pub(super) document_revision: u64,
+    pub(super) last_painted_revision: Cell<Option<u64>>,
     /// The document and decorations revisions, and whether masked, that soft wrap's font
     /// spans were last worked out from. See `sync_font_spans`.
     pub(super) font_spans_key: Option<(u64, u64, bool)>,
@@ -1066,6 +1067,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             replaying_history: false,
             validated_token_edit: false,
             document_revision: 0,
+            last_painted_revision: Cell::new(None),
             font_spans_key: None,
             token_presentation: Default::default(),
             token_bounds: Default::default(),
@@ -1292,6 +1294,11 @@ impl<M: InputModeKind> InputBaseState<M> {
         renderer: Option<crate::input::EditorScrollbarRenderer>,
     ) {
         self.scrollbar_renderer = renderer;
+    }
+
+    /// Whether the latest text revision reached the paint pass.
+    pub fn fast_current_text_was_painted(&self) -> bool {
+        self.last_painted_revision.get() == Some(self.document_revision)
     }
 
     pub fn apply_highlighter_fold_candidates(
