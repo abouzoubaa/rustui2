@@ -8,11 +8,11 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 
 | Group | Items | NOT FOUND purposes | likely-solved-upstream | unverified |
 | --- | ---: | ---: | ---: | ---: |
-| dep | 30 | 0 | 0 | 30 |
+| dep | 35 | 0 | 0 | 35 |
 | i | 148 | 0 | 0 | 148 |
-| ii | 1 | 0 | 0 | 1 |
-| iii | 6 | 0 | 0 | 6 |
-| iv | 5 | 0 | 0 | 5 |
+| ii | 2 | 0 | 0 | 2 |
+| iii | 37 | 0 | 0 | 37 |
+| iv | 10 | 0 | 0 | 10 |
 
 All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Initial group ii coverage counted files in the v0.6.0 crate map. L-0179 records a source adaptation in the newly imported macro.
 
@@ -20,7 +20,7 @@ All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra
 
 L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The R-LATEST-1 debug fixture built Base and Component with inspector enabled. Both StyledExt invocation and reflected doc spacing passed. Full migration acceptance remains open. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
 
-The slider SetValue migration (L-0046) is pending an owner decision on how steps are counted. See [the failing compatibility case](KNOWN-FAILURES.md).
+The owner adopted Kit’s minimum-relative slider steps on 3 December 2026 (L-0046). With minimum 5 and step 10, SetValue(37) returned 40 at v0.6.0 and returns 35 on latest. The native test independently checks drag, keyboard and accessibility.
 
 ## Classification examples
 
@@ -739,3 +739,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0191. The same two keyboard tests pass at v0.6.0 and fail on latest. At chrono MIN and MAX, moving one day inward keeps the binding unchanged because extreme-year interaction is pending. Both tests stay active.
 
 - L-0202. The v0.6.0 instrumented Lab passed all nine workloads and their negative controls. Latest instruments real full syntax queries and every kept primitive (including batched replay), tags geometry bytes by tile/curve payload and includes native view primitives. A focused native scene test passed. The full Lab fixture now reaches the three missing G5 clock/slot APIs in KNOWN-FAILURES.md. No threshold or workload changed.
+
+L-0203 through L-0226 identify the tagged Fast and Kit extension methods encountered during compilation. The source digest in each of these group iii rows is the v0.6.0 file digest. L-0227 through L-0229 track wrapper failures. L-0230 through L-0232 identify the missing configuration query and virtual frame methods needed for the full Lab work budgets. All parity dispositions remain open. [Known failures](KNOWN-FAILURES.md)
