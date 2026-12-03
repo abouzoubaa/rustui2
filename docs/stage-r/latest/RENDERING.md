@@ -17,7 +17,7 @@ Timing captures stopped at the control. Qualification requires a way to observe 
 
 ## Native correctness
 
-The same Rust test renders tagged and latest scenes through their actual Metal implementations at 2×. `metal_clip_overdraw_order_shadow_and_replay` checks the rounded corner, child clipping, the lower and upper quads, shadow falloff and every replayed pixel against a fresh paint. `metal_list_layers_match_independent_full_redraw_on_scroll` compares two independently rendered windows with layers enabled and disabled, checks the four visible row colors and the viewport boundary, and requires actual reuse of row construction on a scroll frame. List layers replay row operations into the frame.
+The same Rust test renders tagged and latest scenes through their actual Metal implementations at 2×. On the detached tag, the added integration fixtures use the existing gpui-fast-apple package as a macOS test dependency. The only lockfile change is the corresponding development edge. The tag’s renderer source and package versions are untouched. `metal_clip_overdraw_order_shadow_and_replay` checks the rounded corner, child clipping, the lower and upper quads, shadow falloff and every replayed pixel against a fresh paint. `metal_list_layers_match_independent_full_redraw_on_scroll` compares two independently rendered windows with layers enabled and disabled, checks the four visible row colors and the viewport boundary, and requires actual reuse of row construction on a scroll frame. List layers replay row operations into the frame.
 
 | Area | Candidate | Behavioral evidence | Performance / disposition |
 | --- | --- | --- | --- |
@@ -25,10 +25,12 @@ The same Rust test renders tagged and latest scenes through their actual Metal i
 | Batching | Fast 0.1.20 | Cross-primitive ordering in the native pixel probe | Unmeasured, open |
 | Depth-buffer overdraw and rounded-box split | Fast 0.1.20 | Opaque quad beneath the top rounded quad is visible only outside its coverage | Unmeasured, open |
 | Levien shadows | Fast 0.1.20 | Monotone falloff in both themes. Pixel difference below requires owner review. | Unmeasured, open |
-| Primitive sort | Fast 0.1.20 | Painter order at the overlap and byte equality after replay | Unmeasured, open |
+| Primitive sort | Fast 0.1.20 | Public batch order against an independent intersection model for 400 seeds × 5 frames per version, plus native pixel order and replay | Unmeasured, open |
 | List layers | Fast and tagged renderer | Retained versus independent full-redraw row/viewport oracle | Unmeasured, open |
 | Scene reuse | Fast and tagged renderer | Full scene replay versus fresh paint. A live Metal BGRA subregion upload changes the retained sprite without rebuilding the scene and matches a fresh draw. | Unmeasured, open |
 | Stage G damage / scroll shift | RustUI L-0119–L-0125 | Tagged and latest native Metal proofs and 4,500 scroll frames on each renderer | Unmeasured, open |
+
+The upstream `fast/tests/scene_order.rs::scenes_are_ordered_and_drawn_in_painting_order` fixture passed on both versions. It compares batch positions for every overlapping primitive in 2,000 seeded frames per renderer, including glyph sprites, flat layers and clipped quads. Each isolated native test crate re-exported the corresponding checkout’s `gpui` crate, included its unedited `src/fast/tests/scene_order.rs` as a test module, and used the checkout’s rand 0.9 dependency, lockfile and local overrides. Running the entire excluded Fast crate’s unit target separately remains blocked by absent test JPEG/fonts and `util_macros`, plus a missing `backend_rows` initializer in an interactive-text test. Those diagnostics do not come from the order fixture.
 
 The following images come directly from the test. Each contains 65,536 pixels. In each theme 15,418 pixels differ, all inside the shadow region (inclusive device-pixel bounds x=14…225, y=120…255). The other pixels match. Upstream commit 07a7bd9a685ceee81c37ed15a2a66ee763454443 changed the shadow approximation. The owner’s visual decision is pending.
 
@@ -44,13 +46,13 @@ The following images come directly from the test. Each contains 65,536 pixels. I
 | `bidi_single_line_pointer_hits_follow_visual_clusters` and `single_line_pointer_hit_uses_visual_bidi_clusters` | `mixed_direction_single_line_hits_follow_visual_clusters` | Eight positions around four visual clusters, caret edges and hit index on the one-row Fast wrapped layout. The plain CoreText path is tested separately below. |
 | `backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits` | `backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits` | Both directional rows, caret placement, nearest hits and total height. |
 
-The CI fixture still runs at v0.6.0. The tagged core and A3-4a family proofs passed. Widget checks stay in their respective batches. The tagged `scripts/run_g3_metal_proofs.sh` passed nine native Metal proofs. Its scroll oracle compared 300 frames in each of 15 traces against independent full redraws, including declared scroll, reverse direction, momentum, fractional offsets, sticky content, nested viewports, disjoint updates and translucent overlays. The allocation proofs ran at all three retained target sizes.
+The CI workflow selects the immutable v0.6.0 fixture for historical checks. Those later steps run only after earlier CI steps pass. The tagged core and A3-4a family proofs also passed locally during this ticket. Widget checks stay in their respective batches. The tagged `scripts/run_g3_metal_proofs.sh` passed nine native Metal proofs. Its scroll oracle compared 300 frames in each of 15 traces against independent full redraws, including declared scroll, reverse direction, momentum, fractional offsets, sticky content, nested viewports, disjoint updates and translucent overlays. The allocation proofs ran at all three retained target sizes.
 
 L-0124’s native copy/clear proof also passes on Fast 0.1.20. The fullscreen copy preserves all four channels of every patterned BGRA texel. The scissored clear changes precisely the 11 × 7 rectangle, including transparent alpha. It uses a dedicated color-only pass because the upstream scene encoder clears a depth attachment. The shader proof runs with test support. The frame-mode suite below exercises live selection.
 
 L-0121’s base damage planner also passes its native tests on 0.1.20. It uses the latest upstream tiled-path and shadow keys and falls back to a full draw for native-view holes. The tests exercise integral and fractional scrolls, paint-order inversions, duplicate primitives, dynamic inputs, atlas invalidation and independent observers of the actual Metal atlas. The deferred-layer replay test also preserves the two distinct scroll owners, revision IDs and exact source IDs through stable sorting.
 
-L-0120’s scoped partial draw produces byte-identical output to a fresh full frame for hover, a disappearing caret, a moving rounded card, overlapping translucent content and interleaved tiled paths. Each case primes the target with the preceding scene, computes the dirty rectangle from both scenes, pre-fills it magenta and redraws through the real Metal scene encoder. Only its BGRA attachment is loaded. The Depth32Float attachment still clears to zero before the opaque prepass. The same policy used by a shipping window selects Partial in the native tests. Tiled paths use one depth-tested scene encoder. Multi-rectangle scroll repairs separately require the scissor and magenta prefill on each pass.
+L-0120’s scoped partial draw produces byte-identical output to a fresh full frame for hover, a disappearing caret, a moving rounded card, overlapping translucent content and interleaved tiled paths. Each case primes the target with the preceding scene, computes the dirty rectangle from both scenes, pre-fills it magenta and redraws through the real Metal scene encoder. Only its BGRA attachment is loaded. The Depth32Float attachment still clears to zero before the opaque prepass. The same policy used by a shipping window selects Partial in the native tests. Tiled paths use one depth-tested scene encoder. The scroll fixture separately changes a stripe and footer in two disjoint rectangles. Omitting the footer repair leaves its old pixel. Applying both scissored, magenta-prefilled passes matches the complete reference frame byte for byte.
 
 `metal_texture_upload_updates_retained_scene_pixels` passes on both versions with a real eight-by-eight Metal texture. Updating its upper-left quadrant produces blue pixels there and preserves red in the untouched quadrant. Every pixel from the retained scene matches a fresh draw.
 
@@ -63,3 +65,27 @@ The L-0123 encoder shifts integral-scroll pixels between two retained textures, 
 The integrated policy uses the current Fast renderer, including its tiled paths, depth attachment and clip compilation. GPU resources stay charged through completion. A native view, animated sprite, external surface or unsupported retained layer requires a whole draw. One ordered Metal command buffer encodes scroll copies and repairs. A separate verification command follows the primary submission. An injected mismatch disables only the affected window. The damage and shift switches keep their v0.6.0 opt-in defaults. L-0119–L-0125 and L-0128 remain open for measured acceptance.
 
 L-0135 and L-0156 carry scoped editor damage into Kit 0.12.0. The actual editor paints 600 partial frames for each of edit, newline, paste, selection and caret movement. All 3,000 frames matched independently redrawn Metal frames on each version with `python3 scripts/test_g_r2e_editor_oracle.py`. The test uses the Kit editor, CoreText and the Metal renderer. Each text row keeps its revision only while the shaped glyphs, decorations, alignment and line height still match. Inline objects and visible whitespace use per-primitive damage. Structural edits declare the exposed tail. The tests establish pixel correctness with declared damage enabled. Paired performance acceptance remains open.
+
+The L-0121 gradient fixture distinguishes sRGB and Oklab midpoint pixels on the tagged full renderer. On latest, changing only interpolation initially selected Copy and left stale color. The retained planner and tiled-path painter now reuse Fast’s own field-by-field tile background key. An sRGB-to-Oklab change on a quad and on a tiled path selects Partial and each magenta-prefilled result matches a fresh draw. The editor also rejects row reuse when foreground, background, underline, strikethrough or their byte boundary changes.
+
+## Ledger coverage
+
+| Item | Exercised behavior | Remaining gate |
+| --- | --- | --- |
+| L-0119–L-0125, L-0128 | Frame selection, partial draws, signatures, declared scrolling, blits, shaders, failure isolation and retained texture budgeting. | Matched timing, energy and work counts. |
+| L-0129, L-0131 | The direct-policy, backoff and encoding proofs exercise mode changes. The order planner and 300-frame hover fixture distinguish disjoint and intersecting order inversions. | Matched comparisons. |
+| L-0130 | On the tag each element’s flat and rounded paint identifies the same owner. The first 0.1.20 run lost the element of its split rounded quads. The fix keeps the diagnostic scope through batch emission. The test checks distinct owners and a distinct original paint index for every emitted piece. | Matched comparisons. |
+| L-0132–L-0134 | `test_damage_cpu_budget` checks rounded-layer replay, fresh repaint at the same position, generational invalidation and signature reuse. | Matched comparisons. |
+| L-0135, L-0156 | Real Kit editor declarations preserve editing, selection and caret pixels. | Matched comparisons. |
+| L-0140, L-0147 | An identical skippable window frame avoids another drawable acquisition. A required-present frame acquires one. | The live late-drawable scheduler and G5 ordering are due in R-LATEST-3. |
+| L-0152 | The Stage G planner tests retain their diagnostic witnesses. | Release scheduler tracing and paired observer-overhead evidence remain open. |
+
+## Public API
+
+The rustui gate passed with an empty diff. The [Fast and Kit report](public-api/reports/R-LATEST-2.txt) has 7,985 signature lines compared with v0.6.0. The [previous report and its ledger mapping](public-api/reports/R-LATEST-1.md) explain every entry except the following changes in this batch.
+
+| Configuration | Change from R-LATEST-1 | Ledger |
+| --- | --- | --- |
+| Fast default and Fast test support | Restoring declared damage removes three entries from each configuration’s missing-item list: `Window::declare_damage_rect`, `Window::declared_damage_enabled` and `Window::paint_with_declared_damage`. The separate inherent implementation contributes one additional `impl gpui::Window` entry to each configuration. | L-0119, L-0135, L-0156 |
+| Fast test support | Restoring `with_fast_present_required` removes one missing item. The window draw test exercises the required-present branch after an otherwise skippable frame. The live G5 scheduling tests remain due in R-LATEST-3. | L-0147 |
+| Base, Component and Kit Assets | Their compared declarations are identical to the R-LATEST-1 report. | L-0201 |

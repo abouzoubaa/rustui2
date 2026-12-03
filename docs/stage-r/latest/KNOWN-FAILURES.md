@@ -1,4 +1,4 @@
-# R-LATEST-1 known failures
+# Foundation known failures
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The following failures remain active on the foundation branch. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
@@ -40,9 +40,9 @@ The seven library targets reported 1,856 passed, 26 failed and 7 ignored. All 26
 - **L-0191, extreme calendar years.** The owner deferred interactive navigation beyond jiff’s civil range. Both chrono extremes survive rendering and attempted write-back exactly. The two keyboard tests above still require moving one day inward from each limit. Inside the civil range, the public chrono binding round-trips without a time-zone conversion.
 - **L-0097, L-0115, initial modal focus.** Kit 0.12.0 schedules focus on an eligible child at first paint in `gpui-component/src/root.rs`, in `WindowState::schedule_initial_focus`. The tagged fixtures also exercise tabbing from the container. The child-versus-container default needs owner review. Containment, text delivery and restoration each retain their own assertions.
 
-## Release-source tests
+## Mandatory R-LATEST-3 release-source acceptance
 
-The native preflight accepted the latest package imports, the offline external consumer and all 1,000 vendor origins. The release-source command passed notice freshness, 17 native behaviour checks and both inspector tests. The following six Python checks fail before the release can pass. R-LATEST-3 must prove the ordinary-source equivalents and keep the ordering and admission assertions.
+At the R-LATEST-1 checkpoint the native preflight accepted the latest package imports, the offline external consumer and all 1,000 vendor origins. Release-source passed notice freshness, 17 native behaviour checks and both inspector tests. Its Python group still has six failures. The owner independently verified that the source suite at both 22b76fb and 6340b08 passed 798 of 804 tests and failed the same six below. R-LATEST-3 must exercise pool and scope defaults, coalescing, both ordering/admission paths, frame-source handoff and capacity on live Fast 0.1.20. Keep the v0.6.0 reference checks and the API, behavior, performance and single-engine gates. All six named historical controls passed again against the tagged source during R-LATEST-2. All six equivalent live cases must pass on Fast 0.1.20 for R-LATEST-3 acceptance.
 
 | Failing test | First error | Ledger |
 | --- | --- | --- |
@@ -81,4 +81,14 @@ The shared test is `g0::budgets::scripted_work_counts`. Its fixtures retain the 
 | `idle` | Unrelated view render at `apps/rustui-lab/src/g0/budgets.rs:149` | zero unrelated views | WindowState | L-0194, L-0202 |
 | `idle` extra-operation control | Same runtime assertion before the budget comparison | comparison reached | WindowState | L-0194, L-0202 |
 
-The complete native check exits 101. Its library and focused scene tests total 1,857 passed, 26 failed and 7 ignored. The isolated Lab adds nine normal workload evaluations (5 passed, 4 failed) and nine extra-operation controls (8 rejected, 1 failed before comparison). Counting each distinct failing library test, normal workload and release-source check once gives 36 open cases. The idle control shares the idle workload’s assertion.
+At the R-LATEST-1 checkpoint the complete native check exited 101. Its library and focused scene tests totaled 1,857 passed, 26 failed and 7 ignored. The isolated Lab adds nine normal workload evaluations (5 passed, 4 failed) and nine extra-operation controls (8 rejected, 1 failed before comparison). Counting each distinct failing library test, normal workload and release-source check once gives 36 open cases. The idle control shares the idle workload’s assertion.
+
+## R-LATEST-2 rendering investigations
+
+The tagged deterministic idle fixture completed 20 frames with 40 view renders. Its extra operation produced 21 frames and 42 renders. The branch reproduced 100 renders and the unrelated-view assertion. Caching the plugin view still produced 60 renders. An independent change omitting only the empty deferred notification layer produced 41, including a render of `WindowTouchSelectionOverlay`. Both trials failed the original 40-render assertion. Neither change was adopted. The root splice guard correctly rejects a deferred draw outside the rebuilt gaps. L-0202 remains open. See [native rendering](RENDERING.md) for the measurement control, pixel differences and Stage G coverage.
+
+The active plain CoreText fixture `core_text_plain_line_hits_and_caret_follow_visual_rtl_edges` expects the left edge of a Hebrew line to select logical byte 6. Both v0.6.0 Fast and 0.1.20 return byte 4. The legacy Kit fixture and both wrapped Fast tests pass. L-0102 remains open for the editor/text batch. The tagged and latest native Stage G suites passed nine Metal proofs, 4,500 scroll-frame comparisons and the allocation checks at three sizes. The real Kit editor passed 3,000 partial-frame comparisons on each version. The Levien shadow comparison still needs owner visual approval. GPU time, energy and paired work-count acceptance remain open after the inconclusive A/A control.
+
+The R-LATEST-2 `scripts/check.sh` run exited 101. Workspace libraries reported 1,856 passed, 26 failed and 7 ignored. The work-counter test passed, the CoreText group reported two passes and one failure, and all 15 native renderer tests passed. Across those Rust groups that gives 1,874 passed, 27 failed and 7 ignored. Five of nine normal Lab workloads passed and eight of nine injected controls produced the expected rejection. Counting each Lab evaluation once gives **1,887 passed, 32 failed and 7 ignored** for the full check. Idle failed the same assertion in both Lab evaluations.
+
+The release-source run exited 101 at the plain CoreText test after notice verification. Its Python group ran separately and passed 798 of 804 tests, reproducing exactly the six mandatory R-LATEST-3 errors above. Counting distinct open cases as at the previous checkpoint gives **36 → 37**: the same 26 library tests, four workloads and six G5 checks, plus the new plain CoreText coverage.

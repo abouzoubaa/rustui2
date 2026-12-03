@@ -107,13 +107,23 @@ Build makes the minimum source changes for all workspace targets to build and te
 
 | Batch | Area |
 | --- | --- |
-| R-LATEST-2 | Rendering + Stage G damage/scroll shift |
-| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. |
+| R-LATEST-2 | Rendering + Stage G damage/scroll shift. [Native proof and measurement status](latest/RENDERING.md). |
+| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. Prove [all six G5 source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) on Fast 0.1.20 and retain their v0.6.0 references. |
 | R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series |
 | R-LATEST-5 | Accessibility (AccessKit), input and IME |
 | R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
 | R-LATEST-6a | Calendar and date picker. Keep RustUI's public chrono API and convert civil dates only at the Kit boundary. Interactive navigation beyond jiff's year range remains pending. |
 | R-LATEST-7 | Platform builds: Linux, Windows and wgpu; replace remaining Zed-engine edges on all supported targets, including the deferred wasm32 dependency graph. Archive retired Zed-engine folders, preserve Fast helper crates; web execution remains deferred until MVP. |
+
+R-LATEST-3 retains these six acceptance tests, with tagged controls and equivalent assertions on the live Fast 0.1.20 paths.
+
+- `test_exact_pool_and_scope_tests_and_default_off`
+- `test_candidate_surface_coalescing_state`
+- `test_cpu_admission_precedes_all_runtime_scene_builds`
+- `test_draw_first_is_queued_after_local_edit_before_legacy_effects`
+- `test_runtime_selection_and_generation_safe_handoff`
+- `test_order_source_drain_dirty_retry_and_legacy_capacity`
+
 
 Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Every previously closed optimization must measure NEUTRAL or GAIN vs v0.6.0 on its own metric. Measure and record optimizations awaiting their batch without blocking on them. Keep unrelated repairs in their own batch.
 

@@ -22,6 +22,21 @@ L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The R-LA
 
 The owner adopted Kit’s minimum-relative slider steps on 3 December 2026 (L-0046). With minimum 5 and step 10, SetValue(37) returned 40 at v0.6.0 and returns 35 on latest. The native test independently checks drag, keyboard and accessibility.
 
+## R-LATEST-2 and R-LATEST-3
+
+[Rendering evidence](RENDERING.md) records the tagged A/A qualification failure, native pixel proofs, shadow comparison and Stage G port status. The native Stage G proofs cover L-0119–L-0125, L-0128–L-0135 and L-0156. All 15 scroll traces and five Kit editor traces matched full redraws on both versions. L-0102 retains the plain CoreText hit-test discrepancy. L-0202 retains the 40-view idle budget. Each performance item stays unverified pending matched measurements.
+
+L-0118, L-0126, L-0127, L-0138, L-0144, L-0146 and L-0155 retain six mandatory R-LATEST-3 cases. Each name below maps to its full test and ledger IDs in [the source-failure table](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance).
+
+- `test_exact_pool_and_scope_tests_and_default_off`
+- `test_candidate_surface_coalescing_state`
+- `test_cpu_admission_precedes_all_runtime_scene_builds`
+- `test_draw_first_is_queued_after_local_edit_before_legacy_effects`
+- `test_runtime_selection_and_generation_safe_handoff`
+- `test_order_source_drain_dirty_retry_and_legacy_capacity`
+
+R-LATEST-3 exercises the actual Fast 0.1.20 ordering, admission, handoff and coalescing paths alongside the immutable v0.6.0 controls. All six historical controls passed on the tag during R-LATEST-2. Their commands are in the CSV. Their live equivalents must pass on 0.1.20.
+
 ## Classification examples
 
 - L-0033 and L-0099 add read-only and sort semantics to the accessibility tree. L-0039 adds disabled state and validation descriptions. Each goes to R-LATEST-5 with accessibility tests.
