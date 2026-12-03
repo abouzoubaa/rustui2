@@ -2,13 +2,13 @@ use std::rc::Rc;
 
 use gpui::{
     App, Context, ElementId, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
+    RenderOnce, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
 };
 
 use crate::{
     Selectable as _, StyledExt,
     list::ListItem,
-    menu::{ContextMenuExt as _, PopupMenu},
+    menu::{ContextMenuExt as _, KeyboardTrigger, PopupMenu, ShowContextMenu, open_from_keyboard},
     scroll::ScrollableElement,
 };
 
@@ -24,7 +24,7 @@ where
 
 type RenderItem = dyn Fn(usize, &TreeEntry, bool, &mut Window, &mut App) -> ListItem;
 type ContextMenuBuilder =
-    dyn Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<TreeState>) -> PopupMenu;
+    dyn Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu;
 
 /// A styled tree view that preserves the legacy `gpui-component` API while
 /// delegating tree behavior and interaction state to `gpui-base`.
@@ -33,7 +33,6 @@ pub struct Tree {
     id: ElementId,
     state: Entity<TreeState>,
     style: StyleRefinement,
-    accessibility_label: Option<SharedString>,
     render_item: Rc<RenderItem>,
     context_menu_builder: Option<Rc<ContextMenuBuilder>>,
     scroll_bounce: Option<bool>,
@@ -48,23 +47,20 @@ impl Tree {
             id: ElementId::Name(format!("tree-{}", state.entity_id()).into()),
             state: state.clone(),
             style: StyleRefinement::default(),
-            accessibility_label: None,
             render_item: Rc::new(render_item),
             context_menu_builder: None,
             scroll_bounce: None,
         }
     }
 
-    /// Sets the accessible name of the tree.
-    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.accessibility_label = Some(label.into());
-        self
-    }
-
-    /// Add a context menu to the tree.
+    /// Add a context menu to the tree's rows, built for the row right-clicked.
+    ///
+    /// The builder gets the menu's own context, as
+    /// [`ContextMenuExt::context_menu`](crate::menu::ContextMenuExt::context_menu)'s
+    /// does, so the menu can hold submenus ([`PopupMenu::submenu`]).
     pub fn context_menu<F>(mut self, f: F) -> Self
     where
-        F: Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<TreeState>) -> PopupMenu
+        F: Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu
             + 'static,
     {
         self.context_menu_builder = Some(Rc::new(f));
@@ -91,54 +87,64 @@ impl RenderOnce for Tree {
         let render_item = self.render_item;
         let context_menu_builder = self.context_menu_builder;
         let scroll_handle = self.state.read(cx).scroll_handle().clone();
-
-        let mut tree = gpui_base::Tree::new(&self.state);
-        if let Some(label) = self.accessibility_label {
-            tree = tree.accessibility_label(label);
-        }
+        // The selected row's menu, for Shift+F10 while the tree has focus:
+        // the rows are drawn inside the focused tree, not around it, so the
+        // tree opens it for them.
+        let selected_menu: Rc<std::cell::RefCell<Option<KeyboardTrigger>>> = Rc::default();
+        let row_menu = selected_menu.clone();
 
         div()
             .id(self.id)
             .size_full()
+            .on_action(move |_: &ShowContextMenu, window, cx| {
+                let opened = selected_menu
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|trigger| open_from_keyboard(trigger, window, cx));
+                if !opened {
+                    cx.propagate();
+                }
+            })
             .child(
-                tree.item(move |ix, entry, entry_state, window, cx| {
-                    // Capture only the id: cloning the entry would deep-clone
-                    // its whole subtree for every visible row on every frame.
-                    let id = entry.item().id.clone();
-                    let context_menu_builder = context_menu_builder.clone();
-                    let context_menu_state = state.clone();
-                    let item = render_item(ix, entry, entry_state.is_selected(), window, cx)
-                        .disabled(entry.is_disabled())
-                        .selected(entry_state.is_selected())
-                        .secondary_selected(entry_state.is_right_clicked());
+                gpui_base::Tree::new(&self.state)
+                    .item(move |ix, entry, entry_state, window, cx| {
+                        // Capture only the id: cloning the entry would deep-clone
+                        // its whole subtree for every visible row on every frame.
+                        let id = entry.item().id.clone();
+                        let context_menu_builder = context_menu_builder.clone();
+                        let context_menu_state = state.clone();
+                        let item = render_item(ix, entry, entry_state.is_selected(), window, cx)
+                            .disabled(entry.is_disabled())
+                            .selected(entry_state.is_selected())
+                            .secondary_selected(entry_state.is_right_clicked());
 
-                    div()
-                        .child(item)
-                        .context_menu(move |menu, window, cx| {
+                        let row = div().child(item).context_menu(move |menu, window, cx| {
                             let Some(build) = context_menu_builder.as_ref() else {
                                 return menu;
                             };
-                            context_menu_state.update(cx, |state, cx| {
-                                let Some(entry) = state
-                                    .entry(ix)
-                                    .filter(|entry| entry.item().id == id)
-                                    .filter(|entry| !entry.is_disabled())
-                                    .cloned()
-                                else {
-                                    return menu;
-                                };
-                                build(ix, &entry, menu, window, cx)
-                            })
-                        })
-                        .into_any_element()
-                })
-                .list_style(StyleRefinement::default().flex_grow_1().size_full())
-                .relative()
-                .size_full()
-                .map(|tree| {
-                    gpui_base::ScrollBounce::new("tree-scroll-bounce", &scroll_handle, tree)
-                        .when_some(self.scroll_bounce, |bounce, on| bounce.enabled(on))
-                }),
+                            let Some(entry) = context_menu_state
+                                .read(cx)
+                                .entry(ix)
+                                .filter(|entry| entry.item().id == id)
+                                .filter(|entry| !entry.is_disabled())
+                                .cloned()
+                            else {
+                                return menu;
+                            };
+                            build(ix, &entry, menu, window, cx)
+                        });
+                        if entry_state.is_selected() {
+                            *row_menu.borrow_mut() = Some(row.keyboard_trigger());
+                        }
+                        row.into_any_element()
+                    })
+                    .list_style(StyleRefinement::default().flex_grow_1().size_full())
+                    .relative()
+                    .size_full()
+                    .map(|tree| {
+                        gpui_base::ScrollBounce::new("tree-scroll-bounce", &scroll_handle, tree)
+                            .when_some(self.scroll_bounce, |bounce, on| bounce.enabled(on))
+                    }),
             )
             .refine_style(&self.style)
             .vertical_scrollbar(&scroll_handle)
@@ -148,81 +154,114 @@ impl RenderOnce for Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{AppContext as _, TestAppContext};
+    use crate::menu::PopupMenuItem;
+    use gpui::{AppContext as _, MouseButton, Render, TestAppContext, point, px};
+    use std::cell::RefCell;
 
-    #[test]
-    fn legacy_tree_types_are_base_types() {
-        fn accepts_base(_: gpui_base::TreeItem) {}
-        accepts_base(TreeItem::new("id", "Label"));
+    /// A tree whose rows' menu holds a submenu, noting each row whose
+    /// submenu item ran.
+    struct TreeRoot {
+        tree: Entity<TreeState>,
+        ran: Rc<RefCell<Vec<gpui::SharedString>>>,
     }
 
-    struct NamedTreeRoot {
-        state: Entity<TreeState>,
-    }
-
-    impl gpui::Render for NamedTreeRoot {
+    impl Render for TreeRoot {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let ran = self.ran.clone();
             div().size_full().child(
-                Tree::new(&self.state, |_, entry, _, _, _| {
-                    ListItem::new(entry.item().id.clone()).child(entry.item().label.clone())
+                tree(&self.tree, |ix, entry, _, _, _| {
+                    ListItem::new(ix)
+                        .h(px(24.))
+                        .child(entry.item().label.clone())
                 })
-                .accessibility_label("Workspace files"),
+                .context_menu(move |_, entry, menu, window, cx| {
+                    let (ran, id) = (ran.clone(), entry.item().id.clone());
+                    menu.submenu("Copy", window, cx, move |menu, _, _| {
+                        let (ran, id) = (ran.clone(), id.clone());
+                        menu.item(
+                            PopupMenuItem::new("Name")
+                                .on_click(move |_, _, _| ran.borrow_mut().push(id.clone())),
+                        )
+                    })
+                }),
             )
         }
     }
 
     #[gpui::test]
-    fn tree_accessibility_label_and_levels_reach_the_tree_nodes(cx: &mut TestAppContext) {
+    fn a_rows_menu_holds_a_submenu(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
-        let items = vec![
-            TreeItem::new("root", "Root")
-                .expanded(true)
-                .child(
-                    TreeItem::new("branch", "Branch")
-                        .expanded(true)
-                        .child(TreeItem::new("leaf", "Leaf")),
-                )
-                .child(TreeItem::new("disabled", "Disabled").disabled(true)),
-        ];
-        let state = cx.new(|cx| TreeState::new(cx).items(items));
+        let ran = Rc::new(RefCell::new(Vec::new()));
         let (_, cx) = cx.add_window_view({
-            let state = state.clone();
-            move |_, _| NamedTreeRoot { state }
+            let ran = ran.clone();
+            move |_, cx| {
+                let items = vec![TreeItem::new("a", "a"), TreeItem::new("b", "b")];
+                let tree = cx.new(|cx| TreeState::new(cx).items(items));
+                TreeRoot { tree, ran }
+            }
         });
-        cx.update(|window, cx| window.draw(cx).clear(cx));
-        let tree = cx
-            .update(|window, _| window.debug_a11y_tree_json())
-            .unwrap();
-        let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
-        let mut rows = tree["nodes"]
-            .as_object()
-            .expect("debug accessibility nodes are keyed by ephemeral ID")
-            .values()
-            .filter(|node| node["aria"]["role"] == "TreeItem")
-            .map(|node| {
-                (
-                    node["aria"]["label"].as_str().unwrap().to_owned(),
-                    node["aria"]["level"].as_u64().unwrap(),
-                    node["aria"]["disabled"].as_bool().unwrap_or(false),
-                )
-            })
-            .collect::<Vec<_>>();
-        rows.sort_by_key(|(_, level, _)| *level);
-        let tree_node = tree["nodes"]
-            .as_object()
-            .unwrap()
-            .values()
-            .find(|node| node["aria"]["role"] == "Tree")
-            .unwrap();
-        assert_eq!(tree_node["aria"]["label"], "Workspace files");
-        assert_eq!(
-            rows,
-            vec![
-                ("Root".to_owned(), 1, false),
-                ("Branch".to_owned(), 2, false),
-                ("Disabled".to_owned(), 2, true),
-                ("Leaf".to_owned(), 3, false),
-            ]
-        );
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+
+        // Right-click the second row, then go into its submenu and run it.
+        let press = point(px(10.), px(36.));
+        cx.simulate_mouse_down(press, MouseButton::Right, Default::default());
+        cx.simulate_mouse_up(press, MouseButton::Right, Default::default());
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+        cx.simulate_keystrokes("down right");
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+
+        assert_eq!(ran.borrow().as_slice(), ["b"]);
+    }
+
+    #[gpui::test]
+    fn shift_f10_opens_the_selected_rows_menu(cx: &mut TestAppContext) {
+        cx.update(|cx| crate::init(cx));
+        let ran = Rc::new(RefCell::new(Vec::new()));
+        let (_, cx) = cx.add_window_view({
+            let ran = ran.clone();
+            move |window, cx| {
+                let items = vec![TreeItem::new("a", "a"), TreeItem::new("b", "b")];
+                let tree = cx.new(|cx| TreeState::new(cx).items(items));
+                tree.update(cx, |tree, cx| {
+                    tree.set_selected_index(Some(1), cx);
+                    tree.focus(window, cx);
+                });
+                TreeRoot { tree, ran }
+            }
+        });
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+
+        cx.simulate_keystrokes("shift-f10");
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+        cx.simulate_keystrokes("down right");
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.draw(cx).clear(cx);
+        });
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+
+        assert_eq!(ran.borrow().as_slice(), ["b"]);
+    }
+
+    #[test]
+    fn legacy_tree_types_are_base_types() {
+        fn accepts_base(_: gpui_base::TreeItem) {}
+        accepts_base(TreeItem::new("id", "Label"));
     }
 }

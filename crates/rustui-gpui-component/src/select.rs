@@ -4,6 +4,7 @@ use gpui::{
     RenderOnce, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Window,
     deferred, div, prelude::FluentBuilder, px, rems,
 };
+use gpui_base::LogicalStyledExt as _;
 use gpui_base::TestSupportExt as _;
 use rust_i18n::t;
 
@@ -17,6 +18,7 @@ use crate::{
     list::List,
     searchable_list::{
         SearchableListChange, SearchableListDelegate, SearchableListItem, SearchableListState,
+        state::menu_popup,
     },
     sizing::DROPDOWN_LIST_PADDING,
     v_flex,
@@ -86,14 +88,13 @@ struct SelectOptions {
     accessibility_label: Option<SharedString>,
     title_prefix: Option<SharedString>,
     search_placeholder: Option<SharedString>,
+    highlight_matches: bool,
     menu_width: Length,
     menu_max_h: Length,
     scroll_bounce: Option<bool>,
     disabled: bool,
     appearance: bool,
     focus_ring_enabled: bool,
-    right_to_left: bool,
-    auto_fit_menu: bool,
 }
 
 impl Default for SelectOptions {
@@ -112,21 +113,13 @@ impl Default for SelectOptions {
             disabled: false,
             appearance: true,
             focus_ring_enabled: true,
-            right_to_left: false,
-            auto_fit_menu: false,
             search_placeholder: None,
+            highlight_matches: false,
         }
     }
 }
 
 // MARK: SelectState
-
-struct AutoWidthCache {
-    titles: Vec<SharedString>,
-    font: gpui::Font,
-    font_size: gpui::Pixels,
-    text_width: gpui::Pixels,
-}
 
 /// State of the [`Select`] component.
 ///
@@ -142,9 +135,6 @@ where
     icon: Option<Icon>,
     title_prefix: Option<SharedString>,
     focus_ring_enabled: bool,
-    right_to_left: bool,
-    auto_fit_menu: bool,
-    auto_width_cache: Option<AutoWidthCache>,
 }
 
 /// A Select element.
@@ -292,6 +282,7 @@ where
                     empty
                 } else {
                     h_flex()
+                        .flex_row_dir(cx)
                         .justify_center()
                         .py_6()
                         .text_color(cx.theme().muted_foreground.opacity(0.6))
@@ -310,9 +301,6 @@ where
             icon: None,
             title_prefix: None,
             focus_ring_enabled: true,
-            right_to_left: false,
-            auto_fit_menu: false,
-            auto_width_cache: None,
         }
     }
 
@@ -477,6 +465,14 @@ where
 
     fn set_open(&mut self, open: bool, cx: &mut Context<Self>) {
         let dismissed = self.state.open && !open;
+        if self.state.open && !open {
+            self.state.menu_side.reset();
+            // Deferred: `set_open` may run inside a list update.
+            let list = self.state.list.downgrade();
+            cx.defer(move |cx| {
+                _ = list.update(cx, |list, _| list.reset_held_items_height());
+            });
+        }
         self.state.open = open;
         self.state.deferred_context = open.then(|| GlobalState::register_deferred_popover(cx));
 
@@ -558,74 +554,7 @@ where
         let is_focused = self.state.focus_handle.is_focused(window);
         let show_clean = self.state.cleanable && self.selected_index(cx).is_some();
         let bounds = self.state.bounds;
-        // The list virtualizes rows, so its intrinsic width cannot represent every
-        // title. Cache measurements while the visible titles and font are unchanged.
-        let automatic_menu_width = if self.state.open
-            && self.auto_fit_menu
-            && matches!(self.state.menu_width, Length::Auto)
-        {
-            let style = window.text_style();
-            let font = style.font();
-            let font_size = match self.state.size {
-                Size::XSmall => window.rem_size() * 0.75,
-                Size::Small | Size::Medium => window.rem_size() * 0.875,
-                Size::Large => window.rem_size(),
-                Size::Size(size) => size * 0.875,
-            };
-            let list = self.state.list.read(cx);
-            let delegate = &list.delegate().delegate;
-            let mut titles = Vec::new();
-            for section in 0..delegate.sections_count(cx) {
-                for row in 0..delegate.items_count(section) {
-                    if let Some(item) = delegate.item(IndexPath::new(row).section(section)) {
-                        titles.push(item.title());
-                    }
-                }
-            }
-            let text_width = match &self.auto_width_cache {
-                Some(cache)
-                    if cache.titles == titles
-                        && cache.font == font
-                        && cache.font_size == font_size =>
-                {
-                    cache.text_width
-                }
-                _ => {
-                    let mut width = px(0.);
-                    for title in &titles {
-                        for line in title.lines() {
-                            let text: SharedString = line.to_owned().into();
-                            let run = gpui::TextRun {
-                                len: text.len(),
-                                font: font.clone(),
-                                color: style.color,
-                                background_color: None,
-                                underline: None,
-                                strikethrough: None,
-                            };
-                            width = width.max(
-                                window
-                                    .text_system()
-                                    .shape_line(text, font_size, &[run], None)
-                                    .width,
-                            );
-                        }
-                    }
-                    self.auto_width_cache = Some(AutoWidthCache {
-                        titles,
-                        font,
-                        font_size,
-                        text_width: width,
-                    });
-                    width
-                }
-            };
-            (text_width + window.rem_size() * 3.0)
-                .max(bounds.size.width)
-                .min(window.viewport_size().width)
-        } else {
-            bounds.size.width
-        };
+        let menu_side = self.state.menu_side.clone();
         let allow_open = !(self.state.open || self.state.disabled);
         let outline_visible = self.state.open || (is_focused && !self.state.disabled);
 
@@ -633,9 +562,8 @@ where
 
         self.state.list.update(cx, |list, cx| {
             list.set_searchable(searchable, cx);
-            list.set_right_to_left(self.right_to_left, cx);
-            list.delegate_mut().right_to_left = self.right_to_left;
             list.delegate_mut().size = self.state.size;
+            list.delegate_mut().highlight_matches = self.state.highlight_matches;
         });
 
         div().size_full().relative().child(
@@ -677,6 +605,7 @@ where
                         })
                         .child(
                             h_flex()
+                                .flex_row_dir(cx)
                                 .id("inner")
                                 .w_full()
                                 .min_w_0()
@@ -685,7 +614,6 @@ where
                                 .items_center()
                                 .justify_between()
                                 .gap_1()
-                                .when(self.right_to_left, |this| this.flex_row_reverse())
                                 .child(
                                     div()
                                         .id("title")
@@ -694,7 +622,6 @@ where
                                         .overflow_hidden()
                                         .whitespace_nowrap()
                                         .truncate()
-                                        .when(self.right_to_left, |this| this.text_right())
                                         .child(self.display_title(window, cx)),
                                 )
                                 .when(show_clean, |this| {
@@ -723,44 +650,38 @@ where
                 )
                 .when(self.state.open, |this| {
                     this.child(
-                        deferred(
-                            crate::popover::dropdown_popup(
-                                ("select-popup", cx.entity_id()),
-                                bounds,
-                                v_flex()
-                                    .occlude()
-                                    .debug_selector(|| "rustui-select-popup-test".to_owned())
-                                    .map(|this| match self.state.menu_width {
-                                        Length::Auto => this.w(automatic_menu_width),
-                                        Length::Definite(w) => this.w(w),
-                                    })
-                                    .popover_style(cx)
-                                    .child(
-                                        List::new(&self.state.list)
-                                            .when_some(
-                                                self.state.search_placeholder.clone(),
-                                                |this, placeholder| {
-                                                    this.search_placeholder(placeholder)
-                                                },
-                                            )
-                                            .with_size(self.state.size)
-                                            .max_h(self.state.menu_max_h)
-                                            .when_some(self.state.scroll_bounce, |list, on| {
-                                                list.scroll_bounce(on)
-                                            })
-                                            .paddings(Edges::all(DROPDOWN_LIST_PADDING)),
-                                    )
-                                    .on_mouse_down_out(cx.listener(|this, _, window, cx| {
-                                        this.escape(&Cancel, window, cx);
-                                    })),
-                                cx,
-                            )
-                            .align(if self.right_to_left {
-                                gpui_base::Align::End
-                            } else {
-                                gpui_base::Align::Start
-                            }),
-                        )
+                        deferred(menu_popup(
+                            &menu_side,
+                            ("select-popup", cx.entity_id()),
+                            bounds,
+                            v_flex()
+                                .occlude()
+                                .map(|this| match self.state.menu_width {
+                                    Length::Auto => this.w(bounds.size.width),
+                                    Length::Definite(w) => this.w(w),
+                                })
+                                .popover_style(cx)
+                                .child(
+                                    List::new(&self.state.list)
+                                        .when_some(
+                                            self.state.search_placeholder.clone(),
+                                            |this, placeholder| {
+                                                this.search_placeholder(placeholder)
+                                            },
+                                        )
+                                        .with_size(self.state.size)
+                                        .max_h(self.state.menu_max_h)
+                                        .hold_items_height(menu_side.is_above())
+                                        .when_some(self.state.scroll_bounce, |list, on| {
+                                            list.scroll_bounce(on)
+                                        })
+                                        .paddings(Edges::all(DROPDOWN_LIST_PADDING)),
+                                )
+                                .on_mouse_down_out(cx.listener(|this, _, window, cx| {
+                                    this.escape(&Cancel, window, cx);
+                                })),
+                            cx,
+                        ))
                         .with_priority(gpui_base::POPUP_PRIORITY),
                     )
                 }),
@@ -785,18 +706,6 @@ where
     /// Sets an explicit identity for the select root.
     pub fn id(mut self, id: impl Into<ElementId>) -> Self {
         self.id = id.into();
-        self
-    }
-
-    /// Align the popup with the logical start of a right-to-left trigger.
-    pub fn right_to_left(mut self, value: bool) -> Self {
-        self.options.right_to_left = value;
-        self
-    }
-
-    /// Fit automatic menu width to option titles, within the window.
-    pub fn auto_fit_menu(mut self, value: bool) -> Self {
-        self.options.auto_fit_menu = value;
         self
     }
 
@@ -844,6 +753,16 @@ where
     /// Show a clear button when a value is selected.
     pub fn cleanable(mut self, cleanable: bool) -> Self {
         self.options.cleanable = cleanable;
+        self
+    }
+
+    /// Highlight the part of each row that matches the search query, default is `false`.
+    ///
+    /// Rows render with [`SearchableListItem::render_highlighted`]; the default
+    /// highlights the matched text of `title()` in the theme's
+    /// `list_highlight_foreground` color.
+    pub fn highlight_matches(mut self, highlight: bool) -> Self {
+        self.options.highlight_matches = highlight;
         self
     }
 
@@ -966,14 +885,13 @@ where
             this.state.cleanable = opts.cleanable;
             this.state.placeholder = opts.placeholder;
             this.state.search_placeholder = opts.search_placeholder;
+            this.state.highlight_matches = opts.highlight_matches;
             this.state.menu_width = opts.menu_width;
             this.state.menu_max_h = opts.menu_max_h;
             this.state.scroll_bounce = opts.scroll_bounce;
             this.state.disabled = opts.disabled;
             this.state.appearance = opts.appearance;
             this.focus_ring_enabled = opts.focus_ring_enabled;
-            this.right_to_left = opts.right_to_left;
-            this.auto_fit_menu = opts.auto_fit_menu;
             this.icon = opts.icon;
             this.title_prefix = opts.title_prefix;
 
@@ -1013,16 +931,65 @@ where
 
 #[cfg(test)]
 mod tests {
-    use gpui::{
-        AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-        Render, RenderOnce as _, Styled as _, TestAppContext, Window, div, px, size,
-    };
+    use gpui::{AppContext as _, RenderOnce as _, TestAppContext};
 
     use crate::{
         IndexPath,
         searchable_list::{SearchableListDelegate as _, SearchableVec},
         select::{Select, SelectGroup, SelectState},
     };
+
+    struct MenuSideProbe {
+        state: gpui::Entity<SelectState<SearchableVec<String>>>,
+        at_bottom: bool,
+    }
+
+    impl gpui::Render for MenuSideProbe {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<Self>,
+        ) -> impl gpui::IntoElement {
+            use gpui::{ParentElement as _, Styled as _, prelude::FluentBuilder as _};
+
+            gpui::div()
+                .when(self.at_bottom, |this| this.pt(gpui::px(1000.)))
+                .child(Select::new(&self.state).w(gpui::px(200.)))
+        }
+    }
+
+    #[gpui::test]
+    fn the_menu_side_is_recorded_on_open_and_reset_on_close(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        for at_bottom in [false, true] {
+            let (view, cx) = cx.add_window_view(|window, cx| {
+                let items = (0..30).map(|ix| format!("Item {ix}")).collect::<Vec<_>>();
+                MenuSideProbe {
+                    state: cx.new(|cx| {
+                        SelectState::new(SearchableVec::new(items), None, window, cx)
+                            .searchable(true)
+                    }),
+                    at_bottom,
+                }
+            });
+            let state = view.read_with(cx, |view, _| view.state.clone());
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+
+            state.update(cx, |state, cx| state.set_open(true, cx));
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            assert_eq!(
+                state.read_with(cx, |state, _| state.state.menu_side.is_above()),
+                at_bottom,
+                "the menu opens above a trigger at the bottom of the window",
+            );
+
+            state.update(cx, |state, cx| state.set_open(false, cx));
+            assert!(
+                !state.read_with(cx, |state, _| state.state.menu_side.is_above()),
+                "closing forgets the side",
+            );
+        }
+    }
 
     #[gpui::test]
     fn an_explicit_accessibility_label_does_not_replace_the_placeholder(cx: &mut TestAppContext) {
@@ -1328,39 +1295,5 @@ mod tests {
             }
             assert_eq!(renders.get(), rendered, "the page was built again");
         }
-    }
-
-    struct RtlSelectHarness {
-        state: Entity<SelectState<SearchableVec<&'static str>>>,
-    }
-
-    impl Render for RtlSelectHarness {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div()
-                .debug_selector(|| "rtl-select-trigger".to_owned())
-                .ml(px(240.))
-                .w(px(120.))
-                .child(
-                    Select::new(&self.state)
-                        .right_to_left(true)
-                        .menu_width(px(240.)),
-                )
-        }
-    }
-
-    #[gpui::test]
-    fn rtl_select_popup_aligns_to_the_trigger_end(cx: &mut TestAppContext) {
-        cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
-            let items = SearchableVec::new(vec!["A", "Long option"]);
-            let state = cx.new(|cx| SelectState::new(items, None, window, cx));
-            state.update(cx, |state, cx| state.set_open(true, cx));
-            RtlSelectHarness { state }
-        });
-        cx.simulate_resize(size(px(800.), px(600.)));
-        cx.update(|window, cx| window.draw(cx).clear(cx));
-        let trigger = cx.debug_bounds("rtl-select-trigger").unwrap();
-        let popup = cx.debug_bounds("rustui-select-popup-test").unwrap();
-        assert_eq!(popup.right(), trigger.right());
     }
 }

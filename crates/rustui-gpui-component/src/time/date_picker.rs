@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Weekday};
 use gpui::{
     App, AppContext, Bounds, ClickEvent, Context, ElementId, Empty, Entity, EventEmitter,
     FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyBinding, MouseButton,
     ParentElement as _, Pixels, Render, RenderOnce, SharedString, StatefulInteractiveElement as _,
     StyleRefinement, Styled, Subscription, Window, deferred, div, prelude::FluentBuilder as _, px,
 };
+use jiff::civil::{self, Weekday};
 use rust_i18n::t;
 
 use crate::ThemeStyled as _;
@@ -50,18 +50,18 @@ pub enum DatePickerEvent {
 /// [`DatePickerState::default_time`], `00:00` unless configured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateTime {
-    Single(Option<NaiveDateTime>),
-    Range(Option<NaiveDateTime>, Option<NaiveDateTime>),
+    Single(Option<civil::DateTime>),
+    Range(Option<civil::DateTime>, Option<civil::DateTime>),
 }
 
-impl From<NaiveDateTime> for DateTime {
-    fn from(value: NaiveDateTime) -> Self {
+impl From<civil::DateTime> for DateTime {
+    fn from(value: civil::DateTime) -> Self {
         Self::Single(Some(value))
     }
 }
 
-impl From<(NaiveDateTime, NaiveDateTime)> for DateTime {
-    fn from((start, end): (NaiveDateTime, NaiveDateTime)) -> Self {
+impl From<(civil::DateTime, civil::DateTime)> for DateTime {
+    fn from((start, end): (civil::DateTime, civil::DateTime)) -> Self {
         Self::Range(Some(start), Some(end))
     }
 }
@@ -75,13 +75,13 @@ impl DateTime {
         self.date().is_complete()
     }
 
-    pub fn start(&self) -> Option<NaiveDateTime> {
+    pub fn start(&self) -> Option<civil::DateTime> {
         match self {
             Self::Single(v) | Self::Range(v, _) => *v,
         }
     }
 
-    pub fn end(&self) -> Option<NaiveDateTime> {
+    pub fn end(&self) -> Option<civil::DateTime> {
         match self {
             Self::Range(_, v) => *v,
             Self::Single(_) => None,
@@ -99,9 +99,9 @@ impl DateTime {
     /// Format a complete value, joining a range with ` - `.
     pub fn format(&self, format: &str) -> Option<SharedString> {
         match self {
-            Self::Single(Some(v)) => Some(v.format(format).to_string().into()),
+            Self::Single(Some(v)) => Some(v.strftime(format).to_string().into()),
             Self::Range(Some(a), Some(b)) => {
-                Some(format!("{} - {}", a.format(format), b.format(format)).into())
+                Some(format!("{} - {}", a.strftime(format), b.strftime(format)).into())
             }
             _ => None,
         }
@@ -111,8 +111,8 @@ impl DateTime {
 /// Preset value for DateRangePreset.
 #[derive(Clone)]
 pub enum DateRangePresetValue {
-    Single(NaiveDate),
-    Range(NaiveDate, NaiveDate),
+    Single(civil::Date),
+    Range(civil::Date, civil::Date),
     DateTime(DateTime),
 }
 
@@ -125,14 +125,14 @@ pub struct DateRangePreset {
 
 impl DateRangePreset {
     /// Creates a new DateRangePreset with a date.
-    pub fn single(label: impl Into<SharedString>, date: NaiveDate) -> Self {
+    pub fn single(label: impl Into<SharedString>, date: civil::Date) -> Self {
         DateRangePreset {
             label: label.into(),
             value: DateRangePresetValue::Single(date),
         }
     }
     /// Creates a new DateRangePreset with a range of dates.
-    pub fn range(label: impl Into<SharedString>, start: NaiveDate, end: NaiveDate) -> Self {
+    pub fn range(label: impl Into<SharedString>, start: civil::Date, end: civil::Date) -> Self {
         DateRangePreset {
             label: label.into(),
             value: DateRangePresetValue::Range(start, end),
@@ -161,11 +161,11 @@ pub struct DatePickerState {
     /// `None` edits dates only.
     time_precision: Option<TimePrecision>,
     hour_cycle: HourCycle,
-    default_time: NaiveTime,
-    start_time: NaiveTime,
+    default_time: civil::Time,
+    start_time: civil::Time,
     /// The time of a range's end. Only [`DatePickerState::set_date_time`]
     /// sets it, since a range picker edits dates only.
-    end_time: NaiveTime,
+    end_time: civil::Time,
     time_field: Entity<TimeFieldState>,
     time_field_pushed: bool,
     _subscriptions: Vec<Subscription>,
@@ -238,13 +238,13 @@ impl DatePickerState {
             disabled_matcher: None,
             time_precision: None,
             hour_cycle: HourCycle::default(),
-            default_time: NaiveTime::MIN,
-            start_time: NaiveTime::MIN,
-            end_time: NaiveTime::MIN,
+            default_time: civil::Time::midnight(),
+            start_time: civil::Time::midnight(),
+            end_time: civil::Time::midnight(),
             time_field,
             time_field_pushed: false,
             _subscriptions,
-            first_day_of_week: Weekday::Sun,
+            first_day_of_week: Weekday::Sunday,
             bounds: Bounds::default(),
         }
     }
@@ -283,7 +283,7 @@ impl DatePickerState {
     }
 
     /// Set the time given to a date before the user edits it, default: `00:00`.
-    pub fn default_time(mut self, time: NaiveTime) -> Self {
+    pub fn default_time(mut self, time: civil::Time) -> Self {
         let time = self.truncate_time(time);
         self.default_time = time;
         self.start_time = time;
@@ -304,19 +304,6 @@ impl DatePickerState {
         self
     }
 
-    /// Read the first day of the calendar week.
-    pub fn week_start(&self) -> Weekday {
-        self.first_day_of_week
-    }
-
-    /// Update the first day without replacing the retained picker state.
-    pub fn set_week_start(&mut self, day: Weekday, cx: &mut Context<Self>) {
-        if self.first_day_of_week != day {
-            self.first_day_of_week = day;
-            cx.notify();
-        }
-    }
-
     /// Get the date part of the value.
     pub fn date(&self) -> Date {
         self.date
@@ -325,10 +312,10 @@ impl DatePickerState {
     /// Get the value, combining the date with its time of day.
     pub fn date_time(&self) -> DateTime {
         match self.date {
-            Date::Single(date) => DateTime::Single(date.map(|d| d.and_time(self.start_time))),
+            Date::Single(date) => DateTime::Single(date.map(|d| d.to_datetime(self.start_time))),
             Date::Range(start, end) => DateTime::Range(
-                start.map(|d| d.and_time(self.start_time)),
-                end.map(|d| d.and_time(self.end_time)),
+                start.map(|d| d.to_datetime(self.start_time)),
+                end.map(|d| d.to_datetime(self.end_time)),
             ),
         }
     }
@@ -373,15 +360,15 @@ impl DatePickerState {
         self.time_precision.filter(|_| self.date.is_single())
     }
 
-    fn truncate_time(&self, time: NaiveTime) -> NaiveTime {
+    fn truncate_time(&self, time: civil::Time) -> civil::Time {
         self.time_precision
             .map_or(time, |precision| precision.truncate(time))
     }
 
     fn set_times(
         &mut self,
-        start: NaiveTime,
-        end: NaiveTime,
+        start: civil::Time,
+        end: civil::Time,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -434,7 +421,6 @@ impl DatePickerState {
         self.date = date;
         self.calendar.update(cx, |view, cx| {
             view.set_date(date, window, cx);
-            view.set_keyboard_cursor(None, cx);
         });
         self.open = false;
         if emit {
@@ -458,75 +444,9 @@ impl DatePickerState {
     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !open {
             self.focus_back_if_need(window, cx);
-            self.calendar.update(cx, |calendar, cx| {
-                calendar.set_date(self.date, window, cx);
-                calendar.set_keyboard_cursor(None, cx);
-            });
         }
         self.open = open;
         cx.notify();
-    }
-
-    fn on_calendar_key_down(
-        &mut self,
-        event: &gpui::KeyDownEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.open
-            || !self.focus_handle.is_focused(window)
-            || event.prefer_character_input
-            || event.keystroke.is_ime_in_progress()
-            || event.keystroke.modifiers.modified()
-            || !self.calendar.read(cx).view().is_day()
-        {
-            return;
-        }
-        let current = self
-            .calendar
-            .read(cx)
-            .keyboard_cursor()
-            .or_else(|| self.date.start())
-            .unwrap_or_else(|| self.calendar.read(cx).today());
-        let delta = match event.keystroke.key.as_str() {
-            "left" => {
-                if self.calendar.read(cx).right_to_left() {
-                    1
-                } else {
-                    -1
-                }
-            }
-            "right" => {
-                if self.calendar.read(cx).right_to_left() {
-                    -1
-                } else {
-                    1
-                }
-            }
-            "up" => -7,
-            "down" => 7,
-            _ => return,
-        };
-        if let Some(next) = current.checked_add_signed(chrono::Duration::days(delta)) {
-            self.calendar.update(cx, |calendar, cx| {
-                calendar.set_keyboard_cursor(Some(next), cx)
-            });
-        }
-        cx.stop_propagation();
-    }
-
-    fn on_calendar_confirm(&mut self, _: &Confirm, window: &mut Window, cx: &mut Context<Self>) {
-        if self.open
-            && self.focus_handle.is_focused(window)
-            && self.calendar.read(cx).view().is_day()
-        {
-            if let Some(date) = self.calendar.read(cx).keyboard_cursor() {
-                self.calendar.update(cx, |calendar, cx| {
-                    calendar.activate_date(date, cx);
-                });
-                cx.stop_propagation();
-            }
-        }
     }
 
     fn on_escape(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
@@ -631,9 +551,6 @@ pub struct DatePicker {
     appearance: bool,
     focus_ring_enabled: bool,
     disabled: bool,
-    accessibility_label: Option<SharedString>,
-    display_value: Option<SharedString>,
-    right_to_left: bool,
 }
 
 impl Sizable for DatePicker {
@@ -693,28 +610,7 @@ impl DatePicker {
             appearance: true,
             focus_ring_enabled: true,
             disabled: false,
-            accessibility_label: None,
-            display_value: None,
-            right_to_left: false,
         }
-    }
-
-    /// Set an accessible name for the date picker.
-    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.accessibility_label = Some(label.into());
-        self
-    }
-
-    /// Align the calendar with the logical start of a right-to-left trigger.
-    pub fn right_to_left(mut self, value: bool) -> Self {
-        self.right_to_left = value;
-        self
-    }
-
-    /// Override the displayed value when a date is selected.
-    pub fn display_value(mut self, value: impl Into<SharedString>) -> Self {
-        self.display_value = Some(value.into());
-        self
     }
 
     /// Set the placeholder of the date picker, default: "".
@@ -777,9 +673,6 @@ impl DatePicker {
 impl RenderOnce for DatePicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         self.state.update(cx, |state, cx| {
-            state.calendar.update(cx, |calendar, _| {
-                calendar.set_right_to_left(self.right_to_left)
-            });
             state.sync_children(window, cx);
         });
         let month_count = self.number_of_months.max(1) as f32;
@@ -792,23 +685,16 @@ impl RenderOnce for DatePicker {
             .placeholder
             .clone()
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
-        let display_title = if state.date.is_some() {
-            self.display_value
-                .clone()
-                .or_else(|| state.date_time().format(&state.display_format()))
-        } else {
-            None
-        }
-        .unwrap_or(placeholder.clone());
+        let display_title = state
+            .date_time()
+            .format(&state.display_format())
+            .unwrap_or(placeholder);
 
         let (bg, fg) = input_style(self.disabled, cx);
 
         let picker_state = self.state.clone();
 
         BaseDatePicker::new(self.id, &state.focus_handle)
-            .when_some(self.accessibility_label, |this, label| {
-                this.aria_label(label)
-            })
             .open(state.open)
             .when(state.date.is_some(), |this| {
                 this.aria_value(display_title.clone())
@@ -818,8 +704,6 @@ impl RenderOnce for DatePicker {
                 picker_state.update(cx, |state, cx| state.set_open(open, window, cx));
             })
             .key_context(CONTEXT)
-            .on_key_down(window.listener_for(&self.state, DatePickerState::on_calendar_key_down))
-            .capture_action(window.listener_for(&self.state, DatePickerState::on_calendar_confirm))
             .on_action(window.listener_for(&self.state, DatePickerState::on_delete))
             .flex_none()
             .w_full()
@@ -902,86 +786,70 @@ impl RenderOnce for DatePicker {
             )
             .when(state.open, |this| {
                 this.child(
-                    deferred(
-                        crate::popover::dropdown_popup(
-                            ("date-picker-popup", self.state.entity_id()),
-                            state.bounds,
-                            div()
-                                .occlude()
-                                .p_3()
-                                .popover_style(cx)
-                                .on_mouse_up_out(
-                                    MouseButton::Left,
-                                    window.listener_for(&self.state, |view, _, window, cx| {
-                                        view.on_escape(&Cancel, window, cx);
-                                    }),
-                                )
-                                .child(
-                                    h_flex()
-                                        .gap_3()
-                                        .h_full()
-                                        .items_start()
-                                        .when_some(self.presets.clone(), |this, presets| {
-                                            this.child(
-                                                v_flex().my_1().gap_2().justify_end().children(
-                                                    presets.into_iter().enumerate().map(
-                                                        |(i, preset)| {
-                                                            Button::new(("preset", i))
-                                                                .small()
-                                                                .ghost()
-                                                                .tab_stop(false)
-                                                                .label(preset.label.clone())
-                                                                .on_click(window.listener_for(
-                                                                    &self.state,
-                                                                    move |this, _, window, cx| {
-                                                                        this.select_preset(
-                                                                            &preset, window, cx,
-                                                                        );
-                                                                    },
-                                                                ))
+                    deferred(crate::popover::dropdown_popup(
+                        ("date-picker-popup", self.state.entity_id()),
+                        state.bounds,
+                        div()
+                            .occlude()
+                            .p_3()
+                            .popover_style(cx)
+                            .on_mouse_up_out(
+                                MouseButton::Left,
+                                window.listener_for(&self.state, |view, _, window, cx| {
+                                    view.on_escape(&Cancel, window, cx);
+                                }),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_3()
+                                    .h_full()
+                                    .items_start()
+                                    .when_some(self.presets.clone(), |this, presets| {
+                                        this.child(v_flex().my_1().gap_2().justify_end().children(
+                                            presets.into_iter().enumerate().map(|(i, preset)| {
+                                                Button::new(("preset", i))
+                                                    .small()
+                                                    .ghost()
+                                                    .tab_stop(false)
+                                                    .label(preset.label.clone())
+                                                    .on_click(window.listener_for(
+                                                        &self.state,
+                                                        move |this, _, window, cx| {
+                                                            this.select_preset(&preset, window, cx);
                                                         },
-                                                    ),
-                                                ),
+                                                    ))
+                                            }),
+                                        ))
+                                    })
+                                    .child(
+                                        v_flex()
+                                            .child(
+                                                Calendar::new(&state.calendar)
+                                                    .number_of_months(self.number_of_months)
+                                                    .first_day_of_week(state.first_day_of_week)
+                                                    .border_0()
+                                                    .rounded_none()
+                                                    .p_0()
+                                                    .map(|this| match self.size {
+                                                        Size::Small => {
+                                                            this.w(px(196.) * month_count)
+                                                        }
+                                                        Size::Large => {
+                                                            this.w(px(280.) * month_count)
+                                                        }
+                                                        _ => this.w(px(224.) * month_count),
+                                                    })
+                                                    .with_size(self.size),
                                             )
-                                        })
-                                        .child(
-                                            v_flex()
-                                                .child(
-                                                    Calendar::new(&state.calendar)
-                                                        .number_of_months(self.number_of_months)
-                                                        .first_day_of_week(state.first_day_of_week)
-                                                        .border_0()
-                                                        .rounded_none()
-                                                        .p_0()
-                                                        .map(|this| match self.size {
-                                                            Size::Small => {
-                                                                this.w(px(196.) * month_count)
-                                                            }
-                                                            Size::Large => {
-                                                                this.w(px(280.) * month_count)
-                                                            }
-                                                            _ => this.w(px(224.) * month_count),
-                                                        })
-                                                        .with_size(self.size),
-                                                )
-                                                .when_some(
-                                                    state.edited_time_precision(),
-                                                    |this, _| {
-                                                        this.child(Self::render_time_field(
-                                                            self.size, state, cx,
-                                                        ))
-                                                    },
-                                                ),
-                                        ),
-                                ),
-                            cx,
-                        )
-                        .align(if self.right_to_left {
-                            gpui_base::Align::End
-                        } else {
-                            gpui_base::Align::Start
-                        }),
-                    )
+                                            .when_some(state.edited_time_precision(), |this, _| {
+                                                this.child(Self::render_time_field(
+                                                    self.size, state, cx,
+                                                ))
+                                            }),
+                                    ),
+                            ),
+                        cx,
+                    ))
                     .with_priority(gpui_base::POPUP_PRIORITY),
                 )
             })

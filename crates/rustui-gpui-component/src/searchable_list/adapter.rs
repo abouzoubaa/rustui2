@@ -1,5 +1,7 @@
-use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
+use gpui::{
+    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
+    div,
+};
 
 use crate::{
     ActiveTheme, Disableable as _, Icon, IconName, IndexPath, Sizable as _, Size, StyleSized as _,
@@ -24,6 +26,10 @@ pub(crate) struct SearchableListAdapter<D: SearchableListDelegate + 'static> {
     /// selection change. `render_item` reads this directly so it never touches the parent entity
     /// (which would panic — the `ListState` entity is already locked during render).
     pub(crate) selection_snapshot: Vec<(IndexPath, D::Item)>,
+    /// The last search query, passed to rows when `highlight_matches` is on.
+    query: SharedString,
+    /// Render rows with [`SearchableListItem::render_highlighted`].
+    pub(crate) highlight_matches: bool,
     /// Called when the user confirms an item (click or Enter).
     on_confirm:
         Box<dyn Fn(Option<IndexPath>, bool, &mut Window, &mut Context<ListState<Self>>) + 'static>,
@@ -34,7 +40,6 @@ pub(crate) struct SearchableListAdapter<D: SearchableListDelegate + 'static> {
     pub(crate) size: Size,
     /// Override the trailing check icon; defaults to `IconName::Check`.
     pub(crate) check_icon: Option<Icon>,
-    pub(crate) right_to_left: bool,
 }
 
 impl<D: SearchableListDelegate + 'static> SearchableListAdapter<D> {
@@ -49,12 +54,13 @@ impl<D: SearchableListDelegate + 'static> SearchableListAdapter<D> {
             delegate,
             selected_index: None,
             selection_snapshot: Vec::new(),
+            query: SharedString::default(),
+            highlight_matches: false,
             on_confirm: Box::new(on_confirm),
             on_cancel: Box::new(on_cancel),
             on_render_empty: Box::new(on_render_empty),
             size: Size::default(),
             check_icon: None,
-            right_to_left: false,
         }
     }
 
@@ -121,7 +127,6 @@ impl<D: SearchableListDelegate + 'static> ListDelegate for SearchableListAdapter
         if let Some(el) = self.delegate.render_item(ix, item, is_checked, window, cx) {
             return Some(
                 SearchableListItemElement::new(ix.row)
-                    .right_to_left(self.right_to_left)
                     .disabled(disabled)
                     .with_size(size)
                     .child(el),
@@ -133,17 +138,17 @@ impl<D: SearchableListDelegate + 'static> ListDelegate for SearchableListAdapter
             .clone()
             .unwrap_or_else(|| Icon::new(IconName::Check));
 
-        let content = div()
-            .min_w_0()
-            .truncate()
-            .when(self.right_to_left, |this| this.w_full().text_right())
-            .child(item.render(window, cx).into_any_element());
+        let content = div().min_w_0().truncate().child(if self.highlight_matches {
+            item.render_highlighted(self.query.trim(), window, cx)
+                .into_any_element()
+        } else {
+            item.render(window, cx).into_any_element()
+        });
 
         Some(
             SearchableListItemElement::new(ix.row)
                 .checked(is_checked)
                 .check_icon(check_icon)
-                .right_to_left(self.right_to_left)
                 .disabled(disabled)
                 .with_size(size)
                 .child(content.into_any_element()),
@@ -174,6 +179,7 @@ impl<D: SearchableListDelegate + 'static> ListDelegate for SearchableListAdapter
         window: &mut Window,
         cx: &mut Context<ListState<Self>>,
     ) -> gpui::Task<()> {
+        self.query = SharedString::from(query.to_string());
         self.delegate.perform_search(query, window, cx)
     }
 
@@ -192,5 +198,94 @@ impl<D: SearchableListDelegate + 'static> ListDelegate for SearchableListAdapter
         cx: &mut Context<ListState<Self>>,
     ) -> impl IntoElement {
         (self.on_render_empty)(window, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{cell::RefCell, rc::Rc};
+
+    use gpui::{AppContext as _, IntoElement as _, SharedString, TestAppContext, Window, div};
+
+    use super::SearchableListAdapter;
+    use crate::{
+        IndexPath,
+        list::{ListDelegate as _, ListState},
+        searchable_list::SearchableListItem,
+    };
+
+    #[derive(Clone)]
+    struct RecordingItem {
+        title: SharedString,
+        rendered: Rc<RefCell<Vec<Option<String>>>>,
+    }
+
+    impl SearchableListItem for RecordingItem {
+        type Value = SharedString;
+
+        fn title(&self) -> SharedString {
+            self.title.clone()
+        }
+
+        fn render(&self, _: &mut Window, _: &mut gpui::App) -> impl gpui::IntoElement {
+            self.rendered.borrow_mut().push(None);
+            self.title.clone()
+        }
+
+        fn render_highlighted(
+            &self,
+            query: &str,
+            _: &mut Window,
+            _: &mut gpui::App,
+        ) -> impl gpui::IntoElement {
+            self.rendered.borrow_mut().push(Some(query.to_string()));
+            self.title.clone()
+        }
+
+        fn value(&self) -> &SharedString {
+            &self.title
+        }
+    }
+
+    #[gpui::test]
+    fn rows_highlight_the_query_only_when_enabled(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let cx = cx.add_empty_window();
+        let rendered = Rc::new(RefCell::new(Vec::new()));
+
+        cx.update(|window, cx| {
+            let items = vec![RecordingItem {
+                title: "Rust".into(),
+                rendered: rendered.clone(),
+            }];
+            let list = cx.new(|cx| {
+                let adapter = SearchableListAdapter::new(
+                    items,
+                    |_, _, _, _| {},
+                    |_, _, _| {},
+                    |_, _| div().into_any_element(),
+                );
+                ListState::new(adapter, window, cx).searchable(true)
+            });
+            let render_row = |window: &mut Window, cx: &mut gpui::App| {
+                list.update(cx, |list, cx| {
+                    _ = list
+                        .delegate_mut()
+                        .render_item(IndexPath::new(0), window, cx);
+                });
+            };
+
+            list.update(cx, |list, cx| list.set_query(" ru ", window, cx));
+            render_row(window, cx);
+            list.update(cx, |list, _| list.delegate_mut().highlight_matches = true);
+            render_row(window, cx);
+            list.update(cx, |list, cx| list.set_query("", window, cx));
+            render_row(window, cx);
+        });
+
+        assert_eq!(
+            *rendered.borrow(),
+            [None, Some("ru".to_string()), Some(String::new())]
+        );
     }
 }
