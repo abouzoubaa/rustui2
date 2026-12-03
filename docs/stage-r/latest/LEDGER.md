@@ -51,7 +51,7 @@ R-LATEST-3 exercises the actual Fast 0.1.20 ordering, admission, handoff and coa
 | L-0144 | Synchronized drawable presentation timestamps feed the optional per-window phase clock. Screen changes invalidate old generations. | Refresh-slot boundary, generation and newest-input checks |
 | L-0230–L-0232 | The deterministic Lab drives the same per-surface admission calculation as the live renderer. | Nine workloads plus their injected-operation controls |
 
-The six named G5 tests run against the tag and current implementation. The optional motion diagnostic reads the live coalescing switch. These rows remain unverified until each has a controlled comparison and passing behavior evidence. The combined result and the 14.4 ms typing-to-screen gate are tracked in [Rendering](RENDERING.md#r-latest-3-combined-measurement).
+The six named G5 tests run against the tag and current implementation. The optional motion diagnostic reads the live coalescing switch. These rows remain unverified until each has a controlled comparison and passing behavior evidence. Both builds qualified in warmup. Four observed timing violations on the tagged scroll A/A retry stopped measurement. The combined result and the 14.4 ms typing-to-screen gate are tracked in [Rendering](RENDERING.md#r-latest-3-combined-measurement).
 
 ## Classification examples
 

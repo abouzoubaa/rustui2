@@ -11,6 +11,27 @@ The scheduling build uses Fast 0.1.20’s NSView CADisplayLink and retains the C
 
 The frozen release source was v0.6.0 and `ed18ea883212b0ac3b8fb322c00d5741266ab1bd`. The tag executable’s SHA-256 was `8aae44f31e3d5f48cb590b0470595d280312c1020c36e98cfcfe36bd25a233aa` and the scheduling executable’s was `267553751fabac3beae47066230f376a25ebf3a3a51cc49c94a02620cb1fda5a`. The common instrumentation and build command are described under [round 2 qualification](#round-2-qualification). Six focused tests cover the qualifying boundary, live layer flags, missing callbacks and off-phase presentations both inside and outside independently identified gaps. Raw probes, block counters, executable receipts and host-load readings are retained locally in `.git/r-latest-3/`.
 
+### Identical-binary scroll control
+
+Ten alternating A/A slots used the exact v0.6.0 executable in both arms. The deciding metric was retired instructions per scroll operation. Only slots 4 and 5 met the background ceiling (30% of one core) and balance limit (5 percentage points).
+
+| Slot | Background A / B | Qualified change in instructions per operation |
+|---|---:|---|
+| 01 | 39.38% / 47.07% | Rejected for background load or imbalance |
+| 02 | 26.99% / 126.31% | Rejected for background load or imbalance |
+| 03 | 42.00% / 42.83% | Rejected for background load or imbalance |
+| 04 | 27.71% / 27.97% | -0.52% |
+| 05 | 25.43% / 25.95% | -0.13% |
+| 06 | 31.70% / 27.62% | Rejected for background load or imbalance |
+| 07 | 70.69% / 32.51% | Rejected for background load or imbalance |
+| 08 | 42.53% / 43.46% | Rejected for background load or imbalance |
+| 09 | 53.12% / 105.61% | Rejected for background load or imbalance |
+| 10 | 33.74% / 41.66% | Rejected for background load or imbalance |
+
+The first scheduled retry stopped in slot 1 arm A. The capture delivered all 1,909 callbacks with both live layer-sync flags enabled. Of the 1,906 shown drawables, **1,901 matched, one was unobserved (0.0525%) and four failed**. The observer recorded 2,700 refresh callbacks and bracketed the block. Drawable 961 fell inside an independently established gap. For drawables 1404–1407 the intervals failed the independent 120 Hz flank condition. Their nearest observed refreshes were 11.2170, 5.4495, 8.3070 and 6.1523 ms away, above the 1 ms tolerance. The probe is retained under `.git/r-latest-3/pairs-scroll-tag/01-2-A/observer.txt` (SHA-256 `ccb2cf85631490d3cd5866df2206b222879cbfd28e66beb813b31d5a74536864`).
+
+**A/A did not qualify.** Two qualifying slots had changes of −0.52% and −0.13%. Eight are required. The retry’s observed violations stopped capture immediately. The branch A/A, five matched pairs and per-scene GPU time, energy, work counts and input-to-display medians remain unmeasured. No whole-app verdict or individual ledger closure follows. The ±3% limits and 14.4 ms typing-to-screen median remain blocking. Levien shadows await the owner’s visual decision.
+
 ## Measurement ledger, 3 December 2026
 
 The A/A control is **inconclusive**. Zero pairs qualified. There is no GPU-time, energy or work-count verdict for any rendering area in this batch.

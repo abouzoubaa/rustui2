@@ -112,6 +112,8 @@ The distinct failure count fell from **38 to 31**. All six G5 source errors and 
 
 The production cadence calculation now drives virtual refreshes in the Lab. All nine tagged workloads and nine injected controls passed. On the branch five workloads and eight injected controls passed. A scratch trial suppressed the empty deferred notification layer and limited selection notifications to changed touch geometry. Idle still rendered the touch-selection overlay, with 41 views normally and 43 after injection against 40 and 42 on the tag. The trial was discarded. The full native check exited 101 with **1,887 passed, 32 failed and 7 ignored**, counting each Lab evaluation once. See [the combined qualification](RENDERING.md#r-latest-3-combined-measurement).
 
+The independent synchronization gate passed both warmups. It failed during the tag’s first scroll A/A retry with four out-of-tolerance presentations outside qualifying gaps. This measurement blocker is tracked separately from the 31 functional cases. No cross-version timings were accepted.
+
 ## R-LATEST-4 editor and text
 
 The active plain CoreText fixture `core_text_plain_line_hits_and_caret_follow_visual_rtl_edges` expects the left edge of a Hebrew line to select logical byte 6. Both v0.6.0 Fast and 0.1.20 return byte 4. The legacy Kit fixture and both wrapped Fast tests pass. L-0102 remains unverified. R-LATEST-4 owns the plain-line hit and caret fix and must pass the same active assertion.
