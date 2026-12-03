@@ -48,11 +48,18 @@ Owner approval required (open the PR, report, stop, do not merge): architecture 
 
 Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
 
-## GPUI code (patch-only)
+## GPUI code
+
+Until R-LATEST-V merges into main: on main (v0.6.0 code), the patch-only rules below apply unchanged.
+
 - Never edit vendor/ or the owned GPUI crates (crates/rustui-gpui*, crates/rustui-block, crates/rustui-cocoa*, crates/rustui-metal, crates/rustui-objc-foundation) by hand. Every change there is a .patch file in patches/ with a manifest (pre/post hashes) and an apply script with --check/--reverse; those files change only by running that script.
 - New patches go to patches/proposed/ or the candidate folder the ticket names. Promotion to patches/approved/ only when the owner approves it (in the ticket or message).
 - gpui-pre and GPUI Kit stay at their vendored versions unless the current ticket changes them.
 - Use GPUI's ownership, scheduling, layout and caches; no second runtime. No dependency on Allui or Chorus. The Playground uses only the public rustui API. Keep code portable (Ctrl fallback for Cmd).
+
+On r-latest and its ticket branches: GPUI Fast, GPUI Kit, gpui-pre and RustUI's patched dependencies are ordinary RustUI source at the latest versions. Edit them directly, citing a ledger item. No new patch files; patches/ is a read-only historical record and is never applied to migrated packages. Vendored folders under vendor/ are never hand-edited; they change only through cargo vendor.
+
+When R-LATEST-V merges into main, that merge replaces this whole section with the r-latest rules above, applied to main. The patch-only rules are then retired and must not be restored.
 
 ## Reference material
 - Before calling any GPUI or GPUI Kit API, find its real signature in the vendored source (vendor/ or the A2 fixture). Never invent an API or translate from React/CSS/older GPUI.

@@ -1,4 +1,4 @@
-# R0 shared-ancestor dry run
+# Upstream merge dry run (evidence)
 
 **PASS: two consecutive experimental merges, verified ancestry and source preservation.** Scratch branch `dryrun/r0-ancestry` is evidence only and is never merged into main. This is not a compiled/runtime upgrade acceptance: main source and dependency pins are unchanged.
 
@@ -148,19 +148,9 @@ Control: **10 add/add conflicts, 13 changed files and 13 index paths**, versus 3
 
 `gh api repos/abouzoubaa/rustui2 --jq '{allow_merge_commit,allow_squash_merge,allow_rebase_merge}'` confirmed `true, false, false`, after the owner-authorized settings update.
 
-R0 and every upstream-integration PR are merged with a real merge commit, never squash or rebase. After each merge, verify `git merge-base --is-ancestor <upstream vendor-crates commit> origin/main` returns 0 for every package merged.
+Use real merge commits for upstream integrations. Verify each package parent is an ancestor of the integration head and, after the owner-approved final merge, of main.
 
-Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
-
-## Recommended R0 layout — owner decision pending
-
-| Option | Implication |
-| --- | --- |
-| Stable per-package subtrees, for example crates/upstream/<published-package> | Uniform stable P for each package-root archive chain; no version in the path; requires an explicit approved Cargo path-wiring/layout migration in R0. |
-| Keep current crates/rustui-gpui-* and vendor paths | The dry run proves shared ancestry also works at an existing owned path. Existing wiring moves less, but versioned vendor directories need a stable future path policy. |
-
-
-**Recommendation:** use stable per-package source subtrees for R0, preserving package contents and current RustUI deltas, with the owner choosing the actual root before implementation. The experiment shows that a rename is not technically required for ancestry; the uniform layout recommendation is for subsequent maintainability. This ticket implements no layout change. The recommendation does not block this documentation PR; R0 cannot start until the owner chooses.
+Evidence only. It proves that subtree merges with a recorded upstream parent carry RustUI changes forward (3 and 5 conflicts vs 10 without ancestry). Under the latest-first strategy, the foundation records the LATEST vendor-crates commit of each RustUI-modified package as its parent.
 
 ## Execution error and owner-authorized recovery
 
