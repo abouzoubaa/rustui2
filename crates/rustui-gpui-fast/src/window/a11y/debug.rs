@@ -229,6 +229,9 @@ fn node_to_json(
     if let Some(direction) = node.sort_direction() {
         aria.insert("sort_direction".into(), json!(format!("{direction:?}")));
     }
+    if node.is_disabled() {
+        aria.insert("disabled".into(), json!(true));
+    }
     // Which action types the node supports. AccessKit keeps these in a private
     // bitset with no getter or iterator, so we probe each variant. `Action::n`
     // (from AccessKit's `enumn` feature) maps a discriminant to its variant,

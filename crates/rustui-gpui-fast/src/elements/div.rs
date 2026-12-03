@@ -1463,6 +1463,12 @@ pub trait StatefulInteractiveElement: InteractiveElement {
         self
     }
 
+    /// Set the disabled state exposed to accessibility clients.
+    fn aria_disabled(mut self, disabled: bool) -> Self {
+        self.interactivity().aria.disabled = Some(disabled);
+        self
+    }
+
     /// Set the toggled state for this element.
     fn aria_toggled(mut self, toggled: accesskit::Toggled) -> Self {
         self.interactivity().aria.toggled = Some(toggled);
@@ -2236,6 +2242,7 @@ pub(crate) struct AriaProperties {
     pub(crate) expanded: Option<bool>,
     pub(crate) readonly: Option<bool>,
     pub(crate) sort: Option<accesskit::SortDirection>,
+    pub(crate) disabled: Option<bool>,
     pub(crate) toggled: Option<accesskit::Toggled>,
     pub(crate) numeric_value: Option<f64>,
     pub(crate) min_numeric_value: Option<f64>,
@@ -3745,6 +3752,13 @@ impl Interactivity {
         }
         if let Some(sort) = self.aria.sort {
             node.set_sort_direction(sort);
+        }
+        if let Some(disabled) = self.aria.disabled {
+            if disabled {
+                node.set_disabled();
+            } else {
+                node.clear_disabled();
+            }
         }
         if let Some(toggled) = self.aria.toggled {
             node.set_toggled(toggled);
