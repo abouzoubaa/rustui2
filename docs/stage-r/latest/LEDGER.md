@@ -659,3 +659,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0196. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
 
 - L-0078. The parent is re-resolved by GPUI window handle before repositioning. Baseline moving and resizing anchor tests passed.
+
+- L-0079. Ported the original child-window filter with its focused native regression.
