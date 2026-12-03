@@ -129,14 +129,14 @@ pub fn fast_refresh_slot_requested() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var("GPUI_FAST_REFRESH_SLOT_COALESCE").as_deref() == Ok("1"))
 }
-pub fn fast_refresh_slot_source(window: WindowId, metal: bool) {
+pub fn fast_refresh_slot_source(window: WindowId, has_presented_time: bool) {
     if !fast_refresh_slot_requested() {
         return;
     }
-    if metal {
+    if has_presented_time {
         state().lock().unwrap().clocks.insert(window, (0, None));
     } else {
-        eprintln!("GPUI_FAST_REFRESH_SLOT_COALESCE unsupported: no Metal display-link phase");
+        eprintln!("GPUI_FAST_REFRESH_SLOT_COALESCE unsupported: no synchronized drawable time");
     }
 }
 pub fn fast_refresh_slot_reset(window: WindowId) {
