@@ -55,7 +55,10 @@ Assign IDs to every active RustUI change and wrapper dependency in four groups:
 3. Compare public items in the owned source with the pristine package. Identify each RustUI-added API that RustUI calls, including gpui::fast_draw_first_enabled and gpui::popup::PopupConstraintAdjustment. Record the call sites.
 4. Trace exact upstream API items used by each wrapper file in crates/rustui, apps/rustui-lab, apps/latency-ref, apps/rustui-playground and examples/. Group by components, accessibility, theme, text, layout, runtime, preview, macros and apps.
 
-LEDGER-2 also captures the v0.6.0 public API snapshot before any migration code changes and categorizes all components A–D as specified in the approved Phase 1U plan.
+- **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
+- **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
+- **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
+- **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
 
 For each item record the test ID, command, current v0.6.0 result, and kind (behaviour, performance, visual or platform). Mark missing coverage “NEW: <test name>”. A shared behavioural test explicitly asserts every covered behaviour and lists its item IDs in a comment. Record evidence with each disposition. Keep uncertainty visible as unverified.
 
@@ -88,9 +91,9 @@ For each modified package, make two commits:
 
 Run cargo vendor for unmodified dependencies, including unmodified Fast Linux, Windows, wgpu and web packages. Update the release verifier's package count and checksums against the resolved graph. For block and cosmic-text keep the tested RustUI change when the graph retains its version. If it moves, port the change as a tested ledger item.
 
-Disable replay and replay verification for each migrated package at every caller in [PATCH-REPLAY.md](latest/PATCH-REPLAY.md), including CI, scripts/check.sh and release scripts. Keep patches/ read-only. Foundation tickets may change these steps. Preserve source authentication and ordinary build, behaviour and performance checks.
+Disable replay and replay verification for each migrated package at every caller in [PATCH-REPLAY.md](latest/PATCH-REPLAY.md), including CI, scripts/check.sh and release scripts. Keep patches/ read-only. Foundation tickets may change these steps. Preserve source authentication and ordinary build, behaviour and performance checks. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
 
-Apply the audited Kit feature configuration and eliminate macOS Zed-engine edges in R-LATEST-0. Preserve all functions and record graph and test evidence; install the dependency guard specified in the approved plan. Keep the captured public API unchanged unless the owner approves a difference.
+Apply the audited Kit feature configuration and eliminate macOS Zed-engine edges in R-LATEST-0. Preserve all functions and record graph and test evidence; install the dependency guard specified in the approved plan. In the manifest-only commit, Base and Component switch `gpui_macros` to `gpui-fast-macros =0.1.20` and keep the inspector feature mapping. Build both with inspector enabled and in debug mode, and test a reflected StyledExt method through the inspector reflection API (L-0178). “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision.
 
 Build makes the minimum source changes for all workspace targets to build and tests to run. Cite a ledger item or upstream API change for each edit. Merge into r-latest only at that point. Record every remaining failing test by name and ledger ID as the known-failure list.
 
@@ -110,7 +113,7 @@ Each batch requires a passing full build, passing area and ledger tests, and evi
 
 ## R-LATEST-V Final validation vs v0.6.0
 
-Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
+Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 
 The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
 

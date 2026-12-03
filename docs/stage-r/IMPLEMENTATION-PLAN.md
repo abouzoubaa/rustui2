@@ -87,8 +87,14 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 ### Phase 1 — R-LATEST migration (owner decision: latest-first)
 
 1. **R-LATEST-PLAN:** roadmap rewrite, dependency resolution against RustUI's real lockfile, patch-replay and vendoring inventory, AGENTS.md branch rules.
-2. **R-LATEST-LEDGER** (2–3 tickets): every active RustUI change in four groups (187 approved patches incl. block and cosmic-text; owned-crate files; RustUI-added GPUI APIs; wrapper code in crates/rustui and the apps), each with a test ID; shared tests allowed when they assert each item. It also records the GPUI dependency and feature audit, before and planned after (see "GPUI Fast only, on every platform" below), the component audit (categories A–D, see Phase 1U), the public API inventory, and commits the v0.6.0 public API snapshot before any migration code changes.
-3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only, on every platform" check below and an unchanged public API snapshot (any difference needs owner approval).
+2. **R-LATEST-LEDGER** records each active RustUI change with its test ID. Shared tests assert each covered item.
+
+   - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
+   - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
+   - **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
+   - **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
+
+3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only, on every platform" check below and an unchanged public API snapshot (any difference needs owner approval). In the manifest-only commit, Base and Component switch `gpui_macros` to `gpui-fast-macros =0.1.20` and keep the inspector feature mapping. Build both with inspector enabled and in debug mode, and test a reflected StyledExt method through the inspector reflection API (L-0178).
 4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area.
 5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
 6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
@@ -97,7 +103,7 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
 10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. Then r-latest merges into main.
 
-Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase.
+Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
 
 ### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
@@ -123,7 +129,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 5. Order: R-LATEST-V → R-UNIFY → R-DOC.
 6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
 
-**Component categories** (assigned per component in R-LATEST-LEDGER-2):
+**Component categories** (assigned per component in R-LATEST-LEDGER-2b):
 
 - **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
 - **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
@@ -132,7 +138,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Tickets:**
 
-- **U-0** — confirm the public API snapshot from LEDGER-2 still matches main; no code change.
+- **U-0** — confirm the public API snapshot from LEDGER-2a still matches main; no code change.
 - **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
 - **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
 - **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
