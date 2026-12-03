@@ -576,3 +576,30 @@ Verified the package/version in the manifest at each of the 32 resolved GPUI bra
 
 - `vendor-crates/gpui-fast-scheduler` 0.1.20, commit `4edf1dec28c06c910d2058ea4d7f8b90aa876174`, archive SHA-256 `db325163cc89101e3c0232e9f581690c7a4244ad2356fc3fb827d83d638dc881`.
 - `vendor-crates/gpui-pre-reqwest` 0.12.15, commit `06c31d2325cf5c086504553e3b366911311d84c8`, archive SHA-256 `05be23908e707966824f8c51a609904b7f30739e8d915e120a53c1b995ba964c`.
+
+## Default-feature variants (data only)
+
+Applied the recorded latest-resolution manifest and lockfile diff to a disposable main worktree. Each variant started with that same lockfile and feature set and changed only the named workspace dependency. Component and Base already disable default features, so their individual variants reproduced the baseline. Compared the feature unions by package and version from `cargo tree --target aarch64-apple-darwin -e features`. Used the normal inverse tree for dependency paths. The lockfile count covers all targets and optional dependencies. The vendor counts use the same directory inventory and retained cosmic-text source as above.
+
+| Variant | gpui-pre 0.3.15 on macOS | Lost package/version/feature combinations | macOS graph packages | Lockfile packages | Vendor add / remove |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Latest baseline | Yes, rustui → gpui-kit-assets → gpui-pre (also through gpui-component → gpui-kit-assets) | 0 | 478 | 822 | 48 / 201 |
+| gpui-kit-assets only | No | 9 | 475 | 822 | 48 / 201 |
+| gpui-component only (already false) | Yes, rustui → gpui-kit-assets → gpui-pre (also through gpui-component → gpui-kit-assets) | 0 | 478 | 822 | 48 / 201 |
+| gpui-base only (already false) | Yes, rustui → gpui-kit-assets → gpui-pre (also through gpui-component → gpui-kit-assets) | 0 | 478 | 822 | 48 / 201 |
+
+The nine losses occur only in the gpui-kit-assets variant. Features of packages absent from the variant are included. Manifest expressions below quote Cargo.toml.orig from the corresponding published packages.
+
+| Package | Lost feature | Documented effect |
+| --- | --- | --- |
+| accesskit 0.25.2 | enumn | Manifest: `enumn = ["dep:enumn"]` enables the optional enumn dependency. |
+| chrono 0.4.45 | serde | README: “Enable serialization/deserialization via [serde].” |
+| gpui-kit-assets 0.12.0 | default | Manifest: `default = ["gpui-pre"]` selects GPUI Pre by default. |
+| gpui-kit-assets 0.12.0 | gpui-pre | Manifest: `gpui-pre = ["dep:gpui"]` enables the GPUI Pre engine dependency. |
+| gpui-pre 0.3.15 | default | Manifest: `default = ["font-kit", "wayland", "x11", "windows-manifest"]`. |
+| gpui-pre 0.3.15 | font-kit | README: “glyph rasterization needs `font-kit`.” |
+| gpui-pre 0.3.15 | wayland | README: “enable at least one windowing backend for desktop windows: `wayland`, `x11`, or both.” |
+| gpui-pre 0.3.15 | x11 | Manifest: `x11 = ["scap?/x11"]` requests the X11 feature if scap is enabled. |
+| gpui-pre 0.3.15 | windows-manifest | Manifest: `windows-manifest = ["dep:embed-resource"]` enables the resource-embedding dependency. |
+
+No variant is adopted here. A variant may be applied only in R-LATEST-0, and only if the full build and all tests pass with it and every lost feature in (b) is shown unused by RustUI or covered by a passing test; otherwise the default features stay.

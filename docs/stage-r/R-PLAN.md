@@ -24,9 +24,25 @@ Follow the [AGENTS.md routine-merge rule](../../AGENTS.md#git) for PR review, me
 
 Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved foundation and upstream integration tickets, preserving verified ancestry.
 
-## Pre-R (done)
+## Stage order
 
-R-PRE-0 repos, R-PRE-1 upstream inventory, R-PRE-2 crate map + provenance + overlap + merge dry run. The A/B/C columns in the preserved inventory group historical changes. The foundation uses GPUI Fast 0.1.20, Kit 0.12.0 and gpui-pre 0.3.15 together.
+| Phase | Ordered work |
+| --- | --- |
+| Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
+| Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (jiff, owner decision), R-LATEST-7 platform builds, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 2 Upstream pipeline | P2-01 release-sync tool, P2-02 path map, P2-03 per-release ledger, P2-04 spec per change with tests (failing test first for bug fixes), P2-05 second-agent spec check, P2-06 Chorus mission (≈10 bug fixes first), P2-07 weekly release watch, P2-08 MVP definition |
+| Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
+| Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
+| Phase 5 Measured quick wins | GX-0b, T8, E3, P5-01, P5-02, GX-8, P5-03 (port Windows occlusion culling to Metal), GX-6, GX-7, GX-9, GX-10 + E4, E5, E10, P5-04, P5-05, P5-06, P5-07, P5-08 |
+| Phase 6 Stage B | GX-4, GX-5, B-01 theme engine, B-02 system glass, B-03 light/dark signal, B-04 visual states, B-05 fidelity re-certification |
+| Phase 7 Damage and deep renderer | G2-8d-0, G2-8d, P7-01, GX-2, GX-3, P7-02 compositor tiles, P7-03, P7-04, GX-12, P7-05, P7-06, P7-07, P7-08, P7-09 |
+| Phase 8 Text and editor depth | P8-01, P8-02, P8-03, E7, E8, E9 (conditional), GX-11, GX-13, GX-14, GX-15, P8-04, P8-05, E6 |
+| Phase 9 Platforms and services | E11, Stage D, Stage H, Windows port, Linux port, tile-GPU ports, UI Studio, P9-UP |
+| Phase 10 MVP and rename | Owner-managed repository rename at MVP |
+| Conditional (start only when measured) | T1–T7, R2 beyond its gate, E14, blur pyramid, GPU-kept shape data, one-draw binning, Metal 4, indirect draws, vello_cpu, wide gamut |
+
+The A/B/C columns in the preserved inventory group historical changes. The foundation uses GPUI Fast 0.1.20, Kit 0.12.0 and gpui-pre 0.3.15 together.
 
 ## R-LATEST-LEDGER
 
@@ -77,10 +93,11 @@ Build makes the minimum source changes for all workspace targets to build and te
 | Batch | Area |
 | --- | --- |
 | R-LATEST-2 | Rendering + Stage G damage/scroll shift |
-| R-LATEST-3 | Frame scheduling + G5 latency profile + display sync |
+| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. |
 | R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series |
 | R-LATEST-5 | Accessibility (AccessKit), input and IME |
-| R-LATEST-6 | Widgets, theme, RTL and visuals: calendar, select, slider, tree, menus, dialogs |
+| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
+| R-LATEST-6a | Calendar and date picker. The jiff transition requires an owner decision. |
 | R-LATEST-7 | Platform builds: Linux, Windows, web |
 
 Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Every previously closed optimization must measure NEUTRAL or GAIN vs v0.6.0 on its own metric. Measure and record optimizations awaiting their batch without blocking on them. Keep unrelated repairs in their own batch.
@@ -91,13 +108,13 @@ Blocking, never waived. The known-failure list is empty, every active item has a
 
 The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
 
-Only then proceed in order through R-DOC, R-SYNTAX, R-RENDER, R1–R6, Stage B, G2-8d and deep G / GX. For later upstream releases merge each next vendor-crates commit into its existing path with `-X subtree=<path>`.
+After final validation, follow the stage order above. For later upstream releases merge each next vendor-crates commit into its existing path with `-X subtree=<path>`.
 
 ## R-DOC — Zero whole-document copies per ordinary key
 
 **Goal.** Implement the document-model work defined in
 [R-BACKLOG.md, R-DOC](R-BACKLOG.md#r-doc--one-document-model), with zero
-whole-document copies for an ordinary key. R-DOC begins after R-LATEST-V.
+whole-document copies for an ordinary key. R-DOC begins in Phase 3.
 
 **Tickets (each ≤ 2 h).** Split the linked backlog work into independently
 testable specifications and bounded implementation tickets; keep its detailed
