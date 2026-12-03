@@ -54,6 +54,7 @@ pub(crate) struct ActiveSheet {
 
 #[derive(Clone)]
 pub(crate) struct ActiveDialog {
+    tracked_id: Option<crate::DialogId>,
     /// Stable for the dialog's lifetime, independently of its stack position.
     id: usize,
     focus_handle: FocusHandle,
@@ -88,6 +89,7 @@ impl ActiveDialog {
             selection_scope,
             builder: Rc::new(builder),
             exit_enabled: Rc::new(Cell::new(false)),
+            tracked_id: None,
             initial_focus_pending: Rc::new(Cell::new(true)),
             closing: false,
         }
@@ -279,6 +281,7 @@ impl WindowState {
                 stack_depth += 1;
             }
             dialog.id = active_dialog.id;
+            dialog.opening_id = active_dialog.tracked_id;
 
             // Refreshed every frame so closing decides in one step whether an
             // exit transition has to play at all.
@@ -459,6 +462,93 @@ impl WindowState {
         // selection so it cannot linger (or be copied) under the modal.
         gpui_base::TextSelection::clear(window, cx);
         cx.notify();
+    }
+
+    pub fn open_dialog_tracked<F>(
+        &mut self,
+        build: F,
+        window: &mut Window,
+        cx: &mut Context<'_, WindowState>,
+    ) -> crate::DialogId
+    where
+        F: Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static,
+    {
+        let id = crate::DialogId::next();
+        self.open_dialog(build, window, cx);
+        if let Some(dialog) = self
+            .active_dialogs
+            .iter_mut()
+            .rev()
+            .find(|dialog| !dialog.closing)
+        {
+            dialog.tracked_id = Some(id);
+        }
+        id
+    }
+
+    pub fn has_dialog_id(&self, id: crate::DialogId) -> bool {
+        self.active_dialogs
+            .iter()
+            .any(|dialog| !dialog.closing && dialog.tracked_id == Some(id))
+    }
+
+    pub fn close_dialog_by_id(
+        &mut self,
+        id: crate::DialogId,
+        window: &mut Window,
+        cx: &mut Context<'_, WindowState>,
+    ) -> bool {
+        let Some(index) = self
+            .active_dialogs
+            .iter()
+            .position(|dialog| !dialog.closing && dialog.tracked_id == Some(id))
+        else {
+            return false;
+        };
+        let top = self
+            .active_dialogs
+            .iter()
+            .rposition(|dialog| !dialog.closing)
+            == Some(index);
+        if !top {
+            let previous_focus = self.active_dialogs[index].previous_focused_handle.clone();
+            if let Some(next) = self
+                .active_dialogs
+                .iter_mut()
+                .skip(index + 1)
+                .find(|dialog| !dialog.closing)
+            {
+                next.previous_focused_handle = previous_focus;
+            }
+        }
+        if top {
+            self.close_dialog(window, cx);
+        } else if self.active_dialogs[index].exit_enabled.get() {
+            Self::begin_dialog_exit(&mut self.active_dialogs[index], window, cx);
+            cx.notify();
+        } else {
+            self.active_dialogs.remove(index);
+            cx.notify();
+        }
+        true
+    }
+
+    pub(crate) fn defer_close_dialog_by_id(
+        &mut self,
+        id: crate::DialogId,
+        window: &mut Window,
+        cx: &mut Context<'_, WindowState>,
+    ) {
+        let is_top = self
+            .active_dialogs
+            .iter()
+            .rposition(|dialog| !dialog.closing)
+            .is_some_and(|index| self.active_dialogs[index].tracked_id == Some(id));
+        if is_top {
+            self.defer_close_dialog(window, cx);
+        } else {
+            self.close_dialog_by_id(id, window, cx);
+        }
     }
 
     /// Closes the newest dialog that is not already closing.

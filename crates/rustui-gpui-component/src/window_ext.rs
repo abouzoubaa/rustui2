@@ -7,7 +7,21 @@ use crate::{
     sheet::Sheet,
 };
 use gpui::{App, ElementId, Entity, Window};
-use std::rc::Rc;
+use std::{
+    rc::Rc,
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+/// Opaque identity for one dialog opening.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DialogId(u64);
+
+impl DialogId {
+    pub(crate) fn next() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
 
 /// Extension trait for [`Window`] to add dialog, sheet .. functionality.
 pub trait WindowExt: Sized {
@@ -278,5 +292,33 @@ impl WindowExt for Window {
             }
         });
         None
+    }
+}
+
+/// Identity-aware dialog operations that leave [`WindowExt`] source-compatible.
+pub trait TrackedDialogExt {
+    fn open_dialog_tracked<F>(&mut self, cx: &mut App, build: F) -> DialogId
+    where
+        F: Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static;
+    fn has_dialog_id(&mut self, id: DialogId, cx: &mut App) -> bool;
+    fn close_dialog_by_id(&mut self, id: DialogId, cx: &mut App) -> bool;
+}
+
+impl TrackedDialogExt for Window {
+    fn open_dialog_tracked<F>(&mut self, cx: &mut App, build: F) -> DialogId
+    where
+        F: Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static,
+    {
+        WindowState::update(self, cx, move |root, window, cx| {
+            root.open_dialog_tracked(build, window, cx)
+        })
+    }
+    fn has_dialog_id(&mut self, id: DialogId, cx: &mut App) -> bool {
+        WindowState::read(self, cx).has_dialog_id(id)
+    }
+    fn close_dialog_by_id(&mut self, id: DialogId, cx: &mut App) -> bool {
+        WindowState::update(self, cx, |root, window, cx| {
+            root.close_dialog_by_id(id, window, cx)
+        })
     }
 }

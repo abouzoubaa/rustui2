@@ -358,6 +358,7 @@ pub struct Dialog {
     pub(crate) selection_scope: TextSelectionScopeId,
     pub(crate) motion: Option<DialogMotion>,
     pub(crate) id: usize,
+    pub(crate) opening_id: Option<crate::DialogId>,
 }
 
 /// The text of a plain-text element, for the dialog's accessible name. A
@@ -421,6 +422,7 @@ impl Dialog {
             button_props: DialogButtonProps::default(),
             motion: None,
             id: 0,
+            opening_id: None,
         }
     }
 
@@ -722,6 +724,7 @@ impl RenderOnce for Dialog {
         let y = y + layer_offset;
         let entrance = self.props.entrance;
         let motion = cx.theme().motion_tokens();
+        let opening_id = self.opening_id;
         let closing = self.motion.is_some_and(|motion| motion.closing);
         let visibility = self
             .motion
@@ -815,7 +818,15 @@ impl RenderOnce for Dialog {
                                 if closing {
                                     return;
                                 }
-                                if deferred {
+                                if let Some(id) = opening_id {
+                                    if deferred {
+                                        WindowState::update(window, cx, |root, window, cx| {
+                                            root.defer_close_dialog_by_id(id, window, cx)
+                                        });
+                                    } else {
+                                        crate::TrackedDialogExt::close_dialog_by_id(window, id, cx);
+                                    }
+                                } else if deferred {
                                     Self::defer_close_dialog(window, cx);
                                 } else {
                                     window.close_dialog(cx);
