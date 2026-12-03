@@ -123,3 +123,33 @@ fn backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits() {
         Ok(12)
     );
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn core_text_plain_line_hits_and_caret_follow_visual_rtl_edges() {
+    use gpui::{FontRun, PlatformTextSystem as _, font};
+    let fonts = gpui_apple::AppleTextSystem::new();
+    let text = "אבג";
+    let font_id = fonts.font_id(&font(".SystemUIFont")).unwrap();
+    let line = fonts.layout_line(
+        text,
+        px(20.),
+        &[FontRun {
+            len: text.len(),
+            font_id,
+        }],
+    );
+    assert!(line.width > px(1.) && !line.runs.is_empty());
+    assert_eq!(
+        line.closest_index_for_x(px(0.25)),
+        text.len(),
+        "left edge of the final RTL glyph"
+    );
+    assert_eq!(
+        line.closest_index_for_x(line.width - px(0.25)),
+        0,
+        "right edge of the first RTL glyph"
+    );
+    assert_eq!(line.x_for_index(0), line.width, "logical start caret");
+    assert_eq!(line.x_for_index(text.len()), px(0.), "logical end caret");
+}

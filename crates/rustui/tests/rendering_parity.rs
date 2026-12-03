@@ -243,3 +243,75 @@ fn stage_g_damage_planner_classifies_scene_changes() {
 fn stage_g_partial_scene_matches_full_draw_with_depth_and_tiled_paths() {
     gpui_apple::metal_renderer::MetalRenderer::test_scissored_scene_pixels().unwrap();
 }
+
+struct TextureProbe {
+    texture: gpui::DynamicTexture,
+}
+
+impl Render for TextureProbe {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let texture = self.texture;
+        gpui::canvas(
+            |_, _, _| (),
+            move |bounds, (), window, _| window.paint_dynamic_texture(bounds, texture).unwrap(),
+        )
+        .size(px(32.))
+    }
+}
+
+#[gpui::test]
+fn metal_texture_upload_updates_retained_scene_pixels(cx: &mut TestAppContext) {
+    let mut metal = gpui_apple::metal_renderer::MetalHeadlessRenderer::new().unwrap();
+    let handle = cx.update(|app| {
+        app.open_window(Default::default(), |window, app| {
+            // Premultiplied BGRA red, eight device pixels on each side.
+            let texture = window
+                .create_dynamic_texture(
+                    size(DevicePixels(8), DevicePixels(8)),
+                    &[0, 0, 255, 255].repeat(64),
+                    32,
+                )
+                .unwrap();
+            app.new(|_| TextureProbe { texture })
+        })
+        .unwrap()
+    });
+    let texture = handle.update(cx, |probe, _, _| probe.texture).unwrap();
+    cx.update_window(handle.into(), |_, window, app| {
+        window.draw(app).clear(app);
+        let extent = size(DevicePixels(64), DevicePixels(64));
+        let mut kept = Scene::default();
+        let painted = window.painted_scene();
+        assert_eq!(painted.polychrome_sprites.len(), 1);
+        kept.replay(0..painted.len(), painted);
+        kept.finish();
+        let initial = metal.render_scene_to_image(&kept, extent).unwrap();
+        assert_eq!(initial.get_pixel(12, 12).0, [255, 0, 0, 255]);
+        window
+            .update_dynamic_texture(
+                texture,
+                gpui::Bounds::new(
+                    point(DevicePixels(0), DevicePixels(0)),
+                    size(DevicePixels(4), DevicePixels(4)),
+                ),
+                &[255, 0, 0, 255].repeat(16),
+                16,
+            )
+            .unwrap();
+
+        // The CPU scene retains the original sprite. Only the sampled texture changed.
+        let after = metal.render_scene_to_image(&kept, extent).unwrap();
+        assert_eq!(after.get_pixel(12, 12).0, [0, 0, 255, 255]);
+        assert_eq!(after.get_pixel(52, 52).0, [255, 0, 0, 255]);
+        window.draw(app).clear(app);
+        let fresh = metal
+            .render_scene_to_image(window.painted_scene(), extent)
+            .unwrap();
+        assert!(
+            after.as_raw() == fresh.as_raw(),
+            "retained texture differs from fresh paint"
+        );
+        window.remove_dynamic_texture(texture);
+    })
+    .unwrap();
+}

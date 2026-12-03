@@ -27,7 +27,7 @@ The same Rust test renders tagged and latest scenes through their actual Metal i
 | Levien shadows | Fast 0.1.20 | Monotone falloff in both themes. Pixel difference below requires owner review. | Unmeasured, open |
 | Primitive sort | Fast 0.1.20 | Painter order at the overlap and byte equality after replay | Unmeasured, open |
 | List layers | Fast and tagged renderer | Retained versus independent full-redraw row/viewport oracle | Unmeasured, open |
-| Scene reuse | Fast and tagged renderer | Full scene replay versus fresh paint. Dynamic-texture-only updates require a separate proof. | Unmeasured, open |
+| Scene reuse | Fast and tagged renderer | Full scene replay versus fresh paint. A live Metal BGRA subregion upload changes the retained sprite without rebuilding the scene and matches a fresh draw. | Unmeasured, open |
 | Stage G damage / scroll shift | RustUI L-0119–L-0125 | Tagged native Metal proofs and fresh-frame oracles below | Unmeasured, open |
 
 The following images come directly from the test. Each contains 65,536 pixels. In each theme 15,418 pixels differ, all inside the shadow region (inclusive device-pixel bounds x=14…225, y=120…255). The other pixels match. Upstream commit 07a7bd9a685ceee81c37ed15a2a66ee763454443 changed the shadow approximation. The owner’s visual decision is pending.
@@ -41,7 +41,7 @@ The following images come directly from the test. Each contains 65,536 pixels. I
 
 | Tagged check | Latest native check | Scope |
 | --- | --- | --- |
-| `bidi_single_line_pointer_hits_follow_visual_clusters` and `single_line_pointer_hit_uses_visual_bidi_clusters` | `mixed_direction_single_line_hits_follow_visual_clusters` | Eight positions around four visual clusters, caret edges and hit index on the one-row Fast wrapped layout. The historical fixture also tested the plain line API. |
+| `bidi_single_line_pointer_hits_follow_visual_clusters` and `single_line_pointer_hit_uses_visual_bidi_clusters` | `mixed_direction_single_line_hits_follow_visual_clusters` | Eight positions around four visual clusters, caret edges and hit index on the one-row Fast wrapped layout. The plain CoreText path is tested separately below. |
 | `backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits` | `backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits` | Both directional rows, caret placement, nearest hits and total height. |
 
 The CI fixture still runs at v0.6.0. The tagged core and A3-4a family proofs passed. Widget checks stay in their respective batches. The tagged `scripts/run_g3_metal_proofs.sh` passed nine native Metal proofs. Its scroll oracle compared 300 frames in each of 15 traces against independent full redraws, including declared scroll, reverse direction, momentum, fractional offsets, sticky content, nested viewports, disjoint updates and translucent overlays. The allocation proofs ran at all three retained target sizes.
@@ -51,3 +51,8 @@ L-0124’s native copy/clear proof also passes on Fast 0.1.20. The fullscreen co
 L-0121’s base damage planner also passes its native tests on 0.1.20. It uses the latest upstream tiled-path and shadow keys and falls back to a full draw for native-view holes. The tests exercise integral and fractional scrolls, paint-order inversions, duplicate primitives, dynamic inputs, atlas invalidation and independent observers of the actual Metal atlas. Later Stage G scroll-provenance and retained-frame selection checks remain open.
 
 L-0120’s scoped partial draw produces byte-identical output to a fresh full frame for hover, a disappearing caret, a moving rounded card, overlapping translucent content and interleaved tiled paths. Each case primes the target with the preceding scene, computes the dirty rectangle from both scenes, pre-fills it magenta and redraws through the real Metal scene encoder. Only its BGRA attachment is loaded. The Depth32Float attachment still clears to zero before the opaque prepass. These cases exercise the encoding operation with test support. Automatic selection in a shipping window and the complete tagged scroll oracle remain pending.
+
+
+`metal_texture_upload_updates_retained_scene_pixels` passes on both versions with a real eight-by-eight Metal texture. Updating its upper-left quadrant produces blue pixels there and preserves red in the untouched quadrant. Every pixel from the retained scene matches a fresh draw.
+
+`core_text_plain_line_hits_and_caret_follow_visual_rtl_edges` exercises the unwrapped Fast API on a CoreText-shaped Hebrew line. Both the tag and latest return byte 4 at its left visual edge. The expected logical end is byte 6. The tagged Kit test passes on its historical backend. L-0102 tracks the plain Fast discrepancy separately from the two passing wrapped-layout fixtures.
