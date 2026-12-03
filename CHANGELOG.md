@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Preserve verified upstream archives, crate provenance and two-merge ancestry, with overlap-v2 blocked by a nested-package mapping defect; document the owner’s merge and recovery rules.
+- Verify upstream package provenance and merge ancestry; correct nested-package overlap with per-commit outside-RustUI evidence and document the owner’s merge and recovery rules.
 
 - Add pristine GPUI Fast/Kit version mirrors and a categorized Stage R upstream diff inventory.
 

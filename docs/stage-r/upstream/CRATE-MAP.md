@@ -1,8 +1,6 @@
-# Crate map and upstream overlap — WIP
+# Verified crate map and upstream overlap
 
-**NOT DONE — steps 8–10 and 15 are blocked by a substantive nearest-package validation failure.** Six Kit commits touch the independent, unpublished `gpui-base-examples` package at `crates/base/examples/native/`. The current overlap-v2 generator incorrectly assigned those paths to parent package `gpui-base`. Both overlap-v2 CSVs and their aggregate counts are unaccepted WIP pending correction and full revalidation. The verified baseline crate-map, archive branches and two-merge scratch evidence remain preserved.
-
-Affected raw paths: `crates/base/examples/native/Cargo.toml` (six commits) and `crates/base/examples/native/src/bin/scroll_bounce.rs` (one of those commits). These paths must be resolved through their actual nearest package or marked possible conflict; they must not inherit the parent's package identity.
+**Corrected finding.** The earlier audit identified six Kit commits whose paths inside the independent `gpui-base-examples` package had inherited the parent package identity. The owner authorized correction on 3 Dec 2026. The normalizer now uses the nearest actual package manifest for every old/new tree context. All six corrected cases pass a/b/c and appear in `outside_rustui_paths`; their historical finding table is retained below.
 
 | Upstream commit | Release | Actual nearest package |
 | --- | --- | --- |
@@ -13,8 +11,7 @@ Affected raw paths: `crates/base/examples/native/Cargo.toml` (six commits) and `
 | `87db56f32b63d2052ed0fa536f78765507108891` | v0.12.0 | gpui-base-examples |
 | `7fa360ad951364126c9d76b4842e2765b054c19f` | v0.12.0 | gpui-base-examples |
 
-The owner-authorized recovery distinguished routine execution errors from substantive validation failures. This later audit found the latter, so work stopped without correcting or waiving it. Required resumption: honor every nearest nested manifest on both rename sides, regenerate overlap-v2 and all totals, repeat the data audit, request review on the new final head, and satisfy CI before any merge. No authorization to continue past this new stop has been received.
-
+The correction also handles the nested `gpui-base-examples-wasm` package. The complete nearest-package audit passed **411 commits (146 Fast + 265 Kit), 1,904 path contexts, 216 outside-classification evidence records, 0 errors**. No failed check or acceptance condition was waived.
 
 Baseline main: `eaf4bd71ba24b337e19fb33cb025c28b936cdbee`; Cargo.toml and Cargo.lock are unchanged from RustUI v0.6.0 (`b9a7a5040188eb7ff44677c3e7476fdb8022e594`). This ticket changes documentation/data and isolated vendor/scratch branches. It adopts no upstream code into main.
 
@@ -869,13 +866,13 @@ Approved-patch attribution uses parsed old/new header paths normalized to authen
 
 ## Exact path normalization
 
-1. Parse every real `diff --git` and plain unified `---` / `+++` header in all 187 approved patch files. Decode Git quoting, strip one leading `a/` or `b/`, and exclude `/dev/null` as an addition/deletion sentinel (33 occurrences). Do not read path-like text inside a hunk as a file header.
-2. Strip the longest verified crate-root prefix, including its crate folder. Preserve the remaining path byte-for-byte as the path inside the package. Replace the folder identity with the authenticated published package name; do not mechanically replace hyphens/underscores or infer identity from a similar name.
-3. Current roots use the verified crate map. Eight retired roots resolve through the exact R100 Cargo.toml rename, with equal original/current Git blobs, and the same authenticated package checksum. The six non-family packages appearing in patch headers have separately authenticated index/archive checksums; they are auxiliary normalization entries, not newly adopted dependencies or new vendor-crates branches.
-4. Upstream paths use the Git folders proven by the archive/Git comparison and the helper mappings below. For each commit, verify the nearest mapped manifest’s actual package identity. Read old paths against its parent and new paths against the commit, including BOTH sides of every rename. The nested derive-refineable package wins over its enclosing package.
-5. Normalize every modified or RustUI-only file in an owned mapped crate, including Cargo/metadata/shader files as well as all Rust files; the owned-file overlap includes all file types, beyond the narrower `.rs` attribution requirement.
-6. Match exact `(package, path inside package)` pairs. Unmapped upstream paths are possible conflicts, never a clean none. A row without known overlaps but with unmapped paths says `possible conflict` in its overlap cells. Root workspace files, sites/examples, and crates RustUI does not use remain explicit possible conflicts.
-
+1. Parse real `diff --git` and plain unified `---` / `+++` headers in all 187 approved patches. Decode Git quoting, strip one leading `a/` or `b/`, and exclude the 33 `/dev/null` sentinels. All 1,900 non-null patch/header pairs remain mapped.
+2. Resolve current/archived RustUI roots through the verified crate map and unchanged-manifest/checksum provenance below. Strip the verified crate root and preserve the path inside the package; never infer identity by replacing underscores/hyphens or by a similar name.
+3. For EVERY upstream path, find the NEAREST Cargo.toml with a `[package]` section in that exact Git tree. Workspace-only manifests are skipped. Added/modified paths use the commit tree; deleted paths and old rename/copy paths use the parent tree; new rename/copy paths use the commit tree. A nested manifest always takes precedence over its parent, whether or not that nested package is in the crate map.
+4. Map a package only when the nearest directory and actual manifest identity match a content/provenance-verified upstream package root. An unverified package never inherits an enclosing verified root.
+5. For any remaining package, evaluate a/b/c per inventory commit and resolved tree context. (a) Its declared package name is absent from BOTH Cargo.lock and fresh `cargo metadata --format-version 1 --locked --offline` run on main. (b) Compare EVERY blob returned by `git ls-tree -r <tree commit> -- <package dir>` against every blob in `git ls-tree -r origin/main`, at any path, including archives. A shared blob or unreadable/non-blob entry prevents a positive outside result. (c) None of the 1,900 mapped approved-header pairs is under that directory. This checks stripped raw paths, projections through verified upstream-root mappings, and conservatively any header with the same declared package identity.
+6. Only a/b/c all PASS produces `outside_rustui_paths`, formatted `<declared-package>:<raw-upstream-path>`. Such paths contribute neither overlap nor possible conflict. Failed or unavailable evidence retains the raw path as a possible conflict. A path with no package manifest cannot pass these checks and remains uncertain.
+7. Match verified `(published package, path inside package)` keys against approved patches and every modified/RustUI-only owned file, including metadata and shaders. Use exact sets and both rename sides. Optimization names retain their approved hunk/ticket evidence.
 | Retired root | Current archive root | Authenticated package/version | R100 manifest blob |
 | --- | --- | --- | --- |
 | crates/rustui-block | archive/pre-fast/crates/rustui-block | block 0.1.6 | eee0f72255fd9ca40c019ad15ccf9ecef8605ef0 |
@@ -920,342 +917,589 @@ These Fast-repository helper folders map to gpui-pre dependencies by authenticat
 | crates/ztracing_macro | gpui-pre-ztracing-macro | 1 |
 
 
-## Recalculated overlap-v2 — provisional, blocked
+## Corrected overlap-v2
 
-The original R-PRE-1 CSVs are unchanged. New files retain their SHA, release and primary category and add upgrade steps: A = Fast through 0.1.16 / Kit 0.10.0; B = Fast through 0.1.19 / Kit 0.11.0; C = Fast 0.1.20 / Kit 0.12.0. All intervening Fast tags are included in their step.
+The original R-PRE-1 CSVs remain unchanged. Both overlap-v2 CSVs now include `outside_rustui_paths`. Their primary category, release and SHA remain those of R-PRE-1. Upgrade steps: A = Fast through 0.1.16 / Kit 0.10.0; B = Fast through 0.1.19 / Kit 0.11.0; C = Fast 0.1.20 / Kit 0.12.0.
 
-| Library | git non-merge commits | CSV rows | Commits with known overlap | Commits with possible-conflict paths |
+| Library | git commits | CSV rows | Overlapping commits | Possible-conflict commits | Commit/patch pairs | Distinct patches |
+| --- | --- | --- | --- | --- | --- | --- |
+| fast | 146 | 146 | 65 | 34 | 446 | 34 |
+| kit | 265 | 265 | 125 | 103 | 1302 | 113 |
+
+Patches, owned files, optimization files and path counts are distinct sets within each step. Optimization files are normalized identities, counting vendor/owned duplicates once. A commit can contain both a known overlap and other uncertain or outside paths.
+
+| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths | Outside paths |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 136 | 57 | 138 | 53 | 14 | 41 | 68 | 106 |
+| B | 125 | 58 | 111 | 51 | 21 | 42 | 40 | 87 |
+| C | 150 | 75 | 108 | 45 | 13 | 54 | 66 | 78 |
+
+
+### Outside-RustUI packages — positive evidence
+
+Main evidence snapshot: `eaf4bd71ba24b337e19fb33cb025c28b936cdbee`. Fresh metadata was collected on main. All 216 package/commit records below passed a/b/c; no classification is based solely on absence from the crate map. The following counts are unique raw paths per package across the full ranges, while context counts identify separately checked package/commit snapshots.
+
+| Package | a: absent lock+metadata | b: no shared main blob | c: no patch header | Unique outside paths | Package/commit contexts |
+| --- | --- | --- | --- | --- | --- |
+| app_assets | PASS | PASS | PASS | 1 | 3 |
+| dialog_overlay | PASS | PASS | PASS | 1 | 4 |
+| example-brush | PASS | PASS | PASS | 2 | 4 |
+| example-dock | PASS | PASS | PASS | 1 | 3 |
+| example-editor | PASS | PASS | PASS | 2 | 5 |
+| example-html | PASS | PASS | PASS | 1 | 3 |
+| example-large-text | PASS | PASS | PASS | 1 | 3 |
+| example-link-tooltip | PASS | PASS | PASS | 1 | 1 |
+| example-markdown | PASS | PASS | PASS | 2 | 5 |
+| example-stream-markdown | PASS | PASS | PASS | 1 | 3 |
+| example-syntect | PASS | PASS | PASS | 1 | 3 |
+| example-tig | PASS | PASS | PASS | 2 | 3 |
+| focus_trap | PASS | PASS | PASS | 2 | 4 |
+| fps_monitor | PASS | PASS | PASS | 1 | 4 |
+| gpui-base-examples | PASS | PASS | PASS | 2 | 6 |
+| gpui-base-examples-wasm | PASS | PASS | PASS | 2 | 6 |
+| gpui-component-story | PASS | PASS | PASS | 43 | 38 |
+| gpui-component-story-web | PASS | PASS | PASS | 2 | 4 |
+| gpui-fps | PASS | PASS | PASS | 2 | 5 |
+| gpui-kit-recipes | PASS | PASS | PASS | 1 | 3 |
+| gpui-shell | PASS | PASS | PASS | 49 | 21 |
+| gpui-webview | PASS | PASS | PASS | 5 | 12 |
+| gpui_perf | PASS | PASS | PASS | 1 | 1 |
+| hello_world | PASS | PASS | PASS | 2 | 6 |
+| input | PASS | PASS | PASS | 2 | 4 |
+| markdown_table | PASS | PASS | PASS | 2 | 3 |
+| path | PASS | PASS | PASS | 3 | 3 |
+| sidebar | PASS | PASS | PASS | 2 | 4 |
+| speech | PASS | PASS | PASS | 3 | 6 |
+| system_monitor | PASS | PASS | PASS | 2 | 5 |
+| table_in_scrollable | PASS | PASS | PASS | 2 | 3 |
+| text_max_lines | PASS | PASS | PASS | 2 | 4 |
+| text_selection | PASS | PASS | PASS | 2 | 4 |
+| tooltip_top_edge | PASS | PASS | PASS | 2 | 4 |
+| touch_selection | PASS | PASS | PASS | 2 | 4 |
+| util | PASS | PASS | PASS | 7 | 8 |
+| util_macros | PASS | PASS | PASS | 2 | 1 |
+| webview | PASS | PASS | PASS | 2 | 6 |
+| window_title | PASS | PASS | PASS | 2 | 5 |
+| zlog | PASS | PASS | PASS | 2 | 2 |
+
+
+### Evidence for every package and commit
+
+For b, file count covers the entire package directory, not only changed files; all shared-blob counts are zero. For c, every candidate directory was checked against all 1,900 mapped header pairs; every matching-header count is zero. Context is the inventory commit for new paths or the actual parent for old/deleted paths. Full native command outputs and audit records remain preserved locally; raw logs are not committed.
+
+| Library | Inventory commit | Tree context | Nearest Cargo.toml | Declared package | a | b: files / shared | c: matching headers | Outside changed paths |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fast | 0508f6622278e5b4b2ac613d406b0eac436d0b38 | 0508f6622278e5b4b2ac613d406b0eac436d0b38 | crates/util/Cargo.toml | util | PASS | PASS: 23 / 0 | PASS: 0 | 1 |
+| fast | 19cb5d32ca341b7abc5c1bbbf19b457f006fb9df | 19cb5d32ca341b7abc5c1bbbf19b457f006fb9df | crates/path/Cargo.toml | path | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| fast | 222e2d393b0ca7afb82a798e17f6c0b72a4fa9ac | 222e2d393b0ca7afb82a798e17f6c0b72a4fa9ac | crates/util/Cargo.toml | util | PASS | PASS: 23 / 0 | PASS: 0 | 1 |
+| fast | 36b741d3415c9627f8d8d7814020235db2ef8233 | 36b741d3415c9627f8d8d7814020235db2ef8233 | crates/path/Cargo.toml | path | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| fast | 3da97102aeb303061f9c2f59521d9b25bda3931d | 3da97102aeb303061f9c2f59521d9b25bda3931d | crates/util/Cargo.toml | util | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| fast | 4933861b2da127584606f67478e6dd0ab5640df2 | 4933861b2da127584606f67478e6dd0ab5640df2 | crates/gpui_perf/Cargo.toml | gpui_perf | PASS | PASS: 37 / 0 | PASS: 0 | 1 |
+| fast | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | crates/path/Cargo.toml | path | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| fast | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | crates/util/Cargo.toml | util | PASS | PASS: 24 / 0 | PASS: 0 | 4 |
+| fast | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | crates/util_macros/Cargo.toml | util_macros | PASS | PASS: 3 / 0 | PASS: 0 | 2 |
+| fast | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | 98b18a1758957065f978d6dd83c1a0dfb12c9da2 | crates/zlog/Cargo.toml | zlog | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| fast | 9f27ab183959b778c169358e3bcaccd319778ab2 | 9f27ab183959b778c169358e3bcaccd319778ab2 | crates/util/Cargo.toml | util | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| fast | a40ebddec090c14c2c208d29c22bd4891d7c877b | a40ebddec090c14c2c208d29c22bd4891d7c877b | crates/zlog/Cargo.toml | zlog | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| fast | acb34c91e740a64a1bea969992389bd1c2b95dda | acb34c91e740a64a1bea969992389bd1c2b95dda | crates/util/Cargo.toml | util | PASS | PASS: 24 / 0 | PASS: 0 | 2 |
+| fast | c7d8a96f6b1089e800717da7e6fd61d733a17379 | c7d8a96f6b1089e800717da7e6fd61d733a17379 | crates/util/Cargo.toml | util | PASS | PASS: 24 / 0 | PASS: 0 | 2 |
+| fast | f7ba3a3e537638ee38188621276cd2fe94fc909e | f7ba3a3e537638ee38188621276cd2fe94fc909e | crates/util/Cargo.toml | util | PASS | PASS: 23 / 0 | PASS: 0 | 1 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 22 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 118 / 0 | PASS: 0 | 14 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 6 / 0 | PASS: 0 | 2 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | examples/brush/Cargo.toml | example-brush | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | examples/editor/Cargo.toml | example-editor | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | examples/markdown/Cargo.toml | example-markdown | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | examples/system_monitor/Cargo.toml | system_monitor | PASS | PASS: 3 / 0 | PASS: 0 | 2 |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | 0400b342e096086ae6412f0f8ee755152b44431f | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 05da4d38476cf4431a628625086639ff63f8b859 | 05da4d38476cf4431a628625086639ff63f8b859 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 0c6eb6a50d7f6b7efa9c9e84e7fafac096de66c4 | 0c6eb6a50d7f6b7efa9c9e84e7fafac096de66c4 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 0d9850db25e23e388153d8a0b4af48364e795f8d | 0d9850db25e23e388153d8a0b4af48364e795f8d | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 9 |
+| kit | 0e6605d289df803a4ae444e45b17e55b2e57b178 | 0e6605d289df803a4ae444e45b17e55b2e57b178 | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 146eaf025d8bb4f0f20119b4d64c4917940bd9ad | 146eaf025d8bb4f0f20119b4d64c4917940bd9ad | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 1539e07abd38589626697f0b24e3d6bf46f5df71 | 1539e07abd38589626697f0b24e3d6bf46f5df71 | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 6 / 0 | PASS: 0 | 1 |
+| kit | 15dff1398b3044d76ac88556a59b51547215d17a | 15dff1398b3044d76ac88556a59b51547215d17a | crates/fps/Cargo.toml | gpui-fps | PASS | PASS: 18 / 0 | PASS: 0 | 1 |
+| kit | 15dff1398b3044d76ac88556a59b51547215d17a | 15dff1398b3044d76ac88556a59b51547215d17a | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 1c7e9717c4a6db6b9c264ae5e121b11883e6938c | 1c7e9717c4a6db6b9c264ae5e121b11883e6938c | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 2 |
+| kit | 2a6a1ba3cbf6eb2308552fd6808b709c33335801 | 2a6a1ba3cbf6eb2308552fd6808b709c33335801 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 33ee6127160d49289ef3f6649a5d925b972e52db | 33ee6127160d49289ef3f6649a5d925b972e52db | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/dialog_overlay/Cargo.toml | dialog_overlay | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/focus_trap/Cargo.toml | focus_trap | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/input/Cargo.toml | input | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/sidebar/Cargo.toml | sidebar | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/system_monitor/Cargo.toml | system_monitor | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/text_max_lines/Cargo.toml | text_max_lines | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/text_selection/Cargo.toml | text_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/tooltip_top_edge/Cargo.toml | tooltip_top_edge | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/touch_selection/Cargo.toml | touch_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | examples/window_title/Cargo.toml | window_title | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 3724f2519634811739589858c3e2a976cd5769c6 | 3724f2519634811739589858c3e2a976cd5769c6 | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 38db332574cc8fa7d0eafe4ffb9c1be2d96c3402 | 38db332574cc8fa7d0eafe4ffb9c1be2d96c3402 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 5a781a5ceb16d39b72693aced0c25f724209d39c | 5a781a5ceb16d39b72693aced0c25f724209d39c | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 5aedca6062d9531c7be80e97c577d72cf4569004 | 5aedca6062d9531c7be80e97c577d72cf4569004 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 2 |
+| kit | 604655e142a56968191b725ed40562c733be4aa1 | 604655e142a56968191b725ed40562c733be4aa1 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 61081a4e05e75b61517da3b86f5749afc0a5dee1 | 61081a4e05e75b61517da3b86f5749afc0a5dee1 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 6808964c3a5e0ef970e47b696e8a800575cb21a7 | 6808964c3a5e0ef970e47b696e8a800575cb21a7 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 6808964c3a5e0ef970e47b696e8a800575cb21a7 | 6808964c3a5e0ef970e47b696e8a800575cb21a7 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 5 |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 3 |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 3 |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | examples/editor/Cargo.toml | example-editor | PASS | PASS: 4 / 0 | PASS: 0 | 2 |
+| kit | 69ed44aae0175921e62846f012a39dfee1c33d72 | 69ed44aae0175921e62846f012a39dfee1c33d72 | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| kit | 69fd60956555ce95e962f04251bc9f5767b25f83 | 69fd60956555ce95e962f04251bc9f5767b25f83 | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 69fd60956555ce95e962f04251bc9f5767b25f83 | 69fd60956555ce95e962f04251bc9f5767b25f83 | examples/window_title/Cargo.toml | window_title | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 6e508b5e58994de79a9bf88e29565984d8a530de | 6e508b5e58994de79a9bf88e29565984d8a530de | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 6e88eb6b05ca84dc8838c7f1db7d7ab7453944a8 | 6e88eb6b05ca84dc8838c7f1db7d7ab7453944a8 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 6f7f4d96982c476fc0cb3491c6c4d775371554f1 | 6f7f4d96982c476fc0cb3491c6c4d775371554f1 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | crates/fps/Cargo.toml | gpui-fps | PASS | PASS: 18 / 0 | PASS: 0 | 1 |
+| kit | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 72f28383c7b96090de4a2b0de72f92fccd8b4cba | 72f28383c7b96090de4a2b0de72f92fccd8b4cba | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 735d72e9b289bbd3560158be63518ea36b8406a1 | 735d72e9b289bbd3560158be63518ea36b8406a1 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 73e6431081a1ff8b810013b63d39a6d9d76259e6 | 73e6431081a1ff8b810013b63d39a6d9d76259e6 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 73e6431081a1ff8b810013b63d39a6d9d76259e6 | 73e6431081a1ff8b810013b63d39a6d9d76259e6 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 120 / 0 | PASS: 0 | 3 |
+| kit | 7f0a3505592cd1f500b129ebb9b6cbae174cc355 | 7f0a3505592cd1f500b129ebb9b6cbae174cc355 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/fps/Cargo.toml | gpui-fps | PASS | PASS: 18 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 2 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/story-web/Cargo.toml | gpui-component-story-web | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/ai_recipes/Cargo.toml | gpui-kit-recipes | PASS | PASS: 12 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/app_assets/Cargo.toml | app_assets | PASS | PASS: 5 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/brush/Cargo.toml | example-brush | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/dialog_overlay/Cargo.toml | dialog_overlay | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/dock/Cargo.toml | example-dock | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/editor/Cargo.toml | example-editor | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/focus_trap/Cargo.toml | focus_trap | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/fps_monitor/Cargo.toml | fps_monitor | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/html/Cargo.toml | example-html | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/input/Cargo.toml | input | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/large-text/Cargo.toml | example-large-text | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/markdown/Cargo.toml | example-markdown | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/markdown_table/Cargo.toml | markdown_table | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/sidebar/Cargo.toml | sidebar | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/stream-markdown/Cargo.toml | example-stream-markdown | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/syntect/Cargo.toml | example-syntect | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/system_monitor/Cargo.toml | system_monitor | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/table_in_scrollable/Cargo.toml | table_in_scrollable | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/text_max_lines/Cargo.toml | text_max_lines | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/text_selection/Cargo.toml | text_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/tig/Cargo.toml | example-tig | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/tooltip_top_edge/Cargo.toml | tooltip_top_edge | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/touch_selection/Cargo.toml | touch_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | 7fa360ad951364126c9d76b4842e2765b054c19f | examples/window_title/Cargo.toml | window_title | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | 87db56f32b63d2052ed0fa536f78765507108891 | 87db56f32b63d2052ed0fa536f78765507108891 | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | 87db56f32b63d2052ed0fa536f78765507108891 | 87db56f32b63d2052ed0fa536f78765507108891 | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | 87db56f32b63d2052ed0fa536f78765507108891 | 87db56f32b63d2052ed0fa536f78765507108891 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | 8e612899af9bbda0a56ce8fe62579ea03eae9d5d | 8e612899af9bbda0a56ce8fe62579ea03eae9d5d | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 6 / 0 | PASS: 0 | 2 |
+| kit | 96a5a9420e7765e43565352ea999bc359f64de34 | 96a5a9420e7765e43565352ea999bc359f64de34 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | 9bcad2367f095d85b4e1f64ca4b47eec1d13e1f5 | 9bcad2367f095d85b4e1f64ca4b47eec1d13e1f5 | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | 9bcad2367f095d85b4e1f64ca4b47eec1d13e1f5 | 9bcad2367f095d85b4e1f64ca4b47eec1d13e1f5 | crates/story-web/Cargo.toml | gpui-component-story-web | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| kit | 9d70dc57d7152442855e0d4064e518d9dc238554 | 9d70dc57d7152442855e0d4064e518d9dc238554 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | a3f473e855ae8041351ed962bc5186a885c3d612 | a3f473e855ae8041351ed962bc5186a885c3d612 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | b52a45bf3d86008b9514851c02e1b02edefc8ecc | b52a45bf3d86008b9514851c02e1b02edefc8ecc | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | ba23f13ed2978cb8489668f62556eabe89878632 | ba23f13ed2978cb8489668f62556eabe89878632 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | c751b7c649a88fe3779ab46013959d26a4ed0e73 | c751b7c649a88fe3779ab46013959d26a4ed0e73 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 2 |
+| kit | c751b7c649a88fe3779ab46013959d26a4ed0e73 | c751b7c649a88fe3779ab46013959d26a4ed0e73 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | c7bdd8a243b06a0649501af4d7bfffef3d63317a | c7bdd8a243b06a0649501af4d7bfffef3d63317a | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | d05399b1242ab7de4c96841a4be2542c8dd56b65 | d05399b1242ab7de4c96841a4be2542c8dd56b65 | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 3 |
+| kit | d05399b1242ab7de4c96841a4be2542c8dd56b65 | d05399b1242ab7de4c96841a4be2542c8dd56b65 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 4 |
+| kit | d1781b02932b74eca2c66c0368eb1b3487484bc2 | d1781b02932b74eca2c66c0368eb1b3487484bc2 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | d699f8609352322bc3d0919d4f68830a88eead22 | d699f8609352322bc3d0919d4f68830a88eead22 | examples/markdown/Cargo.toml | example-markdown | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | d758da0fc195fe9d70e372a9fb44052de3329dcb | d758da0fc195fe9d70e372a9fb44052de3329dcb | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | d7c4cdbbcda18157cfe3095a6931f9f525a5198d | d7c4cdbbcda18157cfe3095a6931f9f525a5198d | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | da0850fb837b0514bb6835c091846a0c62ad8cae | da0850fb837b0514bb6835c091846a0c62ad8cae | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | da0850fb837b0514bb6835c091846a0c62ad8cae | da0850fb837b0514bb6835c091846a0c62ad8cae | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | da0850fb837b0514bb6835c091846a0c62ad8cae | da0850fb837b0514bb6835c091846a0c62ad8cae | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | da0850fb837b0514bb6835c091846a0c62ad8cae | da0850fb837b0514bb6835c091846a0c62ad8cae | examples/fps_monitor/Cargo.toml | fps_monitor | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | dc765f8867554f456d7587ecb877d90b9aaa7334 | dc765f8867554f456d7587ecb877d90b9aaa7334 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | e605e22499959728c5e076fbe876fc8523e2a3cf | e605e22499959728c5e076fbe876fc8523e2a3cf | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 3 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/fps/Cargo.toml | gpui-fps | PASS | PASS: 18 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 10 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/story-web/Cargo.toml | gpui-component-story-web | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/ai_recipes/Cargo.toml | gpui-kit-recipes | PASS | PASS: 12 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/app_assets/Cargo.toml | app_assets | PASS | PASS: 5 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/brush/Cargo.toml | example-brush | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/dialog_overlay/Cargo.toml | dialog_overlay | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/dock/Cargo.toml | example-dock | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/editor/Cargo.toml | example-editor | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/focus_trap/Cargo.toml | focus_trap | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/fps_monitor/Cargo.toml | fps_monitor | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/html/Cargo.toml | example-html | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/input/Cargo.toml | input | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/large-text/Cargo.toml | example-large-text | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/link_tooltip/Cargo.toml | example-link-tooltip | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/markdown/Cargo.toml | example-markdown | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/markdown_table/Cargo.toml | markdown_table | PASS | PASS: 3 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/sidebar/Cargo.toml | sidebar | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/stream-markdown/Cargo.toml | example-stream-markdown | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/syntect/Cargo.toml | example-syntect | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/system_monitor/Cargo.toml | system_monitor | PASS | PASS: 3 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/table_in_scrollable/Cargo.toml | table_in_scrollable | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/text_max_lines/Cargo.toml | text_max_lines | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/text_selection/Cargo.toml | text_selection | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/tig/Cargo.toml | example-tig | PASS | PASS: 10 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/tooltip_top_edge/Cargo.toml | tooltip_top_edge | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/touch_selection/Cargo.toml | touch_selection | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | examples/window_title/Cargo.toml | window_title | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | eaf5ee6c9549549f44c54b22ab5cbf1b0d22ad9a | eaf5ee6c9549549f44c54b22ab5cbf1b0d22ad9a | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | ed9756a3c1642d7cedd00d253e446a3f61b4f697 | ed9756a3c1642d7cedd00d253e446a3f61b4f697 | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 3 |
+| kit | f1d1f5a6f709340fd02db8a78a7bc5d018b487be | f1d1f5a6f709340fd02db8a78a7bc5d018b487be | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 1 |
+| kit | f1d90722e95ffd0bbf504f77166083b4e0af8fd4 | f1d90722e95ffd0bbf504f77166083b4e0af8fd4 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | f6806143900875290734145b8cfbe32ea2bcdb19 | f6806143900875290734145b8cfbe32ea2bcdb19 | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/base/examples/native/Cargo.toml | gpui-base-examples | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/base/examples/wasm/Cargo.toml | gpui-base-examples-wasm | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/fps/Cargo.toml | gpui-fps | PASS | PASS: 18 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/shell/Cargo.toml | gpui-shell | PASS | PASS: 232 / 0 | PASS: 0 | 10 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/story-web/Cargo.toml | gpui-component-story-web | PASS | PASS: 24 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | crates/webview/Cargo.toml | gpui-webview | PASS | PASS: 6 / 0 | PASS: 0 | 2 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/ai_recipes/Cargo.toml | gpui-kit-recipes | PASS | PASS: 12 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/app_assets/Cargo.toml | app_assets | PASS | PASS: 5 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/brush/Cargo.toml | example-brush | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/dialog_overlay/Cargo.toml | dialog_overlay | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/dock/Cargo.toml | example-dock | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/editor/Cargo.toml | example-editor | PASS | PASS: 4 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/focus_trap/Cargo.toml | focus_trap | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/fps_monitor/Cargo.toml | fps_monitor | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/hello_world/Cargo.toml | hello_world | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/html/Cargo.toml | example-html | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/input/Cargo.toml | input | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/large-text/Cargo.toml | example-large-text | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/markdown/Cargo.toml | example-markdown | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/markdown_table/Cargo.toml | markdown_table | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/sidebar/Cargo.toml | sidebar | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/stream-markdown/Cargo.toml | example-stream-markdown | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/syntect/Cargo.toml | example-syntect | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/system_monitor/Cargo.toml | system_monitor | PASS | PASS: 3 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/table_in_scrollable/Cargo.toml | table_in_scrollable | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/text_max_lines/Cargo.toml | text_max_lines | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/text_selection/Cargo.toml | text_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/tig/Cargo.toml | example-tig | PASS | PASS: 10 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/tooltip_top_edge/Cargo.toml | tooltip_top_edge | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/touch_selection/Cargo.toml | touch_selection | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/webview/Cargo.toml | webview | PASS | PASS: 2 / 0 | PASS: 0 | 1 |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | f697c3133d55c64fa8a5b67926147fb3dadd276d | examples/window_title/Cargo.toml | window_title | PASS | PASS: 2 / 0 | PASS: 0 | 2 |
+| kit | f6a56119c27da0ec79cb67e292f224eb5186eb82 | f6a56119c27da0ec79cb67e292f224eb5186eb82 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 119 / 0 | PASS: 0 | 1 |
+| kit | f807c1b2c49ef25ddfbe73e465e33b8a5fa5632e | f807c1b2c49ef25ddfbe73e465e33b8a5fa5632e | examples/speech/Cargo.toml | speech | PASS | PASS: 7 / 0 | PASS: 0 | 2 |
+| kit | fd099511d72e60d7f5a46e965a170e30f16ae4df | fd099511d72e60d7f5a46e965a170e30f16ae4df | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+| kit | fead71b842550042052aff7afee15917e4558612 | fead71b842550042052aff7afee15917e4558612 | crates/story/Cargo.toml | gpui-component-story | PASS | PASS: 121 / 0 | PASS: 0 | 1 |
+
+
+### Paths that stayed uncertain
+
+**131 distinct library/path pairs** remain possible conflicts. They have no nearest package section, so a/b/c is unavailable. The per-commit CSV lists every such raw path; none is silently assigned outside RustUI.
+
+| Library | Raw path | Commits | Reason |
+| --- | --- | --- | --- |
+| fast | .github/workflows/ci.yml | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | Cargo.lock | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | Cargo.toml | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | docs/architecture.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | docs/scroll-layers.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | docs/upstream-sync.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | release.toml | 3 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | script/prepare-release.ts | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | script/release-common.ts | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | script/release.test.ts | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| fast | script/upstream-allowlist | 22 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | .claude-plugin/marketplace.json | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | .claude-plugin/plugin.json | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | .github/workflows/ci.yml | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | .theme-schema.json | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | Cargo.lock | 18 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | Cargo.toml | 10 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | README.md | 3 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | README.zh-CN.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | _typos.toml | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | docs/README.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | docs/gpui-shell.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/catalog.js | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/fixtures/verify-coverage.mjs | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/stories/coverage.js | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/stories/foundations.js | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/stories/layouts.js | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/stories/registered.js | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | examples/js_story/stories/status.js | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | script/bump-gpui.ts | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | script/check-ai | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | skills/gpui-kit-design-guides/references/design-guides.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | skills/gpui-kit/references/coding-guides.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | skills/gpui-kit/references/usage.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/primitives/editor.md | 5 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/primitives/number-input.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/primitives/scrollbar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/primitives/slider.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/primitives/textarea.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/base/text-selection.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/button.md | 3 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/calendar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/checkbox.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/clipboard.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/combobox.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/command.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/data-table.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/date-picker.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/diff.md | 7 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/editor.md | 12 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/input.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/kbd.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/label.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/list.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/menu.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/message-scroller.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/number-input.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/popover.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/radio.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/select.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/settings.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/sidebar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/slider.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/speech.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/table.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/tabs.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/time-field.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/tooltip.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/component/tree.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/accessibility.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/action.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/event.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/faq.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/getting-started.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/index.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/installation.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/test.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/text-system.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/docs/webview.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/shell/getting-started.md | 3 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/src/layouts/BaseLayout.astro | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/src/lib/analytics.ts | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/src/lib/nsmetry/README.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/src/lib/nsmetry/core.ts | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/src/lib/nsmetry/index.ts | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/base/primitives/editor.md | 5 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/base/primitives/number-input.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/base/primitives/scrollbar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/base/primitives/textarea.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/base/text-selection.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/button.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/calendar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/checkbox.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/clipboard.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/combobox.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/command.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/data-table.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/date-picker.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/diff.md | 6 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/editor.md | 12 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/input.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/kbd.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/label.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/list.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/menu.md | 4 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/message-scroller.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/notification.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/number-input.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/popover.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/radio.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/select.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/settings.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/sidebar.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/slider.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/speech.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/table.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/tabs.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/time-field.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/tooltip.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/component/tree.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/accessibility.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/action.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/event.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/faq.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/getting-started.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/index.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/installation.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/test.md | 1 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/text-system.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/docs/webview.md | 2 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+| kit | website/zh-CN/shell/getting-started.md | 3 | No nearest Cargo.toml [package]; a/b/c cannot establish outside RustUI |
+
+
+### Unavailable a/b/c evidence by commit
+
+| Library | Commit | Nearest manifest / package | a / b / c | Paths |
 | --- | --- | --- | --- | --- |
-| fast | 146 | 146 | 65 | 46 |
-| kit | 265 | 265 | 125 | 122 |
-
-
-Counts of patches, owned files and optimization-tagged files below are unique sets within each step, not numbers of match incidences. Optimization-tagged files are distinct normalized file identities; vendor/owned copies of the same package-relative file count once. Possible-conflict commits may also have known overlaps.
-
-| Step | Commits | Overlapping commits | Distinct patches | Owned files | Optimization-tagged files | Possible-conflict commits | Unmapped upstream paths |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| A | 136 | 57 | 138 | 53 | 14 | 49 | 172 |
-| B | 125 | 58 | 111 | 51 | 21 | 55 | 123 |
-| C | 150 | 75 | 108 | 45 | 13 | 64 | 142 |
+| fast | 0110389d0580333f085d8db6ee55ef00e9436cba | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 057877a8d19ea4ae4a6acbe04d324c9ed29f9ee2 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/upstream-sync.md<br>script/upstream-allowlist |
+| fast | 184e2f3a7ace7ec7ed9812e3c68e1a9a5f02e302 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 1b6be84be09369f0fc48b391b69f312a24f9c2f0 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | release.toml<br>script/prepare-release.ts<br>script/release.test.ts |
+| fast | 1ee637aad731331413bdb0633f485b7b1629abc9 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 2e2fba0733cad7d280044074cabdd146418dc118 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/architecture.md |
+| fast | 2e9c3ddc2f8361b23bc7b63646e358136cae8d6e | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 2ecbccf201c599411317d8040458f6ccd8e6cb9a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/scroll-layers.md |
+| fast | 30f2a94ad7c087b7977cca8ca57ed7a1241db34c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 31a0d8f80dd0815a4b28bbafae018e498a3770c0 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 32c506fbefbf8e6e539769e8f4efb75d18d75807 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 3ff63cb976ca8fb81d93d14a58a37d2d9fe17e8a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | .github/workflows/ci.yml<br>Cargo.lock<br>Cargo.toml<br>docs/upstream-sync.md |
+| fast | 4a2d28046dba74b47c25038532c1c54b741fdd3f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/upstream-sync.md |
+| fast | 4a8631a2668721bae4fe9e04851715ce2bb6867d | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 514c502bb2ec3a963e9d2370aad9b622c7c415de | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 5437f99d3514d28b67492f4bec948e6ff7a81202 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 6fcf64a77a0ad1f66abb58ce2cf3d6448d4548a1 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/scroll-layers.md<br>docs/upstream-sync.md |
+| fast | 792db9c2d118060b0c7a952c220791080ba615a8 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 793a29d519d1a3c1d8c22f4a28f4150df6daefaa | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 820088284e140b1083c9688d998b9593fa542785 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | 9eae2548d314a508cc3c7c03edfe90d47c73ec12 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | release.toml |
+| fast | a03659f375c15c9a041cfa771c9f7327c706a25c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | a5890d86a7f212550d45748b151f852e676ca35c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml |
+| fast | bbf6dead71bb5dbfd3c3592f7a3d0137d5cf81aa | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/prepare-release.ts<br>script/release.test.ts |
+| fast | bf313b428e28f0bfd14aaa7bbd25c4372f4052de | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | c58d957e452ab9836340c12a5f56ed3e9a3bd57f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/scroll-layers.md |
+| fast | c96e3e6f0d2820ced3db2964fdd4cc63a7256205 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | cd2e68ff4dd49e147325ea513b8c81c296ad9be6 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | d1d6286f88908b1d4544db69da481688ef391929 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | .github/workflows/ci.yml<br>script/upstream-allowlist |
+| fast | e1ed545b0ad01053b89ac600b09fb4136c42101b | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/scroll-layers.md |
+| fast | e292a711d9b84fa3b6ffd3d52aa9e6e05d5ab6ec | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | e3b6aaed3a60cd9c74c477282039500e4f053b31 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | f786f11d1785863cb29078ce5a68b16e4779c92a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/upstream-allowlist |
+| fast | fd15f82cd04839f1fd5e00111dd0cd9c9fe6468a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | release.toml<br>script/release-common.ts |
+| kit | 0400b342e096086ae6412f0f8ee755152b44431f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.toml |
+| kit | 05da4d38476cf4431a628625086639ff63f8b859 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/checkbox.md<br>website/zh-CN/component/checkbox.md |
+| kit | 08d37f88e9604c995c985a363f6bcf8a1c3c1a95 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/menu.md<br>website/zh-CN/component/menu.md |
+| kit | 0a2a64339c1821e9914e4c19603c0e543f618f7d | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/editor.md<br>website/zh-CN/base/primitives/editor.md |
+| kit | 11805c76ac55bcc2ece3ac377a113f70108f6a25 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | 1269039ab402c2801623696407f9ce033b672f42 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/button.md |
+| kit | 146eaf025d8bb4f0f20119b4d64c4917940bd9ad | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/editor.md<br>website/component/editor.md<br>website/zh-CN/base/primitives/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 15dff1398b3044d76ac88556a59b51547215d17a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml |
+| kit | 1650d9ed0e7b48db7a91ff0bb99e3f759fba8ec0 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/button.md |
+| kit | 184dd8717d4bce81e3e513f56364b956e4596374 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | 1b0a3756419a0a092ad74181289f1648e627f16a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/slider.md<br>website/component/slider.md |
+| kit | 1c59d661e04f95ffa6afa7f751675118689bec63 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/getting-started.md<br>website/zh-CN/docs/getting-started.md |
+| kit | 1c7e9717c4a6db6b9c264ae5e121b11883e6938c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/editor.md<br>website/component/editor.md<br>website/zh-CN/base/primitives/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 26f923893d6297ce09b53d8b6f1eff8b1ed42920 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 2748d5c189e61ab809c606374bc800e05339c6c9 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | 29815946162a745a513c8c9e4ffbf51592751890 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/slider.md |
+| kit | 2a6a1ba3cbf6eb2308552fd6808b709c33335801 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/menu.md<br>website/zh-CN/component/menu.md |
+| kit | 2ae3aee270d6aebfd07707f914a957e061fe9686 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/textarea.md<br>website/zh-CN/base/primitives/textarea.md |
+| kit | 3184c9e56781cd3cf39cacddb8a7d857d9b4e327 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | 33ee6127160d49289ef3f6649a5d925b972e52db | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/popover.md<br>website/zh-CN/component/popover.md |
+| kit | 35bbb8cf80e3fa05be05e7a78c90acba645e33ef | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | 38a54f0220024f7394dd07d7e6685688168d64e6 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tabs.md |
+| kit | 38db332574cc8fa7d0eafe4ffb9c1be2d96c3402 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/gpui-shell.md |
+| kit | 390a485aba2e8ab92754a23b84eecedf4155b562 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/list.md |
+| kit | 3bc930a4264d9802ecb4ae13b10d0a6205e089bd | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/radio.md<br>website/zh-CN/component/radio.md |
+| kit | 3c5320b7c0508c288a6be0ddddd9fb38e906f196 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/button.md<br>website/zh-CN/component/button.md |
+| kit | 3e5aedb5d08bbc974ea30dc1edf1d286f46ca6b5 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/text-system.md<br>website/zh-CN/docs/text-system.md |
+| kit | 5111f17c9dfbc681b68c6b42556c9d55341360f1 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | 5170bcaff72b6367d3481eab45d917d029875ab9 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/component/input.md<br>website/zh-CN/component/editor.md<br>website/zh-CN/component/input.md |
+| kit | 553b6a22099db37adac7d7f37583975d40407c20 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/textarea.md<br>website/zh-CN/base/primitives/textarea.md |
+| kit | 5a781a5ceb16d39b72693aced0c25f724209d39c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/settings.md<br>website/zh-CN/component/settings.md |
+| kit | 5db731f3de721dc682fe168bb545869f74274cf7 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/input.md<br>website/zh-CN/component/input.md |
+| kit | 604655e142a56968191b725ed40562c733be4aa1 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/sidebar.md<br>website/zh-CN/component/sidebar.md |
+| kit | 60577183573a2e9545b60689f20e1099b94d3b9a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/list.md<br>website/zh-CN/component/list.md |
+| kit | 6653d1c024b5461461143c90b005d80089cc085f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | _typos.toml |
+| kit | 6808964c3a5e0ef970e47b696e8a800575cb21a7 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>examples/js_story/catalog.js<br>examples/js_story/stories/coverage.js<br>examples/js_story/stories/layouts.js |
+| kit | 69dab1accf3570bf3c0974bc32241bb031cc0b1b | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>website/component/calendar.md<br>website/component/date-picker.md<br>website/component/time-field.md<br>website/zh-CN/component/calendar.md<br>website/zh-CN/component/date-picker.md<br>website/zh-CN/component/time-field.md |
+| kit | 69ed44aae0175921e62846f012a39dfee1c33d72 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/speech.md<br>website/zh-CN/component/speech.md |
+| kit | 69fd60956555ce95e962f04251bc9f5767b25f83 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | README.md<br>README.zh-CN.md<br>website/docs/getting-started.md<br>website/docs/index.md<br>website/zh-CN/docs/getting-started.md<br>website/zh-CN/docs/index.md |
+| kit | 6d18eece30091f9164f17129a092e94daf21a80b | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/action.md<br>website/zh-CN/docs/action.md |
+| kit | 6d7004f557d7da932992768f784b07ae97411fed | none / none | UNKNOWN / UNKNOWN / UNKNOWN | script/bump-gpui.ts |
+| kit | 6e508b5e58994de79a9bf88e29565984d8a530de | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/label.md<br>website/docs/accessibility.md<br>website/zh-CN/component/label.md<br>website/zh-CN/docs/accessibility.md |
+| kit | 6e88eb6b05ca84dc8838c7f1db7d7ab7453944a8 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md |
+| kit | 6f2a223b2ac71af0e9f654a913ce33227a4ea258 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/action.md<br>website/docs/event.md<br>website/zh-CN/docs/action.md<br>website/zh-CN/docs/event.md |
+| kit | 6f7f4d96982c476fc0cb3491c6c4d775371554f1 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/clipboard.md<br>website/zh-CN/component/clipboard.md |
+| kit | 6ff80efecaa4aca989c0b5e46089ba4b7753631e | none / none | UNKNOWN / UNKNOWN / UNKNOWN | .github/workflows/ci.yml<br>Cargo.toml<br>README.md<br>script/check-ai |
+| kit | 72f28383c7b96090de4a2b0de72f92fccd8b4cba | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/settings.md<br>website/zh-CN/component/settings.md |
+| kit | 735d72e9b289bbd3560158be63518ea36b8406a1 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/command.md<br>website/zh-CN/component/command.md |
+| kit | 73e6431081a1ff8b810013b63d39a6d9d76259e6 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | examples/js_story/fixtures/verify-coverage.mjs<br>website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 7ab77b5a10162068dca484e57b940f7a2e005706 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/text-system.md<br>website/zh-CN/docs/text-system.md |
+| kit | 7cd921d493f32ffefc8ddade4c84d781b2a58c23 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | docs/README.md<br>website/docs/faq.md<br>website/zh-CN/docs/faq.md |
+| kit | 7f0a3505592cd1f500b129ebb9b6cbae174cc355 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/table.md<br>website/zh-CN/component/table.md |
+| kit | 7f62f1929aa0e07bf8f17a99e50a03c0b1561f7a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>website/component/menu.md<br>website/zh-CN/component/menu.md |
+| kit | 7f82f479e43d1a886bccf63bf4eaa8cdeb815ab2 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 7fa360ad951364126c9d76b4842e2765b054c19f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml<br>website/shell/getting-started.md<br>website/zh-CN/shell/getting-started.md |
+| kit | 82f1c1dc1f2970d93f1adfe10cbd772516c21ce7 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>website/docs/webview.md<br>website/zh-CN/docs/webview.md |
+| kit | 832cfdc0baef92855191dfdbbbcacd75f59d3df0 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/editor.md<br>website/component/editor.md<br>website/zh-CN/base/primitives/editor.md<br>website/zh-CN/component/editor.md |
+| kit | 87db56f32b63d2052ed0fa536f78765507108891 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.toml |
+| kit | 8d9ec375192e03edc95641004d15be61f8f55626 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | 957ae8b55f1d02ea0f322951a9fa3b3f0cbbb282 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/number-input.md<br>website/component/number-input.md<br>website/zh-CN/base/primitives/number-input.md<br>website/zh-CN/component/number-input.md |
+| kit | 96a5a9420e7765e43565352ea999bc359f64de34 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tabs.md |
+| kit | 9b65285a00aed2c9d0e6382cca0c218c0ad8f3a0 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/zh-CN/component/notification.md |
+| kit | 9ef02b1f6d9aaf44e0522eeec1448609d69f1554 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | .claude-plugin/marketplace.json<br>.claude-plugin/plugin.json<br>README.md<br>README.zh-CN.md |
+| kit | 9fb4b2a64eb43b4c92829a12822627078d2d1931 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/src/layouts/BaseLayout.astro<br>website/src/lib/analytics.ts<br>website/src/lib/nsmetry/README.md<br>website/src/lib/nsmetry/core.ts<br>website/src/lib/nsmetry/index.ts |
+| kit | a528ab120bcdf13c75c5649993d48d5cdbb9732a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | skills/gpui-kit-design-guides/references/design-guides.md<br>skills/gpui-kit/references/coding-guides.md |
+| kit | a8fe64c9a48ea97963cc8029ccb3efa2482dd051 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/input.md<br>website/zh-CN/component/input.md |
+| kit | a9d53719f109a8c6b89cfc9733e90e127fe3be52 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | aa1af8a8acd74f364726043e90417f0412c84026 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml |
+| kit | b285d1cbec212c585ee6bd461e7d387f75dc9b1e | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/message-scroller.md<br>website/zh-CN/component/message-scroller.md |
+| kit | b63a46f85225c73d33cee8c374e692bc3c9b74b3 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | c391c89849fa4402ba4c5ee8d8267a354eadd838 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml |
+| kit | c42fa127344bacfe4fd78f3071651223eeb6a7c2 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/zh-CN/component/list.md |
+| kit | c751b7c649a88fe3779ab46013959d26a4ed0e73 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/slider.md<br>website/zh-CN/component/slider.md |
+| kit | c9174d9d8c98642c6d19025f60d29552d859aa28 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | cbe84bc0727813255dfc993b6f0bde95275b1b05 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/table.md |
+| kit | cd2fe14a9e4a5ee42f84d67263c684b25bfb3e76 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/test.md<br>website/zh-CN/docs/test.md |
+| kit | cf945af2d6491ff9bc175f3f1656a14793987db2 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | d05399b1242ab7de4c96841a4be2542c8dd56b65 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | examples/js_story/catalog.js<br>examples/js_story/stories/coverage.js<br>examples/js_story/stories/foundations.js<br>examples/js_story/stories/registered.js<br>examples/js_story/stories/status.js<br>website/docs/accessibility.md<br>website/zh-CN/docs/accessibility.md |
+| kit | d0ca04a6c6ea4f02b26967e565f3e88c7df35c8d | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tabs.md<br>website/zh-CN/component/tabs.md |
+| kit | d758da0fc195fe9d70e372a9fb44052de3329dcb | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | d7c4cdbbcda18157cfe3095a6931f9f525a5198d | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/scrollbar.md<br>website/component/editor.md<br>website/zh-CN/base/primitives/scrollbar.md<br>website/zh-CN/component/editor.md |
+| kit | da0850fb837b0514bb6835c091846a0c62ad8cae | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.toml<br>website/docs/installation.md<br>website/zh-CN/docs/installation.md |
+| kit | dc765f8867554f456d7587ecb877d90b9aaa7334 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/kbd.md<br>website/zh-CN/component/kbd.md |
+| kit | dec6aeff846a4c81b91ff704bbb38978bdfabdeb | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | e06090d15d1f185a9a9f07b5edfee502c8f24a4b | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/combobox.md<br>website/component/command.md<br>website/component/select.md<br>website/zh-CN/component/combobox.md<br>website/zh-CN/component/command.md<br>website/zh-CN/component/select.md |
+| kit | e31a5c4981f060e506d79e4baf495ff0ff4f06d7 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tooltip.md<br>website/zh-CN/component/tooltip.md |
+| kit | e42b4023f4471f986eab5fd053bd00166b1beae5 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tabs.md<br>website/zh-CN/component/tabs.md |
+| kit | e8992dca8ff74be459a8dc00fba65176781fdd13 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/editor.md<br>website/zh-CN/component/editor.md |
+| kit | e97fe438129c5e4ccab504f2e6fafd9a4e396bba | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml<br>website/shell/getting-started.md<br>website/zh-CN/shell/getting-started.md |
+| kit | eaf5ee6c9549549f44c54b22ab5cbf1b0d22ad9a | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/menu.md<br>website/zh-CN/component/menu.md |
+| kit | ed9756a3c1642d7cedd00d253e446a3f61b4f697 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock |
+| kit | f1d90722e95ffd0bbf504f77166083b4e0af8fd4 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/input.md<br>website/zh-CN/component/input.md |
+| kit | f5796528113e5018c9085a3e60f5a35073eb5b3e | none / none | UNKNOWN / UNKNOWN / UNKNOWN | skills/gpui-kit/references/usage.md |
+| kit | f6806143900875290734145b8cfbe32ea2bcdb19 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/docs/webview.md<br>website/zh-CN/docs/webview.md |
+| kit | f697c3133d55c64fa8a5b67926147fb3dadd276d | none / none | UNKNOWN / UNKNOWN / UNKNOWN | Cargo.lock<br>Cargo.toml<br>website/shell/getting-started.md<br>website/zh-CN/shell/getting-started.md |
+| kit | f6a56119c27da0ec79cb67e292f224eb5186eb82 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | .theme-schema.json<br>website/component/combobox.md<br>website/zh-CN/component/combobox.md |
+| kit | f807c1b2c49ef25ddfbe73e465e33b8a5fa5632e | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/speech.md<br>website/zh-CN/component/speech.md |
+| kit | f8243df95b9158d9b6d842348dcfcd0481a85c2c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/text-selection.md<br>website/zh-CN/base/text-selection.md |
+| kit | f8993a53721439f119d492fbf3c57c0b963e33f5 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/base/primitives/editor.md<br>website/component/editor.md<br>website/zh-CN/base/primitives/editor.md<br>website/zh-CN/component/editor.md |
+| kit | fa68322721579a04b3d7c96fe1c67958e19b157f | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/data-table.md<br>website/zh-CN/component/data-table.md |
+| kit | fa6c72d3384b707792ac1daa37a509845c87214c | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | fae0aa1efb554304973409c7c03a9896e26add98 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/diff.md<br>website/zh-CN/component/diff.md |
+| kit | fead71b842550042052aff7afee15917e4558612 | none / none | UNKNOWN / UNKNOWN / UNKNOWN | website/component/tree.md<br>website/zh-CN/component/tree.md |
 
 
 ### Unmapped approved patch paths
 
-| Patch file | Raw path | Reason |
+| Patch | Raw path | Reason |
 | --- | --- | --- |
-| none | none | All 1,900 non-null patch/header pairs map; 33 /dev/null sentinels excluded. |
+| none | none | All 1,900 actual header pairs map; 33 absent-side sentinels excluded. |
 
 
-### Unmapped upstream paths — possible conflicts
+## Validation and authorization
 
-Every unique library/path is listed below; the overlap-v2 CSV records the full per-commit path sets. These paths are not guessed to be disjoint from RustUI.
-
-| Library | Raw upstream path | Commits | Reason |
-| --- | --- | --- | --- |
-| fast | .github/workflows/ci.yml | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | Cargo.lock | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | Cargo.toml | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/gpui_perf/examples/native_webview.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/path/src/abs_path.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/path/src/path_component.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/path/src/rel_path.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/fs.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/libc_type.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/markdown.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/path_list.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/paths.rs | 6 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/shell.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util/src/util.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util_macros/Cargo.toml | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/util_macros/src/util_macros.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/zlog/src/filter.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | crates/zlog/src/zlog.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | docs/architecture.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | docs/scroll-layers.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | docs/upstream-sync.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | release.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | script/prepare-release.ts | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | script/release-common.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | script/release.test.ts | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| fast | script/upstream-allowlist | 22 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | .claude-plugin/marketplace.json | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | .claude-plugin/plugin.json | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | .github/workflows/ci.yml | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | .theme-schema.json | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | Cargo.lock | 18 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | Cargo.toml | 10 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | README.md | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | README.zh-CN.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | _typos.toml | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/fps/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/fps/src/gpu/windows.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/Cargo.toml | 8 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/README.md | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/component-inventory.json | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/controls/action.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/controls/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/controls/support.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/controls/text.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/data_table/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/delegate_select/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/display/clipboard.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/lifecycle/tooltip.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/navigation/sidebar.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/retained_forms/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/structured/common.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/typed_child.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/typed_compound/mod.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/components/shell/window_effects/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/engine/quickjs/dock_api.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/engine/quickjs/entity_api.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/engine/quickjs/host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/engine/quickjs/mod.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/engine/quickjs/scheduler.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/entities.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/host/bundle.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/components/accordion.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/components/list.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/components/pagination.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/components/resizable.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/components/virtual_list.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/materialize/text_view.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/path.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/plugin.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/process.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/root.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/runtime.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/style.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/tests/render.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/value.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/view.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/src/watch.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/basic_public_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/chat_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/command_host.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/lazy_overlay_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/navigation_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/state_release_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/integration/story_gallery_host.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/shell/tests/types/fluent.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story-web/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story-web/www/src/main.js | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/Cargo.toml | 5 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/app_menus.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/gallery.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/lib.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/calendar_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/checkbox_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/clipboard_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/combobox_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/command_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/data_table_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/date_picker_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/description_list_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/dialog_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/diff_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/dock_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/dropdown_button_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/editor_diff_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/editor_story.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/hover_card_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/input_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/kbd_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/label_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/layout_direction_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/live_region_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/menu_story.rs | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/mod.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/pagination_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/popover_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/scrollbar_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/settings_story.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/sheet_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/sidebar_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/slider_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/table_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/tabs_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/tag_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/textarea_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/theme_story/color_theme_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/theme_story/mapper.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/time_field_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/tree_story.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/stories/virtual_list_story.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/story/src/title_bar.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/webview/Cargo.toml | 8 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/webview/src/composition.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/webview/src/lib.rs | 6 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/webview/src/linux.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | crates/webview/src/windows.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | docs/README.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | docs/gpui-shell.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/ai_recipes/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/app_assets/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/brush/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/brush/src/main.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/dialog_overlay/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/dock/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/editor/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/editor/src/main.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/focus_trap/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/focus_trap/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/fps_monitor/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/hello_world/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/hello_world/src/main.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/html/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/input/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/input/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/catalog.js | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/fixtures/verify-coverage.mjs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/stories/coverage.js | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/stories/foundations.js | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/stories/layouts.js | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/stories/registered.js | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/js_story/stories/status.js | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/large-text/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/link_tooltip/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/markdown/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/markdown/src/main.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/markdown_table/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/markdown_table/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/sidebar/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/sidebar/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/speech/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/speech/README.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/speech/src/main.rs | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/stream-markdown/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/syntect/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/system_monitor/Cargo.toml | 5 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/system_monitor/src/main.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/table_in_scrollable/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/table_in_scrollable/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/text_max_lines/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/text_max_lines/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/text_selection/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/text_selection/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/tig/Cargo.toml | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/tig/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/tooltip_top_edge/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/tooltip_top_edge/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/touch_selection/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/touch_selection/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/webview/Cargo.toml | 5 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/webview/src/main.rs | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/window_title/Cargo.toml | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | examples/window_title/src/main.rs | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | script/bump-gpui.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | script/check-ai | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | skills/gpui-kit-design-guides/references/design-guides.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | skills/gpui-kit/references/coding-guides.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | skills/gpui-kit/references/usage.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/primitives/editor.md | 5 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/primitives/number-input.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/primitives/scrollbar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/primitives/slider.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/primitives/textarea.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/base/text-selection.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/button.md | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/calendar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/checkbox.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/clipboard.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/combobox.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/command.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/data-table.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/date-picker.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/diff.md | 7 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/editor.md | 12 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/input.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/kbd.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/label.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/list.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/menu.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/message-scroller.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/number-input.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/popover.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/radio.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/select.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/settings.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/sidebar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/slider.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/speech.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/table.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/tabs.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/time-field.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/tooltip.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/component/tree.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/accessibility.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/action.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/event.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/faq.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/getting-started.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/index.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/installation.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/test.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/text-system.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/docs/webview.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/shell/getting-started.md | 3 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/src/layouts/BaseLayout.astro | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/src/lib/analytics.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/src/lib/nsmetry/README.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/src/lib/nsmetry/core.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/src/lib/nsmetry/index.ts | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/base/primitives/editor.md | 5 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/base/primitives/number-input.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/base/primitives/scrollbar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/base/primitives/textarea.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/base/text-selection.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/button.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/calendar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/checkbox.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/clipboard.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/combobox.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/command.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/data-table.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/date-picker.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/diff.md | 6 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/editor.md | 12 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/input.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/kbd.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/label.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/list.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/menu.md | 4 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/message-scroller.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/notification.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/number-input.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/popover.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/radio.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/select.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/settings.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/sidebar.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/slider.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/speech.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/table.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/tabs.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/time-field.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/tooltip.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/component/tree.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/accessibility.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/action.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/event.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/faq.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/getting-started.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/index.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/installation.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/test.md | 1 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/text-system.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/docs/webview.md | 2 | Outside the authenticated package-folder mappings; possible conflict |
-| kit | website/zh-CN/shell/getting-started.md | 3 | Outside the authenticated package-folder mappings; possible conflict |
-
-
-## Verification and recovery
-
-- `cargo metadata --format-version 1 --locked --offline`: exit 0.
-- Default aarch64 macOS normal/build graph: exit 0.
-- All three upgrade-pair assertions: matched.
-- 125 vendor commit trees/messages/parent chains: verified; 37 branches pushed.
-- `scripts/verify-release.sh source`: exit 0.
-- `scripts/check.sh`: exit 0; 1,879 passed, 0 failed, 7 ignored across seven library groups (1,463 / 11 / 86 / 7 / 40 / 272 / 0 passed).
-- Overlap coverage: Fast 146 git / 146 CSV; Kit 265 git / 265 CSV. All 314 file-attribution associations cross-checked against both supported patch formats.
-
-The owner authorized recovery from the earlier wrong-directory stop on 2 Dec 2026 (received 23:15:37 UTC). The original unresolved diff and diagnostics remain preserved; the corrected scratch merge passed its resolved-result checks. An exploratory unmatched glob was corrected by explicit-path discovery. The first overlap generator omitted plain unified patches; its internal association check caught that implementation error before any CSV was written. The parser was corrected once and its full comparison passed. The new CSVs were normalized to LF after the whitespace check caught the CSV writer’s default CRLF endings; the same whitespace check then passed. These execution/generation and formatting errors did not establish a substantive upstream/input validation failure; no check was weakened. See [the dry-run report](../R0-ANCESTRY-DRYRUN.md).
+- Full independent nearest-package audit: **411 commits; 1,904 path contexts; 216 a/b/c records; 0 errors**. It uses native tree/manifest reads and direct per-package `git ls-tree` blob comparisons, separately from the generator.
+- Coverage: Fast 146 git / 146 CSV; Kit 265 git / 265 CSV. CSV overlap, outside and uncertainty classifications are checked against the native contexts.
+- The pinned source and workspace checks were rerun during this correction: both exit 0; scripts/check.sh reports 1,879 passed, 0 failed and 7 ignored across seven groups.
+- The original stopped-head evidence and subsequent recovery evidence remain preserved. The owner’s 3 Dec 2026 authorization permits this correction and completion of PR #3; it waives nothing.
+- No RustUI source, Cargo file, approved patch, workflow or R0 layout is changed. The prior two-merge scratch ancestry proof remains evidence only.

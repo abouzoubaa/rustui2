@@ -31,6 +31,12 @@ No evidence paragraphs, hashes, logs, crash reports or "Record" commits. Never c
 ## Git
 - Stage explicit paths only; never `git add -A` or `git add .`. Show `git status --porcelain --untracked-files=all` before committing; it must list only intended files.
 - One commit per ticket unless told otherwise.
+- Never regenerate lockfiles wholesale; only targeted `cargo update -p <crate> --offline`, unless the ticket approves a broader update.
+- Capture exit codes (`cmd > /tmp/x.log 2>&1; echo "exit=$?"`); never pipe a check into head/tail before reading its exit code.
+- Never keep important work only in /tmp.
+
+### Routine merge
+
 Routine merge (owner standing rule, 2 Dec 2026). Codex merges its own PR without waiting for the owner only when ALL of these hold:
 1. Every acceptance criterion of the ticket is DONE; nothing is NOT DONE or NOT VERIFIED.
 2. On the exact PR head SHA, every CI check-run concluded success. The only exceptions: macos-and-web-builds and native-mvp-smoke may be skipped while no self-hosted runner exists. Any failure, cancellation, timeout, pending or other skipped check blocks the merge. A runner-acquisition failure may be re-run once.
@@ -41,10 +47,6 @@ Merge with `gh pr merge <n> --merge --match-head-commit <head SHA> --delete-bran
 Owner approval required (open the PR, report, stop, do not merge): architecture decisions (R0 layout, crate structure, public API changes, dependency or version changes beyond the ticket's stated scope); performance exceptions (accepting any REGRESSION or INCONCLUSIVE, recalibrating or loosening any budget, waiving any measured gate); visual or default changes (screen-oracle differences, screenshot approval, env-switch defaults); releases (tags, version bumps, publishing); repository settings changes; anything touching abouzoubaa/rustui. Codex never waives a failed gate.
 
 Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
-
-- Never regenerate lockfiles wholesale; only targeted `cargo update -p <crate> --offline`, unless the ticket approves a broader update.
-- Capture exit codes (`cmd > /tmp/x.log 2>&1; echo "exit=$?"`); never pipe a check into head/tail before reading its exit code.
-- Never keep important work only in /tmp.
 
 ## GPUI code (patch-only)
 - Never edit vendor/ or the owned GPUI crates (crates/rustui-gpui*, crates/rustui-block, crates/rustui-cocoa*, crates/rustui-metal, crates/rustui-objc-foundation) by hand. Every change there is a .patch file in patches/ with a manifest (pre/post hashes) and an apply script with --check/--reverse; those files change only by running that script.
