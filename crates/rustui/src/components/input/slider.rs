@@ -627,7 +627,7 @@ pub(super) fn slider_keyboard_value(
         (Axis::Horizontal, "right") | (Axis::Vertical, "up") => current + step,
         _ => return None,
     };
-    Some(value.clamp(min, max))
+    Some(normalize_accessibility_value(value, min, max, step))
 }
 
 fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f32 {
@@ -635,10 +635,10 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     if clamped == min || clamped == max {
         return clamped;
     }
-    let quotient = clamped / step;
+    let quotient = (clamped - min) / step;
     if quotient.is_finite() {
         // Match GPUI's pointer path, which divides, rounds, and multiplies in f32.
-        return (quotient.round() * step).clamp(min, max);
+        return (min + quotient.round() * step).clamp(min, max);
     }
 
     // Preserve useful normalization for direct calls with subnormal steps even
@@ -646,7 +646,7 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     let min = f64::from(min);
     let max = f64::from(max);
     let step = f64::from(step);
-    ((f64::from(clamped).clamp(min, max) / step).round() * step).clamp(min, max) as f32
+    (min + ((f64::from(clamped) - min) / step).round() * step).clamp(min, max) as f32
 }
 
 fn set_slider_accessibility_disabled(node: &mut gpui::accesskit::Node) {
@@ -1208,7 +1208,8 @@ mod tests {
     fn slider_accessibility_set_value_matches_pointer_rounding_in_range() {
         let value = -15_199.309_f32;
         let step = 188.811_3_f32;
-        let pointer_value = (value / step).round() * step;
+        let min = -20_000.0;
+        let pointer_value = min + ((value - min) / step).round() * step;
 
         assert_eq!(
             normalize_accessibility_value(value, -20_000.0, 0.0, step),
@@ -1519,10 +1520,10 @@ mod tests {
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(37.0)),
-                40.0,
+                35.0,
             ),
-            (Action::Increment, None, 50.0),
-            (Action::Decrement, None, 40.0),
+            (Action::Increment, None, 45.0),
+            (Action::Decrement, None, 35.0),
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(-100.0)),
@@ -1597,10 +1598,10 @@ mod tests {
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(37.0)),
-                40.0,
+                35.0,
             ),
-            (Action::Increment, None, 50.0),
-            (Action::Decrement, None, 40.0),
+            (Action::Increment, None, 45.0),
+            (Action::Decrement, None, 35.0),
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(200.0)),

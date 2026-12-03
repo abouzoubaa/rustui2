@@ -475,7 +475,9 @@ impl SliderState {
         self.commit_thumb_value(value, window, cx);
     }
 
-    fn handle_accessibility_set_value(
+    /// Apply a SetValue request using the same step grid as pointer input.
+    #[doc(hidden)]
+    pub fn set_accessibility_value(
         &mut self,
         data: Option<&ActionData>,
         window: &mut Window,
@@ -775,7 +777,7 @@ impl RenderOnce for Slider {
                     let state = slider_state.clone();
                     move |data, window, cx| {
                         state.update(cx, |state, cx| {
-                            state.handle_accessibility_set_value(data, window, cx);
+                            state.set_accessibility_value(data, window, cx);
                         });
                     }
                 })
@@ -1548,6 +1550,24 @@ mod tests {
     }
 
     #[gpui::test]
+    fn pointer_keyboard_and_accessibility_share_the_minimum_step_origin(cx: &mut gpui::TestAppContext) {
+        let (state, cx) = sized(SliderState::new().min(5.).max(95.).step(10.).default_value(25.), cx);
+        let value = |cx: &gpui::VisualTestContext| state.read_with(cx, |state, _| state.value().end());
+        drag(&state, 100. * (37. - 5.) / 90., false, cx);
+        assert_eq!(value(cx), 35.);
+        state.update_in(cx, |state, window, cx| {
+            state.set_value(25., window, cx);
+            state.step_thumb(false, 10., window, cx);
+        });
+        assert_eq!(value(cx), 35.);
+        state.update_in(cx, |state, window, cx| {
+            state.set_value(25., window, cx);
+            state.set_accessibility_value(Some(&ActionData::NumericValue(37.)), window, cx);
+        });
+        assert_eq!(value(cx), 35.);
+    }
+
+    #[gpui::test]
     fn a_right_to_left_slider_grows_from_the_right(cx: &mut gpui::TestAppContext) {
         let (state, cx) = sized(SliderState::new().step(25.), cx);
         cx.update(|_, cx| crate::LayoutDirection::Rtl.set_global(cx));
@@ -1646,7 +1666,7 @@ mod tests {
         });
         let set = |target, cx: &mut gpui::VisualTestContext| {
             state.update_in(cx, |state, window, cx| {
-                state.handle_accessibility_set_value(
+                state.set_accessibility_value(
                     Some(&ActionData::NumericValue(target)),
                     window,
                     cx,

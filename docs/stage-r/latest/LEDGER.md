@@ -615,3 +615,7 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 | `patches/retired/kit08-history/r15b-popup-menu-recovery-v1.patch` | not in v0.6.0 |
 | `patches/retired/kit08-history/t13-modal-focus-recovery-v1-kit08.patch` | not in v0.6.0 |
 | `patches/retired/kit08-history/t17-inert-focus-scope-v1-kit08.patch` | not in v0.6.0 |
+
+## R-LATEST-1 round 2
+
+- L-0046. Owner decision, 3 Dec 2026. On b9a7a504, slider_accessibility_handlers_update_bound_value_and_respect_range_step passed with SetValue(37) → 40 for minimum 5 and step 10. On Kit 0.12.0, pointer, keyboard and accessibility use the grid starting at 5, so the new result is 35.
