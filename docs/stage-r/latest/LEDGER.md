@@ -727,3 +727,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0115. Restore focus memory, activation observers and owner-aware scoping alongside Kit 0.12’s initial-focus scheduling. Both sheet reactivation cases now pass. Dialog initial focus and remaining native assertions are tracked in KNOWN-FAILURES.md.
 
 - L-0063. The same rendered test checks the actual popup bounds on v0.6.0 and Kit 0.12.0. Automatic width, explicit width, font changes and updated option titles pass.
+
+- L-0198. CI run 47165578775 lost the TLS connection fetching rusty-fork. The two existing download retries now cover interrupted transfers. SHA-256 validation still precedes cache insertion. Local origin audit verified all 1,000 archives.
