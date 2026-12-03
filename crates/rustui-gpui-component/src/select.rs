@@ -753,6 +753,7 @@ where
                                 bounds,
                                 v_flex()
                                     .occlude()
+                                    .debug_selector(|| "rustui-select-popup-test".to_owned())
                                     .map(|this| match self.state.menu_width {
                                         Length::Auto => this.w(automatic_menu_width),
                                         Length::Definite(w) => this.w(w),
