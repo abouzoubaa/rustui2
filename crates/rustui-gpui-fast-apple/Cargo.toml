@@ -56,7 +56,8 @@ path = "src/gpui_apple.rs"
 doctest = false
 
 [dependencies.gpui]
-version = "^0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 default-features = false
 package = "gpui-fast"
 

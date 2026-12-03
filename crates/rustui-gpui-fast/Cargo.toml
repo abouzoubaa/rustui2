@@ -147,7 +147,8 @@ version = "7.7.1"
 optional = true
 
 [dependencies.gpui_macros]
-version = "^0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast-macros"
 package = "gpui-fast-macros"
 
 [dependencies.gpui_shared_string]

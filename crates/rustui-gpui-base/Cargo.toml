@@ -37,16 +37,13 @@ resolver = "2"
 
 [features]
 decimal = ["dep:rust_decimal"]
-default = ["gpui-pre"]
+default = ["gpui-fast"]
 gpui-fast = ["dep:gpui-fast"]
-gpui-pre = ["dep:gpui"]
 inspector = [
     "gpui_macros/inspector",
-    "gpui?/inspector",
     "gpui-fast?/inspector",
 ]
 test-support = [
-    "gpui?/test-support",
     "gpui-fast?/test-support",
     "dep:image",
 ]
@@ -98,20 +95,17 @@ version = "0.3"
 [dependencies.futures]
 version = "0.3"
 
-[dependencies.gpui]
-version = "=0.3.15"
-optional = true
-package = "gpui-pre"
-
 [dependencies.gpui-fast]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.gpui_macros]
-version = "=0.3.15"
-package = "gpui-pre-macros"
+version = "=0.1.20"
+path = "../rustui-gpui-fast-macros"
+package = "gpui-fast-macros"
 
 [dependencies.html5ever]
 version = "0.27"
@@ -198,16 +192,9 @@ version = "1"
 [dev-dependencies.criterion]
 version = "0.8"
 
-[dev-dependencies.gpui]
-version = "=0.3.15"
-features = [
-    "test-support",
-    "bench-support",
-]
-package = "gpui-pre"
-
 [dev-dependencies.gpui-fast]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 features = [
     "windows-manifest-provided-by-host",
     "test-support",
@@ -216,7 +203,8 @@ features = [
 package = "gpui-fast"
 
 [dev-dependencies.gpui-fast-platform]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast-platform"
 features = [
     "font-kit",
     "wayland",
@@ -227,19 +215,6 @@ features = [
 ]
 default-features = false
 package = "gpui-fast-platform"
-
-[dev-dependencies.gpui_platform]
-version = "=0.3.15"
-features = [
-    "font-kit",
-    "wayland",
-    "runtime_shaders",
-    "bench-support",
-    "multithreaded",
-    "x11",
-]
-default-features = false
-package = "gpui-pre-platform"
 
 [dev-dependencies.image]
 version = "0.25"

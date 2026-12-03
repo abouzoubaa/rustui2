@@ -37,9 +37,8 @@ repository = "https://github.com/longbridge/gpui-kit"
 resolver = "2"
 
 [features]
-default = ["gpui-pre"]
+default = ["gpui-fast"]
 gpui-fast = ["dep:gpui-fast"]
-gpui-pre = ["dep:gpui"]
 
 [lib]
 name = "gpui_kit_assets"
@@ -64,13 +63,9 @@ path = "tests/icons.rs"
 [dependencies.anyhow]
 version = "1"
 
-[dependencies.gpui]
-version = "=0.3.15"
-optional = true
-package = "gpui-pre"
-
 [dependencies.gpui-fast]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
@@ -79,7 +74,8 @@ package = "gpui-fast"
 version = "0.4"
 
 [dev-dependencies.gpui-fast-platform]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast-platform"
 features = [
     "font-kit",
     "wayland",
@@ -89,18 +85,6 @@ features = [
 ]
 default-features = false
 package = "gpui-fast-platform"
-
-[dev-dependencies.gpui_platform]
-version = "=0.3.15"
-features = [
-    "font-kit",
-    "wayland",
-    "runtime_shaders",
-    "multithreaded",
-    "x11",
-]
-default-features = false
-package = "gpui-pre-platform"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.rust-embed]
 version = "8.7.2"

@@ -40,20 +40,14 @@ ignored = ["gpui_macros"]
 
 [features]
 decimal = ["gpui-base/decimal"]
-default = ["gpui-pre"]
+default = ["gpui-fast"]
 gpui-fast = [
     "dep:gpui-fast",
     "gpui-base/gpui-fast",
     "gpui-kit-assets/gpui-fast",
 ]
-gpui-pre = [
-    "dep:gpui",
-    "gpui-base/gpui-pre",
-    "gpui-kit-assets/gpui-pre",
-]
 inspector = [
     "gpui_macros/inspector",
-    "gpui?/inspector",
     "gpui-base/inspector",
     "gpui-fast?/inspector",
 ]
@@ -79,7 +73,6 @@ syntect = [
     "dep:two-face",
 ]
 test-support = [
-    "gpui?/test-support",
     "gpui-base/test-support",
     "gpui-fast?/test-support",
 ]
@@ -289,31 +282,30 @@ version = "1"
 [dependencies.enum-iterator]
 version = "2.1.0"
 
-[dependencies.gpui]
-version = "=0.3.15"
-optional = true
-package = "gpui-pre"
-
 [dependencies.gpui-base]
-version = "0.12.0"
+version = "=0.12.0"
+path = "../rustui-gpui-base"
 default-features = false
 
 [dependencies.gpui-component-macros]
 version = "0.12.0"
 
 [dependencies.gpui-fast]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.gpui-kit-assets]
-version = "0.12.0"
+version = "=0.12.0"
+path = "../rustui-gpui-kit-assets"
 default-features = false
 
 [dependencies.gpui_macros]
-version = "=0.3.15"
-package = "gpui-pre-macros"
+version = "=0.1.20"
+path = "../rustui-gpui-fast-macros"
+package = "gpui-fast-macros"
 
 [dependencies.instant]
 version = "0.1"
@@ -414,13 +406,9 @@ version = "0.2"
 [dependencies.uuid]
 version = "1.10"
 
-[dev-dependencies.gpui]
-version = "=0.3.15"
-features = ["test-support"]
-package = "gpui-pre"
-
 [dev-dependencies.gpui-fast]
-version = "0.1.20"
+version = "=0.1.20"
+path = "../rustui-gpui-fast"
 features = [
     "windows-manifest-provided-by-host",
     "test-support",

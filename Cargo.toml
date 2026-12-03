@@ -42,12 +42,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 chrono = "=0.4.45"
 
-# Approved Zed snapshot, repackaged by Longbridge; see docs/UPSTREAM_AUDIT.md.
-gpui = { package = "gpui-fast", path = "crates/rustui-gpui-fast", version = "=0.1.14" }
-gpui_platform = { package = "gpui-fast-platform", path = "crates/rustui-gpui-fast-platform", version = "=0.1.14", features = ["font-kit", "runtime_shaders"] }
-gpui-component = { path = "crates/rustui-gpui-component", version = "=0.9.1", default-features = false, features = ["gpui-fast"] }
-gpui-base = { package = "gpui-base", path = "crates/rustui-gpui-base", version = "=0.9.1", default-features = false, features = ["gpui-fast"] }
-gpui-kit-assets = { path = "crates/rustui-gpui-kit-assets", version = "=0.9.1", features = ["gpui-fast"] }
+# GPUI Fast and GPUI Kit foundation packages imported from crates.io.
+gpui = { package = "gpui-fast", path = "crates/rustui-gpui-fast", version = "=0.1.20" }
+gpui_platform = { package = "gpui-fast-platform", path = "crates/rustui-gpui-fast-platform", version = "=0.1.20", features = ["font-kit", "runtime_shaders"] }
+gpui-component = { path = "crates/rustui-gpui-component", version = "=0.12.0", default-features = false, features = ["gpui-fast"] }
+gpui-base = { package = "gpui-base", path = "crates/rustui-gpui-base", version = "=0.12.0", default-features = false, features = ["gpui-fast"] }
+gpui-kit-assets = { path = "crates/rustui-gpui-kit-assets", version = "=0.12.0", default-features = false, features = ["gpui-fast"] }
 
 [workspace.lints.clippy]
 correctness = { level = "deny", priority = -1 }
@@ -57,15 +57,13 @@ complexity = { level = "warn", priority = -1 }
 style = { level = "warn", priority = -1 }
 
 [patch.crates-io]
-# Normalize dormant registry references to the same owned macOS Fast packages.
+# Resolve transitive Fast edges to the same owned engine.
 gpui-fast = { path = "crates/rustui-gpui-fast" }
 gpui-fast-platform = { path = "crates/rustui-gpui-fast-platform" }
 gpui-fast-macos = { path = "crates/rustui-gpui-fast-macos" }
 gpui-fast-apple = { path = "crates/rustui-gpui-fast-apple" }
 gpui-fast-macros = { path = "crates/rustui-gpui-fast-macros" }
 cosmic-text = { path = "vendor/cosmic-text-0.19.0" }
-# Keep upstream package versions pinned while reproducibly applying the
-# approved GPUI patches; see patches/README.md.
 
 [profile.release]
 lto = "thin"
