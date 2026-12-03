@@ -19,6 +19,7 @@ pub(crate) mod frame_pacing;
 pub(crate) mod immediate_present;
 pub(crate) mod present_order;
 pub(crate) mod presented;
+pub(crate) mod late_drawable;
 #[cfg(feature = "font-kit")]
 pub(crate) mod font_fallbacks;
 #[cfg(feature = "font-kit")]

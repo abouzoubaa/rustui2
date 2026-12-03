@@ -570,6 +570,24 @@ impl MetalRenderer {
             gpui::fast_order_defer();
             return;
         }
+        // Retained or partial frames select their work after the drawable's true size is known.
+        // Direct frames can prepare Fast's tiles and instance bindings before acquiring it.
+        let encoding = crate::fast::damage::encode::Scope::new(scene);
+        let staged = if prepared.mode == crate::fast::damage::frame::Mode::Direct
+            && !self.presents_with_transaction
+            && self.immediate.count() < layer.maximumDrawableCount()
+            && crate::fast::late_drawable::enabled()
+        {
+            match self.prepare_frame_instances(scene) {
+                Ok(frame) => Some(frame),
+                Err(error) => {
+                    log::error!("failed to prepare render instances: {error:#}");
+                    return;
+                }
+            }
+        } else {
+            None
+        };
         let Some(drawable) = crate::fast::immediate_present::next_drawable(&layer, &self.immediate, false) else {
             gpui::fast_order_defer();
             log::error!(
@@ -597,8 +615,8 @@ impl MetalRenderer {
             &texture,
             viewport_size,
             prepared,
-            None,
-            crate::fast::damage::encode::Scope::new(scene),
+            staged,
+            encoding,
         ) {
             Ok(command_buffer) => command_buffer,
             Err(error) => {
