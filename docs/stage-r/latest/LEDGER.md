@@ -623,3 +623,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0098. The v0.6.0 inert_scope_skips_tab_and_rejects_direct_focus test passed before porting traversal and direct-focus filtering.
 
 - L-0065. grid_accessibility_tree_exposes_readonly_sort_and_header_indices passed on v0.6.0 before the ordinary-source port.
+
+- L-0042. rendered_split_divider_drag_resizes_the_first_panel passed on v0.6.0 before the ordinary-source port.
