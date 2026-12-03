@@ -1,0 +1,609 @@
+# R-LATEST migration ledger, part 1
+
+Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. Groups iii and iv belong to LEDGER-2. LEDGER-3 assigns the remaining tests and verifies the baseline. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
+
+JSON lists in the CSV store duplicate paths, package-relative paths (including both rename endpoints), and overlapping upstream commits. A verified test identity is attached only when provenance names it and its exact name appeared in the green check output.
+
+## Coverage checks
+
+| Group | Items | NOT FOUND purposes | likely-solved-upstream | unverified |
+| --- | ---: | ---: | ---: | ---: |
+| dep | 29 | 0 | 0 | 29 |
+| i | 148 | 0 | 0 | 148 |
+| ii | 0 | 0 | 0 | 0 |
+
+All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Group ii emits a separate row only for a file without approved-patch attribution.
+
+## Classification examples
+
+- L-0033 and L-0099 add read-only and sort semantics to the accessibility tree. L-0039 adds disabled state and validation descriptions. Each goes to R-LATEST-5 with accessibility tests.
+- L-0048 fixes row-local bidirectional geometry. Its text behavior belongs in R-LATEST-4. The file overlaps latency changes from other patches.
+- L-0078–L-0080 cover native anchored popup placement, teardown and first-frame deferral. The first two go to the widget batch. The deferral belongs with frame scheduling and carries no display-sync label.
+- L-0126 adds completed-edit draw-first scheduling. L-0155 wires the editor into that scheduling, so their G5 tests belong in their respective core and editor batches.
+- L-0154 caches empty injection results. L-0166–L-0167 change the Enter strategy. Their L9 and Enter cheap-first metrics remain separate.
+
+## Group ii file coverage
+
+| Changed Rust file | Ledger items |
+| --- | --- |
+| `crates/rustui-gpui-base/src/calendar.rs` | L-0034, L-0049, L-0050, L-0051, L-0177 |
+| `crates/rustui-gpui-base/src/input/base/element.rs` | L-0076, L-0156, L-0159, L-0165, L-0168, L-0173, L-0175 |
+| `crates/rustui-gpui-base/src/input/base/layout.rs` | L-0173 |
+| `crates/rustui-gpui-base/src/input/base/prepaint_reuse.rs` | L-0156, L-0157, L-0173 |
+| `crates/rustui-gpui-base/src/input/base/state.rs` | L-0039, L-0155, L-0156, L-0158, L-0159, L-0161, L-0162, L-0166, L-0167, L-0168, L-0173, L-0175, L-0177 |
+| `crates/rustui-gpui-base/src/input/base/tab_stops.rs` | L-0095, L-0096, L-0102 |
+| `crates/rustui-gpui-base/src/input/editor/display_map/inline_line.rs` | L-0173 |
+| `crates/rustui-gpui-base/src/input/editor/display_map/text_wrapper.rs` | L-0168, L-0173 |
+| `crates/rustui-gpui-base/src/input/editor/highlighting.rs` | L-0076 |
+| `crates/rustui-gpui-base/src/input/mod.rs` | L-0157, L-0168, L-0173, L-0175 |
+| `crates/rustui-gpui-base/src/resizable/panel.rs` | L-0041, L-0042, L-0177 |
+| `crates/rustui-gpui-base/src/scroll_bounce.rs` | L-0043, L-0177 |
+| `crates/rustui-gpui-base/src/slider.rs` | L-0044, L-0045, L-0046, L-0047, L-0177 |
+| `crates/rustui-gpui-base/src/text/inline.rs` | L-0102 |
+| `crates/rustui-gpui-base/src/toolbar.rs` | L-0084, L-0177 |
+| `crates/rustui-gpui-base/src/tree.rs` | L-0066, L-0085, L-0087, L-0088, L-0091, L-0177 |
+| `crates/rustui-gpui-component/src/dialog/dialog.rs` | L-0105 |
+| `crates/rustui-gpui-component/src/diff/state.rs` | L-0068 |
+| `crates/rustui-gpui-component/src/highlighter/draw_first_background.rs` | L-0161, L-0162, L-0163, L-0164, L-0165, L-0170, L-0171 |
+| `crates/rustui-gpui-component/src/highlighter/draw_first_cache.rs` | L-0161, L-0162, L-0163, L-0170 |
+| `crates/rustui-gpui-component/src/highlighter/draw_first_folds.rs` | L-0169, L-0170, L-0171, L-0172 |
+| `crates/rustui-gpui-component/src/highlighter/highlighter.rs` | L-0068, L-0154, L-0161, L-0162, L-0163, L-0164, L-0171 |
+| `crates/rustui-gpui-component/src/highlighter/input_adapter.rs` | L-0155, L-0157, L-0160, L-0161, L-0162, L-0163, L-0164, L-0165, L-0168, L-0170, L-0171, L-0175 |
+| `crates/rustui-gpui-component/src/highlighter/rust_empty.rs` | L-0154, L-0157, L-0161, L-0164 |
+| `crates/rustui-gpui-component/src/highlighter/rust_empty_tests.rs` | L-0154 |
+| `crates/rustui-gpui-component/src/highlighter/rust_injection_ranges.rs` | L-0157, L-0164 |
+| `crates/rustui-gpui-component/src/input/input.rs` | L-0039, L-0076 |
+| `crates/rustui-gpui-component/src/input/mod.rs` | L-0167 |
+| `crates/rustui-gpui-component/src/input/syntax_context.rs` | L-0070, L-0167 |
+| `crates/rustui-gpui-component/src/lib.rs` | L-0105 |
+| `crates/rustui-gpui-component/src/list/list.rs` | L-0058, L-0081, L-0177 |
+| `crates/rustui-gpui-component/src/menu/dropdown_menu.rs` | L-0092, L-0177 |
+| `crates/rustui-gpui-component/src/menu/menu_item.rs` | L-0093 |
+| `crates/rustui-gpui-component/src/menu/popup_menu.rs` | L-0057, L-0094, L-0177 |
+| `crates/rustui-gpui-component/src/root.rs` | L-0105, L-0115 |
+| `crates/rustui-gpui-component/src/searchable_list/adapter.rs` | L-0058 |
+| `crates/rustui-gpui-component/src/searchable_list/item.rs` | L-0058 |
+| `crates/rustui-gpui-component/src/select.rs` | L-0059, L-0060, L-0061, L-0062, L-0063, L-0177 |
+| `crates/rustui-gpui-component/src/sheet.rs` | L-0104, L-0177 |
+| `crates/rustui-gpui-component/src/sidebar/menu.rs` | L-0064 |
+| `crates/rustui-gpui-component/src/table/data_table.rs` | L-0065 |
+| `crates/rustui-gpui-component/src/table/state.rs` | L-0065 |
+| `crates/rustui-gpui-component/src/time/calendar.rs` | L-0051, L-0052, L-0177 |
+| `crates/rustui-gpui-component/src/time/date_picker.rs` | L-0049, L-0051, L-0053, L-0054, L-0055, L-0177 |
+| `crates/rustui-gpui-component/src/toolbar.rs` | L-0084 |
+| `crates/rustui-gpui-component/src/tree.rs` | L-0066, L-0177 |
+| `crates/rustui-gpui-component/src/window_ext.rs` | L-0105 |
+| `crates/rustui-gpui-fast-apple/src/display_link.rs` | L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/composition.rs` | L-0128 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/allocation_probe.rs` | L-0134, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/budget.rs` | L-0128, L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/cpu.rs` | L-0129 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/diagnosis.rs` | L-0151, L-0152 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/encode.rs` | L-0129 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame.rs` | L-0119, L-0120, L-0125, L-0151, L-0152 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame/backoff.rs` | L-0129 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame/proof.rs` | L-0119, L-0120, L-0123, L-0125, L-0128, L-0129, L-0131, L-0132, L-0134, L-0135, L-0140 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame/proof/backoff.rs` | L-0129 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame/proof/policy.rs` | L-0129 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/frame/proof/scroll.rs` | L-0122, L-0123 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/inputs.rs` | L-0121, L-0125 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/log.rs` | L-0129, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/metrics.rs` | L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/mod.rs` | L-0151, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/order_probe.rs` | L-0130, L-0131 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/partial.rs` | L-0120 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan.rs` | L-0121, L-0129, L-0151, L-0152, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/cache.rs` | L-0129, L-0132, L-0134, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/declared.rs` | L-0123, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/fixed.rs` | L-0129, L-0151, L-0152 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/hover_order.rs` | L-0131 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/scroll.rs` | L-0122, L-0123 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/scroll_declared.rs` | L-0122 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/plan/views.rs` | L-0134, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/retained.rs` | L-0119, L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/ring.rs` | L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/shaders.rs` | L-0120, L-0124, L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/shift.rs` | L-0122, L-0123, L-0151, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/verify.rs` | L-0125, L-0129, L-0135, L-0151, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/damage/view_sizes.rs` | L-0133, L-0135 |
+| `crates/rustui-gpui-fast-apple/src/fast/frame_pacing.rs` | L-0127, L-0151, L-0152 |
+| `crates/rustui-gpui-fast-apple/src/fast/immediate_present.rs` | L-0138, L-0146, L-0151, L-0152, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/late_drawable.rs` | L-0136, L-0140 |
+| `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` | L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs` | L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs` | L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/mod.rs` | L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/paths.rs` | L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/present_order.rs` | L-0144, L-0146, L-0148, L-0151, L-0153 |
+| `crates/rustui-gpui-fast-apple/src/fast/presented.rs` | L-0151 |
+| `crates/rustui-gpui-fast-apple/src/fast/rounded_clip.rs` | L-0121, L-0123 |
+| `crates/rustui-gpui-fast-apple/src/metal_atlas.rs` | L-0121 |
+| `crates/rustui-gpui-fast-apple/src/metal_renderer.rs` | L-0151 |
+| `crates/rustui-gpui-fast-macos/src/display_link.rs` | L-0127, L-0152, L-0153 |
+| `crates/rustui-gpui-fast-macos/src/fast/composition.rs` | L-0136, L-0145, L-0146 |
+| `crates/rustui-gpui-fast-macos/src/fast/display_sync.rs` | L-0136 |
+| `crates/rustui-gpui-fast-macos/src/fast/frame_pacing.rs` | L-0127, L-0144, L-0151, L-0152 |
+| `crates/rustui-gpui-fast-macos/src/fast/immediate_present.rs` | L-0138 |
+| `crates/rustui-gpui-fast-macos/src/fast/mod.rs` | L-0151, L-0153 |
+| `crates/rustui-gpui-fast-macos/src/fast/present_order.rs` | L-0146 |
+| `crates/rustui-gpui-fast-macos/src/platform.rs` | L-0078, L-0143 |
+| `crates/rustui-gpui-fast-macos/src/window.rs` | L-0078, L-0079, L-0080, L-0150, L-0151 |
+| `crates/rustui-gpui-fast/src/app.rs` | L-0126 |
+| `crates/rustui-gpui-fast/src/app/test_context.rs` | L-0078, L-0083, L-0135, L-0151, L-0153 |
+| `crates/rustui-gpui-fast/src/elements/div.rs` | L-0033, L-0072, L-0086, L-0123, L-0135 |
+| `crates/rustui-gpui-fast/src/elements/uniform_list.rs` | L-0122, L-0149, L-0151, L-0152 |
+| `crates/rustui-gpui-fast/src/fast/a11y.rs` | L-0082 |
+| `crates/rustui-gpui-fast/src/fast/change_present.rs` | L-0118, L-0136, L-0139, L-0143, L-0145, L-0151, L-0152, L-0153 |
+| `crates/rustui-gpui-fast/src/fast/damage/declared.rs` | L-0135, L-0151 |
+| `crates/rustui-gpui-fast/src/fast/damage/mod.rs` | L-0123, L-0129, L-0135 |
+| `crates/rustui-gpui-fast/src/fast/damage/replay.rs` | L-0122, L-0123, L-0129, L-0130, L-0133, L-0134, L-0135 |
+| `crates/rustui-gpui-fast/src/fast/damage/scroll.rs` | L-0122, L-0123 |
+| `crates/rustui-gpui-fast/src/fast/edit_present.rs` | L-0126, L-0136, L-0143, L-0151 |
+| `crates/rustui-gpui-fast/src/fast/frame_pacing.rs` | L-0127, L-0152 |
+| `crates/rustui-gpui-fast/src/fast/frame_recorder.rs` | L-0117, L-0135, L-0151 |
+| `crates/rustui-gpui-fast/src/fast/g5_profile.rs` | L-0136, L-0137, L-0153 |
+| `crates/rustui-gpui-fast/src/fast/glyphs.rs` | L-0131 |
+| `crates/rustui-gpui-fast/src/fast/immediate_present.rs` | L-0118, L-0126, L-0127, L-0136, L-0138, L-0139, L-0143, L-0145, L-0146, L-0151 |
+| `crates/rustui-gpui-fast/src/fast/interactivity.rs` | L-0033, L-0086 |
+| `crates/rustui-gpui-fast/src/fast/latency_breakdown.rs` | L-0151, L-0152 |
+| `crates/rustui-gpui-fast/src/fast/mod.rs` | L-0117, L-0147, L-0151 |
+| `crates/rustui-gpui-fast/src/fast/native_scheduler.rs` | L-0136, L-0139, L-0143 |
+| `crates/rustui-gpui-fast/src/fast/owner_present.rs` | L-0141, L-0142 |
+| `crates/rustui-gpui-fast/src/fast/present_hint.rs` | L-0119, L-0147 |
+| `crates/rustui-gpui-fast/src/fast/present_order.rs` | L-0118, L-0146, L-0151, L-0153 |
+| `crates/rustui-gpui-fast/src/fast/rounded_clip_scene.rs` | L-0129 |
+| `crates/rustui-gpui-fast/src/fast/tab_stop.rs` | L-0098 |
+| `crates/rustui-gpui-fast/src/gpui.rs` | L-0119, L-0147, L-0151, L-0153 |
+| `crates/rustui-gpui-fast/src/key_dispatch.rs` | L-0097 |
+| `crates/rustui-gpui-fast/src/platform.rs` | L-0048, L-0078, L-0127, L-0138, L-0145, L-0146 |
+| `crates/rustui-gpui-fast/src/platform/test/window.rs` | L-0078 |
+| `crates/rustui-gpui-fast/src/scene.rs` | L-0129 |
+| `crates/rustui-gpui-fast/src/subscription.rs` | L-0141 |
+| `crates/rustui-gpui-fast/src/text_system/line.rs` | L-0048 |
+| `crates/rustui-gpui-fast/src/text_system/line_layout.rs` | L-0048 |
+| `crates/rustui-gpui-fast/src/window.rs` | L-0074, L-0075, L-0078, L-0097, L-0098, L-0117, L-0147, L-0151 |
+| `crates/rustui-gpui-fast/src/window/a11y.rs` | L-0072 |
+| `crates/rustui-gpui-fast/src/window/a11y/debug.rs` | L-0033, L-0073, L-0153 |
+| `crates/rustui-gpui-web/src/ime_mirror.rs` | L-0111 |
+| `crates/rustui-gpui-web/src/run_replacements.rs` | L-0102 |
+| `crates/rustui-gpui-web/src/text_system.rs` | L-0103 |
+| `crates/rustui-gpui-web/src/window.rs` | L-0111 |
+| `crates/rustui-gpui-wgpu/src/cosmic_text_system.rs` | L-0102, L-0103 |
+| `crates/rustui-gpui-windows/src/direct_write.rs` | L-0102 |
+| `crates/rustui-gpui/src/app/test_context.rs` | L-0106, L-0177 |
+| `crates/rustui-gpui/src/elements/div.rs` | L-0099, L-0112, L-0113, L-0177 |
+| `crates/rustui-gpui/src/key_dispatch.rs` | L-0115 |
+| `crates/rustui-gpui/src/platform.rs` | L-0102, L-0103, L-0106, L-0177 |
+| `crates/rustui-gpui/src/platform/test/window.rs` | L-0106, L-0110 |
+| `crates/rustui-gpui/src/tab_stop.rs` | L-0116 |
+| `crates/rustui-gpui/src/text_system/line.rs` | L-0102, L-0103 |
+| `crates/rustui-gpui/src/text_system/line_layout.rs` | L-0102, L-0103 |
+| `crates/rustui-gpui/src/window.rs` | L-0106, L-0111, L-0115, L-0116, L-0177 |
+| `crates/rustui-gpui/src/window/a11y.rs` | L-0101 |
+| `crates/rustui-gpui/src/window/a11y/debug.rs` | L-0099, L-0100, L-0114, L-0177 |
+| `vendor/gpui-base-0.9.1/src/calendar.rs` | L-0034, L-0049, L-0050, L-0051, L-0177 |
+| `vendor/gpui-base-0.9.1/src/input/base/element.rs` | L-0076, L-0156, L-0159, L-0165, L-0168, L-0173, L-0175 |
+| `vendor/gpui-base-0.9.1/src/input/base/layout.rs` | L-0173 |
+| `vendor/gpui-base-0.9.1/src/input/base/prepaint_reuse.rs` | L-0156, L-0157, L-0173 |
+| `vendor/gpui-base-0.9.1/src/input/base/state.rs` | L-0039, L-0155, L-0156, L-0158, L-0159, L-0161, L-0162, L-0166, L-0167, L-0168, L-0173, L-0175, L-0177 |
+| `vendor/gpui-base-0.9.1/src/input/base/tab_stops.rs` | L-0095, L-0096, L-0102 |
+| `vendor/gpui-base-0.9.1/src/input/editor/display_map/inline_line.rs` | L-0173 |
+| `vendor/gpui-base-0.9.1/src/input/editor/display_map/text_wrapper.rs` | L-0168, L-0173 |
+| `vendor/gpui-base-0.9.1/src/input/editor/highlighting.rs` | L-0076 |
+| `vendor/gpui-base-0.9.1/src/input/mod.rs` | L-0157, L-0168, L-0173, L-0175 |
+| `vendor/gpui-base-0.9.1/src/resizable/panel.rs` | L-0041, L-0042, L-0177 |
+| `vendor/gpui-base-0.9.1/src/slider.rs` | L-0044, L-0045, L-0046, L-0047, L-0177 |
+| `vendor/gpui-base-0.9.1/src/text/inline.rs` | L-0102 |
+| `vendor/gpui-base-0.9.1/src/toolbar.rs` | L-0084, L-0177 |
+| `vendor/gpui-base-0.9.1/src/tree.rs` | L-0066, L-0085, L-0087, L-0088, L-0091, L-0177 |
+| `vendor/gpui-component-0.9.1/src/dialog/dialog.rs` | L-0105 |
+| `vendor/gpui-component-0.9.1/src/diff/state.rs` | L-0068 |
+| `vendor/gpui-component-0.9.1/src/highlighter/draw_first_background.rs` | L-0161, L-0162, L-0163, L-0164, L-0165, L-0170, L-0171 |
+| `vendor/gpui-component-0.9.1/src/highlighter/draw_first_cache.rs` | L-0161, L-0162, L-0163, L-0170 |
+| `vendor/gpui-component-0.9.1/src/highlighter/draw_first_folds.rs` | L-0169, L-0170, L-0171, L-0172 |
+| `vendor/gpui-component-0.9.1/src/highlighter/highlighter.rs` | L-0068, L-0154, L-0161, L-0162, L-0163, L-0164, L-0171 |
+| `vendor/gpui-component-0.9.1/src/highlighter/input_adapter.rs` | L-0155, L-0157, L-0160, L-0161, L-0162, L-0163, L-0164, L-0165, L-0168, L-0170, L-0171, L-0175 |
+| `vendor/gpui-component-0.9.1/src/highlighter/rust_empty.rs` | L-0154, L-0157, L-0161, L-0164 |
+| `vendor/gpui-component-0.9.1/src/highlighter/rust_empty_tests.rs` | L-0154 |
+| `vendor/gpui-component-0.9.1/src/highlighter/rust_injection_ranges.rs` | L-0157, L-0164 |
+| `vendor/gpui-component-0.9.1/src/input/input.rs` | L-0039, L-0076 |
+| `vendor/gpui-component-0.9.1/src/input/mod.rs` | L-0167 |
+| `vendor/gpui-component-0.9.1/src/input/syntax_context.rs` | L-0070, L-0167 |
+| `vendor/gpui-component-0.9.1/src/lib.rs` | L-0105 |
+| `vendor/gpui-component-0.9.1/src/list/list.rs` | L-0058, L-0081, L-0177 |
+| `vendor/gpui-component-0.9.1/src/menu/dropdown_menu.rs` | L-0092, L-0177 |
+| `vendor/gpui-component-0.9.1/src/menu/menu_item.rs` | L-0093 |
+| `vendor/gpui-component-0.9.1/src/menu/popup_menu.rs` | L-0057, L-0094, L-0177 |
+| `vendor/gpui-component-0.9.1/src/root.rs` | L-0105, L-0115 |
+| `vendor/gpui-component-0.9.1/src/searchable_list/adapter.rs` | L-0058 |
+| `vendor/gpui-component-0.9.1/src/searchable_list/item.rs` | L-0058 |
+| `vendor/gpui-component-0.9.1/src/select.rs` | L-0059, L-0060, L-0061, L-0062, L-0063, L-0177 |
+| `vendor/gpui-component-0.9.1/src/sheet.rs` | L-0104, L-0177 |
+| `vendor/gpui-component-0.9.1/src/sidebar/menu.rs` | L-0064 |
+| `vendor/gpui-component-0.9.1/src/table/data_table.rs` | L-0065 |
+| `vendor/gpui-component-0.9.1/src/table/state.rs` | L-0065 |
+| `vendor/gpui-component-0.9.1/src/time/calendar.rs` | L-0051, L-0052, L-0177 |
+| `vendor/gpui-component-0.9.1/src/time/date_picker.rs` | L-0049, L-0051, L-0053, L-0054, L-0055, L-0177 |
+| `vendor/gpui-component-0.9.1/src/toolbar.rs` | L-0084 |
+| `vendor/gpui-component-0.9.1/src/tree.rs` | L-0066, L-0177 |
+| `vendor/gpui-component-0.9.1/src/window_ext.rs` | L-0105 |
+| `vendor/gpui-fast-0.1.14/src/app.rs` | L-0126 |
+| `vendor/gpui-fast-0.1.14/src/app/test_context.rs` | L-0078, L-0083, L-0135, L-0151, L-0153 |
+| `vendor/gpui-fast-0.1.14/src/elements/div.rs` | L-0033, L-0072, L-0086, L-0123, L-0135 |
+| `vendor/gpui-fast-0.1.14/src/elements/uniform_list.rs` | L-0122, L-0149, L-0151, L-0152 |
+| `vendor/gpui-fast-0.1.14/src/fast/a11y.rs` | L-0082 |
+| `vendor/gpui-fast-0.1.14/src/fast/change_present.rs` | L-0118, L-0136, L-0139, L-0143, L-0145, L-0151, L-0152, L-0153 |
+| `vendor/gpui-fast-0.1.14/src/fast/damage/declared.rs` | L-0135, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/fast/damage/mod.rs` | L-0123, L-0129, L-0135 |
+| `vendor/gpui-fast-0.1.14/src/fast/damage/replay.rs` | L-0122, L-0123, L-0129, L-0130, L-0133, L-0134, L-0135 |
+| `vendor/gpui-fast-0.1.14/src/fast/damage/scroll.rs` | L-0122, L-0123 |
+| `vendor/gpui-fast-0.1.14/src/fast/edit_present.rs` | L-0126, L-0136, L-0143, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/fast/frame_pacing.rs` | L-0127, L-0152 |
+| `vendor/gpui-fast-0.1.14/src/fast/frame_recorder.rs` | L-0117, L-0135, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/fast/g5_profile.rs` | L-0136, L-0137, L-0153 |
+| `vendor/gpui-fast-0.1.14/src/fast/glyphs.rs` | L-0131 |
+| `vendor/gpui-fast-0.1.14/src/fast/immediate_present.rs` | L-0118, L-0126, L-0127, L-0136, L-0138, L-0139, L-0143, L-0145, L-0146, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/fast/interactivity.rs` | L-0033, L-0086 |
+| `vendor/gpui-fast-0.1.14/src/fast/latency_breakdown.rs` | L-0151, L-0152 |
+| `vendor/gpui-fast-0.1.14/src/fast/mod.rs` | L-0117, L-0147, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/fast/native_scheduler.rs` | L-0136, L-0139, L-0143 |
+| `vendor/gpui-fast-0.1.14/src/fast/owner_present.rs` | L-0141, L-0142 |
+| `vendor/gpui-fast-0.1.14/src/fast/present_hint.rs` | L-0119, L-0147 |
+| `vendor/gpui-fast-0.1.14/src/fast/present_order.rs` | L-0118, L-0146, L-0151, L-0153 |
+| `vendor/gpui-fast-0.1.14/src/fast/rounded_clip_scene.rs` | L-0129 |
+| `vendor/gpui-fast-0.1.14/src/fast/tab_stop.rs` | L-0098 |
+| `vendor/gpui-fast-0.1.14/src/gpui.rs` | L-0119, L-0147, L-0151, L-0153 |
+| `vendor/gpui-fast-0.1.14/src/key_dispatch.rs` | L-0097 |
+| `vendor/gpui-fast-0.1.14/src/platform.rs` | L-0048, L-0078, L-0127, L-0138, L-0145, L-0146 |
+| `vendor/gpui-fast-0.1.14/src/platform/test/window.rs` | L-0078 |
+| `vendor/gpui-fast-0.1.14/src/scene.rs` | L-0129 |
+| `vendor/gpui-fast-0.1.14/src/subscription.rs` | L-0141 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line.rs` | L-0048 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line_layout.rs` | L-0048 |
+| `vendor/gpui-fast-0.1.14/src/window.rs` | L-0074, L-0075, L-0078, L-0097, L-0098, L-0117, L-0147, L-0151 |
+| `vendor/gpui-fast-0.1.14/src/window/a11y.rs` | L-0072 |
+| `vendor/gpui-fast-0.1.14/src/window/a11y/debug.rs` | L-0033, L-0073, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/display_link.rs` | L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/composition.rs` | L-0128 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/allocation_probe.rs` | L-0134, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/budget.rs` | L-0128, L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/cpu.rs` | L-0129 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/diagnosis.rs` | L-0151, L-0152 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/encode.rs` | L-0129 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame.rs` | L-0119, L-0120, L-0125, L-0151, L-0152 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame/backoff.rs` | L-0129 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame/proof.rs` | L-0119, L-0120, L-0123, L-0125, L-0128, L-0129, L-0131, L-0132, L-0134, L-0135, L-0140 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame/proof/backoff.rs` | L-0129 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame/proof/policy.rs` | L-0129 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/frame/proof/scroll.rs` | L-0122, L-0123 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/inputs.rs` | L-0121, L-0125 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/log.rs` | L-0129, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/metrics.rs` | L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/mod.rs` | L-0151, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/order_probe.rs` | L-0130, L-0131 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/partial.rs` | L-0120 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan.rs` | L-0121, L-0129, L-0151, L-0152, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/cache.rs` | L-0129, L-0132, L-0134, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/declared.rs` | L-0123, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/fixed.rs` | L-0129, L-0151, L-0152 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/hover_order.rs` | L-0131 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/scroll.rs` | L-0122, L-0123 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/scroll_declared.rs` | L-0122 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/plan/views.rs` | L-0134, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/retained.rs` | L-0119, L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/ring.rs` | L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/shaders.rs` | L-0120, L-0124, L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/shift.rs` | L-0122, L-0123, L-0151, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/verify.rs` | L-0125, L-0129, L-0135, L-0151, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/damage/view_sizes.rs` | L-0133, L-0135 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/frame_pacing.rs` | L-0127, L-0151, L-0152 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/immediate_present.rs` | L-0138, L-0146, L-0151, L-0152, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/late_drawable.rs` | L-0136, L-0140 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/layers/fixtures/occluders.rs` | L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/layers/fixtures/rounded_clip.rs` | L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/layers/tests.rs` | L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/mod.rs` | L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/paths.rs` | L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/present_order.rs` | L-0144, L-0146, L-0148, L-0151, L-0153 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/presented.rs` | L-0151 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/rounded_clip.rs` | L-0121, L-0123 |
+| `vendor/gpui-fast-apple-0.1.14/src/metal_atlas.rs` | L-0121 |
+| `vendor/gpui-fast-apple-0.1.14/src/metal_renderer.rs` | L-0151 |
+| `vendor/gpui-fast-macos-0.1.14/src/display_link.rs` | L-0127, L-0152, L-0153 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/composition.rs` | L-0136, L-0145, L-0146 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/display_sync.rs` | L-0136 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/frame_pacing.rs` | L-0127, L-0144, L-0151, L-0152 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/immediate_present.rs` | L-0138 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/mod.rs` | L-0151, L-0153 |
+| `vendor/gpui-fast-macos-0.1.14/src/fast/present_order.rs` | L-0146 |
+| `vendor/gpui-fast-macos-0.1.14/src/platform.rs` | L-0078, L-0143 |
+| `vendor/gpui-fast-macos-0.1.14/src/window.rs` | L-0078, L-0079, L-0080, L-0150, L-0151 |
+| `vendor/gpui-fast-web-0.1.14/src/text_system.rs` | L-0048 |
+| `vendor/gpui-fast-wgpu-0.1.14/src/cosmic_text_system.rs` | L-0048 |
+| `vendor/gpui-pre-0.3.12/src/app/test_context.rs` | L-0106, L-0177 |
+| `vendor/gpui-pre-0.3.12/src/elements/div.rs` | L-0099, L-0112, L-0113, L-0177 |
+| `vendor/gpui-pre-0.3.12/src/key_dispatch.rs` | L-0115 |
+| `vendor/gpui-pre-0.3.12/src/platform.rs` | L-0102, L-0103, L-0106, L-0177 |
+| `vendor/gpui-pre-0.3.12/src/platform/test/window.rs` | L-0106, L-0110 |
+| `vendor/gpui-pre-0.3.12/src/tab_stop.rs` | L-0116 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line.rs` | L-0102, L-0103 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line_layout.rs` | L-0102, L-0103 |
+| `vendor/gpui-pre-0.3.12/src/window.rs` | L-0106, L-0111, L-0115, L-0116, L-0177 |
+| `vendor/gpui-pre-0.3.12/src/window/a11y.rs` | L-0101 |
+| `vendor/gpui-pre-0.3.12/src/window/a11y/debug.rs` | L-0099, L-0100, L-0114, L-0177 |
+| `vendor/gpui-pre-apple-0.3.12/src/text_system.rs` | L-0102 |
+| `vendor/gpui-pre-macos-0.3.12/src/platform.rs` | L-0106 |
+| `vendor/gpui-pre-macos-0.3.12/src/window.rs` | L-0106, L-0107, L-0108, L-0109 |
+| `vendor/gpui-pre-web-0.3.12/src/ime_mirror.rs` | L-0111 |
+| `vendor/gpui-pre-web-0.3.12/src/run_replacements.rs` | L-0102 |
+| `vendor/gpui-pre-web-0.3.12/src/text_system.rs` | L-0103 |
+| `vendor/gpui-pre-web-0.3.12/src/window.rs` | L-0111 |
+| `vendor/gpui-pre-wgpu-0.3.12/src/cosmic_text_system.rs` | L-0102, L-0103 |
+| `vendor/gpui-pre-windows-0.3.12/src/direct_write.rs` | L-0102 |
+
+## Not in v0.6.0
+
+These candidate, proposed, parked and retired patch paths are recorded individually.
+
+| Patch path | Status |
+| --- | --- |
+| `patches/candidate-fast-damage/gpui-fast-buffered-frame-recorder-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-frame-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-metrics-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-partial-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-plan-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-scroll-declared-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-scroll-shift-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-shaders-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-damage-verify-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-fs1-fullscreen-trace-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-fs2-texture-budget-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r0-damage-rebaseline-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r1-planner-diagnostics-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2-early-metal-reject-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2-frame-attribution-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2-paint-order-provenance-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2b-disjoint-hover-order-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2c-planner-phases-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2d-view-generation-proof-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2d-view-provenance-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2d-view-signatures-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r2e-scoped-editor-damage-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-g-r3-close-diagnostics-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-latency-breakdown-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-present-required-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-damage/gpui-fast-presented-latency-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-change-coalescing-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-draw-first-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-frame-ahead-view-link-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-g5-closeout-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-g5-profile-default-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-immediate-present-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-input-gpu-density-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-input-scoped-demand-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-late-drawable-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-native-budget-probe-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-native-owner-proof-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-native-owner-readers-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-native-scheduler-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-prebuild-visible-colours-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-present-order-safety-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-fast-standalone-present-order-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-async-colours-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-colour-edit-mapping-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-draw-first-injection-ranges-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-draw-first-oracles-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-enter-cheap-first-default-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-enter-cheap-first-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-first-frame-editor-reuse-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-fold-cache-boundaries-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-fold-revision-cache-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-fold-revision-counter-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-fold-unchanged-row-reuse-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-fast-latency/gpui-kit-prepaint-visible-reuse-v1-fast.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/a11y-validation-grid-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/block-0.1.6-stack-symbol-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/cosmic-text-initial-bidi-span-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/g10-labelled-by-tree-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/g10-parent-node-id-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-calendar-date-limits-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-resize-first-move-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-resize-first-move-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-slider-endpoint-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-slider-first-move-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-slider-set-value-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-slider-snap-position-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-base-slider-zero-track-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-bidi-input-hit-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-bidi-wrapped-rows-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-calendar-keyboard-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-calendar-multi-month-heading-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-calendar-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-calendar-fr-ar-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-date-picker-accessibility-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-date-picker-localization-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-date-picker-rtl-alignment-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-popup-menu-disabled-confirm-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-popup-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-rtl-alignment-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-rtl-alignment-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-rtl-alignment-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-rtl-auto-width-v4-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-select-rtl-auto-width-v6-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-sheet-close-accessibility-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-tracked-dialog-focus-rebase-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-tree-accessible-name-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-web-syntax-runtime-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-web-syntax-runtime-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-web-syntax-runtime-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-component-web-syntax-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-input-placeholder-color-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-macos-focused-element-forwarder-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-pre-test-a11y-activation-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-pre-web-accessible-name-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-primary-mousedown-click-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-selectable-list-semantics-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-toolbar-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-tree-aria-disabled-row-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-tree-aria-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-tree-aria-level-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/gpui-tree-disabled-keyboard-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15-breadcrumb-disabled-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15-button-disabled-focus-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15-sidebar-disabled-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15-test-tree-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15-tree-disabled-focus-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15b-dropdown-menu-refresh-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15b-menu-item-disabled-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/r15b-popup-menu-recovery-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/t13-modal-focus-recovery-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.8/t17-inert-focus-scope-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/a11y-grid-readonly-sort-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/block-0.1.6-stack-symbol-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/cosmic-text-initial-bidi-span-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/g10-labelled-by-tree-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/g10-parent-node-id-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-calendar-date-limits-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-input-validation-description-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-resize-first-move-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-resize-first-move-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-slider-endpoint-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-slider-first-move-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-slider-set-value-v2-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-base-slider-zero-track-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-bidi-input-hit-v1-kit08-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-bidi-wrapped-rows-v1-kit08-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-calendar-keyboard-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-calendar-multi-month-heading-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-calendar-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-calendar-fr-ar-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-date-picker-accessibility-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-date-picker-localization-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-date-picker-rtl-alignment-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-popup-menu-disabled-confirm-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-popup-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-rtl-alignment-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-rtl-alignment-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-rtl-alignment-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-rtl-auto-width-v4-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-select-rtl-auto-width-v6-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-sheet-close-accessibility-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-sidebar-disabled-a11y-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-table-delegate-accessibility-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-tracked-dialog-focus-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-tree-accessible-name-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-web-syntax-runtime-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-web-syntax-runtime-v2-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-web-syntax-runtime-v3-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-component-web-syntax-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-input-placeholder-color-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-macos-anchored-popup-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-macos-focused-element-forwarder-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-macos-map-or-default-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-macos-popup-child-teardown-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-pre-test-a11y-activation-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-pre-web-accessible-name-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-primary-mousedown-click-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-selectable-list-semantics-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-toolbar-rtl-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-tree-aria-disabled-row-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-tree-aria-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-tree-aria-level-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/gpui-tree-disabled-keyboard-v2.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/r15-test-tree-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/r15-tree-disabled-focus-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/r15b-dropdown-menu-refresh-v1.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/r15b-menu-item-disabled-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/r15b-popup-menu-recovery-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/t13-modal-focus-recovery-v1-kit09.patch` | not in v0.6.0 |
+| `patches/candidate-kit-0.9/t17-inert-focus-scope-v1-kit08-kit09.patch` | not in v0.6.0 |
+| `patches/parked/gpui-pre-web-enter-composition-v1.patch` | not in v0.6.0 |
+| `patches/parked/gpui-pre-web-keyboard-focus-activation-v3.patch` | not in v0.6.0 |
+| `patches/parked/gpui-pre-web-noopener-v1.patch` | not in v0.6.0 |
+| `patches/parked/gpui-web-combobox-enter-v1.patch` | not in v0.6.0 |
+| `patches/parked/gpui-web-semantic-adapter-v9.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-bidi-input-hit-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-bidi-wrapped-rows-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-component-rust-empty-injections-v1-kit09.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-cosmic-wrapped-rows-seam-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-fast-p2-motion-control-v1-fast.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-fast-p2-refresh-slot-v1-fast.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-fast-p2-wake-counts-v1-fast.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-fast-p2-work-counters-v1-fast.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-fast-p3a-work-budget-probes-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-kit-p24-caret-wake-trial-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-pre-web-accessible-name-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-pre-web-keyboard-focus-activation-v1.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-pre-web-keyboard-focus-activation-v2.patch` | not in v0.6.0 |
+| `patches/proposed/gpui-pre-web-keyboard-focus-activation-v3.patch` | not in v0.6.0 |
+| `patches/proposed/v060-isolated-work-counts.patch` | not in v0.6.0 |
+| `patches/proposed/v060-r-isolated-work-counts.patch` | not in v0.6.0 |
+| `patches/retired/fast-experiments/gpui-fast-bounded-wheel-offset-v1-fast.patch` | not in v0.6.0 |
+| `patches/retired/gpui-base-button-disabled-accessibility-v1.patch` | not in v0.6.0 |
+| `patches/retired/gpui-base-disabled-semantic-roots-v1.patch` | not in v0.6.0 |
+| `patches/retired/gpui-base-focus-trap-accessibility-v1.patch` | not in v0.6.0 |
+| `patches/retired/gpui-base-resize-first-move-v2.patch` | not in v0.6.0 |
+| `patches/retired/gpui-component-select-committed-title-v1.patch` | not in v0.6.0 |
+| `patches/retired/gpui-component-slider-accessibility-label-v2.patch` | not in v0.6.0 |
+| `patches/retired/gpui-macos-anchored-popup-v1.patch` | not in v0.6.0 |
+| `patches/retired/gpui-macos-anchored-popup-v2.patch` | not in v0.6.0 |
+| `patches/retired/gpui-macos-anchored-popup-v3.patch` | not in v0.6.0 |
+| `patches/retired/gpui-macos-anchored-popup-v4.patch` | not in v0.6.0 |
+| `patches/retired/gpui-macos-anchored-popup-v5-coordinate-fix.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/a11y-validation-grid-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/g10-labelled-by-tree-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/g10-parent-node-id-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-calendar-date-limits-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-resize-first-move-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-resize-first-move-v3-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-slider-endpoint-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-slider-first-move-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-slider-set-value-v2-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-slider-snap-position-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-base-slider-zero-track-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-bidi-input-hit-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-bidi-wrapped-rows-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-calendar-keyboard-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-calendar-multi-month-heading-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-calendar-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-calendar-fr-ar-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-date-picker-accessibility-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-date-picker-localization-v2-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-date-picker-rtl-alignment-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-popup-menu-disabled-confirm-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-popup-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-rtl-alignment-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-rtl-alignment-v2-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-rtl-alignment-v3-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-rtl-auto-width-v4-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-select-rtl-auto-width-v6-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-sheet-close-accessibility-v2.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-tracked-dialog-focus-rebase-v2-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-tree-accessible-name-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-web-syntax-runtime-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-web-syntax-runtime-v2-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-web-syntax-runtime-v3-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-component-web-syntax-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-input-placeholder-color-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-macos-anchored-popup-kit08-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-macos-focused-element-forwarder-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-macos-popup-child-teardown-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-pre-test-a11y-activation-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-pre-web-accessible-name-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-primary-mousedown-click-v2.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-selectable-list-semantics-v2.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-toolbar-rtl-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-tree-aria-disabled-row-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-tree-aria-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-tree-aria-level-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/gpui-tree-disabled-keyboard-v2.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15-breadcrumb-disabled-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15-button-disabled-focus-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15-sidebar-disabled-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15-test-tree-disabled-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15-tree-disabled-focus-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15b-dropdown-menu-refresh-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15b-menu-item-disabled-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/r15b-popup-menu-recovery-v1.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/t13-modal-focus-recovery-v1-kit08.patch` | not in v0.6.0 |
+| `patches/retired/kit08-history/t17-inert-focus-scope-v1-kit08.patch` | not in v0.6.0 |

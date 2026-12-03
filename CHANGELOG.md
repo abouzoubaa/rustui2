@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Inventory RustUI’s approved patches and record the remaining GPUI Pre dependency edges for the Fast and Kit migration.
+
 - Docs: add the owner-approved Stage R implementation plan.
 
 - Plan the latest GPUI foundation against RustUI’s shipping dependency graph and inventory patch replay for migration.
