@@ -6,7 +6,7 @@ use gpui::{
 };
 use smallvec::SmallVec;
 
-use crate::{StyledExt as _, TestSupportExt as _};
+use crate::{LayoutDirection, StyledExt as _, TestSupportExt as _};
 
 /// An unstyled container that groups a set of controls and owns roving
 /// keyboard focus among them.
@@ -44,7 +44,6 @@ pub struct Toolbar {
     base: crate::ObservedElement<Stateful<Div>>,
     style: StyleRefinement,
     disabled: bool,
-    right_to_left: bool,
     axis: Axis,
     children: SmallVec<[AnyElement; 4]>,
 }
@@ -56,7 +55,6 @@ impl Toolbar {
             base: div().id(id.clone()).test_support(),
             style: StyleRefinement::default(),
             disabled: false,
-            right_to_left: false,
             axis: Axis::Horizontal,
             children: SmallVec::new(),
             id,
@@ -67,12 +65,6 @@ impl Toolbar {
     /// not automatically disabled.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
-        self
-    }
-
-    /// Reverse horizontal arrow navigation for right-to-left visual order.
-    pub fn right_to_left(mut self, right_to_left: bool) -> Self {
-        self.right_to_left = right_to_left;
         self
     }
 
@@ -126,7 +118,6 @@ fn move_focus(container: &FocusHandle, forward: bool, window: &mut Window, cx: &
 
 fn handle_key_down(
     disabled: bool,
-    right_to_left: bool,
     axis: Axis,
     container: &FocusHandle,
     event: &KeyDownEvent,
@@ -138,8 +129,9 @@ fn handle_key_down(
     }
 
     let forward = match (axis, event.keystroke.key.as_str()) {
-        (Axis::Horizontal, "left") => Some(right_to_left),
-        (Axis::Horizontal, "right") => Some(!right_to_left),
+        // In a right-to-left layout the next item sits to the left.
+        (Axis::Horizontal, "left") => Some(LayoutDirection::global(cx).is_rtl()),
+        (Axis::Horizontal, "right") => Some(!LayoutDirection::global(cx).is_rtl()),
         (Axis::Vertical, "up") => Some(false),
         (Axis::Vertical, "down") => Some(true),
         _ => None,
@@ -177,7 +169,6 @@ impl RenderOnce for Toolbar {
             base,
             style,
             disabled,
-            right_to_left,
             axis,
             children,
             ..
@@ -187,23 +178,13 @@ impl RenderOnce for Toolbar {
         // key handler refer to the same dispatch-tree node; button.rs uses
         // the same keyed-state pattern for its own focus handle.
         let focus_handle = window
-            .use_keyed_state(self.id.clone(), cx, |_, cx| {
-                cx.focus_handle().tab_stop(false)
-            })
+            .use_keyed_state(self.id, cx, |_, cx| cx.focus_handle().tab_stop(false))
             .read(cx)
             .clone();
         let key_handler = {
             let focus_handle = focus_handle.clone();
             move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
-                handle_key_down(
-                    disabled,
-                    right_to_left,
-                    axis,
-                    &focus_handle,
-                    event,
-                    window,
-                    cx,
-                );
+                handle_key_down(disabled, axis, &focus_handle, event, window, cx);
             }
         };
 
@@ -399,6 +380,24 @@ mod tests {
 
             cx.simulate_keystrokes("left");
             assert_focused(cx, &third, "third (wrapped back)");
+        }
+
+        #[gpui::test]
+        fn arrow_keys_follow_global_rtl_direction(cx: &mut gpui::TestAppContext) {
+            let ([first, second, third], cx) = harness(cx);
+            cx.update(|_, cx| crate::LayoutDirection::Rtl.set_global(cx));
+
+            // In RTL the next item sits to the left.
+            cx.simulate_keystrokes("left");
+            assert_focused(cx, &second, "second");
+            cx.simulate_keystrokes("left");
+            assert_focused(cx, &third, "third");
+            cx.simulate_keystrokes("right");
+            assert_focused(cx, &second, "second (back)");
+            cx.simulate_keystrokes("right");
+            cx.simulate_keystrokes("right");
+            assert_focused(cx, &third, "third (wrapped back)");
+            let _ = first;
         }
 
         #[gpui::test]

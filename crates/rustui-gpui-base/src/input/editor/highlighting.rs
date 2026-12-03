@@ -67,6 +67,10 @@ pub trait InputHighlighter {
 
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange>;
 
+    /// Return the fold ranges that touch the lines of `range`, a byte range
+    /// of `text` just edited. The editor drops every candidate on those lines
+    /// before merging these in, so a range ending on them belongs here even
+    /// when its bytes lie outside `range`.
     fn fold_ranges_for_edit(&self, range: Range<usize>, text: &Rope) -> Vec<FoldRange> {
         let _ = range;
         self.fold_ranges(text)
@@ -110,8 +114,6 @@ pub struct DiagnosticColors {
 pub struct InputEditorStyle {
     pub foreground: Hsla,
     pub muted_foreground: Hsla,
-    /// Optional placeholder ink; falls back to muted foreground.
-    pub placeholder_foreground: Option<Hsla>,
     pub background: Hsla,
     pub border: Hsla,
     pub selection: Hsla,
@@ -157,6 +159,12 @@ impl InputEditorStyle {
             border: or(self.border, colors.border),
             selection,
             caret: or(self.caret, foreground),
+            // A theme without an error colour still marks errors and
+            // misspelled words, in its destructive colour.
+            diagnostics: DiagnosticColors {
+                error: or(self.diagnostics.error, colors.destructive),
+                ..self.diagnostics
+            },
             ..self.clone()
         }
     }
@@ -167,7 +175,6 @@ impl Default for InputEditorStyle {
         Self {
             foreground: Hsla::default(),
             muted_foreground: Hsla::default(),
-            placeholder_foreground: None,
             background: Hsla::default(),
             border: Hsla::default(),
             selection: Hsla::default(),
