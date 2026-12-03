@@ -731,3 +731,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0198. CI run 47165578775 lost the TLS connection fetching rusty-fork. The two existing download retries now cover interrupted transfers. SHA-256 validation still precedes cache insertion. Local origin audit verified all 1,000 archives.
 
 - L-0193. The tagged draw-first hook is callable and doc-hidden. Keep that visibility while the public profile and immediate-mode queries retain their documented paths.
+
+- L-0195. Tagged latency tick and scheduler callback re-exports use doc(hidden). Their paths remain available to RustUI and instrumentation.

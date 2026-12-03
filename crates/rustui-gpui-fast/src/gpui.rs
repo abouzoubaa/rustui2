@@ -129,7 +129,9 @@ pub use elements::*;
 pub use executor::*;
 #[doc(hidden)]
 pub use fast::app_borrow::app_is_borrowed;
+#[doc(hidden)]
 pub use fast::latency_breakdown::fast_latency_tick;
+#[doc(hidden)]
 pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 #[doc(hidden)]
 pub use fast::edit_present::fast_draw_first_enabled;
