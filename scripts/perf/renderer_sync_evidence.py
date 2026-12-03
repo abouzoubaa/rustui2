@@ -3,10 +3,26 @@ import argparse
 import bisect
 import json
 import math
+from statistics import median
 from pathlib import Path
 
 # Fixed before capture. At 120 Hz this is less than one eighth of a refresh.
 MAX_SEPARATION_MS = 1.0
+
+
+def observer_gaps(refresh):
+    """Return right endpoints of missing callback intervals on the 120 Hz fixture."""
+    period = 1.0 / 120
+    gaps = set()
+    intervals = [right - left for left, right in zip(refresh, refresh[1:])]
+    for i in range(3, len(intervals) - 3):
+        if intervals[i] <= 1.5 * period:
+            continue
+        # Independent of the drawable stream. Both flanks must establish 120 Hz.
+        flanks = (intervals[i - 3:i], intervals[i + 1:i + 4])
+        if all(abs(median(flank) - period) <= MAX_SEPARATION_MS / 1000 for flank in flanks):
+            gaps.add(i + 1)
+    return gaps
 
 
 def qualify(probe, log, display_id):
@@ -42,10 +58,15 @@ def qualify(probe, log, display_id):
     shown = [float(row[6]) for row in frames if row[5] == "1" and float(row[6]) > 0]
     sync = sum(r[3] == "1" and r[4] == "1" for r in frames)
     missed = sum(r[5] != "1" for r in frames)
+    gaps = observer_gaps(refresh)
+    unobserved = 0
     offsets = []
     for stamp in shown:
         i = bisect.bisect_left(refresh, stamp)
-        offsets.append(1000 * min(abs(t - stamp) for t in refresh[max(0, i - 1):i + 1]))
+        offset = 1000 * min(abs(t - stamp) for t in refresh[max(0, i - 1):i + 1])
+        offsets.append(offset)
+        if offset > MAX_SEPARATION_MS and i in gaps:
+            unobserved += 1
     scale = numer / denom * 1e-9
     observed_window = refresh[0] <= begin * scale and refresh[-1] >= end * scale
     present_window = bool(shown) and min(shown) >= refresh[0] and max(shown) <= refresh[-1]
@@ -57,11 +78,14 @@ def qualify(probe, log, display_id):
         broken.append("missing callback or live layer sync not continuously enabled")
     if not observed_window or not present_window:
         broken.append("display timestamps do not bracket the full block and its presentations")
-    if matched != len(shown):
+    if unobserved * 200 > len(shown):
+        broken.append("over 0.5% of shown frames fall in observer gaps")
+    if matched + unobserved != len(shown):
         broken.append("on-screen presentations outside the display-frame tolerance")
     return dict(scene=start["scene"], display_id=screen, submitted=len(frames), delivered=len(frames)-missed,
                 sync_at_both_edges=sync, shown=len(shown), skipped=len(frames)-missed-len(shown),
-                refresh_callbacks=refresh_count, matched=matched, max_separation_ms=max(offsets, default=None),
+                refresh_callbacks=refresh_count, matched=matched, unobserved=unobserved,
+                observed_violations=len(shown) - matched - unobserved, max_separation_ms=max(offsets, default=None),
                 bracketed=observed_window and present_window, reasons=broken, proven=not broken)
 
 

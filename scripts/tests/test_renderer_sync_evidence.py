@@ -34,3 +34,36 @@ class RendererSyncTests(unittest.TestCase):
         self.assertFalse(self.evaluate(presentation=1.0124)["proven"])
         self.assertFalse(self.evaluate(last_refresh=1.019)["proven"])
         self.assertFalse(self.evaluate(presentation=0)["proven"])
+
+    def gap_capture(self, shown, off_phase=False, disabled=False):
+        # Omit one independent refresh at tick 10. All drawables are still delivered.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            times = [i / 120 for i in range(1, shown + 5) if i != 10]
+            rows = [f"display 1 1 {len(times)} {shown}", "timebase 1 1",
+                    f"boundary {int(1e9/120)} 0 0 0 0 0",
+                    f"boundary {int(1e9*(shown+2)/120)} 0 0 0 0 0"]
+            rows.extend(f"refresh {t:.9f}" for t in times)
+            for i in range(2, shown + 2):
+                t = i / 120
+                stamp = t + (0.003 if off_phase and i == 20 else 0)
+                sync = int(not (disabled and i == 10))
+                rows.append(f"frame {int(t*1e9)} {i} {sync} 1 1 {stamp:.9f} 1 1.0 1.1")
+            (root / "probe").write_text("\n".join(rows))
+            (root / "log").write_text('RUSTUI_G0_LOG {"event":"start","scene":"scroll","width":1200,"height":800,"scale":2}\n'
+                                      'RUSTUI_G0_LOG {"event":"end","scene":"scroll","valid":true}\n')
+            return qualify(root / "probe", root / "log", 1)
+
+    def test_exactly_half_percent_observer_gap_passes(self):
+        result = self.gap_capture(200)
+        self.assertEqual((result["matched"], result["unobserved"], result["proven"]), (199, 1, True))
+
+    def test_observed_violation_fails_even_with_small_gap(self):
+        result = self.gap_capture(201, off_phase=True)
+        self.assertEqual((result["observed_violations"], result["proven"]), (1, False))
+
+    def test_disabled_sync_inside_gap_always_fails(self):
+        self.assertFalse(self.gap_capture(201, disabled=True)["proven"])
+
+    def test_more_than_half_percent_unobserved_fails(self):
+        self.assertFalse(self.gap_capture(199)["proven"])
