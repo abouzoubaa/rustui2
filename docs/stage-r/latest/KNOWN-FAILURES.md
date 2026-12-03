@@ -57,27 +57,27 @@ The native preflight accepted the latest package imports, the offline external c
 
 All nine baseline workloads and their injected-extra-operation controls passed at v0.6.0. On latest, five normal workloads meet every counter budget: hover, both scroll configurations and both drag configurations. Four workloads fail. Eight injected operations produced a rejected measurement. The idle control failed its own runtime assertion before comparison. For typing and log, the normal measurements already differ from the baseline, so an extra-operation rejection alone does not establish parity.
 
-The shared test is `g0::budgets::scripted_work_counts`. Its fixtures retain the original operations and the thresholds in `perf/budgets.toml`. Counts below are deterministic work units. Both increased and decreased counts fail exact-match metrics.
+The shared test is `g0::budgets::scripted_work_counts`. Its fixtures retain the original operations and the thresholds in `perf/budgets.toml`. The table gives the measured work counts on the first build checkpoint and the RTL slider revision, in that order. Five typing counts differed between runs. Both runs failed the same 17 comparisons and both idle assertions. The cause of the count variation remains unverified. Both increased and decreased counts fail exact-match metrics.
 
-| Workload | Counter or failing assertion | Expected | Observed | Ledger |
+| Workload | Counter or failing assertion | Expected | Observed (first / revised) | Ledger |
 | --- | --- | ---: | ---: | --- |
-| `typing` | frames | 223 | 209 | L-0166–L-0173, L-0202 |
-| `typing` | frame_max | 3 | 2 | L-0166–L-0173, L-0202 |
-| `typing` | views | 452 | 839 | L-0166–L-0173, L-0202 |
-| `typing` | layout_nodes | 4048 | 5620 | L-0166–L-0173, L-0202 |
-| `typing` | layout_leaves | 2 | 3 | L-0166–L-0173, L-0202 |
-| `typing` | layout_dirty | 8 | 12 | L-0166–L-0173, L-0202 |
-| `typing` | prepaints | 6764 | 9513 | L-0166–L-0173, L-0202 |
-| `typing` | injections_full | 0 | 10 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | frames | 223 | 209 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | frame_max | 3 | 2 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | views | 452 | 839 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | layout_nodes | 4048 | 5628 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | layout_leaves | 2 | 4 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | layout_dirty | 8 | 16 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | prepaints | 6764 | 9531 | L-0166–L-0173, L-0202 |
-| `typing_copy_text` | injections_full | 0 | 12 | L-0166–L-0173, L-0202 |
-| `log` | rows | 3361 | 3300 | L-0202 |
+| `typing` | frames | 223 | 209 / 209 | L-0166–L-0173, L-0202 |
+| `typing` | frame_max | 3 | 2 / 2 | L-0166–L-0173, L-0202 |
+| `typing` | views | 452 | 839 / 839 | L-0166–L-0173, L-0202 |
+| `typing` | layout_nodes | 4048 | 5620 / 5620 | L-0166–L-0173, L-0202 |
+| `typing` | layout_leaves | 2 | 3 / 3 | L-0166–L-0173, L-0202 |
+| `typing` | layout_dirty | 8 | 12 / 12 | L-0166–L-0173, L-0202 |
+| `typing` | prepaints | 6764 | 9513 / 9513 | L-0166–L-0173, L-0202 |
+| `typing` | injections_full | 0 | 10 / 12 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | frames | 223 | 209 / 209 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | frame_max | 3 | 2 / 2 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | views | 452 | 839 / 839 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | layout_nodes | 4048 | 5628 / 5620 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | layout_leaves | 2 | 4 / 3 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | layout_dirty | 8 | 16 / 12 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | prepaints | 6764 | 9531 / 9513 | L-0166–L-0173, L-0202 |
+| `typing_copy_text` | injections_full | 0 | 12 / 12 | L-0166–L-0173, L-0202 |
+| `log` | rows | 3361 | 3300 / 3300 | L-0202 |
 | `idle` | Unrelated view render at `apps/rustui-lab/src/g0/budgets.rs:149` | zero unrelated views | WindowState | L-0194, L-0202 |
 | `idle` extra-operation control | Same runtime assertion before the budget comparison | comparison reached | WindowState | L-0194, L-0202 |
 
