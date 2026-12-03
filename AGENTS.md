@@ -20,7 +20,7 @@ No evidence paragraphs, hashes, logs, crash reports or "Record" commits. Never c
 - Stop and report when: a failure comes from code you did not change; a behavior assertion still fails after 3 genuine fix attempts; upstream behavior conflicts with tested RustUI behavior; the fix would leave the ticket's scope; the ticket exceeds 2 hours.
 - Native/manual GUI check inconclusive: report once, do not retry. The owner checks natively.
 - Compiler crash (ICE): rebuild once; then delete only that crate's incremental folder in the build cache; third crash: stop.
-- Tool mechanics fail: retry with plain shell commands.
+- Routine execution errors (wrong directory, malformed command, temporary tool failure): diagnose, correct and retry once without owner intervention; record the error and recovery. Use absolute paths or explicit `git -C` for every checkout/worktree operation. An execution error, including a diff check on the unresolved intermediate merge left by that error, is not a completed validation failure; rerun every required check on the resolved result. Stop for a repeated execution failure, substantive validation failure, unresolved architectural decision or scope violation. Never weaken or waive a check.
 - Before stopping for ANY reason (interrupted, blocked, or reporting a failure): commit work in progress as "wip: <ticket>" and push. Never leave uncommitted work.
 
 ## Standing rules
@@ -31,16 +31,35 @@ No evidence paragraphs, hashes, logs, crash reports or "Record" commits. Never c
 ## Git
 - Stage explicit paths only; never `git add -A` or `git add .`. Show `git status --porcelain --untracked-files=all` before committing; it must list only intended files.
 - One commit per ticket unless told otherwise.
-- After checks pass and CI's source job is green: merge the PR with a merge commit (unless the owner says otherwise), verify on origin/main, delete the remote branch.
 - Never regenerate lockfiles wholesale; only targeted `cargo update -p <crate> --offline`, unless the ticket approves a broader update.
 - Capture exit codes (`cmd > /tmp/x.log 2>&1; echo "exit=$?"`); never pipe a check into head/tail before reading its exit code.
 - Never keep important work only in /tmp.
 
-## GPUI code (patch-only)
+### Routine merge
+
+Routine merge (owner standing rule, 2 Dec 2026). Codex merges its own PR without waiting for the owner only when ALL of these hold:
+1. Every acceptance criterion of the ticket is DONE; nothing is NOT DONE or NOT VERIFIED.
+2. On the exact PR head SHA, every CI check-run concluded success. The only exceptions: macos-and-web-builds and native-mvp-smoke may be skipped while no self-hosted runner exists. Any failure, cancellation, timeout, pending or other skipped check blocks the merge. A runner-acquisition failure may be re-run once.
+3. @codex review was requested on the final head SHA, a review of that SHA exists, every finding is fixed or answered with evidence, and all review threads are resolved.
+4. The branch is up to date with main. If main moved, merge main into the branch (never rebase) and repeat 2–3.
+5. The PR needs none of the owner approvals listed below.
+Merge with `gh pr merge <n> --merge --match-head-commit <head SHA> --delete-branch`. Never use --squash, --rebase or --admin, and never bypass branch protection. After merging, verify: the merge commit has two parents; for upstream-integration PRs, `git merge-base --is-ancestor <upstream vendor commit> origin/main` returns 0 for every package merged; the CI on the new main commit concludes success (runner-acquisition failure: re-run once). Do not start the next ticket until it does. If main CI fails: stop and report; do not revert without the owner.
+Owner approval required (open the PR, report, stop, do not merge): architecture decisions (R0 layout, crate structure, public API changes, dependency or version changes beyond the ticket's stated scope); performance exceptions (accepting any REGRESSION or INCONCLUSIVE, recalibrating or loosening any budget, waiving any measured gate); visual or default changes (screen-oracle differences, screenshot approval, env-switch defaults); releases (tags, version bumps, publishing); repository settings changes; anything touching abouzoubaa/rustui. Codex never waives a failed gate.
+
+Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved R0 and upstream integration tickets, preserving verified ancestry.
+
+## GPUI code
+
+Until R-LATEST-V merges into main: on main (v0.6.0 code), the patch-only rules below apply unchanged.
+
 - Never edit vendor/ or the owned GPUI crates (crates/rustui-gpui*, crates/rustui-block, crates/rustui-cocoa*, crates/rustui-metal, crates/rustui-objc-foundation) by hand. Every change there is a .patch file in patches/ with a manifest (pre/post hashes) and an apply script with --check/--reverse; those files change only by running that script.
 - New patches go to patches/proposed/ or the candidate folder the ticket names. Promotion to patches/approved/ only when the owner approves it (in the ticket or message).
 - gpui-pre and GPUI Kit stay at their vendored versions unless the current ticket changes them.
 - Use GPUI's ownership, scheduling, layout and caches; no second runtime. No dependency on Allui or Chorus. The Playground uses only the public rustui API. Keep code portable (Ctrl fallback for Cmd).
+
+On r-latest and its ticket branches: GPUI Fast, GPUI Kit, gpui-pre and RustUI's patched dependencies are ordinary RustUI source at the latest versions. Edit them directly, citing a ledger item. No new patch files; patches/ is a read-only historical record and is never applied to migrated packages. Vendored folders under vendor/ are never hand-edited; they change only through cargo vendor.
+
+When R-LATEST-V merges into main, that merge replaces this whole section with the r-latest rules above, applied to main. The patch-only rules are then retired and must not be restored.
 
 ## Reference material
 - Before calling any GPUI or GPUI Kit API, find its real signature in the vendored source (vendor/ or the A2 fixture). Never invent an API or translate from React/CSS/older GPUI.

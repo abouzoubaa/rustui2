@@ -2,7 +2,7 @@ name: RustUI checks
 
 on:
   push:
-    branches: [main, g5-integration]
+    branches: [main, g5-integration, r-latest]
   pull_request:
   workflow_dispatch:
     inputs:

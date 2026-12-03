@@ -18,64 +18,103 @@ Require NEUTRAL or GAIN in each affected scene; REGRESSION or INCONCLUSIVE
 does not complete the gate. Keep controls, raw measurements, and unmeasured
 endpoints explicit. A proposed gate below is not a claim that it has passed.
 
-## Pre-R0 — Repositories and upstream-to-spec pipeline
+## Workflow
 
-**Goal.** Establish the separate public development repository with the complete
-authorized history, then define how upstream changes become reviewable RustUI
-specifications before implementation.
+Follow the [AGENTS.md routine-merge rule](../../AGENTS.md#git) for PR review, merge commits, and verification on main.
 
-**Tickets (each ≤ 2 h).** R-PRE-0 is this repository bootstrap and plan only:
-copy `main`, `p-integration`, `g5-integration`, all original tags, and required LFS
-objects; add the start tag and work-in-progress README. **The next ticket is
-R-PRE-1: diff inventory only.** It does not implement or adopt upstream changes.
-Subsequent bounded pipeline tickets establish pristine upstream mirror branches,
-a categorized diff inventory, an upstream-to-RustUI path map, and a tracking
-ledger. Produce one specification per change with its tests; a bug fix starts
-with a failing RustUI test. A second agent checks each specification before its
-implementation ticket starts. Keep pristine mirrors separate from ordinary
-RustUI implementation code and record provenance and disposition in the ledger.
+Scratch branches are never merged into main. Vendor branches are never merged directly through standalone PRs; their commits may be incorporated only through approved foundation and upstream integration tickets, preserving verified ancestry.
 
-The first pipeline inputs are **GPUI Fast 0.1.15–0.1.20** and
-**GPUI Kit 0.10.0–0.12.0**. These are inventory/specification inputs, not upgrades
-authorized by R-PRE-0 or R0. R-PRE-0 creates no upstream mirrors, diff inventory,
-or GPUI code changes.
+## Stage order
 
-**Acceptance gates.** Complete the security disposition before any history
-transfer; preserve the original scanner output and stop for any genuine or
-uncertain credential. Revalidate the exact initial destination lease, PUBLIC
-visibility, v0.6.0 baseline, all transferred refs and LFS objects, default `main`,
-a fresh checkout, identical license-file counts/content, and source checks/CI.
-List every workflow/script line changed for repository routing; only necessary
-repository names and URLs may change in this ticket. The two native macOS jobs
-remain unchanged and are reported as **not run: no self-hosted runner**; never
-register a runner on this public repository. Later pipeline tickets require a
-complete categorized inventory, traceable path map/ledger, tests in each spec,
-and the second-agent spec check before adopting the corresponding change.
+| Phase | Ordered work |
+| --- | --- |
+| Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
+| Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (jiff, owner decision), R-LATEST-7 platform builds, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 2 Upstream pipeline | P2-01 release-sync tool, P2-02 path map, P2-03 per-release ledger, P2-04 spec per change with tests (failing test first for bug fixes), P2-05 second-agent spec check, P2-06 Chorus mission (≈10 bug fixes first), P2-07 weekly release watch, P2-08 MVP definition |
+| Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
+| Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
+| Phase 5 Measured quick wins | GX-0b, T8, E3, P5-01, P5-02, GX-8, P5-03 (port Windows occlusion culling to Metal), GX-6, GX-7, GX-9, GX-10 + E4, E5, E10, P5-04, P5-05, P5-06, P5-07, P5-08 |
+| Phase 6 Stage B | GX-4, GX-5, B-01 theme engine, B-02 system glass, B-03 light/dark signal, B-04 visual states, B-05 fidelity re-certification |
+| Phase 7 Damage and deep renderer | G2-8d-0, G2-8d, P7-01, GX-2, GX-3, P7-02 compositor tiles, P7-03, P7-04, GX-12, P7-05, P7-06, P7-07, P7-08, P7-09 |
+| Phase 8 Text and editor depth | P8-01, P8-02, P8-03, E7, E8, E9 (conditional), GX-11, GX-13, GX-14, GX-15, P8-04, P8-05, E6 |
+| Phase 9 Platforms and services | E11, Stage D, Stage H, Windows port, Linux port, tile-GPU ports, UI Studio, P9-UP |
+| Phase 10 MVP and rename | Owner-managed repository rename at MVP |
+| Conditional (start only when measured) | T1–T7, R2 beyond its gate, E14, blur pyramid, GPU-kept shape data, one-draw binning, Metal 4, indirect draws, vello_cpu, wide gamut |
 
-## R0 — Pure merge of the pinned code
+The A/B/C columns in the preserved inventory group historical changes. The foundation uses GPUI Fast 0.1.20, Kit 0.12.0 and gpui-pre 0.3.15 together.
 
-**Goal.** Merge the pinned **GPUI Fast 0.1.14 / GPUI Kit 0.9.1** into RustUI as
-ordinary code, crate by crate. R0 adds no features and mixes in no upgrade.
+## R-LATEST-LEDGER
 
-**Tickets (each ≤ 2 h).** Use one bounded crate or crate slice per ticket and
-finish its gates before the next step. Fork lightly: retain upstream layout
-and names, and put RustUI-specific code in new files. Preserve dependency
-boundaries, provenance, licenses, platform code, public behavior, and shipping
-defaults throughout the merge.
+Assign IDs to every active RustUI change and wrapper dependency in four groups:
 
-**Acceptance gates after every step.** Pass `scripts/check.sh`, keep P3a counts
-identical, pass the P3b timing gate, and retain Metal proofs, scene tests, the
-screen oracle, and external-consumer checks with shipping defaults. Compare
-with v0.6.0 under [MEASUREMENT_RULES.md](../perf/MEASUREMENT_RULES.md), requiring
-NEUTRAL or GAIN in every affected scene. Missing or inconclusive evidence leaves
-the step open; owner approval remains required for visuals and defaults.
+1. Inventory every patch in patches/. All 187 approved patches are active, including block 0.1.6 and cosmic-text 0.19.0. List each candidate, proposed, parked or retired patch once as “not in v0.6.0”, with no test required.
+2. Inventory every modified or RustUI-only file in owned GPUI crates and changed vendored folders.
+3. Compare public items in the owned source with the pristine package. Identify each RustUI-added API that RustUI calls, including gpui::fast_draw_first_enabled and gpui::popup::PopupConstraintAdjustment. Record the call sites.
+4. Trace exact upstream API items used by each wrapper file in crates/rustui, apps/rustui-lab, apps/latency-ref, apps/rustui-playground and examples/. Group by components, accessibility, theme, text, layout, runtime, preview, macros and apps.
+
+For each item record the test ID, command, current v0.6.0 result, and kind (behaviour, performance, visual or platform). Mark missing coverage “NEW: <test name>”. A shared behavioural test explicitly asserts every covered behaviour and lists its item IDs in a comment. Record evidence with each disposition. Keep uncertainty visible as unverified.
+
+**Test first.** Before migration, run the covering test successfully on v0.6.0. Write missing tests there first. Where practical demonstrate failure with the RustUI change removed. Compilation alone provides no behavioural evidence. Performance items use their own measured metric, with A/A first and five pairs under [MEASUREMENT_RULES.md](../perf/MEASUREMENT_RULES.md).
+
+Close an item on the latest trio only when its test passes. For retained or adapted items, run with the port. Prefer upstream: solved-upstream requires the same test passing without the RustUI change and NEUTRAL or GAIN against the RustUI implementation on the same metric over five pairs for measured items. Otherwise retain or adapt. For obsolete behaviour prove absence or unreachability, test that condition, and cite the evidence before retiring a test. Account for every item.
+
+## Integration branch r-latest (from main)
+
+Batches merge into r-latest. Main keeps the v0.6.0 product until final validation.
+
+## R-LATEST-0 Foundation + R-LATEST-1 Build
+
+Use one ticket branch, r-latest-foundation. Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
+
+For each modified package, make two commits:
+
+1. Pristine import. Apply the AGENTS.md archive rule once for files present at pre-reset-2026-11. Prepare archive copies before the import so they cannot alter the imported subtree. Use the latest verified vendor-crates commit as the second parent. Run the following with P set to the existing package path and latest set to its vendor commit:
+
+   ```sh
+   git merge -s ours --no-commit --allow-unrelated-histories "$latest"
+   git rm -r -q "$P"
+   git read-tree --prefix="$P/" -u "$latest"
+   git commit
+   test "$(git rev-parse "HEAD:$P")" = "$(git rev-parse "$latest^{tree}")"
+   test "$(git rev-parse HEAD^2)" = "$(git rev-parse "$latest")"
+   ```
+
+2. Manifest adaptation. Change only Cargo.toml files for RustUI package identity, sibling paths, features and workspace settings. List every changed line in the commit message. Preserve imported source bytes in both commits.
+
+Run cargo vendor for unmodified dependencies, including unmodified Fast Linux, Windows, wgpu and web packages. Update the release verifier's package count and checksums against the resolved graph. For block and cosmic-text keep the tested RustUI change when the graph retains its version. If it moves, port the change as a tested ledger item.
+
+Disable replay and replay verification for each migrated package at every caller in [PATCH-REPLAY.md](latest/PATCH-REPLAY.md), including CI, scripts/check.sh and release scripts. Keep patches/ read-only. Foundation tickets may change these steps. Preserve source authentication and ordinary build, behaviour and performance checks.
+
+Build makes the minimum source changes for all workspace targets to build and tests to run. Cite a ledger item or upstream API change for each edit. Merge into r-latest only at that point. Record every remaining failing test by name and ledger ID as the known-failure list.
+
+## R-LATEST-2…n Batches
+
+| Batch | Area |
+| --- | --- |
+| R-LATEST-2 | Rendering + Stage G damage/scroll shift |
+| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. |
+| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series |
+| R-LATEST-5 | Accessibility (AccessKit), input and IME |
+| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
+| R-LATEST-6a | Calendar and date picker. The jiff transition requires an owner decision. |
+| R-LATEST-7 | Platform builds: Linux, Windows, web |
+
+Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Every previously closed optimization must measure NEUTRAL or GAIN vs v0.6.0 on its own metric. Measure and record optimizations awaiting their batch without blocking on them. Keep unrelated repairs in their own batch.
+
+## R-LATEST-V Final validation vs v0.6.0
+
+Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest trio, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
+
+The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
+
+After final validation, follow the stage order above. For later upstream releases merge each next vendor-crates commit into its existing path with `-X subtree=<path>`.
 
 ## R-DOC — Zero whole-document copies per ordinary key
 
 **Goal.** Implement the document-model work defined in
 [R-BACKLOG.md, R-DOC](R-BACKLOG.md#r-doc--one-document-model), with zero
-whole-document copies for an ordinary key. The owner chooses whether R-DOC
-runs before or alongside R1, after R0.
+whole-document copies for an ordinary key. R-DOC begins in Phase 3.
 
 **Tickets (each ≤ 2 h).** Split the linked backlog work into independently
 testable specifications and bounded implementation tickets; keep its detailed
@@ -114,9 +153,8 @@ consumer-default gates; require NEUTRAL or GAIN against v0.6.0.
 
 ## R1–R6 — Fixed implementation order
 
-Run **R1 → R2 → R3 → R4 → R5 → R6** in this order. R-DOC's placement relative
-to R1 is the owner's decision above; it does not reorder R1–R6. Each stage
-requires bounded tickets, the R0 gate set, measured NEUTRAL or GAIN against
+Run **R1 → R2 → R3 → R4 → R5 → R6** in this order. Each stage
+requires bounded tickets, the shared acceptance gates, measured NEUTRAL or GAIN against
 v0.6.0, and owner approval for visuals/defaults.
 
 ### R1 — Debug overlay
@@ -185,20 +223,6 @@ implement bounded paths and correctness checks. The owner selects defaults.
 **Acceptance gates.** Verify fallback selection, scene correctness and measured
 costs, retain the Metal and platform proofs, and pass the shared gate set.
 
-## Upstream changes — Separate measured tickets after R0
-
-**Goal.** Adopt selected upstream changes after R0 through the upstream-to-spec
-pipeline, with each change traceable to its source and RustUI acceptance proof.
-
-**Tickets (each ≤ 2 h).** Take one specified change per ticket, use its path map
-and ledger entry, and obtain the second-agent spec check. Start a bug fix with
-a failing RustUI test. Never mix an upgrade into R0 or an unrelated feature.
-
-**Acceptance gates.** Pass the change's specified tests and the shared gate set,
-record NEUTRAL or GAIN against v0.6.0 under the measurement rules, update the
-ledger with disposition/provenance, and obtain owner visual/default approval
-where applicable. Leave uncertain or regressing changes unadopted.
-
 ## Stage B — Native widget and theme engine
 
 **Goal.** Build the native widget / theme engine and the **macOS 27 look** on the
@@ -225,15 +249,4 @@ proofs, scene tests and the screen oracle. Use the measurement rules' actual
 presentation endpoints and NEUTRAL/GAIN verdicts against v0.6.0; the owner
 approves any default change.
 
-## What changes from Stage P rules
-
-- The patch-only rule ends **inside rustui2 after R0**. R0's controlled merge
-  establishes ordinary code; retain upstream layout/names and use new files
-  for RustUI-specific additions.
-- Upstream tracking moves to the pristine-mirror → inventory → path-map/ledger
-  → per-change specification/tests → second-agent spec-check pipeline.
-- rustui2 is **public from day one**. Preserve license attribution and platform
-  code, review every published change, and register no self-hosted runner here.
-- At MVP, the owner renames **rustui → rustui0**, then **rustui2 → rustui**.
-  These are future owner actions; R-PRE-0 changes neither repository name nor
-  the stable fallback's settings.
+At MVP, the owner handles the planned repository renames (rustui → rustui0, then rustui2 → rustui). Preserve public license attribution and platform code. Do not register a self-hosted runner on the public repository.

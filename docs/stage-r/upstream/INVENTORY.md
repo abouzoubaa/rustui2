@@ -1,5 +1,7 @@
 # R-PRE-1 upstream diff inventory
 
+Overlap superseded by R-PRE-2 overlap-v2 files (name-based matching missed renamed packages).
+
 This is a commit inventory and pristine source mirror verification, with no porting decisions or specifications. RustUI patch/manifest baseline: `d20e706fe3f43a1658c792be09c48ba4e2fe3b28`; `patches/approved` tree: `7abf9c74bc3e1c73def16a9810f751cd1b81596a`.
 
 ## Method and CSV schema
@@ -119,24 +121,29 @@ Files are distinct repository paths in the release bucket (both rename sides); f
 | v0.12.0 | [146eaf025d8bb4f0f20119b4d64c4917940bd9ad](https://github.com/longbridge/gpui-kit/commit/146eaf025d8bb4f0f20119b4d64c4917940bd9ad) | editor: Add row backgrounds with line decorations (#4091) | 909 | 15 | 924 |
 | v0.11.0 | [69dab1accf3570bf3c0974bc32241bb031cc0b1b](https://github.com/longbridge/gpui-kit/commit/69dab1accf3570bf3c0974bc32241bb031cc0b1b) | calendar: Replace chrono with jiff (#4015) | 365 | 550 | 915 |
 
-## Path normalization and patch overlap
+## Package normalization and corrected overlap
 
-For an upstream file, walk its directory and each ancestor to the nearest `Cargo.toml` with a literal `[package].name`; a workspace-only manifest is skipped. Emit `<package-name>/<path-relative-to-that-manifest-directory>`. Use the commit tree for new/modified paths, its parent for deleted/old rename paths, and both trees for renames. Files outside a package are retained in `files_touched` and `unmapped_upstream_paths`; they cannot contribute crate-path overlap. This includes root workspace metadata, scripts and website guides. No files or commits are omitted because of this.
+R-PRE-2 supersedes the original literal-name matching. Each upstream path uses its nearest actual package manifest in the correct old/new tree, then the verified crate map. Nested packages never inherit parent identities. Outside-RustUI classification requires per-commit a/b/c evidence: absence from both main lockfile and metadata, no package file blob anywhere in origin/main, and no approved header under its directory. Unavailable or negative evidence remains possible conflict. See [CRATE-MAP.md](CRATE-MAP.md#exact-path-normalization) for the exact stripping rules and all per-package/commit evidence.
 
-For every `.patch` under `patches/approved/` at the RustUI baseline, read the actual `diff --git`, `---` and `+++` path headers (not hunk contents), decode quoted Git paths, remove one leading `a/` or `b/`, and ignore `/dev/null` solely as the absent-side sentinel. Find the deepest `vendor/<crate-folder>` or `crates/<crate-folder>` segment with a package manifest at its **full original repository prefix**. Read that folder's `Cargo.toml` on main, strip everything up to and including the crate folder, and emit `<[package].name>/<remaining-path>`. Thus archive prefixes are retained for manifest lookup and removed from the normalized key along with the crate folder.
+The original R-PRE-1 CSVs and commit/category/line totals above are unchanged. The corrected overlap totals below use both overlap-v2 files, including owned RustUI changes and the new `outside_rustui_paths` column. Uncertain-path totals count distinct library/path identities.
 
-The approved retirement patch records eight **100% identical Cargo.toml renames** from missing active folders into `archive/pre-fast/`. For an old header whose manifest no longer exists on main, use only its explicitly paired, unchanged manifest rename in that same patch, and read the destination manifest on main. Native Git also confirms that all eight current archived manifest blobs equal their originals immediately before rename commit `9ab2e5b85504f07bc52528a699d67b31247b3245` (`git diff-tree -r --name-status -M` reports R100; `git rev-parse <rename>^:<old-manifest> <baseline>:<archived-manifest>` returns identical blob IDs). This resolves the old side using recorded file identity; it does not infer a crate name from the folder spelling. An absent manifest without such evidence would be listed as unmapped. A patch/raw-header-path pair is counted once even if repeated by several headers; old and new paths are both retained. `archive-unused-mirrors-v1.patch` is included because the ticket requests every approved patch, even though its content is archival rather than a behavioral patch.
+| Library | git commits | CSV rows | Overlapping commits | Possible-conflict commits | Commit/patch pairs | Distinct patches |
+| --- | --- | --- | --- | --- | --- | --- |
+| fast | 146 | 146 | 65 | 34 | 446 | 34 |
+| kit | 265 | 265 | 125 | 103 | 1302 | 113 |
 
-Compare normalized paths by exact equality, taking both sides of every upstream rename. Each overlapping patch is listed once per commit, however many paths match. No package-name aliases, underscore/hyphen rewrites or family-prefix rewrites are applied. In particular Fast's source packages (`gpui`, `gpui_apple`, etc.) differ from published vendor names (`gpui-fast`, `gpui-fast-apple`, etc.), and some owned archived packages differ again. The resulting **zero Fast overlaps means no literal manifest-name/path matches**, not that there are no related RustUI patches or semantic conflicts. Alias/family mapping and porting decisions are outside this ticket.
+Known overlap total: **190 commits**. Approved patches: **187**; mapped non-null header pairs: **1,900**; outside packages with positive a/b/c: **40**; distinct remaining uncertain library/path pairs: **131**.
 
-| library | commits overlapping any patch | commit/patch pairs | distinct overlapping patches |
-| --- | --- | --- | --- |
-| fast | 0 | 0 | 0 |
-| kit | 125 | 1302 | 113 |
+| Step | Commits | Overlapping commits | Patches | Owned files | Optimization files | Possible-conflict commits | Possible-conflict paths (library/path) | Outside paths |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 136 | 57 | 138 | 53 | 14 | 41 | 68 | 106 |
+| B | 125 | 58 | 111 | 51 | 21 | 42 | 42 | 87 |
+| C | 150 | 75 | 108 | 45 | 13 | 54 | 68 | 78 |
 
-Overlap total: **125 commits**; approved patch files examined: **187**.
 
-| top patch files by overlapping commits | overlapping commits |
+### Top 10 patches by overlapping commits
+
+| Patch | Overlapping commits |
 | --- | --- |
 | patches/approved/v060-kit/release-kit-workspace-format.patch | 65 |
 | patches/approved/v060-kit/gpui-kit-first-frame-editor-reuse-v1-kit09.patch | 53 |
@@ -160,3 +167,7 @@ Mapped patch/raw-header-path pairs: **1900**; unmapped pairs: **0**. Absent-side
 ## Self-check
 
 All 187 approved patches also passed native `git apply --numstat -z` parsing. All 411 rows passed independent title, file-list and line-count checks using `git show` and `git diff-tree`; 1,121 ancestor checks confirmed the release buckets. Each CSV SHA sequence was checked against the native non-merge range sequence, and row count against `git rev-list --no-merges --count <base>^{commit}..<top>^{commit}`. The totals above are Fast **146 git / 146 CSV**, Kit **265 git / 265 CSV**. Every release assignment passed an ancestor check against its containing tag and failed against every earlier candidate tag. Normalized rename handling includes both sides; Git detected **0 renames** in these ranges. All eleven vendor trees match their peeled upstream tag trees. Classification labels and overlap sets are checked for uniqueness and valid values. No RustUI dependency, source or workflow is changed by this inventory.
+
+## R-PRE-2 nearest-package audit
+
+The corrected overlap-v2 audit passed **411 commits (146 Fast + 265 Kit), 1,904 path contexts, 216 package/commit a/b/c evidence records, 0 errors**. The six original gpui-base-examples findings are retained as corrected findings in CRATE-MAP.md. Paths without a package manifest remain possible conflicts. No failed condition is waived.
