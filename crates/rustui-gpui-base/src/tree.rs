@@ -470,6 +470,7 @@ impl Render for TreeState {
                             .id(ix)
                             .test_support()
                             .role(gpui::Role::TreeItem)
+                            .aria_level(entry.depth() + 1)
                             .aria_label(entry.item().label.clone())
                             .aria_selected(entry_state.selected)
                             .aria_disabled(entry.is_disabled())
