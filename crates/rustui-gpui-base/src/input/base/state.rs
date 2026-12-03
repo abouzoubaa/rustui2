@@ -458,6 +458,8 @@ pub struct InputBaseState<M: InputModeKind> {
     pub(super) replaying_history: bool,
     pub(super) validated_token_edit: bool,
     pub(super) document_revision: u64,
+    pub(super) damage_rows: std::cell::RefCell<Option<Box<super::layout::DamageRows>>>,
+    pub(super) damage_edit_row: Cell<Option<usize>>,
     pub(super) last_painted_revision: Cell<Option<u64>>,
     /// The document and decorations revisions, and whether masked, that soft wrap's font
     /// spans were last worked out from. See `sync_font_spans`.
@@ -1067,6 +1069,8 @@ impl<M: InputModeKind> InputBaseState<M> {
             replaying_history: false,
             validated_token_edit: false,
             document_revision: 0,
+            damage_rows: Default::default(),
+            damage_edit_row: Default::default(),
             last_painted_revision: Cell::new(None),
             font_spans_key: None,
             token_presentation: Default::default(),
@@ -3613,6 +3617,14 @@ impl<M: InputModeKind> InputBaseState<M> {
         selection_before: CursorSelection,
         selection_after: Option<CursorSelection>,
     ) -> bool {
+        if Window::declared_damage_enabled() {
+            let row = text.offset_to_point(range.start.min(text.len())).row;
+            self.damage_edit_row.set(Some(
+                self.damage_edit_row
+                    .get()
+                    .map_or(row, |first| first.min(row)),
+            ));
+        }
         self.document_revision = self.document_revision.wrapping_add(1);
         let token_delta = self.edit_tokens(range, new_text.len());
         if self.undo_manager.is_ignoring() {

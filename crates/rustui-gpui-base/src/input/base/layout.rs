@@ -208,3 +208,79 @@ impl LastLayout {
         self.visible_top + px((f64::from(f32::from(self.line_height)) * delta) as f32)
     }
 }
+
+/// Paint revisions belong to a particular editor and immutable shaped input. Only the
+/// visible rows of the preceding frame are held. The normal painter always runs.
+pub(super) struct DamageRows {
+    lines: Rc<Vec<LineLayout>>,
+    width: Pixels,
+    line_height: Pixels,
+    document_lines: usize,
+    rows: Vec<usize>,
+    extents: Vec<(Pixels, Pixels)>,
+    revisions: Rc<Vec<u64>>,
+}
+
+impl DamageRows {
+    pub(super) fn update(
+        previous: &mut Option<Box<Self>>,
+        layout: &LastLayout,
+        document_lines: usize,
+        first_edit: Option<usize>,
+    ) -> (Rc<Vec<u64>>, Option<Pixels>) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let extents: Vec<_> = layout.row_extents().collect();
+        let mut revisions = Vec::with_capacity(layout.lines.len());
+        for (i, line) in layout.lines.iter().enumerate() {
+            let unchanged = previous.as_ref().filter(|prev| {
+                prev.line_height == layout.line_height
+                    && prev.rows.get(i) == layout.visible_buffer_lines.get(i)
+                    && prev.lines.get(i).is_some_and(|old| {
+                        line.same_row_paint(old, layout.content_width, prev.width)
+                    })
+            });
+            let revision = if !line.can_declare_row() {
+                0
+            } else if let Some(prev) = unchanged {
+                prev.revisions[i]
+            } else {
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            };
+            revisions.push(revision);
+        }
+        // Include both sides of a reflow or structural edit, even where a deleted row
+        // leaves no primitive in the new frame.
+        let mut tail: Option<Pixels> = None;
+        if let Some(prev) = previous.as_ref() {
+            for i in 0..prev.extents.len().max(extents.len()) {
+                let old = prev.extents.get(i);
+                let new = extents.get(i);
+                let row = layout
+                    .visible_buffer_lines
+                    .get(i)
+                    .or_else(|| prev.rows.get(i));
+                let structural = prev.document_lines != document_lines
+                    && row.is_some_and(|row| *row >= first_edit.unwrap_or(0));
+                if old != new
+                    || prev.rows.get(i) != layout.visible_buffer_lines.get(i)
+                    || structural
+                {
+                    tail = old.into_iter().chain(new).map(|(top, _)| *top).min();
+                    break;
+                }
+            }
+        }
+        let revisions = Rc::new(revisions);
+        *previous = Some(Box::new(Self {
+            lines: layout.lines.clone(),
+            width: layout.content_width,
+            line_height: layout.line_height,
+            document_lines,
+            rows: layout.visible_buffer_lines.clone(),
+            extents,
+            revisions: revisions.clone(),
+        }));
+        (revisions, tail)
+    }
+}

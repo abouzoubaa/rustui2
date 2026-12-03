@@ -1513,6 +1513,32 @@ pub(crate) struct LineLayout {
 }
 
 impl LineLayout {
+    /// Conservative identity for an editor row. Inline objects and whitespace indicators
+    /// can paint independently and retain per-primitive damage tracking.
+    pub(crate) fn same_row_paint(
+        &self,
+        other: &Self,
+        width: Pixels,
+        previous_width: Pixels,
+    ) -> bool {
+        self.whitespace_indicators.is_none()
+            && other.whitespace_indicators.is_none()
+            && self.wrapped_lines.len() == other.wrapped_lines.len()
+            && self
+                .wrapped_lines
+                .iter()
+                .zip(&other.wrapped_lines)
+                .enumerate()
+                .all(|(i, (a, b))| {
+                    self.row_x(i, width) == other.row_x(i, previous_width) && a.same_paint_as(b)
+                })
+    }
+
+    pub(crate) fn can_declare_row(&self) -> bool {
+        self.whitespace_indicators.is_none()
+            && self.wrapped_lines.iter().all(|l| l.is_shaped_text())
+    }
+
     pub(crate) fn new() -> Self {
         Self {
             len: 0,

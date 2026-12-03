@@ -51,6 +51,24 @@ pub struct ShapedLine {
 }
 
 impl ShapedLine {
+    /// Whether these lines paint the same glyphs and decorations at a common position.
+    #[doc(hidden)]
+    pub fn same_paint_as(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.layout, &other.layout)
+            && self.decoration_runs.len() == other.decoration_runs.len()
+            && self
+                .decoration_runs
+                .iter()
+                .zip(&other.decoration_runs)
+                .all(|(a, b)| {
+                    a.len == b.len
+                        && a.color == b.color
+                        && a.background_color == b.background_color
+                        && a.underline == b.underline
+                        && a.strikethrough == b.strikethrough
+                })
+    }
+
     /// Returns a forward-only cursor for this shaped line.
     pub fn cursor(&self) -> ShapedLineCursor<'_> {
         assert_eq!(

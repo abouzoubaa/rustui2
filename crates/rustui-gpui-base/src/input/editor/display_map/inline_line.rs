@@ -34,6 +34,17 @@ impl From<ShapedLine> for InputLine {
     }
 }
 impl InputLine {
+    pub(super) fn is_shaped_text(&self) -> bool {
+        matches!(self.content, Content::Text(_))
+    }
+
+    pub(super) fn same_paint_as(&self, other: &Self) -> bool {
+        match (&self.content, &other.content) {
+            (Content::Text(a), Content::Text(b)) => a.same_paint_as(b),
+            _ => false,
+        }
+    }
+
     pub(crate) fn inline(text: SharedString, fragments: Vec<InlineFragment>) -> Self {
         let width = fragments.last().map_or(px(0.), |f| f.x + f.width);
         Self {

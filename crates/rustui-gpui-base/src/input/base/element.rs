@@ -1571,16 +1571,34 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
         last_layout: &LastLayout,
         bounds: &Bounds<Pixels>,
     ) -> Option<Path> {
+        Self::layout_match_geometry(range, last_layout, bounds, false).map(|(path, _)| path)
+    }
+
+    fn layout_match_geometry(
+        range: Range<usize>,
+        last_layout: &LastLayout,
+        bounds: &Bounds<Pixels>,
+        declare: bool,
+    ) -> Option<(Path, Option<Bounds<Pixels>>)> {
         let corners = Self::layout_range_corners(&range, last_layout)?;
         let points = frame_outline_points(&corners);
         let origin = bounds.origin + point(last_layout.text_origin_x, px(0.));
+        let footprint = if declare {
+            let first = *points.first()?;
+            let (lo, hi) = points
+                .iter()
+                .fold((first, first), |(lo, hi), p| (lo.min(p), hi.max(p)));
+            Some(Bounds::from_corners(origin + lo, origin + hi))
+        } else {
+            None
+        };
         let mut builder = gpui::PathBuilder::fill();
         builder.move_to(origin + *points.first()?);
         for point in points.iter().skip(1) {
             builder.line_to(origin + *point);
         }
         builder.close();
-        builder.build().ok()
+        builder.build().ok().map(|path| (path, footprint))
     }
 
     /// Project a buffer range through the visible (non-folded) shaped lines.
@@ -1779,7 +1797,7 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
         bounds: &mut Bounds<Pixels>,
         window: &mut Window,
         cx: &mut App,
-    ) -> Vec<Path> {
+    ) -> Vec<(Path, Option<Bounds<Pixels>>)> {
         let state = self.state.read(cx);
         if !state.has_selection_focus(window, cx) {
             return vec![];
@@ -1834,20 +1852,22 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
                     .take_while(|s| s.range().start < range.end)
                 {
                     if start < span.range().start {
-                        paths.extend(Self::layout_match_range(
+                        paths.extend(Self::layout_match_geometry(
                             start..span.range().start,
                             last_layout,
                             bounds,
+                            Window::declared_damage_enabled(),
                         ));
                     }
                     start = span.range().end.max(start);
                 }
             }
             if start < range.end {
-                paths.extend(Self::layout_match_range(
+                paths.extend(Self::layout_match_geometry(
                     start..range.end,
                     last_layout,
                     bounds,
+                    Window::declared_damage_enabled(),
                 ));
             }
         }
@@ -3527,7 +3547,7 @@ pub(super) struct PrepaintState {
     /// row index (zero based), no wrap, same line as the cursor.
     current_row: Option<usize>,
     active_row: Option<usize>,
-    selection_paths: Vec<Path>,
+    selection_paths: Vec<(Path, Option<Bounds<Pixels>>)>,
     hover_highlight_path: Option<Path>,
     search_match_paths: Vec<(Path, bool)>,
     document_color_paths: Vec<(Path, Hsla)>,
@@ -4696,8 +4716,14 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
                     }
                 }
 
-                for path in prepaint.selection_paths.drain(..) {
-                    window.paint_path(path, editor_style.selection);
+                for (path, footprint) in prepaint.selection_paths.drain(..) {
+                    if let Some(rect) = footprint {
+                        window.paint_with_declared_damage(rect, rect.origin, 0, |w| {
+                            w.paint_path(path, editor_style.selection)
+                        });
+                    } else {
+                        window.paint_path(path, editor_style.selection);
+                    }
                 }
 
                 // Paint hover highlight
@@ -4718,13 +4744,35 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
 
             // Track the y-position of the cursor row for positioning the first line suffix
             let mut cursor_row_y = None;
+            let revisions = if Window::declared_damage_enabled() {
+                let state = self.state.read(cx);
+                let (revisions, tail) = super::layout::DamageRows::update(
+                    &mut state.damage_rows.borrow_mut(),
+                    &prepaint.last_layout,
+                    state.text.lines_len(),
+                    state.damage_edit_row.take(),
+                );
+                if let Some(top) = tail {
+                    let y = (origin.y + top)
+                        .max(input_bounds.top())
+                        .min(input_bounds.bottom());
+                    window.declare_damage_rect(Bounds::new(
+                        point(input_bounds.left(), y),
+                        size(input_bounds.size.width, input_bounds.bottom() - y),
+                    ));
+                }
+                Some(revisions)
+            } else {
+                None
+            };
 
-            for ((line, &buffer_line), (top, height)) in prepaint
+            for (i, ((line, &buffer_line), (top, height))) in prepaint
                 .last_layout
                 .lines
                 .iter()
                 .zip(prepaint.last_layout.visible_buffer_lines.iter())
                 .zip(prepaint.last_layout.row_extents())
+                .enumerate()
             {
                 let row = buffer_line;
                 let line_y = origin.y + top;
@@ -4734,13 +4782,18 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
                 );
 
                 // Paint the actual line
-                line.paint(
-                    p,
-                    line_height,
-                    prepaint.last_layout.content_width,
-                    window,
-                    cx,
-                );
+                let mut paint = |w: &mut Window| {
+                    line.paint(p, line_height, prepaint.last_layout.content_width, w, cx)
+                };
+                if let Some(revision) = revisions.as_ref().map(|rows| rows[i]).filter(|r| *r != 0) {
+                    let row_bounds = Bounds::new(
+                        point(input_bounds.left(), line_y),
+                        size(input_bounds.size.width, height),
+                    );
+                    window.paint_with_declared_damage(row_bounds, p, revision, paint);
+                } else {
+                    paint(window);
+                }
                 if Some(row) == prepaint.current_row {
                     cursor_row_y = Some(line_y);
                 }
@@ -4784,10 +4837,11 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
             // Paint blinking cursors (shared blink state for all carets)
             if focused && show_cursor {
                 for cursor_info in prepaint.cursor_infos_with_scroll() {
-                    window.paint_quad(fill(
-                        snap_caret_to_device_pixels(cursor_info.bounds, window.scale_factor()),
-                        editor_style.caret,
-                    ));
+                    let rect =
+                        snap_caret_to_device_pixels(cursor_info.bounds, window.scale_factor());
+                    window.paint_with_declared_damage(rect, rect.origin, 0, |w| {
+                        w.paint_quad(fill(rect, editor_style.caret))
+                    });
                 }
             }
 
