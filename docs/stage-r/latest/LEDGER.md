@@ -723,3 +723,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0201. The manually dispatched native release recipe runs the same import verifier as hosted source CI and needs its immutable parent commits.
 
 - L-0046. The native slider test now asserts Home reaches 5 and Left reaches 25 before testing keyboard steps and accessible SetValue(37) independently. The slider and date test selection passed all 75 cases.
+
+- L-0115. Restore focus memory, activation observers and owner-aware scoping alongside Kit 0.12’s initial-focus scheduling. Both sheet reactivation cases now pass. Dialog initial focus and remaining native assertions are tracked in KNOWN-FAILURES.md.

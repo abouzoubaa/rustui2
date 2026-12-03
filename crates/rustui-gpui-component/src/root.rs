@@ -12,11 +12,15 @@ use crate::{
 use gpui::{
     App, AppContext, Bounds, Context, DefiniteLength, DispatchPhase, ElementId, Entity,
     FocusHandle, GlobalElementId, InteractiveElement, IntoElement, MouseMoveEvent,
-    ParentElement as _, Pixels, Render, RenderOnce, Styled, WeakFocusHandle, Window, canvas,
-    deferred, div, prelude::FluentBuilder as _,
+    ParentElement as _, Pixels, Render, RenderOnce, Styled, Subscription, WeakFocusHandle, Window,
+    canvas, deferred, div, prelude::FluentBuilder as _,
 };
 use gpui_base::{TextSelection, TextSelectionScopeId, motion::Presence};
-use std::{any::TypeId, cell::Cell, rc::Rc};
+use std::{
+    any::TypeId,
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 pub(crate) fn init(cx: &mut App) {
     gpui_base::Root::register_plugin::<WindowState>(cx, WindowState::new);
@@ -40,13 +44,19 @@ pub(crate) struct WindowState {
     pending_focus_restore: Option<WeakFocusHandle>,
     /// Source of stable dialog identities, including their rendered subtrees.
     next_dialog_id: usize,
+    focus_recovery_epoch: u64,
+    pending_focus_recovery: Option<FocusHandle>,
 }
+
+type ModalFocusMemory = Rc<RefCell<Option<WeakFocusHandle>>>;
 
 #[derive(Clone)]
 pub(crate) struct ActiveSheet {
     focus_handle: FocusHandle,
     /// The previous focused handle before opening the Sheet.
     previous_focused_handle: Option<WeakFocusHandle>,
+    last_focused_handle: ModalFocusMemory,
+    _focus_out_subscription: Rc<Subscription>,
     placement: Placement,
     selection_scope: TextSelectionScopeId,
     builder: Rc<dyn Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static>,
@@ -60,6 +70,8 @@ pub(crate) struct ActiveDialog {
     focus_handle: FocusHandle,
     /// The previous focused handle before opening the Dialog.
     previous_focused_handle: Option<WeakFocusHandle>,
+    last_focused_handle: ModalFocusMemory,
+    _focus_out_subscription: Rc<Subscription>,
     selection_scope: TextSelectionScopeId,
     builder: Rc<dyn Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static>,
     /// Whether closing plays an exit transition, refreshed on every render.
@@ -79,6 +91,8 @@ impl ActiveDialog {
         id: usize,
         focus_handle: FocusHandle,
         previous_focused_handle: Option<WeakFocusHandle>,
+        last_focused_handle: ModalFocusMemory,
+        focus_out_subscription: Rc<Subscription>,
         selection_scope: TextSelectionScopeId,
         builder: impl Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static,
     ) -> Self {
@@ -86,6 +100,8 @@ impl ActiveDialog {
             id,
             focus_handle,
             previous_focused_handle,
+            last_focused_handle,
+            _focus_out_subscription: focus_out_subscription,
             selection_scope,
             builder: Rc::new(builder),
             exit_enabled: Rc::new(Cell::new(false)),
@@ -108,6 +124,14 @@ fn dialog_presence_id(id: usize) -> ElementId {
 
 impl WindowState {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        cx.observe_window_activation(window, |this, window, cx| {
+            this.on_window_activation(window, cx);
+        })
+        .detach();
+        cx.on_focus_lost(window, |this, window, cx| {
+            this.on_modal_focus_lost(window, cx);
+        })
+        .detach();
         Self {
             active_sheet: None,
             active_dialogs: Vec::new(),
@@ -123,7 +147,140 @@ impl WindowState {
             sheet_size: None,
             pending_focus_restore: None,
             next_dialog_id: 0,
+            focus_recovery_epoch: 0,
+            pending_focus_recovery: None,
         }
+    }
+
+    fn top_modal(&self) -> Option<(FocusHandle, ModalFocusMemory)> {
+        self.active_dialogs
+            .iter()
+            .rev()
+            .find(|dialog| !dialog.closing)
+            .map(|dialog| {
+                (
+                    dialog.focus_handle.clone(),
+                    dialog.last_focused_handle.clone(),
+                )
+            })
+            .or_else(|| {
+                self.active_sheet.as_ref().map(|sheet| {
+                    (
+                        sheet.focus_handle.clone(),
+                        sheet.last_focused_handle.clone(),
+                    )
+                })
+            })
+    }
+
+    fn sync_modal_focus_scope(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let scope = self.top_modal().map(|(scope, _)| scope);
+        window.set_modal_focus_scope(scope.as_ref(), cx.entity_id());
+    }
+
+    fn is_top_modal(&self, focus_handle: &FocusHandle) -> bool {
+        self.top_modal()
+            .is_some_and(|(current, _)| current == *focus_handle)
+    }
+
+    fn track_modal_focus(
+        focus_handle: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> (ModalFocusMemory, Rc<Subscription>) {
+        let memory = Rc::new(RefCell::new(None));
+        let last_focus = memory.clone();
+        let subscription = window.on_focus_out(focus_handle, cx, move |event, _, _| {
+            *last_focus.borrow_mut() = Some(event.blurred);
+        });
+        (memory, Rc::new(subscription))
+    }
+
+    fn on_window_activation(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus_recovery_epoch = self.focus_recovery_epoch.wrapping_add(1);
+        self.pending_focus_recovery = None;
+        let Some((scope, memory)) = self.top_modal() else {
+            return;
+        };
+        if !window.is_window_active() {
+            if let Some(focused) = window.focused(cx)
+                && window.modal_focus_contains(&scope, &focused)
+            {
+                *memory.borrow_mut() = Some(focused.downgrade());
+            }
+            return;
+        }
+        let preferred = memory.borrow().clone();
+        if !window
+            .focused(cx)
+            .is_some_and(|focused| window.modal_focus_contains(&scope, &focused))
+        {
+            window.blur(cx);
+        }
+        self.schedule_modal_recovery(scope, preferred, window, cx);
+    }
+
+    fn on_modal_focus_lost(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !window.is_window_active() {
+            return;
+        }
+        let Some((scope, _)) = self.top_modal() else {
+            return;
+        };
+        if self.pending_focus_recovery.as_ref() == Some(&scope) {
+            return;
+        }
+        if !window.restore_focus_within(&scope, None, cx) {
+            self.schedule_modal_recovery(scope, None, window, cx);
+        }
+    }
+
+    fn schedule_modal_recovery(
+        &mut self,
+        scope: FocusHandle,
+        preferred: Option<WeakFocusHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.focus_recovery_epoch = self.focus_recovery_epoch.wrapping_add(1);
+        let epoch = self.focus_recovery_epoch;
+        self.pending_focus_recovery = Some(scope.clone());
+        let state = cx.weak_entity();
+        window.on_next_frame(move |window, cx| {
+            let valid = window.is_window_active()
+                && state.upgrade().is_some_and(|entity| {
+                    let state = entity.read(cx);
+                    state.focus_recovery_epoch == epoch && state.is_top_modal(&scope)
+                });
+            if !valid {
+                let _ = state.update(cx, |this, _| {
+                    if this.focus_recovery_epoch == epoch {
+                        this.pending_focus_recovery = None;
+                    }
+                });
+                return;
+            }
+            window.refresh();
+            window.on_next_frame(move |window, cx| {
+                let _ = state.update(cx, |this, cx| {
+                    if this.focus_recovery_epoch != epoch {
+                        return;
+                    }
+                    this.pending_focus_recovery = None;
+                    if !window.is_window_active() || !this.is_top_modal(&scope) {
+                        return;
+                    }
+                    if let Some(current) = window.focused(cx)
+                        && current != scope
+                        && window.modal_focus_contains(&scope, &current)
+                    {
+                        return;
+                    }
+                    let preferred = preferred.and_then(|handle| handle.upgrade());
+                    window.restore_focus_within(&scope, preferred.as_ref(), cx);
+                });
+            });
+        });
     }
 
     fn entity(window: &Window, cx: &App) -> Option<Entity<Self>> {
@@ -446,18 +603,23 @@ impl WindowState {
         }
 
         let focus_handle = cx.focus_handle();
-        focus_handle.focus(window, cx);
+        let (last_focused_handle, focus_out_subscription) =
+            Self::track_modal_focus(&focus_handle, window, cx);
 
         let id = self.next_dialog_id;
         self.next_dialog_id += 1;
         let selection_scope = self.allocate_text_selection_scope();
         self.active_dialogs.push(ActiveDialog::new(
             id,
-            focus_handle,
+            focus_handle.clone(),
             previous_focused_handle,
+            last_focused_handle,
+            focus_out_subscription,
             selection_scope,
             build,
         ));
+        self.sync_modal_focus_scope(window, cx);
+        focus_handle.focus(window, cx);
         // Opening a modal confines selection to it; drop any background
         // selection so it cannot linger (or be copied) under the modal.
         gpui_base::TextSelection::clear(window, cx);
@@ -525,9 +687,11 @@ impl WindowState {
             self.close_dialog(window, cx);
         } else if self.active_dialogs[index].exit_enabled.get() {
             Self::begin_dialog_exit(&mut self.active_dialogs[index], window, cx);
+            self.sync_modal_focus_scope(window, cx);
             cx.notify();
         } else {
             self.active_dialogs.remove(index);
+            self.sync_modal_focus_scope(window, cx);
             cx.notify();
         }
         true
@@ -589,7 +753,9 @@ impl WindowState {
     }
 
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
-        if let Some(handle) = self.close_dialog_internal(window, cx) {
+        let previous = self.close_dialog_internal(window, cx);
+        self.sync_modal_focus_scope(window, cx);
+        if let Some(handle) = previous {
             window.focus(&handle, cx);
         }
         gpui_base::TextSelection::clear(window, cx);
@@ -601,7 +767,9 @@ impl WindowState {
         window: &mut Window,
         cx: &mut Context<'_, WindowState>,
     ) {
-        if let Some(handle) = self.close_dialog_internal(window, cx) {
+        let previous = self.close_dialog_internal(window, cx);
+        self.sync_modal_focus_scope(window, cx);
+        if let Some(handle) = previous {
             // The dialog left behind for its exit transition must not look
             // like a newly opened dialog later, so compare what stays open.
             let open_dialogs = self
@@ -649,6 +817,7 @@ impl WindowState {
         for dialog in &mut self.active_dialogs {
             Self::begin_dialog_exit(dialog, window, cx);
         }
+        self.sync_modal_focus_scope(window, cx);
 
         if let Some(handle) = previous_focused_handle.and_then(|h| h.upgrade()) {
             window.focus(&handle, cx);
@@ -673,15 +842,20 @@ impl WindowState {
             .or_else(|| window.focused(cx).map(|h| h.downgrade()));
 
         let focus_handle = cx.focus_handle();
-        focus_handle.focus(window, cx);
+        let (last_focused_handle, focus_out_subscription) =
+            Self::track_modal_focus(&focus_handle, window, cx);
         let selection_scope = self.allocate_text_selection_scope();
         self.active_sheet = Some(ActiveSheet {
-            focus_handle,
+            focus_handle: focus_handle.clone(),
             previous_focused_handle,
+            last_focused_handle,
+            _focus_out_subscription: focus_out_subscription,
             placement,
             selection_scope,
             builder: Rc::new(build),
         });
+        self.sync_modal_focus_scope(window, cx);
+        focus_handle.focus(window, cx);
         // Opening a modal confines selection to it; drop any background
         // selection so it cannot linger (or be copied) under the modal.
         gpui_base::TextSelection::clear(window, cx);
@@ -690,15 +864,15 @@ impl WindowState {
 
     pub fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
         self.focused_input = None;
-        if let Some(previous_handle) = self
+        let previous_handle = self
             .active_sheet
-            .as_ref()
-            .and_then(|s| s.previous_focused_handle.as_ref())
-            .and_then(|h| h.upgrade())
-        {
+            .take()
+            .and_then(|sheet| sheet.previous_focused_handle)
+            .and_then(|handle| handle.upgrade());
+        self.sync_modal_focus_scope(window, cx);
+        if let Some(previous_handle) = previous_handle {
             window.focus(&previous_handle, cx);
         }
-        self.active_sheet = None;
         gpui_base::TextSelection::clear(window, cx);
         cx.notify();
     }
