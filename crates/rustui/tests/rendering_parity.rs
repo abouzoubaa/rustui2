@@ -320,3 +320,8 @@ fn metal_texture_upload_updates_retained_scene_pixels(cx: &mut TestAppContext) {
 fn stage_g_retained_surfaces_obey_the_window_budget_on_metal() {
     gpui_apple::metal_renderer::MetalRenderer::test_retained_texture_allocations().unwrap();
 }
+
+#[test]
+fn stage_g_scroll_blits_and_repairs_match_fresh_frames_in_both_directions() {
+    gpui_apple::metal_renderer::MetalRenderer::test_retained_scroll_blits().unwrap();
+}

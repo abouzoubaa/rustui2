@@ -2,16 +2,17 @@
 //! Metal frame encoding for retained tiles and nested rounded clips.
 use super::{
     CFRetained, CVMetalTexture, DevicePixels, GlobalInputIndex, InstanceBindings,
-    InstanceBufferWriter, MTLClearColor, MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue,
+    InstanceBufferWriter, MTLClearColor, MTLCommandBuffer, MTLCommandEncoder,
     MTLRenderCommandEncoder, MTLTexture, MTLViewport, MetalRenderer, PaintedPath, PrimitiveBatch,
     ProtocolObject, Result, Retained, Scene, Size, mem, new_command_encoder_for_texture, ptr,
     quad_depth, quad_depth_scale,
 };
-use anyhow::Context as _;
+
 
 impl MetalRenderer {
     pub(super) fn fast_frame(
         &mut self,
+        command_buffer: Retained<ProtocolObject<dyn MTLCommandBuffer>>,
         scene: &Scene,
         instance_bindings: &InstanceBindings,
         writer: &mut InstanceBufferWriter,
@@ -21,6 +22,7 @@ impl MetalRenderer {
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
         if scene.layers.frames.is_empty() {
             return self.draw_primitives_to_texture(
+                command_buffer,
                 scene,
                 instance_bindings,
                 texture,
@@ -28,10 +30,6 @@ impl MetalRenderer {
                 surface_textures,
             );
         }
-        let command_queue = self.command_queue.clone();
-        let command_buffer = command_queue
-            .commandBuffer()
-            .context("creating command buffer")?;
         let alpha = if self.opaque { 1. } else { 0. };
         crate::fast::dynamic_textures::encode_uploads(&command_buffer);
         self.encode_fast_scene(

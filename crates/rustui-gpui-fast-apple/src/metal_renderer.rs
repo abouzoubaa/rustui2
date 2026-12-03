@@ -527,6 +527,17 @@ impl MetalRenderer {
         texture: &ProtocolObject<dyn MTLTexture>,
         viewport_size: Size<DevicePixels>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+        self.render_frame_on(scene, texture, viewport_size, None)
+    }
+
+    /// Encodes the scene after any existing blits on the caller's command buffer.
+    pub(crate) fn render_frame_on(
+        &mut self,
+        scene: &Scene,
+        texture: &ProtocolObject<dyn MTLTexture>,
+        viewport_size: Size<DevicePixels>,
+        command: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
+    ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
         crate::fast::layers::raster::rasterize_tiles(self, scene);
         let mut writer = InstanceBufferWriter::new(
             &self.device,
@@ -546,7 +557,12 @@ impl MetalRenderer {
             )
         })?;
         let mut surface_textures = Vec::new();
+        let command = match command {
+            Some(command) => command,
+            None => self.command_queue.commandBuffer().context("creating scene command buffer")?,
+        };
         let command_buffer = self.fast_frame(
+            command,
             scene,
             &instance_bindings,
             &mut writer, // fast child scenes append their own instance bindings.
@@ -712,16 +728,13 @@ impl MetalRenderer {
 
     fn draw_primitives_to_texture(
         &mut self,
+        command_buffer: Retained<ProtocolObject<dyn MTLCommandBuffer>>,
         scene: &Scene,
         instance_bindings: &InstanceBindings,
         texture: &ProtocolObject<dyn MTLTexture>,
         viewport_size: Size<DevicePixels>,
         surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
-        let command_queue = self.command_queue.clone();
-        let command_buffer = command_queue
-            .commandBuffer()
-            .context("creating command buffer")?;
         crate::fast::dynamic_textures::encode_uploads(&command_buffer);
         let alpha = if self.opaque { 1. } else { 0. };
         let depth_texture = self.depth_texture_matching(texture)?;

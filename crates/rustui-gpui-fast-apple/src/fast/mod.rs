@@ -21,6 +21,7 @@ pub(crate) mod damage {
     pub(crate) mod partial;
     pub(crate) mod plan;
     pub(crate) mod shaders;
+    pub(crate) mod shift;
 }
 pub(crate) mod dynamic_textures;
 #[cfg(feature = "font-kit")]
