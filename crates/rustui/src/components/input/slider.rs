@@ -1520,7 +1520,7 @@ mod tests {
             retained.read(app).state.clone()
         });
         // L-0046: reach the same minimum-relative step through actual pointer and key events.
-        let point = |value: f32| {
+        let mut point = |value: f32| {
             window.update(|_, app| {
                 let bounds = state.read(app).bounds();
                 gpui::point(

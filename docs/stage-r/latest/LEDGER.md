@@ -695,3 +695,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0044. stepped_pointer_endpoint_stays_within_range passes on b9a7a504. The maximum competes with the nearest minimum-origin grid point for pointer, keys and accessibility.
 
 - L-0046. The native RustUI test drags to 37, steps from the home position, and dispatches SetValue(37). Each must publish 35 for minimum 5 and step 10.
+
+- L-0046. Both simulated pointer locations use the rendered track bounds.
