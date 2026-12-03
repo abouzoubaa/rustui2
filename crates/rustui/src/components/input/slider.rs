@@ -638,7 +638,8 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     let quotient = (clamped - min) / step;
     if quotient.is_finite() {
         // Match GPUI's pointer path, which divides, rounds, and multiplies in f32.
-        return (min + quotient.round() * step).clamp(min, max);
+        let grid = (min + quotient.round() * step).clamp(min, max);
+        return if (clamped - max).abs() < (clamped - grid).abs() { max } else { grid };
     }
 
     // Preserve useful normalization for direct calls with subnormal steps even

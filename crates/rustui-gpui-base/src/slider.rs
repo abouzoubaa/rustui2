@@ -590,9 +590,8 @@ fn snap_to_step(value: f32, min: f32, max: f32, step: f32) -> f32 {
     if !is_step(step) {
         return value;
     }
-    (min + ((value - min) / step).round() * step)
-        .min(max)
-        .max(min)
+    let grid = (min + ((value - min) / step).round() * step).clamp(min, max);
+    if (value - max).abs() < (value - grid).abs() { max } else { grid }
 }
 
 /// Whether `value` can be stepped inside `min..=max`: not for a NaN value or bound, a
