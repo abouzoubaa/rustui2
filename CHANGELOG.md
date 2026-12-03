@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: align Stage R with the owner-approved GPUI Fast-only architecture and R-UNIFY phase.
+
 - Inventory RustUI’s approved patches and record the remaining GPUI Pre dependency edges for the Fast and Kit migration.
 
 - Docs: add the owner-approved Stage R implementation plan.
