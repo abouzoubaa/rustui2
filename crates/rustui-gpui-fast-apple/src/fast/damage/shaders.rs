@@ -18,13 +18,14 @@ use objc2_metal::{
 pub(crate) struct Pipelines {
     copy: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     clear: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
+    scene_clear: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
 }
 impl Pipelines {
     pub(crate) fn new(
         device: &ProtocolObject<dyn MTLDevice>,
         library: &ProtocolObject<dyn MTLLibrary>,
     ) -> Result<Self> {
-        let build = |fragment: &str| -> Result<_> {
+        let build = |fragment: &str, depth_format| -> Result<_> {
             let vertex = library
                 .newFunctionWithName(&NSString::from_str("damage_fullscreen_vertex"))
                 .context("locating damage fullscreen vertex")?;
@@ -33,6 +34,7 @@ impl Pipelines {
                 .context("locating damage fragment")?;
             let descriptor = MTLRenderPipelineDescriptor::new();
             descriptor.setLabel(Some(&NSString::from_str(fragment)));
+            descriptor.setDepthAttachmentPixelFormat(depth_format);
             descriptor.setVertexFunction(Some(&vertex));
             descriptor.setFragmentFunction(Some(&fragment_fn));
             // SAFETY: Every pipeline descriptor has color attachment zero.
@@ -44,8 +46,9 @@ impl Pipelines {
                 .context("creating damage pipeline")
         };
         Ok(Self {
-            copy: build("damage_copy_fragment")?,
-            clear: build("damage_clear_fragment")?,
+            copy: build("damage_copy_fragment", MTLPixelFormat::Invalid)?,
+            clear: build("damage_clear_fragment", MTLPixelFormat::Invalid)?,
+            scene_clear: build("damage_clear_fragment", MTLPixelFormat::Depth32Float)?,
         })
     }
     pub(crate) fn copy(
@@ -89,16 +92,21 @@ impl Pipelines {
         );
         let encoder = color_encoder(buffer, target, MTLLoadAction::Load)?;
         encoder.setScissorRect(rect);
-        self.clear_in_encoder(&encoder, color);
+        encoder.setRenderPipelineState(&self.clear);
+        Self::draw_clear(&encoder, color);
         encoder.endEncoding();
         Ok(())
     }
-    pub(crate) fn clear_in_encoder(
+    /// Clear only color in the scissored 0.1.20 scene pass (which also has depth).
+    pub(super) fn clear_scene_region(
         &self,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         color: [f32; 4],
     ) {
-        encoder.setRenderPipelineState(&self.clear);
+        encoder.setRenderPipelineState(&self.scene_clear);
+        Self::draw_clear(encoder, color);
+    }
+    fn draw_clear(encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>, color: [f32; 4]) {
         // SAFETY: Metal copies all sixteen bytes of this live float4; three vertices cover the viewport.
         unsafe {
             encoder.setFragmentBytes_length_atIndex(
@@ -130,7 +138,7 @@ fn color_encoder(
 }
 
 #[cfg(any(test, feature = "test-support"))]
-mod proof {
+pub(super) mod proof {
     use super::*;
     use crate::metal_renderer::MetalRenderer;
     use objc2_metal::{
@@ -227,7 +235,7 @@ mod proof {
             })
         }
     }
-    fn read(
+    pub(in crate::fast::damage) fn read(
         renderer: &MetalRenderer,
         command: &ProtocolObject<dyn MTLCommandBuffer>,
         texture: &ProtocolObject<dyn MTLTexture>,

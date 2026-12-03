@@ -1323,8 +1323,15 @@ fn new_command_encoder_for_texture(
     };
     color_attachment.setTexture(Some(texture));
     color_attachment.setStoreAction(MTLStoreAction::Store);
-    color_attachment.setLoadAction(MTLLoadAction::Clear);
-    color_attachment.setClearColor(clear_color);
+    let clear_color = Some(clear_color);
+    #[cfg(any(test, feature = "test-support"))]
+    let clear_color = crate::fast::damage::partial::pass_clear(texture, clear_color);
+    if let Some(color) = clear_color {
+        color_attachment.setLoadAction(MTLLoadAction::Clear);
+        color_attachment.setClearColor(color);
+    } else {
+        color_attachment.setLoadAction(MTLLoadAction::Load);
+    }
 
     let depth_attachment = render_pass_descriptor.depthAttachment();
     depth_attachment.setTexture(Some(depth_texture));
@@ -1344,6 +1351,8 @@ fn new_command_encoder_for_texture(
         znear: 0.0,
         zfar: 1.0,
     });
+    #[cfg(any(test, feature = "test-support"))]
+    crate::fast::damage::partial::pass_scissor(texture, &command_encoder);
     Ok(command_encoder)
 }
 

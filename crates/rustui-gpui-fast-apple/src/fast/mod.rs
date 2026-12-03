@@ -16,6 +16,7 @@ pub(crate) mod composition;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod damage {
     pub(crate) mod inputs;
+    pub(crate) mod partial;
     pub(crate) mod plan;
     pub(crate) mod shaders;
 }

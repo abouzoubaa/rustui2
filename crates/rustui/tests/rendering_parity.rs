@@ -238,3 +238,8 @@ fn stage_g_copy_and_scissored_clear_preserve_every_bgra_byte() {
 fn stage_g_damage_planner_classifies_scene_changes() {
     gpui_apple::metal_renderer::MetalRenderer::test_base_damage_planner();
 }
+
+#[test]
+fn stage_g_partial_scene_matches_full_draw_with_depth_and_tiled_paths() {
+    gpui_apple::metal_renderer::MetalRenderer::test_scissored_scene_pixels().unwrap();
+}
