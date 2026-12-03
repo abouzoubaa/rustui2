@@ -713,3 +713,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0201. Integrity, rollback, and untouched-source rejection tests retain their assertions. Only the patch test inputs come from the authenticated v0.6.0 tag. Popup behavior tests still read current owned source.
 
 - L-0191. The owner retained RustUI’s public chrono API and deferred interactive navigation outside jiff’s civil range. The plans distinguish this pending UI from the binding guarantee.
+
+- L-0043. The baseline test_bounce_oracle_is_opt_in_and_keeps_visual_and_logical_offsets_separate passed. The active verifier exercises the same opt-in behavior, distinguishing logical offset from elastic displacement.
