@@ -719,3 +719,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0073. The v0.6.0 stale-rendering tests passed. The current Playground click helpers require each real AccessKit node’s bounds and the window scale factor to target the control.
 
 - L-0072. primary_mouse_down_advertises_accessibility_click_only_for_primary passed on v0.6.0. Secondary and middle button handlers do not add the Click action.
+
+- L-0201. The manually dispatched native release recipe runs the same import verifier as hosted source CI and needs its immutable parent commits.
