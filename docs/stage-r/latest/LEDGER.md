@@ -703,3 +703,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0049. Four keyboard regressions passed on v0.6.0. The picker shares the Kit calendar navigation and selection logic, resets partial ranges on cancellation, and leaves time values and disabled-date matching with Kit.
 
 - L-0201. Replaces migrated-tree replay with exact archive, content, file mode and two-parent import verification for eight packages and the native runtime controls. Historical replay and candidate fixtures run against the pinned v0.6.0 tree. The five unchanged mirrors retain byte checks. Product and standalone-consumer graphs resolve their exact latest owned paths.
+
+- L-0042. resize_drag_finishes_when_left_button_is_no_longer_pressed passed on v0.6.0. Kit cancels a released drag during capture before the group receives the final position during bubbling.

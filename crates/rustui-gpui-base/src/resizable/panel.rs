@@ -507,7 +507,7 @@ impl Element for ResizePanelGroupElement {
             let on_resize = self.on_resize.clone();
             let finish_without_final_resize = self.finish_without_final_resize;
             move |e: &MouseMoveEvent, phase, window, cx| {
-                if !phase.bubble() || !cx.has_active_drag() {
+                if !phase.bubble() {
                     return;
                 }
                 let Some(ix) = state.read(cx).resizing_panel_ix else {
@@ -532,6 +532,11 @@ impl Element for ResizePanelGroupElement {
                     return;
                 }
 
+                // The handle can cancel the GPUI drag during capture on button release.
+                // Apply that final position above, but ignore held moves after cancellation.
+                if !cx.has_active_drag() {
+                    return;
+                }
                 state.update(cx, |state, cx| {
                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");
 
