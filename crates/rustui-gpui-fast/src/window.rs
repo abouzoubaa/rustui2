@@ -1332,6 +1332,7 @@ pub struct Window {
     pub(crate) focus: Option<FocusId>,
     focus_enabled: bool,
     inert_focus_scopes: Vec<WeakFocusHandle>,
+    modal_focus_scope: Option<(WeakFocusHandle, EntityId, bool)>,
     /// Incremented every time focus moves. Used to invalidate a
     /// pending keyboard activation state when focus changes.
     pub(crate) focus_generation: u64,
@@ -2539,6 +2540,7 @@ impl Window {
             focus: None,
             focus_enabled: true,
             inert_focus_scopes: Vec::new(),
+            modal_focus_scope: None,
             focus_generation: 0,
             pending_input: None,
             pending_modifier: ModifierState::default(),
@@ -2833,9 +2835,95 @@ impl Window {
         })
     }
 
+    /// Restrict focus to a modal subtree while its owner remains rendered.
+    pub fn set_modal_focus_scope(&mut self, scope: Option<&FocusHandle>, owner: EntityId) {
+        let seen = self.rendered_frame.dispatch_tree.has_view(owner);
+        self.modal_focus_scope = scope.map(|scope| (scope.downgrade(), owner, seen));
+    }
+
+    pub fn modal_focus_contains(&self, scope: &FocusHandle, target: &FocusHandle) -> bool {
+        self.rendered_frame
+            .dispatch_tree
+            .modal_focus_allowed(scope.id, target.id)
+    }
+
+    fn modal_request_allowed(&self, target: &FocusHandle) -> bool {
+        self.modal_focus_scope.as_ref().is_none_or(|(scope, _, _)| {
+            scope
+                .upgrade()
+                .is_none_or(|scope| self.modal_focus_contains(&scope, target))
+        })
+    }
+
+    fn prune_modal_focus_scope(&mut self) {
+        if let Some((scope, owner, seen)) = &mut self.modal_focus_scope {
+            let present = self.rendered_frame.dispatch_tree.has_view(*owner);
+            if scope.upgrade().is_none() || (*seen && !present) {
+                self.modal_focus_scope = None;
+            } else {
+                *seen |= present;
+            }
+        }
+    }
+
+    /// Restore focus inside a rendered modal scope, preferring the last live descendant.
+    pub fn restore_focus_within(
+        &mut self,
+        scope: &FocusHandle,
+        preferred: Option<&FocusHandle>,
+        cx: &mut App,
+    ) -> bool {
+        self.prune_modal_focus_scope();
+        if !self.focus_enabled
+            || self
+                .rendered_frame
+                .dispatch_tree
+                .focusable_node_id(scope.id)
+                .is_none()
+        {
+            return false;
+        }
+        if let Some(preferred) = preferred
+            && preferred.id != scope.id
+            && self
+                .rendered_frame
+                .dispatch_tree
+                .focusable_node_id(preferred.id)
+                .is_some()
+            && scope.contains(preferred, self)
+            && self
+                .rendered_frame
+                .dispatch_tree
+                .modal_focus_allowed(scope.id, preferred.id)
+        {
+            self.focus(preferred, cx);
+            return self.focus == Some(preferred.id) && self.modal_request_allowed(preferred);
+        }
+        let candidate =
+            self.rendered_frame
+                .tab_stops
+                .matching_preserving_order(None, false, |candidate| {
+                    candidate.id != scope.id
+                        && scope.contains(candidate, self)
+                        && self
+                            .rendered_frame
+                            .dispatch_tree
+                            .modal_focus_allowed(scope.id, candidate.id)
+                        && self.inert_request_allowed(candidate)
+                });
+        if let Some(candidate) = candidate {
+            self.focus(&candidate, cx);
+            return self.focus == Some(candidate.id) && self.modal_request_allowed(&candidate);
+        }
+        self.focus(scope, cx);
+        self.focus == Some(scope.id) && self.modal_request_allowed(scope)
+    }
+
     /// Move focus to the element associated with the given [`FocusHandle`].
     pub fn focus(&mut self, handle: &FocusHandle, cx: &mut App) {
-        if !self.inert_request_allowed(handle)
+        self.prune_modal_focus_scope();
+        if !self.modal_request_allowed(handle)
+            || !self.inert_request_allowed(handle)
             || !self.focus_enabled
             || self.focus == Some(handle.id)
         {
@@ -2879,11 +2967,12 @@ impl Window {
             return;
         }
 
-        if self.has_rendered_inert_focus_scope() {
+        self.prune_modal_focus_scope();
+        if self.has_rendered_inert_focus_scope() || self.modal_focus_scope.is_some() {
             let handle = self.rendered_frame.tab_stops.matching_preserving_order(
                 self.focus,
                 false,
-                |handle| self.inert_request_allowed(handle),
+                |handle| self.inert_request_allowed(handle) && self.modal_request_allowed(handle),
             );
             if let Some(handle) = handle {
                 self.focus(&handle, cx);
@@ -2902,11 +2991,12 @@ impl Window {
             return;
         }
 
-        if self.has_rendered_inert_focus_scope() {
+        self.prune_modal_focus_scope();
+        if self.has_rendered_inert_focus_scope() || self.modal_focus_scope.is_some() {
             let handle = self.rendered_frame.tab_stops.matching_preserving_order(
                 self.focus,
                 true,
-                |handle| self.inert_request_allowed(handle),
+                |handle| self.inert_request_allowed(handle) && self.modal_request_allowed(handle),
             );
             if let Some(handle) = handle {
                 self.focus(&handle, cx);

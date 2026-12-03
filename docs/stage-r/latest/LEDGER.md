@@ -677,3 +677,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0198. All 1,000 package directories passed the archive and file checksum verifier, including all 32 additions.
 
 - L-0048. The matching native release control passed from a detached v0.6.0 build before this port.
+
+- L-0097. The matching native release control passed from a detached v0.6.0 build before this port.
