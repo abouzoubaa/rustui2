@@ -1794,13 +1794,14 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     /// Report the change with its own snapshot before the legacy notification.
-    fn emit_change(&mut self, cx: &mut Context<Self>) {
+    fn emit_change(&mut self, window: &Window, cx: &mut Context<Self>) {
         if let Some(original) = self.ime_original_text.take() {
             self.last_input_edits = vec![(
                 Self::full_input_edit(&original, &self.text),
                 self.text.clone(),
             )];
         }
+        window.fast_draw_after_edit(cx);
         cx.emit(InputEditsEvent {
             edits: self.last_input_edits.clone(),
         });
@@ -3721,7 +3722,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.emit_events = emit_events;
         if token_aware {
             if emit_events {
-                self.emit_change(cx);
+                self.emit_change(window, cx);
             } else {
                 self.last_input_edits.clear();
             }
@@ -4922,7 +4923,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             self.mode.update_auto_grow(&self.display_map);
         }
         if self.emit_events {
-            self.emit_change(cx);
+            self.emit_change(window, cx);
         }
         cx.notify();
     }
@@ -5083,7 +5084,7 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
             .map(|range| self.range_to_utf16(&range.into()))
     }
 
-    fn unmark_text(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let had_marked_range = self.ime_marked_range.take().is_some();
         self.undo_manager.commit_transaction();
         // Unmarking keeps the preedit as committed text, which marked edits
@@ -5092,7 +5093,7 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
         if self.ime_original_text.as_ref() == Some(&self.text) {
             self.ime_original_text = None;
         } else if self.ime_original_text.is_some() && self.emit_events {
-            self.emit_change(cx);
+            self.emit_change(window, cx);
         }
         if had_marked_range {
             cx.notify();
@@ -5353,7 +5354,7 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
             M::on_text_typed(self, &range, &new_text, window, cx);
         }
         if self.emit_events {
-            self.emit_change(cx);
+            self.emit_change(window, cx);
         }
         cx.notify();
     }

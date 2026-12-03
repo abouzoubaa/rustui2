@@ -129,6 +129,9 @@ impl TreeSitterInputHighlighter {
                 .await;
 
             if let Some((tree, injections, folds)) = result {
+                if !highlighter.borrow().text().eq(&text_for_apply) {
+                    return;
+                }
                 highlighter
                     .borrow_mut()
                     .apply_background_tree(tree, &text_for_apply, injections);
@@ -168,7 +171,7 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         let edit = edit.map(to_tree_sitter_edit);
         let completed = {
             let mut highlighter = self.inner.borrow_mut();
-            if text.len() > SYNC_PARSE_MAX_BYTES {
+            if gpui::fast_draw_first_enabled() || text.len() > SYNC_PARSE_MAX_BYTES {
                 highlighter.edit_tree(edit, text);
                 false
             } else {
@@ -194,7 +197,7 @@ impl InputHighlighter for TreeSitterInputHighlighter {
             .collect();
         let completed = {
             let mut highlighter = self.inner.borrow_mut();
-            if text.len() > SYNC_PARSE_MAX_BYTES {
+            if gpui::fast_draw_first_enabled() || text.len() > SYNC_PARSE_MAX_BYTES {
                 for edit in edits {
                     highlighter.edit_tree(Some(edit), text);
                 }
