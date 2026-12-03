@@ -745,3 +745,5 @@ L-0203 through L-0226 identify the tagged Fast and Kit extension methods encount
 - L-0230. The v0.6.0 work-budget gate passes both slot configurations. The query reads the same GPUI_FAST_REFRESH_SLOT_COALESCE switch. Native frame-source hookup remains in L-0144.
 
 - L-0231. The standard callback admits one virtual scene build per configured period, preserves force-render recovery and never throttles another window. The tagged Lab used this virtual branch before its live platform branch. Native G5 scheduling remains independently gated.
+
+- L-0232. The headless driver requests presentation through TestWindow and retains the tagged one-period clock advance. It exercises the real latest draw and present callback.

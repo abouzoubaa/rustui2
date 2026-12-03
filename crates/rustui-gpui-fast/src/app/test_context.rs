@@ -698,6 +698,16 @@ impl TestAppContext {
         self.test_platform.set_active_window(Some(self.test_window(window)));
     }
 
+    /// Advance the virtual clock and deliver the platform frame request.
+    #[doc(hidden)]
+    pub fn p3_budget_tick(&self, window: AnyWindowHandle) {
+        crate::fast::budget_clock::tick(window.window_id());
+        self.test_window(window).simulate_frame_request(crate::RequestFrameOptions {
+            require_presentation: true,
+            ..Default::default()
+        });
+    }
+
     /// Returns the `TestWindow` backing the given handle.
     pub(crate) fn test_window(&self, window: AnyWindowHandle) -> TestWindow {
         test_window(&self.app, window)
