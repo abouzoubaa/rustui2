@@ -1,6 +1,6 @@
 // Modified by Longbridge for gpui-fast.
 use crate::{
-    BoolExt, MacDisplay, MetalFrames, NSRange, NSStringExt, TISCopyCurrentKeyboardInputSource,
+    BoolExt, MacDisplay, NSRange, NSStringExt, TISCopyCurrentKeyboardInputSource,
     TISGetInputSourceProperty, WindowFrameSource, events::platform_input_from_native,
     kTISPropertyInputSourceIsASCIICapable, kTISPropertyInputSourceType, kTISTypeKeyboardInputMode,
     ns_string, renderer,
@@ -15,9 +15,7 @@ use gpui::{
     Pixels, PlatformAtlas, PlatformDisplay, PlatformFrameSignal, PlatformInput,
     PlatformInputHandler, PlatformWindow, Point, PromptButton, PromptLevel, RequestFrameOptions,
     SharedString, Size, SystemWindowTab, WindowAppearance, WindowBackgroundAppearance,
-    WindowBounds, WindowControlArea, WindowKind, WindowParams, WindowVisibility, point,
-    popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions},
-    px, size,
+    WindowBounds, WindowControlArea, WindowKind, WindowParams, WindowVisibility, point, px, size,
 };
 #[cfg(any(test, feature = "test-support"))]
 use image::RgbaImage;
@@ -28,7 +26,7 @@ use core_foundation_sys::number::{CFBooleanGetValue, CFBooleanRef};
 use core_graphics::display::CGDirectDisplayID;
 use ctor::ctor;
 use futures::channel::oneshot;
-use gpui_apple::display_link::MetalFrameSource;
+use gpui_apple::display_link::DisplayLinkFrames;
 use gpui_util::ResultExt;
 use objc2::{
     AnyThread, MainThreadMarker, Message, class, msg_send,
@@ -76,6 +74,8 @@ use std::{
     time::Duration,
 };
 
+mod native_views;
+
 pub(crate) const WINDOW_STATE_IVAR: &CStr = c"windowState";
 
 static RESTORES_WORKSPACE_AT_LAUNCH_DEFAULT: Once = Once::new();
@@ -105,9 +105,7 @@ pub enum UserTabbingPreference {
 unsafe fn build_classes() {
     unsafe {
         WINDOW_CLASS = build_window_class(c"GPUIWindow", class!(NSWindow));
-        accesskit_macos::add_focus_forwarder_to_window_class("GPUIWindow");
         PANEL_CLASS = build_window_class(c"GPUIPanel", class!(NSPanel));
-        accesskit_macos::add_focus_forwarder_to_window_class("GPUIPanel");
         VIEW_CLASS = {
             let mut decl = ClassBuilder::new(c"GPUIView", class!(NSView)).unwrap();
             decl.add_ivar::<*mut c_void>(WINDOW_STATE_IVAR);
@@ -274,6 +272,7 @@ unsafe fn build_classes() {
                 sel!(characterIndexForPoint:),
                 character_index_for_point as extern "C" fn(_, Sel, NSPoint) -> NSUInteger,
             );
+            native_views::add_view_methods(&mut decl);
             decl.register()
         };
         crate::fast::composition::build_overlay_view_class();
@@ -418,8 +417,9 @@ unsafe fn build_window_class(name: &CStr, superclass: &AnyClass) -> *const AnyCl
     unsafe {
         let mut decl = ClassBuilder::new(name, superclass).unwrap();
         decl.add_ivar::<*mut c_void>(WINDOW_STATE_IVAR);
-        crate::fast::composition::register_window_input(&mut decl, superclass);
+        crate::fast::composition::register_window_input(&mut decl);
         decl.add_method(sel!(dealloc), dealloc_window as extern "C" fn(_, Sel));
+        native_views::add_window_methods(&mut decl);
 
         decl.add_method(
             sel!(canBecomeMainWindow),
@@ -567,7 +567,7 @@ const NS_APPLICATION_PRESENTATION_AUTO_HIDE_MENU_BAR: NSUInteger = 1 << 2;
 
 // State captured when entering simple (borderless) fullscreen, used to restore
 // the window on exit.
-struct SimpleFullscreenState {
+pub(crate) struct SimpleFullscreenState {
     frame: NSRect,
     bounds: Bounds<Pixels>,
     style_mask: NSWindowStyleMask,
@@ -651,27 +651,25 @@ unsafe fn apply_simple_fullscreen_plan(
 
 /// What paces a window's frames. The choice depends only on the OS version,
 /// so it is made once per window.
-enum FrameSource {
-    View(Rc<crate::fast::frame_pacing::ViewFrames>),
-    Legacy(Rc<crate::fast::frame_pacing::LegacyFrames>),
-    /// macOS 14+: a `CAMetalDisplayLink` that hands out each frame's drawable.
-    Metal(Rc<MetalFrames>),
+pub(crate) enum FrameSource {
+    /// macOS 14+: the view's `CADisplayLink`.
+    View(Rc<DisplayLinkFrames>),
     /// Earlier systems: the shared `CVDisplayLink` registry, joined on first start.
     DisplayLink(Option<WindowFrameSource>),
 }
 
 pub(crate) struct MacWindowState {
     handle: AnyWindowHandle,
-    foreground_executor: ForegroundExecutor,
+    pub(crate) foreground_executor: ForegroundExecutor,
     background_executor: BackgroundExecutor,
-    native_window: *mut AnyObject,
+    pub(crate) native_window: *mut AnyObject,
     pub(crate) native_view: NonNull<AnyObject>,
     pub(crate) fast_composition: crate::fast::composition::MacComposition,
     blurred_view: Option<*mut AnyObject>,
     background_appearance: WindowBackgroundAppearance,
     cursor_style: CursorStyle,
     cursor_visible: Arc<AtomicBool>,
-    frame_source: FrameSource,
+    pub(crate) frame_source: FrameSource,
     pub(crate) renderer: renderer::Renderer,
     request_frame_callback: Option<Box<dyn FnMut(RequestFrameOptions)>>,
     pub(crate) event_callback: Option<Box<dyn FnMut(PlatformInput) -> gpui::DispatchEventResult>>,
@@ -691,6 +689,7 @@ pub(crate) struct MacWindowState {
     last_left_mouse_down_event: Option<Retained<AnyObject>>,
     synthetic_drag_counter: usize,
     traffic_light_position: Option<Point<Pixels>>,
+    native_titlebar_visible: bool,
     traffic_light_frames: Option<TrafficLightFrames>,
     pre_fullscreen_traffic_light_frames: Option<TrafficLightFrames>,
     transparent_titlebar: bool,
@@ -700,7 +699,6 @@ pub(crate) struct MacWindowState {
     external_files_dragged: bool,
     // Whether the next left-mouse click is also the focusing click.
     first_mouse: bool,
-    dismiss_popup_on_resign: bool,
     // When true, the whole content view is reported as app-owned titlebar content via
     // `_opaqueRectForWindowMoveWhenInTitlebar`, so AppKit does not drag the window from
     // the titlebar or delay titlebar clicks (a delay first observed on macOS 27). Such
@@ -708,8 +706,7 @@ pub(crate) struct MacWindowState {
     app_owns_titlebar_drag: bool,
     fullscreen_restore_bounds: Bounds<Pixels>,
     is_exiting_fullscreen: bool,
-    experimental_fullscreen_entered: bool,
-    simple_fullscreen_state: Option<SimpleFullscreenState>,
+    pub(crate) simple_fullscreen_state: Option<SimpleFullscreenState>,
     move_tab_to_new_window_callback: Option<Box<dyn FnMut()>>,
     merge_all_windows_callback: Option<Box<dyn FnMut()>>,
     select_next_tab_callback: Option<Box<dyn FnMut()>>,
@@ -720,13 +717,15 @@ pub(crate) struct MacWindowState {
     accesskit_adapter: Option<accesskit_macos::SubclassingAdapter>,
     // The parent window if this window is a sheet (Dialog kind)
     sheet_parent: Option<*mut AnyObject>,
-    popup_parent: Option<*mut AnyObject>,
-    popup_options: Option<PopupOptions>,
-    popup_size: Option<Size<Pixels>>,
+    native_views: native_views::NativeViews,
 }
 
 impl MacWindowState {
     fn move_traffic_light(&mut self) {
+        if !self.native_titlebar_visible {
+            self.update_native_titlebar_visibility();
+        }
+
         if let Some(traffic_light_position) = self.traffic_light_position {
             if self.is_fullscreen() && !self.is_exiting_fullscreen {
                 self.restore_traffic_light();
@@ -782,6 +781,46 @@ impl MacWindowState {
                 buttons.close.updateTrackingAreas();
                 buttons.minimize.updateTrackingAreas();
                 buttons.zoom.updateTrackingAreas();
+            }
+        }
+    }
+
+    fn update_native_titlebar_visibility(&self) {
+        let Some(close_button) = self
+            .native_window()
+            .standardWindowButton(NSWindowButton::CloseButton)
+        else {
+            return;
+        };
+        if let Some(titlebar_container) = Self::titlebar_container(&close_button) {
+            titlebar_container.setHidden(!self.native_titlebar_visible);
+        }
+    }
+
+    fn apply_fullscreen_titlebar_opacity(&self) {
+        let min_version = NSOperatingSystemVersion {
+            majorVersion: 15,
+            minorVersion: 3,
+            patchVersion: 0,
+        };
+
+        if is_macos_version_at_least(min_version) {
+            unsafe {
+                let _: () = msg_send![self.native_window, setTitlebarAppearsTransparent: Bool::NO];
+            }
+        }
+    }
+
+    fn restore_windowed_titlebar_transparency(&self) {
+        let min_version = NSOperatingSystemVersion {
+            majorVersion: 15,
+            minorVersion: 3,
+            patchVersion: 0,
+        };
+
+        if is_macos_version_at_least(min_version) && self.transparent_titlebar {
+            unsafe {
+                let _: () = msg_send![self.native_window, setTitlebarAppearsTransparent: Bool::YES];
             }
         }
     }
@@ -843,55 +882,21 @@ impl MacWindowState {
         }
     }
 
-    /// `window_state` is the handle this state lives in; a Metal link holds it
-    /// weakly to deliver frames.
-    fn start_display_link(&mut self, window_state: &Rc<Mutex<MacWindowState>>) {
-        if self.renderer.immediate_allowed() && gpui::fast_immediate_demand(self.handle.window_id())
-        {
-            self.stop_display_link();
-            return;
-        }
-        self.stop_display_link();
+    pub(crate) fn start_display_link(&mut self) {
         if !self
             .native_window()
             .occlusionState()
             .contains(NSWindowOcclusionState::Visible)
         {
-            return;
-        }
-        if matches!(&self.frame_source, FrameSource::Metal(_))
-            && !self.renderer.order_source_drained(self.handle.window_id())
-        {
-            crate::fast::present_order::defer_source(self.handle.window_id());
+            self.stop_display_link();
             return;
         }
         match &mut self.frame_source {
-            FrameSource::View(source) => source.wake(),
-            FrameSource::Legacy(source) => {
-                let screen: *mut AnyObject = unsafe { msg_send![self.native_window, screen] };
-                if let Some(id) = display_id_for_screen(screen) {
-                    source.start(id);
-                }
-            }
-            FrameSource::Metal(metal_frames) => {
-                let Some(layer) = self.renderer.layer() else {
-                    return;
-                };
-                let main_thread =
-                    crate::main_thread_marker().expect("macOS windows require the main thread");
-                let window_state = Rc::downgrade(window_state);
-                let source = MetalFrameSource::new(layer, main_thread, move |update| {
-                    if let Some(window_state) = window_state.upgrade() {
-                        metal_frame(&window_state, update);
-                    }
-                });
-                if let Some(source) = source {
-                    source.configure_fast(self.handle.window_id());
-                    metal_frames.replace(Some(source));
-                    self.renderer.set_display_link_attached(true);
-                }
-            }
+            FrameSource::View(frames) => frames.resume(),
             FrameSource::DisplayLink(frame_source) => {
+                if let Some(existing) = frame_source.as_mut() {
+                    existing.stop();
+                }
                 let screen: *mut AnyObject = unsafe { msg_send![self.native_window, screen] };
                 let Some(display_id) = display_id_for_screen(screen) else {
                     // AppKit can temporarily report no screen while displays are being reconfigured.
@@ -906,18 +911,9 @@ impl MacWindowState {
         }
     }
 
-    fn stop_display_link(&mut self) {
+    pub(crate) fn stop_display_link(&mut self) {
         match &mut self.frame_source {
-            FrameSource::View(source) => source.pause(),
-            FrameSource::Legacy(source) => source.stop(),
-            FrameSource::Metal(metal_frames) => {
-                if metal_frames.is_attached() {
-                    // Detach the link rather than pause it, so that a synchronous
-                    // draw can use the layer's `nextDrawable`.
-                    metal_frames.replace(None);
-                    self.renderer.set_display_link_attached(false);
-                }
-            }
+            FrameSource::View(link) => link.stop(),
             FrameSource::DisplayLink(Some(frame_source)) => frame_source.stop(),
             FrameSource::DisplayLink(None) => {}
         }
@@ -941,20 +937,6 @@ impl MacWindowState {
         self.native_window()
             .styleMask()
             .contains(NSWindowStyleMask::FullScreen)
-    }
-
-    pub(crate) fn refresh_experimental_display_sync(&mut self) {
-        if !crate::fast::display_sync::enabled()
-            || !gpui::fast_immediate_enabled()
-            || !gpui::fast_coalesce_enabled()
-        {
-            return;
-        }
-        let sync = crate::fast::display_sync::keep_sync(
-            self.is_fullscreen() || self.simple_fullscreen_state.is_some(),
-            self.experimental_fullscreen_entered || self.is_exiting_fullscreen,
-        );
-        crate::fast::composition::set_experimental_display_sync(self, sync);
     }
 
     fn toggle_simple_fullscreen(&mut self) -> Option<SimpleFullscreenPlan> {
@@ -1027,434 +1009,19 @@ impl MacWindowState {
     }
 }
 
-fn logical_anchor_rect_to_appkit_points(anchor: Bounds<Pixels>) -> NSRect {
-    // GPUI Pixels are logical points, which match AppKit's NSView coordinate units.
-    // Do not multiply by the display backing scale before AppKit converts view → window → screen.
-    NSRect::new(
-        NSPoint::new(
-            anchor.origin.x.as_f32() as f64,
-            anchor.origin.y.as_f32() as f64,
-        ),
-        NSSize::new(
-            anchor.size.width.as_f32() as f64,
-            anchor.size.height.as_f32() as f64,
-        ),
-    )
-}
-
-fn popup_anchor_rect_in_view(anchor: NSRect, bounds: NSRect, is_flipped: bool) -> NSRect {
-    let y = if is_flipped {
-        bounds.origin.y + anchor.origin.y
-    } else {
-        bounds.origin.y + bounds.size.height - anchor.origin.y - anchor.size.height
-    };
-    NSRect::new(
-        NSPoint::new(bounds.origin.x + anchor.origin.x, y),
-        anchor.size,
-    )
-}
-
-fn anchored_popup_frame(
-    parent_window: *mut AnyObject,
-    options: &PopupOptions,
-    popup_size: Size<Pixels>,
-    marker: MainThreadMarker,
-) -> (NSRect, Size<Pixels>, Retained<NSScreen>) {
-    unsafe {
-        let parent_state = get_window_state(&*parent_window);
-        let parent_view = parent_state.lock().native_view.as_ptr() as *mut AnyObject;
-        let anchor = logical_anchor_rect_to_appkit_points(options.anchor_rect);
-        let parent_bounds: NSRect = msg_send![parent_view, bounds];
-        let parent_is_flipped: Bool = msg_send![parent_view, isFlipped];
-        let anchor =
-            popup_anchor_rect_in_view(anchor, parent_bounds, parent_is_flipped == Bool::YES);
-        let anchor_in_window: NSRect =
-            msg_send![parent_view, convertRect: anchor, toView: ptr::null_mut::<AnyObject>()];
-        let anchor_window: *mut AnyObject = msg_send![parent_view, window];
-        let anchor: NSRect = msg_send![anchor_window, convertRectToScreen: anchor_in_window];
-        let anchor_center = NSPoint::new(
-            anchor.origin.x + anchor.size.width / 2.0,
-            anchor.origin.y + anchor.size.height / 2.0,
-        );
-
-        let screens = NSScreen::screens(marker);
-        let main_screen = NSScreen::mainScreen(marker).expect("main screen exists");
-        let visible_frames = screens
-            .iter()
-            .map(|screen| screen.visibleFrame())
-            .collect::<Vec<_>>();
-        let main_screen_index = screens
-            .iter()
-            .position(|screen| Retained::as_ptr(&screen) == Retained::as_ptr(&main_screen))
-            .unwrap_or(0);
-        let screen_index = popup_screen_index(anchor_center, &visible_frames, main_screen_index);
-        let selected_screen = screens.iter().nth(screen_index).unwrap_or(main_screen);
-        let visible = selected_screen.visibleFrame();
-        let (frame, popup_size) =
-            popup_frame_for_visible_screen(anchor, visible, popup_size, options);
-        (frame, popup_size, selected_screen)
-    }
-}
-
-fn popup_screen_index(anchor_center: NSPoint, visible_frames: &[NSRect], fallback: usize) -> usize {
-    visible_frames
-        .iter()
-        .position(|visible| {
-            anchor_center.x >= visible.origin.x
-                && anchor_center.x <= visible.origin.x + visible.size.width
-                && anchor_center.y >= visible.origin.y
-                && anchor_center.y <= visible.origin.y + visible.size.height
-        })
-        .unwrap_or(fallback)
-}
-
-fn popup_frame_for_visible_screen(
-    anchor: NSRect,
-    visible: NSRect,
-    popup_size: Size<Pixels>,
-    options: &PopupOptions,
-) -> (NSRect, Size<Pixels>) {
-    let screen_width = visible.size.width.max(1.0);
-    let screen_height = visible.size.height.max(1.0);
-    let anchor_left = anchor.origin.x - visible.origin.x;
-    let anchor_top = visible.origin.y + screen_height - (anchor.origin.y + anchor.size.height);
-    let mut anchor_kind = options.anchor;
-    let mut anchor_x = popup_anchor_x(anchor_kind, anchor_left, anchor.size.width);
-    let anchor_y = popup_anchor_y(anchor_kind, anchor_top, anchor.size.height);
-
-    let mut width = (popup_size.width.as_f32() as f64).max(1.0);
-    let mut height = (popup_size.height.as_f32() as f64).max(1.0);
-    let adjustment = options.constraint_adjustment;
-    if adjustment.contains(PopupConstraintAdjustment::RESIZE_X) {
-        width = width.min(screen_width);
-    }
-    if adjustment.contains(PopupConstraintAdjustment::RESIZE_Y) {
-        height = height.min(screen_height);
-    }
-
-    let mut gravity = options.gravity;
-    let (mut left, mut top) = popup_origin(gravity, anchor_x, anchor_y, width, height);
-    if adjustment.contains(PopupConstraintAdjustment::FLIP_X)
-        && popup_overflow_x(left, width, screen_width) > 0.0
-    {
-        let flipped_anchor = flip_popup_anchor_x(anchor_kind);
-        let flipped_gravity = flip_popup_gravity_x(gravity);
-        let flipped_x = popup_anchor_x(flipped_anchor, anchor_left, anchor.size.width);
-        let (candidate, _) = popup_origin(flipped_gravity, flipped_x, anchor_y, width, height);
-        if popup_overflow_x(candidate, width, screen_width)
-            < popup_overflow_x(left, width, screen_width)
-        {
-            anchor_kind = flipped_anchor;
-            anchor_x = flipped_x;
-            gravity = flipped_gravity;
-            left = candidate;
-        }
-    }
-    if adjustment.contains(PopupConstraintAdjustment::FLIP_Y)
-        && popup_overflow_y(top, height, screen_height) > 0.0
-    {
-        let flipped_anchor = flip_popup_anchor_y(anchor_kind);
-        let flipped_gravity = flip_popup_gravity_y(gravity);
-        let flipped_y = popup_anchor_y(flipped_anchor, anchor_top, anchor.size.height);
-        let (_, candidate) = popup_origin(flipped_gravity, anchor_x, flipped_y, width, height);
-        if popup_overflow_y(candidate, height, screen_height)
-            < popup_overflow_y(top, height, screen_height)
-        {
-            gravity = flipped_gravity;
-            top = candidate;
-        }
-    }
-    left += options.offset.x.as_f32() as f64;
-    top += options.offset.y.as_f32() as f64;
-    if adjustment.contains(PopupConstraintAdjustment::SLIDE_X) {
-        left = left.clamp(0.0, (screen_width - width).max(0.0));
-    }
-    if adjustment.contains(PopupConstraintAdjustment::SLIDE_Y) {
-        top = top.clamp(0.0, (screen_height - height).max(0.0));
-    }
-
-    let frame = NSRect::new(
-        NSPoint::new(
-            visible.origin.x + left,
-            visible.origin.y + screen_height - top - height,
-        ),
-        NSSize::new(width, height),
-    );
-    (frame, Size::new(px(width as f32), px(height as f32)))
-}
-
-fn popup_anchor_x(anchor: PopupAnchor, left: f64, width: f64) -> f64 {
-    match anchor {
-        PopupAnchor::Center | PopupAnchor::Top | PopupAnchor::Bottom => left + width / 2.0,
-        PopupAnchor::Left | PopupAnchor::TopLeft | PopupAnchor::BottomLeft => left,
-        PopupAnchor::Right | PopupAnchor::TopRight | PopupAnchor::BottomRight => left + width,
-    }
-}
-
-fn popup_anchor_y(anchor: PopupAnchor, top: f64, height: f64) -> f64 {
-    match anchor {
-        PopupAnchor::Center | PopupAnchor::Left | PopupAnchor::Right => top + height / 2.0,
-        PopupAnchor::Top | PopupAnchor::TopLeft | PopupAnchor::TopRight => top,
-        PopupAnchor::Bottom | PopupAnchor::BottomLeft | PopupAnchor::BottomRight => top + height,
-    }
-}
-
-fn popup_origin(gravity: PopupGravity, x: f64, y: f64, width: f64, height: f64) -> (f64, f64) {
-    match gravity {
-        PopupGravity::Center => (x - width / 2.0, y - height / 2.0),
-        PopupGravity::Top => (x - width / 2.0, y - height),
-        PopupGravity::Bottom => (x - width / 2.0, y),
-        PopupGravity::Left => (x - width, y - height / 2.0),
-        PopupGravity::Right => (x, y - height / 2.0),
-        PopupGravity::TopLeft => (x - width, y - height),
-        PopupGravity::BottomLeft => (x - width, y),
-        PopupGravity::TopRight => (x, y - height),
-        PopupGravity::BottomRight => (x, y),
-    }
-}
-
-fn popup_overflow_x(left: f64, width: f64, screen_width: f64) -> f64 {
-    (-left).max(0.0) + (left + width - screen_width).max(0.0)
-}
-
-fn popup_overflow_y(top: f64, height: f64, screen_height: f64) -> f64 {
-    (-top).max(0.0) + (top + height - screen_height).max(0.0)
-}
-
-fn flip_popup_gravity_x(gravity: PopupGravity) -> PopupGravity {
-    match gravity {
-        PopupGravity::Center | PopupGravity::Top | PopupGravity::Bottom => gravity,
-        PopupGravity::Left => PopupGravity::Right,
-        PopupGravity::Right => PopupGravity::Left,
-        PopupGravity::TopLeft => PopupGravity::TopRight,
-        PopupGravity::BottomLeft => PopupGravity::BottomRight,
-        PopupGravity::TopRight => PopupGravity::TopLeft,
-        PopupGravity::BottomRight => PopupGravity::BottomLeft,
-    }
-}
-
-fn flip_popup_anchor_x(anchor: PopupAnchor) -> PopupAnchor {
-    match anchor {
-        PopupAnchor::Center | PopupAnchor::Top | PopupAnchor::Bottom => anchor,
-        PopupAnchor::Left => PopupAnchor::Right,
-        PopupAnchor::Right => PopupAnchor::Left,
-        PopupAnchor::TopLeft => PopupAnchor::TopRight,
-        PopupAnchor::BottomLeft => PopupAnchor::BottomRight,
-        PopupAnchor::TopRight => PopupAnchor::TopLeft,
-        PopupAnchor::BottomRight => PopupAnchor::BottomLeft,
-    }
-}
-
-fn flip_popup_gravity_y(gravity: PopupGravity) -> PopupGravity {
-    match gravity {
-        PopupGravity::Center | PopupGravity::Left | PopupGravity::Right => gravity,
-        PopupGravity::Top => PopupGravity::Bottom,
-        PopupGravity::Bottom => PopupGravity::Top,
-        PopupGravity::TopLeft => PopupGravity::BottomLeft,
-        PopupGravity::BottomLeft => PopupGravity::TopLeft,
-        PopupGravity::TopRight => PopupGravity::BottomRight,
-        PopupGravity::BottomRight => PopupGravity::TopRight,
-    }
-}
-
-fn flip_popup_anchor_y(anchor: PopupAnchor) -> PopupAnchor {
-    match anchor {
-        PopupAnchor::Center | PopupAnchor::Left | PopupAnchor::Right => anchor,
-        PopupAnchor::Top => PopupAnchor::Bottom,
-        PopupAnchor::Bottom => PopupAnchor::Top,
-        PopupAnchor::TopLeft => PopupAnchor::BottomLeft,
-        PopupAnchor::BottomLeft => PopupAnchor::TopLeft,
-        PopupAnchor::TopRight => PopupAnchor::BottomRight,
-        PopupAnchor::BottomRight => PopupAnchor::TopRight,
-    }
-}
-
-#[cfg(test)]
-mod anchored_popup_placement_tests {
-    use super::*;
-
-    #[test]
-    fn anchor_points_and_gravity_follow_top_left_popup_coordinates() {
-        assert_eq!(popup_anchor_x(PopupAnchor::TopRight, 10.0, 20.0), 30.0);
-        assert_eq!(popup_anchor_y(PopupAnchor::TopRight, 5.0, 8.0), 5.0);
-        assert_eq!(popup_anchor_x(PopupAnchor::BottomLeft, 10.0, 20.0), 10.0);
-        assert_eq!(popup_anchor_y(PopupAnchor::BottomLeft, 5.0, 8.0), 13.0);
-        assert_eq!(
-            popup_origin(PopupGravity::BottomRight, 30.0, 13.0, 12.0, 6.0),
-            (30.0, 13.0)
-        );
-        assert_eq!(
-            popup_origin(PopupGravity::TopLeft, 30.0, 13.0, 12.0, 6.0),
-            (18.0, 7.0)
-        );
-    }
-
-    #[test]
-    fn anchor_and_gravity_flip_together_at_screen_edges() {
-        let right = popup_anchor_x(PopupAnchor::BottomRight, 10.0, 20.0);
-        assert_eq!(
-            flip_popup_anchor_x(PopupAnchor::BottomLeft),
-            PopupAnchor::BottomRight
-        );
-        assert_eq!(
-            popup_origin(
-                flip_popup_gravity_x(PopupGravity::BottomRight),
-                right,
-                13.0,
-                12.0,
-                6.0,
-            ),
-            (18.0, 13.0)
-        );
-        assert_eq!(popup_anchor_x(PopupAnchor::BottomLeft, 10.0, 20.0), 10.0);
-
-        let top = popup_anchor_y(PopupAnchor::TopLeft, 5.0, 8.0);
-        let bottom = popup_anchor_y(PopupAnchor::BottomLeft, 5.0, 8.0);
-        assert_eq!(
-            flip_popup_anchor_y(PopupAnchor::BottomLeft),
-            PopupAnchor::TopLeft
-        );
-        assert_eq!(
-            popup_origin(
-                flip_popup_gravity_y(PopupGravity::BottomRight),
-                10.0,
-                top,
-                12.0,
-                4.0,
-            ),
-            (10.0, 1.0)
-        );
-        assert_eq!(bottom, 13.0);
-    }
-
-    #[test]
-    fn gravity_flips_only_the_requested_axis() {
-        assert_eq!(
-            flip_popup_gravity_x(PopupGravity::BottomRight),
-            PopupGravity::BottomLeft
-        );
-        assert_eq!(
-            flip_popup_gravity_y(PopupGravity::BottomRight),
-            PopupGravity::TopRight
-        );
-        assert_eq!(flip_popup_gravity_x(PopupGravity::Top), PopupGravity::Top);
-        assert_eq!(flip_popup_gravity_y(PopupGravity::Left), PopupGravity::Left);
-    }
-
-    #[test]
-    fn overflow_score_reports_only_clipped_distance() {
-        assert_eq!(popup_overflow_x(-3.0, 20.0, 100.0), 3.0);
-        assert_eq!(popup_overflow_x(90.0, 20.0, 100.0), 10.0);
-        assert_eq!(popup_overflow_y(10.0, 20.0, 100.0), 0.0);
-        assert_eq!(popup_overflow_y(90.0, 20.0, 100.0), 10.0);
-    }
-
-    #[test]
-    fn screen_selection_handles_negative_stacked_origins_and_main_fallback() {
-        let visible_frames = [
-            NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(1440.0, 900.0)),
-            NSRect::new(NSPoint::new(-1920.0, 0.0), NSSize::new(1920.0, 1080.0)),
-            NSRect::new(NSPoint::new(0.0, 900.0), NSSize::new(1440.0, 900.0)),
-        ];
-        assert_eq!(
-            popup_screen_index(NSPoint::new(-500.0, 800.0), &visible_frames, 0),
-            1
-        );
-        assert_eq!(
-            popup_screen_index(NSPoint::new(500.0, 1200.0), &visible_frames, 0),
-            2
-        );
-        assert_eq!(
-            popup_screen_index(NSPoint::new(4000.0, 2000.0), &visible_frames, 0),
-            0
-        );
-        assert_eq!(popup_screen_index(NSPoint::new(-500.0, 800.0), &[], 2), 2);
-    }
-
-    #[gpui::test]
-    fn oversized_popup_resizes_to_negative_origin_visible_frame(cx: &mut gpui::TestAppContext) {
-        let parent_cell = std::rc::Rc::new(std::cell::Cell::new(None));
-        let captured_parent = parent_cell.clone();
-        let (_root, _window) = cx.add_window_view(move |window, _| {
-            captured_parent.set(Some(window.window_handle()));
-            gpui::EmptyView
-        });
-        let parent = parent_cell.get().expect("test window handle");
-        let visible = NSRect::new(NSPoint::new(-1920.0, 23.0), NSSize::new(1920.0, 1057.0));
-        let anchor = NSRect::new(NSPoint::new(-1910.0, 900.0), NSSize::new(20.0, 12.0));
-        let options = PopupOptions {
-            parent,
-            anchor_rect: Bounds::new(point(px(-1910.0), px(900.0)), size(px(20.0), px(12.0))),
-            anchor: PopupAnchor::BottomLeft,
-            gravity: PopupGravity::BottomRight,
-            constraint_adjustment: PopupConstraintAdjustment::FLIP_X
-                | PopupConstraintAdjustment::FLIP_Y
-                | PopupConstraintAdjustment::SLIDE_X
-                | PopupConstraintAdjustment::SLIDE_Y
-                | PopupConstraintAdjustment::RESIZE_X
-                | PopupConstraintAdjustment::RESIZE_Y,
-            offset: point(px(0.0), px(0.0)),
-            grab: true,
-        };
-        let (frame, size) =
-            popup_frame_for_visible_screen(anchor, visible, size(px(2400.0), px(1400.0)), &options);
-        assert_eq!(frame.origin.x, -1920.0);
-        assert_eq!(frame.origin.y, 23.0);
-        assert_eq!(frame.size.width, 1920.0);
-        assert_eq!(frame.size.height, 1057.0);
-        assert_eq!(size.width.as_f32(), 1920.0);
-        assert_eq!(size.height.as_f32(), 1057.0);
-    }
-
-    #[test]
-    fn fractional_logical_anchor_pixels_convert_to_appkit_points_without_scaling() {
-        let logical = Bounds::new(point(px(5.5), px(30.25)), size(px(10.5), px(8.25)));
-        let appkit_points = logical_anchor_rect_to_appkit_points(logical);
-        assert_eq!(appkit_points.origin.x, 5.5);
-        assert_eq!(appkit_points.origin.y, 30.25);
-        assert_eq!(appkit_points.size.width, 10.5);
-        assert_eq!(appkit_points.size.height, 8.25);
-
-        let bounds = NSRect::new(NSPoint::new(10.25, 20.5), NSSize::new(300.5, 200.25));
-        let flipped = popup_anchor_rect_in_view(appkit_points, bounds, true);
-        assert_eq!(flipped.origin.x, 15.75);
-        assert_eq!(flipped.origin.y, 50.75);
-        let unflipped = popup_anchor_rect_in_view(appkit_points, bounds, false);
-        assert_eq!(unflipped.origin.x, 15.75);
-        assert_eq!(unflipped.origin.y, 182.25);
-    }
-
-    #[test]
-    fn anchor_rect_conversion_respects_parent_bounds_and_flip_state() {
-        let bounds = NSRect::new(NSPoint::new(10.0, 20.0), NSSize::new(300.0, 200.0));
-        let anchor = NSRect::new(NSPoint::new(5.0, 30.0), NSSize::new(10.0, 8.0));
-
-        let flipped = popup_anchor_rect_in_view(anchor, bounds, true);
-        assert_eq!(flipped.origin.x, 15.0);
-        assert_eq!(flipped.origin.y, 50.0);
-        assert_eq!(flipped.size.width, 10.0);
-        assert_eq!(flipped.size.height, 8.0);
-
-        let unflipped = popup_anchor_rect_in_view(anchor, bounds, false);
-        assert_eq!(unflipped.origin.x, 15.0);
-        assert_eq!(unflipped.origin.y, 182.0);
-        assert_eq!(unflipped.size.width, 10.0);
-        assert_eq!(unflipped.size.height, 8.0);
-    }
-}
 pub(crate) struct MacWindow(
     Rc<Mutex<MacWindowState>>,
     MainThreadMarker,
-    /// The Metal link's frame waker, kept outside the lock so waking never
+    /// The view link's frame waker, kept outside the lock so waking never
     /// waits on it. `None` when a `CVDisplayLink` paces frames.
-    Option<Rc<MetalFrames>>,
+    Option<Rc<DisplayLinkFrames>>,
 );
 
 impl MacWindow {
     pub fn open(
         handle: AnyWindowHandle,
         WindowParams {
-            mut bounds,
+            bounds,
             titlebar,
             kind,
             is_movable,
@@ -1474,15 +1041,7 @@ impl MacWindow {
         background_executor: BackgroundExecutor,
         renderer_context: renderer::Context,
         marker: MainThreadMarker,
-        popup_parent: Option<*mut AnyObject>,
     ) -> Result<Self> {
-        let popup_options = match &kind {
-            WindowKind::AnchoredPopup(options) => Some(options.clone()),
-            _ => None,
-        };
-        let popup_size = popup_options.as_ref().map(|_| bounds.size);
-        let popup_grab = matches!(&kind, WindowKind::AnchoredPopup(options) if options.grab);
-        let focus = focus || popup_grab;
         let fast_renderer_context = renderer_context.clone();
         autoreleasepool(|_| unsafe {
             let renderer = renderer::new_renderer(renderer_context, false, use_display_p3)?;
@@ -1512,18 +1071,14 @@ impl MacWindow {
                 style_mask = NSWindowStyleMask::Titled | NSWindowStyleMask::FullSizeContentView;
             }
 
-            let native_window: *mut AnyObject = match &kind {
+            let native_window: *mut AnyObject = match kind {
                 WindowKind::Normal => {
                     msg_send![WINDOW_CLASS, alloc]
                 }
-                WindowKind::PopUp => {
+                // `AnchoredPopup` is rejected in `MacPlatform::open_window`, grouped here only
+                // for exhaustiveness.
+                WindowKind::PopUp | WindowKind::AnchoredPopup(_) => {
                     style_mask |= NSWindowStyleMask::NonactivatingPanel;
-                    msg_send![PANEL_CLASS, alloc]
-                }
-                WindowKind::AnchoredPopup(options) => {
-                    if !options.grab {
-                        style_mask |= NSWindowStyleMask::NonactivatingPanel;
-                    }
                     msg_send![PANEL_CLASS, alloc]
                 }
                 WindowKind::Floating | WindowKind::Dialog => {
@@ -1544,12 +1099,12 @@ impl MacWindow {
                     target_screen = Some(screen);
                 }
             }
-            let mut target_screen = target_screen.or_else(|| NSScreen::mainScreen(marker));
+            let target_screen = target_screen.or_else(|| NSScreen::mainScreen(marker));
             let screen_frame = target_screen
                 .as_ref()
                 .map_or_default(|screen| screen.frame());
 
-            let mut window_rect = NSRect::new(
+            let window_rect = NSRect::new(
                 NSPoint::new(
                     screen_frame.origin.x + bounds.origin.x.as_f32() as f64,
                     screen_frame.origin.y
@@ -1560,14 +1115,6 @@ impl MacWindow {
                     bounds.size.height.as_f32() as f64,
                 ),
             );
-
-            if let (Some(parent), WindowKind::AnchoredPopup(options)) = (popup_parent, &kind) {
-                let (frame, size, popup_screen) =
-                    anchored_popup_frame(parent, options, bounds.size, marker);
-                window_rect = frame;
-                bounds.size = size;
-                target_screen = Some(popup_screen);
-            }
 
             let native_window: *mut AnyObject = msg_send![
                 native_window,
@@ -1598,96 +1145,99 @@ impl MacWindow {
             let native_view: *mut AnyObject = msg_send![native_view, initWithFrame: content_bounds];
             assert!(!native_view.is_null());
 
-            let choice = crate::fast::frame_pacing::choose(
-                &*(native_view as *mut NSView),
-                MetalFrameSource::is_available(),
-                handle.window_id(),
-            );
-            let metal_frames = (choice == crate::fast::frame_pacing::Choice::Metal)
-                .then(Rc::<MetalFrames>::default);
-            let state = Rc::new(Mutex::new(MacWindowState {
-                handle,
-                foreground_executor,
-                background_executor,
-                native_window,
-                native_view: NonNull::new_unchecked(native_view),
-                fast_composition: crate::fast::composition::MacComposition::new(
-                    fast_renderer_context,
-                ),
-                blurred_view: None,
-                background_appearance: WindowBackgroundAppearance::Opaque,
-                cursor_style: CursorStyle::Arrow,
-                cursor_visible,
-                frame_source: if choice == crate::fast::frame_pacing::Choice::View {
-                    FrameSource::View(Rc::new(crate::fast::frame_pacing::ViewFrames::new(
-                        &*(native_view as *mut NSView),
-                        handle.window_id(),
-                        native_view.cast(),
-                        step,
+            let native_view_ptr = NonNull::new_unchecked(native_view);
+            let mut view_link = None;
+            let state = Rc::new_cyclic(|weak_state| {
+                let frames = is_macos_version_at_least(NSOperatingSystemVersion {
+                    majorVersion: 14,
+                    minorVersion: 0,
+                    patchVersion: 0,
+                })
+                .then(|| {
+                    let weak_state = weak_state.clone();
+                    let native_view = native_view_ptr.cast::<NSView>();
+                    Rc::new(DisplayLinkFrames::new(
                         marker,
-                    )))
-                } else if choice == crate::fast::frame_pacing::Choice::Legacy
-                    && (gpui::fast_force_legacy_link() || gpui::fast_immediate_enabled())
-                {
-                    FrameSource::Legacy(Rc::new(crate::fast::frame_pacing::LegacyFrames::new(
-                        native_view.cast(),
-                        step,
-                    )))
-                } else {
-                    match &metal_frames {
-                        Some(metal_frames) => FrameSource::Metal(metal_frames.clone()),
-                        None => FrameSource::DisplayLink(None),
-                    }
-                },
-                renderer,
-                request_frame_callback: None,
-                event_callback: None,
-                activate_callback: None,
-                visibility_callback: None,
-                last_visibility: None,
-                resize_callback: None,
-                moved_callback: None,
-                display_changed_callback: None,
-                should_close_callback: None,
-                close_callback: None,
-                appearance_changed_callback: None,
-                input_handler: None,
-                last_key_equivalent: None,
-                last_left_mouse_down_event: None,
-                synthetic_drag_counter: 0,
-                traffic_light_position: titlebar
-                    .as_ref()
-                    .and_then(|titlebar| titlebar.traffic_light_position),
-                traffic_light_frames: None,
-                pre_fullscreen_traffic_light_frames: None,
-                transparent_titlebar: titlebar
-                    .as_ref()
-                    .is_none_or(|titlebar| titlebar.appears_transparent),
-                previous_modifiers_changed_event: None,
-                keystroke_for_do_command: None,
-                do_command_handled: None,
-                external_files_dragged: false,
-                first_mouse: false,
-                dismiss_popup_on_resign: popup_grab,
-                app_owns_titlebar_drag,
-                fullscreen_restore_bounds: Bounds::default(),
-                is_exiting_fullscreen: false,
-                experimental_fullscreen_entered: false,
-                simple_fullscreen_state: None,
-                move_tab_to_new_window_callback: None,
-                merge_all_windows_callback: None,
-                select_next_tab_callback: None,
-                select_previous_tab_callback: None,
-                toggle_tab_bar_callback: None,
-                activated_least_once: false,
-                closed: Arc::new(AtomicBool::new(false)),
-                accesskit_adapter: None,
-                sheet_parent: None,
-                popup_parent,
-                popup_options,
-                popup_size,
-            }));
-            let mut window = Self(state, marker, metal_frames);
+                        |target, selector| {
+                            // `native_view` is a live `GPUIView` (`NSView` subclass), and
+                            // `DisplayLink` supplies a target implementing `selector`.
+                            native_view
+                                .as_ref()
+                                .displayLinkWithTarget_selector(target, selector)
+                        },
+                        move || {
+                            if let Some(window_state) = weak_state.upgrade() {
+                                display_link_frame(&window_state);
+                            }
+                        },
+                    ))
+                });
+                let frame_source = match &frames {
+                    Some(frames) => FrameSource::View(frames.clone()),
+                    None => FrameSource::DisplayLink(None),
+                };
+                view_link = frames;
+                Mutex::new(MacWindowState {
+                    handle,
+                    foreground_executor,
+                    background_executor,
+                    native_window,
+                    native_view: native_view_ptr,
+                    fast_composition: crate::fast::composition::MacComposition::new(
+                        fast_renderer_context,
+                    ),
+                    blurred_view: None,
+                    background_appearance: WindowBackgroundAppearance::Opaque,
+                    cursor_style: CursorStyle::Arrow,
+                    cursor_visible,
+                    frame_source,
+                    renderer,
+                    request_frame_callback: None,
+                    event_callback: None,
+                    activate_callback: None,
+                    visibility_callback: None,
+                    last_visibility: None,
+                    resize_callback: None,
+                    moved_callback: None,
+                    display_changed_callback: None,
+                    should_close_callback: None,
+                    close_callback: None,
+                    appearance_changed_callback: None,
+                    input_handler: None,
+                    last_key_equivalent: None,
+                    last_left_mouse_down_event: None,
+                    synthetic_drag_counter: 0,
+                    traffic_light_position: titlebar
+                        .as_ref()
+                        .and_then(|titlebar| titlebar.traffic_light_position),
+                    native_titlebar_visible: true,
+                    traffic_light_frames: None,
+                    pre_fullscreen_traffic_light_frames: None,
+                    transparent_titlebar: titlebar
+                        .as_ref()
+                        .is_none_or(|titlebar| titlebar.appears_transparent),
+                    previous_modifiers_changed_event: None,
+                    keystroke_for_do_command: None,
+                    do_command_handled: None,
+                    external_files_dragged: false,
+                    first_mouse: false,
+                    app_owns_titlebar_drag,
+                    fullscreen_restore_bounds: Bounds::default(),
+                    is_exiting_fullscreen: false,
+                    simple_fullscreen_state: None,
+                    move_tab_to_new_window_callback: None,
+                    merge_all_windows_callback: None,
+                    select_next_tab_callback: None,
+                    select_previous_tab_callback: None,
+                    toggle_tab_bar_callback: None,
+                    activated_least_once: false,
+                    closed: Arc::new(AtomicBool::new(false)),
+                    accesskit_adapter: None,
+                    sheet_parent: None,
+                    native_views: native_views::NativeViews::default(),
+                })
+            });
+            let mut window = Self(state, marker, view_link);
 
             (*native_window)
                 .class()
@@ -1771,6 +1321,8 @@ impl MacWindow {
                         let _: () = msg_send![native_window, setTabbingIdentifier:ptr::null_mut::<AnyObject>()];
                     }
                 }
+                // `AnchoredPopup` is rejected in `MacPlatform::open_window`, grouped here only
+                // for exhaustiveness.
                 WindowKind::PopUp | WindowKind::AnchoredPopup(_) => {
                     add_mouse_tracking_area(tracking_view);
 
@@ -1797,10 +1349,6 @@ impl MacWindow {
                         sheet_parent = Some(parent);
                     }
                 }
-            }
-
-            if let Some(parent) = popup_parent {
-                let _: () = msg_send![parent, addChildWindow: native_window, ordered: NSWindowOrderingMode::Above];
             }
 
             if allows_automatic_window_tabbing
@@ -1845,9 +1393,7 @@ impl MacWindow {
             // Although we already specified the position using `initWithContentRect_styleMask_backing_defer_screen_`,
             // the window position might be incorrect if the main screen (the screen that contains the window that has focus)
             //  is different from the primary screen.
-            if popup_parent.is_none() {
-                let _: () = msg_send![native_window, setFrameTopLeftPoint: window_rect.origin];
-            }
+            let _: () = msg_send![native_window, setFrameTopLeftPoint: window_rect.origin];
             {
                 let mut window_state = window.0.lock();
                 window_state.move_traffic_light();
@@ -1872,21 +1418,6 @@ impl MacWindow {
             } else {
                 None
             }
-        }
-    }
-
-    pub fn native_window_for_handle(handle: AnyWindowHandle) -> Option<*mut AnyObject> {
-        unsafe {
-            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
-            let windows: *mut AnyObject = msg_send![app, windows];
-            let count: NSUInteger = msg_send![windows, count];
-            for index in 0..count {
-                let window: *mut AnyObject = msg_send![windows, objectAtIndex: index];
-                if is_gpui_window(window) && get_window_state(&*window).lock().handle == handle {
-                    return Some(window);
-                }
-            }
-            None
         }
     }
 
@@ -1952,11 +1483,8 @@ impl Drop for MacWindow {
         this.renderer.destroy();
         let window = this.native_window;
         let sheet_parent = this.sheet_parent.take();
-        crate::fast::present_order::forget_source(this.handle.window_id());
         match &mut this.frame_source {
-            FrameSource::View(source) => source.close(),
-            FrameSource::Legacy(source) => source.stop(),
-            FrameSource::Metal(metal_frames) => metal_frames.replace(None),
+            FrameSource::View(link) => link.invalidate(),
             FrameSource::DisplayLink(frame_source) => drop(frame_source.take()),
         }
         unsafe {
@@ -2006,42 +1534,6 @@ impl PlatformWindow for MacWindow {
 
     fn content_size(&self) -> Size<Pixels> {
         self.0.as_ref().lock().content_size()
-    }
-
-    fn set_anchored_popup_anchor_rect(&mut self, anchor_rect: Bounds<Pixels>) -> bool {
-        let (frame, native_window, closed, executor) = {
-            let mut state = self.0.lock();
-            let Some(parent) = state.popup_parent else {
-                return false;
-            };
-            let Some(mut options) = state.popup_options.clone() else {
-                return false;
-            };
-            let Some(size) = state.popup_size else {
-                return false;
-            };
-            options.anchor_rect = anchor_rect;
-            let (frame, size, _) = anchored_popup_frame(parent, &options, size, self.1);
-            state.popup_options = Some(options);
-            state.popup_size = Some(size);
-            (
-                frame,
-                state.native_window,
-                state.closed.clone(),
-                state.foreground_executor.clone(),
-            )
-        };
-
-        // AppKit can synchronously re-enter our resize delegate from setFrame.
-        // Run it after releasing the state lock and the current GPUI window update.
-        executor
-            .spawn(async move {
-                if_window_not_closed(closed, || unsafe {
-                    let _: () = msg_send![native_window, setFrame: frame display: Bool::YES];
-                });
-            })
-            .detach();
-        true
     }
 
     fn resize(&mut self, size: Size<Pixels>) {
@@ -2238,6 +1730,12 @@ impl PlatformWindow for MacWindow {
         }
     }
 
+    fn set_native_titlebar_visibility(&self, visible: bool) {
+        let mut state = self.0.lock();
+        state.native_titlebar_visible = visible;
+        state.update_native_titlebar_visibility();
+    }
+
     fn set_traffic_light_position(&self, position: Point<Pixels>) {
         let mut state = self.0.lock();
         state.traffic_light_position = Some(position);
@@ -2272,33 +1770,11 @@ impl PlatformWindow for MacWindow {
     }
 
     fn modifiers(&self) -> Modifiers {
-        unsafe {
-            let modifiers: NSEventModifierFlags = msg_send![class!(NSEvent), modifierFlags];
-
-            let control = modifiers.contains(NSEventModifierFlags::Control);
-            let alt = modifiers.contains(NSEventModifierFlags::Option);
-            let shift = modifiers.contains(NSEventModifierFlags::Shift);
-            let command = modifiers.contains(NSEventModifierFlags::Command);
-            let function = modifiers.contains(NSEventModifierFlags::Function);
-
-            Modifiers {
-                control,
-                alt,
-                shift,
-                platform: command,
-                function,
-            }
-        }
+        current_modifiers()
     }
 
     fn capslock(&self) -> Capslock {
-        unsafe {
-            let modifiers: NSEventModifierFlags = msg_send![class!(NSEvent), modifierFlags];
-
-            Capslock {
-                on: modifiers.contains(NSEventModifierFlags::CapsLock),
-            }
-        }
+        current_capslock()
     }
 
     fn set_input_handler(&mut self, input_handler: PlatformInputHandler) {
@@ -2477,6 +1953,7 @@ impl PlatformWindow for MacWindow {
                 NSColor::colorWithSRGBRed_green_blue_alpha(0f64, 0f64, 0f64, 0.0001)
             };
             let _: () = msg_send![this.native_window, setBackgroundColor: &*background_color];
+            this.native_views.background = None;
 
             if background_appearance != WindowBackgroundAppearance::Blurred {
                 if let Some(blur_view) = this.blurred_view {
@@ -2722,72 +2199,49 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().toggle_tab_bar_callback = Some(callback);
     }
 
-    fn resume_frame_source_after_drain(&self) {
-        let mut state = self.0.lock();
-        if crate::fast::present_order::resume_source(
-            state.handle.window_id(),
-            state
-                .renderer
-                .order_source_drained(state.handle.window_id()),
-        ) {
-            state.start_display_link(&self.0);
-        }
-    }
-    fn immediate_uses_view_link(&self) -> bool {
-        matches!(&self.0.lock().frame_source, FrameSource::View(_))
-    }
-    fn immediate_supported(&self) -> bool {
-        self.0.lock().renderer.immediate_allowed()
-    }
-    fn immediate_input_state(&self) -> [f64; 4] {
-        let state = self.0.lock();
-        [
-            matches!(&state.frame_source,FrameSource::Metal(f) if f.is_attached()) as u8 as f64,
-            state.renderer.immediate_in_flight() as f64,
-            state
-                .renderer
-                .layer()
-                .map_or(0., |l| l.maximumDrawableCount() as f64),
-            gpui::fast_immediate_hold_active(state.handle.window_id()) as u8 as f64,
-        ]
-    }
-    fn immediate_build_ready(&self) -> bool {
-        let state = self.0.lock();
-        crate::fast::composition::any_build_ready(&state, state.handle.window_id())
-    }
-    fn can_present_immediately(&self) -> bool {
-        let mut state = self.0.lock();
-        if !state.renderer.immediate_allowed() {
-            return false;
-        }
-        if !matches!(&state.frame_source, FrameSource::View(_)) {
-            state.stop_display_link();
-        }
-        crate::fast::composition::any_immediate_ready(&state, state.handle.window_id())
-    }
-    fn immediate_submitted(&self) -> bool {
-        crate::fast::composition::any_submitted(&self.0.lock())
-    }
-    fn on_drawable_available(&self, wake: Box<dyn Fn() + Send + Sync>) {
-        self.0.lock().renderer.on_drawable_available(wake);
-    }
     fn draw(&self, scene: &gpui::Scene) {
-        let mut this = self.0.lock();
-        if let FrameSource::View(source) = &this.frame_source {
-            source.used();
+        if let Some(view_link) = &self.2 {
+            view_link.did_present();
         }
-        this.refresh_experimental_display_sync();
-        crate::fast::composition::begin_surface_frame(&this);
+        let mut this = self.0.lock();
+        let native_view_layout = native_views::plan_layout(&this, scene);
+        native_views::update_background(&mut this, scene);
+        native_views::scene_drawn(&mut this, scene);
         this.renderer.draw(scene);
+        drop(this);
+        native_views::apply_layout(&self.0, native_view_layout);
+    }
+
+    unsafe fn attach_native_view(
+        &self,
+        id: gpui::NativeViewId,
+        view: NonNull<c_void>,
+    ) -> Option<Box<dyn std::any::Any>> {
+        // SAFETY: The caller guarantees `view` is a live `NSView` with no superview, and
+        // platform windows are only used on the main thread.
+        unsafe { native_views::attach(&self.0, id, view) }
+    }
+
+    fn set_focused_native_view(&self, id: Option<gpui::NativeViewId>) {
+        native_views::set_focused(&self.0, id);
+    }
+
+    fn on_hit_test_native_view(
+        &self,
+        callback: Box<dyn FnMut(Point<Pixels>) -> Option<gpui::NativeViewId>>,
+    ) {
+        self.0.lock().native_views.hit_test_callback = Some(callback);
+    }
+
+    fn on_native_view_focused(&self, callback: Box<dyn FnMut(gpui::NativeViewId)>) {
+        self.0.lock().native_views.focused_callback = Some(callback);
+    }
+
+    fn on_key_down_before_native_view(&self, callback: Box<dyn FnMut(KeyDownEvent) -> bool>) {
+        self.0.lock().native_views.key_down_before_callback = Some(callback);
     }
 
     fn draw_composed(&self, scene: gpui::ComposedScene<'_>) {
-        {
-            let state = self.0.lock();
-            if let FrameSource::View(source) = &state.frame_source {
-                source.used();
-            }
-        }
         crate::fast::composition::draw_composed(&self.0, scene)
     }
 
@@ -2807,83 +2261,20 @@ impl PlatformWindow for MacWindow {
     }
 
     // GPUI calls this without waking the frame waker when a window only needs
-    // a present, so a paused Metal link must resume here too.
+    // a present, so a paused view link must resume here too.
     fn schedule_frame(&self) {
-        if gpui::fast_immediate_demand(self.0.lock().handle.window_id()) {
-            return;
-        }
-        {
-            let state = self.0.lock();
-            match &state.frame_source {
-                FrameSource::View(source) => {
-                    source.wake();
-                    return;
-                }
-                FrameSource::Legacy(source) => {
-                    if !source.running() {
-                        drop(state);
-                        self.0.lock().start_display_link(&self.0);
-                    }
-                    return;
-                }
-                _ => {}
-            }
-        }
-        if gpui::fast_immediate_demand(self.0.lock().handle.window_id()) {
-            return;
-        }
-        if let Some(metal_frames) = &self.2 {
-            if gpui::fast_immediate_enabled() && !metal_frames.is_attached() {
-                self.0.lock().start_display_link(&self.0);
-            }
-            metal_frames.wake();
+        if let Some(view_link) = &self.2 {
+            view_link.wake();
         }
     }
 
     fn frame_waker(&self) -> Option<Rc<dyn Fn()>> {
-        {
-            let state = self.0.lock();
-            match &state.frame_source {
-                FrameSource::View(source) => {
-                    let source = Rc::downgrade(source);
-                    return Some(Rc::new(move || {
-                        if let Some(source) = source.upgrade() {
-                            source.wake();
-                        }
-                    }));
-                }
-                FrameSource::Legacy(source) => {
-                    let weak = Rc::downgrade(&self.0);
-                    return Some(crate::fast::frame_pacing::LegacyFrames::waker(
-                        source,
-                        state.handle.window_id(),
-                        state.foreground_executor.clone(),
-                        move || {
-                            if let Some(state) = weak.upgrade() {
-                                state.lock().start_display_link(&state);
-                            }
-                        },
-                    ));
-                }
-                _ => {}
+        let view_link = Rc::downgrade(self.2.as_ref()?);
+        Some(Rc::new(move || {
+            if let Some(view_link) = view_link.upgrade() {
+                view_link.wake();
             }
-        }
-        let frames = Rc::downgrade(self.2.as_ref()?);
-        let state = Rc::downgrade(&self.0);
-        let (window, executor) = {
-            let state = self.0.lock();
-            (state.handle.window_id(), state.foreground_executor.clone())
-        };
-        Some(crate::fast::immediate_present::frame_waker(
-            window,
-            frames,
-            executor,
-            move || {
-                if let Some(state) = state.upgrade() {
-                    state.lock().start_display_link(&state);
-                }
-            },
-        ))
+        }))
     }
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
@@ -2892,6 +2283,64 @@ impl PlatformWindow for MacWindow {
 
     fn gpu_specs(&self) -> Option<gpui::GpuSpecs> {
         None
+    }
+
+    fn debug_state(&self) -> serde_json::Value {
+        let state = self.0.lock();
+        let window = state.native_window();
+        let screen: *mut AnyObject = unsafe { msg_send![state.native_window, screen] };
+        let frame = window.frame();
+        let layer = state.renderer.layer().map(|layer| {
+            let drawable_size = layer.drawableSize();
+            serde_json::json!({
+                "drawable_size": [drawable_size.width, drawable_size.height],
+                "contents_scale": layer.contentsScale(),
+            })
+        });
+        serde_json::json!({
+            "window_number": window.windowNumber(),
+            "occlusion_state_visible": window
+                .occlusionState()
+                .contains(NSWindowOcclusionState::Visible),
+            "is_visible": window.isVisible(),
+            "is_key_window": window.isKeyWindow(),
+            "is_main_window": window.isMainWindow(),
+            "is_miniaturized": window.isMiniaturized(),
+            "is_on_active_space": window.isOnActiveSpace(),
+            "screen_display_id": display_id_for_screen(screen),
+            "frame": [frame.origin.x, frame.origin.y, frame.size.width, frame.size.height],
+            "backing_scale_factor": window.backingScaleFactor(),
+            "frame_source": match &state.frame_source {
+                FrameSource::View(frames) => {
+                    let debug = frames.debug_state();
+                    serde_json::json!({
+                        "kind": "CADisplayLink",
+                        "attached": debug.attached,
+                        "active": debug.active,
+                        "paused": debug.paused,
+                        "woken": debug.woken,
+                    })
+                }
+                FrameSource::DisplayLink(Some(frame_source)) => frame_source.debug_state(),
+                FrameSource::DisplayLink(None) => serde_json::json!({
+                    "kind": "CVDisplayLink",
+                    "attached": false,
+                }),
+            },
+            "renderer": {
+                "presents_with_transaction": state.renderer.presents_with_transaction(),
+                "layer": layer,
+            },
+            "request_frame_callback_installed": state.request_frame_callback.is_some(),
+            "last_reported_visibility": state
+                .last_visibility
+                .map(|visibility| format!("{visibility:?}")),
+            "activated_at_least_once": state.activated_least_once,
+            "cursor": {
+                "cached_style": state.cursor_style,
+                "cached_visible": state.cursor_visible.load(Ordering::Relaxed),
+            },
+        })
     }
 
     fn update_ime_position(&self, _bounds: Bounds<Pixels>) {
@@ -2978,17 +2427,7 @@ impl PlatformWindow for MacWindow {
     }
 
     fn start_window_move(&self) {
-        let this = self.0.lock();
-        if this.simple_fullscreen_state.is_some() {
-            return;
-        }
-        let window = this.native_window;
-
-        unsafe {
-            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
-            let event: *mut AnyObject = msg_send![app, currentEvent];
-            let _: () = msg_send![window, performWindowDragWithEvent: event];
-        }
+        crate::fast::composition::start_window_move(&self.0);
     }
 
     fn can_start_external_drag(&self) -> bool {
@@ -3094,6 +2533,7 @@ impl PlatformWindow for MacWindow {
                 return false;
             }
 
+            crate::fast::composition::clear_pointer_capture(&self.0);
             let session: *mut AnyObject = msg_send![
                 native_view,
                 beginDraggingSessionWithItems: dragging_items,
@@ -3214,6 +2654,36 @@ fn get_scale_factor(native_window: *mut AnyObject) -> f32 {
 }
 
 /// Returns whether `window` is one of GPUI's managed windows.
+fn current_modifiers() -> Modifiers {
+    unsafe {
+        let modifiers: NSEventModifierFlags = msg_send![class!(NSEvent), modifierFlags];
+
+        let control = modifiers.contains(NSEventModifierFlags::Control);
+        let alt = modifiers.contains(NSEventModifierFlags::Option);
+        let shift = modifiers.contains(NSEventModifierFlags::Shift);
+        let command = modifiers.contains(NSEventModifierFlags::Command);
+        let function = modifiers.contains(NSEventModifierFlags::Function);
+
+        Modifiers {
+            control,
+            alt,
+            shift,
+            platform: command,
+            function,
+        }
+    }
+}
+
+fn current_capslock() -> Capslock {
+    unsafe {
+        let modifiers: NSEventModifierFlags = msg_send![class!(NSEvent), modifierFlags];
+
+        Capslock {
+            on: modifiers.contains(NSEventModifierFlags::CapsLock),
+        }
+    }
+}
+
 unsafe fn is_gpui_window(window: *mut AnyObject) -> bool {
     unsafe {
         msg_send![window, isKindOfClass: WINDOW_CLASS]
@@ -3235,14 +2705,39 @@ pub(crate) unsafe fn get_window_state(object: &AnyObject) -> Rc<Mutex<MacWindowS
     }
 }
 
-pub(crate) unsafe fn drop_window_state(object: &AnyObject) {
+/// Returns the window state, or `None` before it is set or after it is dropped.
+///
+/// AppKit can call methods it defines on a window, unlike the delegate methods
+/// GPUI adds, while the window is still being initialized or deallocated.
+unsafe fn window_state_if_set(object: &AnyObject) -> Option<Rc<Mutex<MacWindowState>>> {
     unsafe {
         let raw = *object
             .class()
             .instance_variable(WINDOW_STATE_IVAR)
             .expect("GPUI window state ivar")
             .load::<*mut c_void>(object);
-        Rc::from_raw(raw as *mut Mutex<MacWindowState>);
+        if raw.is_null() {
+            return None;
+        }
+        let state = Rc::from_raw(raw as *mut Mutex<MacWindowState>);
+        let clone = state.clone();
+        mem::forget(state);
+        Some(clone)
+    }
+}
+
+pub(crate) unsafe fn drop_window_state(object: &AnyObject) {
+    unsafe {
+        let ivar = object
+            .class()
+            .instance_variable(WINDOW_STATE_IVAR)
+            .expect("GPUI window state ivar");
+        let raw = *ivar.load::<*mut c_void>(object);
+        // Cleared so that anything the superclass calls while deallocating sees no state.
+        *ivar.load_ptr::<*mut c_void>(object) = ptr::null_mut();
+        if !raw.is_null() {
+            drop(Rc::from_raw(raw as *mut Mutex<MacWindowState>));
+        }
     }
 }
 
@@ -3286,17 +2781,13 @@ fn add_mouse_tracking_area(native_view: &NSView) {
     native_view.addTrackingArea(&tracking_area);
 }
 
-extern "C" fn reset_cursor_rects(this: &AnyObject, _: Sel) {
-    // SAFETY: AppKit invokes cursor-rect updates on the main thread for GPUIView instances,
-    // whose WINDOW_STATE_IVAR is initialized when the view is created. The cursor registered
-    // below is a valid NSCursor.
+/// # Safety
+///
+/// Must be called on the AppKit main thread.
+pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
+    // SAFETY: Each selector is an `NSCursor` class method returning a cursor.
     unsafe {
-        let _: () = msg_send![super(this, class!(NSView)), resetCursorRects];
-
-        let window_state = get_window_state(this);
-        let cursor_style = window_state.lock().cursor_style;
-
-        let cursor: *mut AnyObject = match cursor_style {
+        match style {
             CursorStyle::Arrow => msg_send![class!(NSCursor), arrowCursor],
             CursorStyle::IBeam => msg_send![class!(NSCursor), IBeamCursor],
             CursorStyle::Crosshair => msg_send![class!(NSCursor), crosshairCursor],
@@ -3330,9 +2821,29 @@ extern "C" fn reset_cursor_rects(this: &AnyObject, _: Sel) {
             CursorStyle::DragLink => msg_send![class!(NSCursor), dragLinkCursor],
             CursorStyle::DragCopy => msg_send![class!(NSCursor), dragCopyCursor],
             CursorStyle::ContextualMenu => msg_send![class!(NSCursor), contextualMenuCursor],
+        }
+    }
+}
+
+extern "C" fn reset_cursor_rects(this: &AnyObject, _: Sel) {
+    // SAFETY: AppKit invokes cursor-rect updates on the main thread for GPUIView instances,
+    // whose WINDOW_STATE_IVAR is initialized when the view is created. The cursor registered
+    // below is a valid NSCursor.
+    unsafe {
+        let _: () = msg_send![super(this, class!(NSView)), resetCursorRects];
+
+        let window_state = get_window_state(this);
+        let cursor_style = {
+            let lock = window_state.lock();
+            if native_views::native_view_sets_cursor(&lock) {
+                return;
+            }
+            lock.cursor_style
         };
 
-        let bounds: NSRect = msg_send![this, bounds];
+        let cursor = native_cursor(cursor_style);
+
+        let bounds = crate::fast::composition::cursor_rect(&window_state, msg_send![this, bounds]);
         let _: () = msg_send![this, addCursorRect: bounds, cursor: cursor];
     }
 }
@@ -3342,11 +2853,20 @@ extern "C" fn handle_key_equivalent(
     _: Sel,
     native_event: *mut AnyObject,
 ) -> Bool {
-    handle_key_event(this, native_event, true)
+    if native_views::is_routing_key_equivalent(&unsafe { get_window_state(this) }) {
+        return Bool::NO;
+    }
+    let handled = handle_key_event(this, native_event, true);
+    // A handled key equivalent never reaches `keyDown:`, so draw for it here.
+    if handled.as_bool() {
+        draw_after_input(this);
+    }
+    handled
 }
 
 extern "C" fn handle_key_down(this: &AnyObject, _: Sel, native_event: *mut AnyObject) {
     handle_key_event(this, native_event, false);
+    draw_after_input(this);
 }
 
 extern "C" fn handle_key_up(this: &AnyObject, _: Sel, native_event: *mut AnyObject) {
@@ -3422,7 +2942,6 @@ extern "C" fn handle_key_event(
     native_event: *mut AnyObject,
     key_equivalent: bool,
 ) -> Bool {
-    let _callback = gpui::fast_native_callback(2);
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
 
@@ -3503,12 +3022,12 @@ extern "C" fn handle_key_event(
                 {
                     let mut lock = window_state.as_ref().lock();
                     lock.keystroke_for_do_command = Some(key_down_event.keystroke.clone());
+                    crate::fast::marked_text::begin_key(is_composing);
                     lock.do_command_handled.take();
                     drop(lock);
                 }
 
                 let handled: Bool = unsafe {
-                    let _interpret = gpui::fast_native_callback(16);
                     let input_context: *mut AnyObject = msg_send![this, inputContext];
                     if input_context.is_null() {
                         Bool::NO
@@ -3554,7 +3073,6 @@ extern "C" fn handle_key_event(
             }
 
             unsafe {
-                let _interpret = gpui::fast_native_callback(16);
                 let input_context: *mut AnyObject = msg_send![this, inputContext];
                 if input_context.is_null() {
                     Bool::NO
@@ -3788,7 +3306,7 @@ extern "C" fn window_did_change_occlusion_state(this: &AnyObject, _: Sel, _: *mu
         .contains(NSWindowOcclusionState::Visible)
     {
         lock.move_traffic_light();
-        lock.start_display_link(&window_state);
+        lock.start_display_link();
     } else {
         lock.stop_display_link();
     }
@@ -3808,50 +3326,24 @@ extern "C" fn window_will_enter_fullscreen(this: &AnyObject, _: Sel, _: *mut Any
     let mut lock = window_state.as_ref().lock();
     lock.fullscreen_restore_bounds = lock.bounds();
     lock.is_exiting_fullscreen = false;
-    lock.experimental_fullscreen_entered = true;
-    lock.refresh_experimental_display_sync();
     lock.pre_fullscreen_traffic_light_frames = lock.traffic_light_frames;
     lock.restore_traffic_light();
-
-    let min_version = NSOperatingSystemVersion {
-        majorVersion: 15,
-        minorVersion: 3,
-        patchVersion: 0,
-    };
-
-    if is_macos_version_at_least(min_version) {
-        unsafe {
-            let _: () = msg_send![lock.native_window, setTitlebarAppearsTransparent: Bool::NO];
-        }
-    }
+    lock.apply_fullscreen_titlebar_opacity();
 }
 
 extern "C" fn window_did_fail_to_enter_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
-    // SAFETY: Registered only on GPUI window classes holding MacWindowState.
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
-    lock.experimental_fullscreen_entered = false;
-    lock.refresh_experimental_display_sync();
+    lock.restore_windowed_titlebar_transparency();
+    lock.traffic_light_frames = lock.pre_fullscreen_traffic_light_frames.take();
+    lock.move_traffic_light();
 }
 
 extern "C" fn window_will_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
     lock.is_exiting_fullscreen = true;
-    lock.refresh_experimental_display_sync();
-
-    let min_version = NSOperatingSystemVersion {
-        majorVersion: 15,
-        minorVersion: 3,
-        patchVersion: 0,
-    };
-
-    if is_macos_version_at_least(min_version) && lock.transparent_titlebar {
-        unsafe {
-            let _: () = msg_send![lock.native_window, setTitlebarAppearsTransparent: Bool::YES];
-        }
-    }
-
+    lock.restore_windowed_titlebar_transparency();
     lock.move_traffic_light();
 }
 
@@ -3859,6 +3351,9 @@ extern "C" fn window_did_fail_to_exit_fullscreen(this: &AnyObject, _: Sel, _: *m
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
     lock.is_exiting_fullscreen = false;
+    if lock.is_fullscreen() {
+        lock.apply_fullscreen_titlebar_opacity();
+    }
     lock.restore_traffic_light();
 }
 
@@ -3868,8 +3363,6 @@ extern "C" fn window_did_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyOb
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
     lock.is_exiting_fullscreen = false;
-    lock.experimental_fullscreen_entered = false;
-    lock.refresh_experimental_display_sync();
     // Moving the buttons during the transition captures their fullscreen frames.
     // Keep using the native windowed frames when restoring them on the next entry.
     lock.traffic_light_frames = lock.pre_fullscreen_traffic_light_frames.take();
@@ -3931,8 +3424,9 @@ fn update_window_scale_factor(window_state: &Rc<Mutex<MacWindowState>>) {
 extern "C" fn window_did_change_screen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.as_ref().lock();
-    gpui::fast_refresh_slot_reset(lock.handle.window_id());
-    lock.start_display_link(&window_state);
+    if matches!(lock.frame_source, FrameSource::DisplayLink(_)) {
+        lock.start_display_link();
+    }
     drop(lock);
     update_window_scale_factor(&window_state);
     report_display_change(&window_state);
@@ -3956,34 +3450,11 @@ fn report_display_change(window_state: &Rc<Mutex<MacWindowState>>) {
         .detach();
 }
 
-fn close_resigned_popup(dismiss_on_resign: bool, child_count: usize) -> bool {
-    // Nested popups dismiss deepest-first; a parent stays open while it still owns children.
-    dismiss_on_resign && child_count == 0
-}
-
-fn should_close_child_popup(is_gpui_window: bool, dismiss_popup_on_resign: bool) -> bool {
-    is_gpui_window && dismiss_popup_on_resign
-}
-
 extern "C" fn window_did_change_key_status(this: &AnyObject, selector: Sel, _: *mut AnyObject) {
     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
     let window_state = unsafe { get_window_state(this) };
-    let mut lock = window_state.lock();
+    let lock = window_state.lock();
     let is_active = lock.native_window().isKeyWindow();
-
-    if selector == sel!(windowDidResignKey:) && lock.dismiss_popup_on_resign {
-        let native_window = lock.native_window;
-        let children: *mut AnyObject = unsafe { msg_send![native_window, childWindows] };
-        let child_count: NSUInteger = unsafe { msg_send![children, count] };
-        let should_close = close_resigned_popup(lock.dismiss_popup_on_resign, child_count);
-        drop(lock);
-        if should_close {
-            unsafe {
-                let _: () = msg_send![native_window, close];
-            }
-        }
-        return;
-    }
 
     // AppKit also unhides the cursor on activation changes, so mirror that here.
     lock.cursor_visible.store(true, Ordering::Relaxed);
@@ -4008,12 +3479,14 @@ extern "C" fn window_did_change_key_status(this: &AnyObject, selector: Sel, _: *
 
     let executor = lock.foreground_executor.clone();
     drop(lock);
+    crate::fast::composition::window_activation_changed(&window_state, is_active);
 
     let a11y_events = {
         let mut lock = window_state.lock();
+        let is_focused = is_active && native_views::gpui_view_is_focused(&lock);
         lock.accesskit_adapter
             .as_mut()
-            .and_then(|adapter| adapter.update_view_focus_state(is_active))
+            .and_then(|adapter| adapter.update_view_focus_state(is_focused))
     };
     if let Some(events) = a11y_events {
         events.raise();
@@ -4031,7 +3504,6 @@ extern "C" fn window_did_change_key_status(this: &AnyObject, selector: Sel, _: *
 
         if lock.activated_least_once {
             if let Some(mut callback) = lock.request_frame_callback.take() {
-                gpui::fast_immediate_suspend(lock.handle.window_id());
                 crate::fast::composition::set_presents_with_transaction(&mut lock, true);
                 lock.stop_display_link();
                 drop(lock);
@@ -4044,7 +3516,7 @@ extern "C" fn window_did_change_key_status(this: &AnyObject, selector: Sel, _: *
                 let mut lock = window_state.lock();
                 lock.request_frame_callback = Some(callback);
                 crate::fast::composition::set_presents_with_transaction(&mut lock, false);
-                lock.start_display_link(&window_state);
+                lock.start_display_link();
             }
         } else {
             lock.activated_least_once = true;
@@ -4098,24 +3570,6 @@ extern "C" fn close_window(this: &AnyObject, _: Sel) {
 
         if let Some(callback) = close_callback {
             callback();
-        }
-
-        let children: *mut AnyObject = msg_send![this, childWindows];
-        let child_count: NSUInteger = msg_send![children, count];
-        for index in (0..child_count).rev() {
-            let child: *mut AnyObject = msg_send![children, objectAtIndex: index];
-            if child.is_null() || child as *const AnyObject == this as *const AnyObject {
-                continue;
-            }
-            if !is_gpui_window(child) {
-                continue;
-            }
-            let child_is_popup = get_window_state(&*child).lock().dismiss_popup_on_resign;
-            if !should_close_child_popup(true, child_is_popup) {
-                continue;
-            }
-            let _: () = msg_send![this, removeChildWindow: child];
-            let _: () = msg_send![child, close];
         }
 
         let _: () = msg_send![super(this, class!(NSWindow)), close];
@@ -4176,13 +3630,7 @@ extern "C" fn display_layer(this: &AnyObject, _: Sel, _: *mut AnyObject) {
     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
     let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.lock();
-    if lock.renderer.immediate_allowed()
-        && gpui::fast_defer_native_layer_frame(lock.handle.window_id())
-    {
-        return;
-    }
     if let Some(mut callback) = lock.request_frame_callback.take() {
-        gpui::fast_immediate_suspend(lock.handle.window_id());
         crate::fast::composition::set_presents_with_transaction(&mut lock, true);
         lock.stop_display_link();
         drop(lock);
@@ -4195,7 +3643,9 @@ extern "C" fn display_layer(this: &AnyObject, _: Sel, _: *mut AnyObject) {
         let mut lock = window_state.lock();
         lock.request_frame_callback = Some(callback);
         crate::fast::composition::set_presents_with_transaction(&mut lock, false);
-        lock.start_display_link(&window_state);
+        lock.start_display_link();
+        drop(lock);
+        native_views::check_pointer_after_frame(&window_state);
     }
 }
 
@@ -4204,18 +3654,8 @@ extern "C" fn step(view: *mut c_void) {
     let window_state = unsafe { get_window_state(&*view) };
     let mut lock = window_state.lock();
 
-    if !lock.renderer.frame_ahead_ready()
-        && !crate::fast::composition::overlay_ready(&lock, lock.handle.window_id())
-    {
-        if let FrameSource::View(source) = &lock.frame_source {
-            source.wake();
-        }
-        return;
-    }
     if let Some(mut callback) = lock.request_frame_callback.take() {
         let signal = match &lock.frame_source {
-            FrameSource::View(source) => source.take_signal(),
-            FrameSource::Legacy(source) => source.take_signal(),
             FrameSource::DisplayLink(Some(frame_source)) => frame_source.take_signal(),
             _ => None,
         };
@@ -4223,6 +3663,7 @@ extern "C" fn step(view: *mut c_void) {
             (None, FrameRequestSource::NativeCallback),
             |(at, source)| (Some(at), source),
         );
+        crate::fast::composition::present_for_native_views(&mut lock);
         drop(lock);
         callback(RequestFrameOptions {
             signal_at,
@@ -4230,48 +3671,58 @@ extern "C" fn step(view: *mut c_void) {
             ..Default::default()
         });
         window_state.lock().request_frame_callback = Some(callback);
+        native_views::check_pointer_after_frame(&window_state);
     }
 }
 
-fn metal_frame(
-    window_state: &Rc<Mutex<MacWindowState>>,
-    update: &objc2_quartz_core::CAMetalDisplayLinkUpdate,
-) {
+fn display_link_frame(window_state: &Rc<Mutex<MacWindowState>>) {
     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
     let mut lock = window_state.lock();
-    let latency_window = lock.handle.window_id();
-    let FrameSource::Metal(metal_frames) = &lock.frame_source else {
+    let FrameSource::View(frames) = &lock.frame_source else {
         return;
     };
-    gpui_apple::display_link::observe_refresh_target(latency_window, update);
-    let metal_frames = metal_frames.clone();
-    let base_ready =
-        lock.renderer.order_source_ready(latency_window, 1) && lock.renderer.frame_handoff_ready();
-    if !base_ready && !crate::fast::composition::overlay_ready(&lock, lock.handle.window_id()) {
-        metal_frames.wake();
-        return;
-    }
-    metal_frames.configure_fast(latency_window);
+    let frames = frames.clone();
     let Some(mut callback) = lock.request_frame_callback.take() else {
         return;
     };
-    let drawable = update.drawable();
-    if base_ready {
-        lock.renderer.set_frame_drawable(Some(drawable));
-    }
     drop(lock);
-    metal_frames.begin_frame();
+    frames.begin_frame();
     callback(RequestFrameOptions {
         signal_at,
         signal_source: FrameRequestSource::NativeCallback,
         ..Default::default()
     });
+    window_state.lock().request_frame_callback = Some(callback);
+    frames.end_frame();
+    native_views::check_pointer_after_frame(window_state);
+}
+
+/// Draws immediately after a key press instead of waiting up to a full refresh
+/// for the next `CADisplayLink` tick, as long as GPUI has not already presented
+/// since the previous tick.
+fn draw_after_input(this: &AnyObject) {
+    let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
+    let window_state = unsafe { get_window_state(this) };
     let mut lock = window_state.lock();
-    lock.request_frame_callback = Some(callback);
-    // A frame with nothing to draw leaves its drawable unused; releasing it
-    // lets the link hand it out again.
-    let used_drawable = base_ready && lock.renderer.set_frame_drawable(None).is_none();
-    metal_frames.end_frame(used_drawable);
+    let FrameSource::View(view_link) = &lock.frame_source else {
+        return;
+    };
+    if !view_link.has_pending_wake() || !view_link.can_draw_early() {
+        return;
+    }
+    let view_link = view_link.clone();
+    let Some(mut callback) = lock.request_frame_callback.take() else {
+        return;
+    };
+    drop(lock);
+    view_link.clear_pending_wake();
+    callback(RequestFrameOptions {
+        signal_at,
+        signal_source: FrameRequestSource::LocalSchedule,
+        ..Default::default()
+    });
+    window_state.lock().request_frame_callback = Some(callback);
+    native_views::check_pointer_after_frame(&window_state);
 }
 
 extern "C" fn valid_attributes_for_marked_text(_: &AnyObject, _: Sel) -> *mut AnyObject {
@@ -4351,7 +3802,6 @@ extern "C" fn insert_text(
     text: *mut AnyObject,
     replacement_range: NSRange,
 ) {
-    let _callback = gpui::fast_native_callback(4);
     unsafe {
         let is_attributed_string: Bool = msg_send![text, isKindOfClass: class!(NSAttributedString)];
         let text: *mut AnyObject = if is_attributed_string == Bool::YES {
@@ -4375,7 +3825,6 @@ extern "C" fn set_marked_text(
     selected_range: NSRange,
     replacement_range: NSRange,
 ) {
-    let _callback = gpui::fast_native_callback(8);
     unsafe {
         let is_attributed_string: Bool = msg_send![text, isKindOfClass: class!(NSAttributedString)];
         let text: *mut AnyObject = if is_attributed_string == Bool::YES {
@@ -4431,6 +3880,9 @@ extern "C" fn do_command_by_selector(this: &AnyObject, _: Sel, _: Sel) {
     let state = unsafe { get_window_state(this) };
     let mut lock = state.as_ref().lock();
     let keystroke = lock.keystroke_for_do_command.take();
+    if crate::fast::marked_text::finishes(keystroke.as_ref(), &mut lock.do_command_handled) {
+        return;
+    }
     let mut event_callback = lock.event_callback.take();
     drop(lock);
 
@@ -4915,21 +4367,6 @@ extern "C" fn toggle_tab_bar(this: &AnyObject, _sel: Sel, _id: *mut AnyObject) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn nested_grabbing_popups_dismiss_leaf_before_parent() {
-        assert!(!close_resigned_popup(false, 0));
-        assert!(!close_resigned_popup(true, 1));
-        assert!(!close_resigned_popup(true, 2));
-        assert!(close_resigned_popup(true, 0));
-    }
-
-    #[test]
-    fn parent_close_only_dismisses_managed_grabbing_popups() {
-        assert!(should_close_child_popup(true, true));
-        assert!(!should_close_child_popup(true, false));
-        assert!(!should_close_child_popup(false, true));
-    }
 
     #[test]
     fn display_id_for_screen_handles_missing_metadata() {
