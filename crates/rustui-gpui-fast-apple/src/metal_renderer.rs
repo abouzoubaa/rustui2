@@ -128,6 +128,7 @@ pub struct MetalRenderer {
     pub(crate) presents_with_transaction: bool,
     /// For headless rendering, tracks whether output should be opaque
     pub(crate) opaque: bool,
+    immediate: crate::fast::immediate_present::State,
     frame_ahead: crate::fast::frame_pacing::State,
     order: crate::fast::present_order::OrderState,
     pub(crate) damage: crate::fast::damage::frame::State,
@@ -428,6 +429,7 @@ impl MetalRenderer {
             depth_write_state,
             depth_test_state,
             depth_texture: None,
+            immediate: Default::default(),
             frame_ahead: Default::default(),
             order: Default::default(),
             damage: Default::default(),
@@ -498,8 +500,36 @@ impl MetalRenderer {
         // nothing to do
     }
 
+    pub fn begin_surface_frame(&self) {
+        self.immediate.reset_submitted();
+    }
+    pub fn drawable_waker(&self) -> Box<dyn Fn() + Send + Sync> {
+        self.immediate.wake_callback()
+    }
+    pub fn order_source_ready(&self, window: gpui::WindowId, source: u8) -> bool {
+        self.order.ready(window, source)
+    }
+    pub fn immediate_in_flight(&self) -> usize {
+        self.immediate.count()
+    }
+    pub fn immediate_allowed(&self) -> bool {
+        !self.presents_with_transaction && self.layer.is_some()
+    }
+    pub fn immediate_ready(&self) -> bool {
+        !self.presents_with_transaction
+            && self.frame_ahead.ready()
+            && self.layer.as_ref().is_some_and(|l| self.immediate.ready(l))
+    }
     pub fn immediate_build_ready(&self, window: gpui::WindowId) -> bool {
-        self.presents_with_transaction || gpui::fast_surface_build_admit(window, self.order.surface())
+        self.presents_with_transaction
+            || gpui::fast_surface_build_admit(window, self.order.surface())
+    }
+    pub fn immediate_submitted(&self) -> bool {
+        self.immediate.submitted()
+    }
+    pub fn on_drawable_available(&self, wake: Box<dyn Fn() + Send + Sync>) {
+        self.immediate.set_waker(wake);
+        self.order.set_waker(self.immediate.wake_callback());
     }
 
     pub fn draw(&mut self, scene: &Scene) {
@@ -540,7 +570,7 @@ impl MetalRenderer {
             gpui::fast_order_defer();
             return;
         }
-        let Some(drawable) = layer.nextDrawable() else {
+        let Some(drawable) = crate::fast::immediate_present::next_drawable(&layer, &self.immediate, false) else {
             gpui::fast_order_defer();
             log::error!(
                 "failed to retrieve next drawable, drawable size: {:?}",
@@ -548,6 +578,7 @@ impl MetalRenderer {
             );
             return;
         };
+        let mut immediate_hold = self.immediate.hold(&drawable);
         let Some(mut order_hold) = self.order.hold(&drawable, 0) else {
             gpui::fast_order_defer();
             return;
@@ -592,6 +623,8 @@ impl MetalRenderer {
             command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
             command_buffer.commit();
         }
+        self.immediate.did_submit();
+        immediate_hold.submitted();
         gpui::fast_surface_submitted(self.order.surface());
         order_hold.submitted();
         if let Some(reference) = self.damage.take_verification() {

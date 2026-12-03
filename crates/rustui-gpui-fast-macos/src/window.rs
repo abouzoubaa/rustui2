@@ -2698,9 +2698,26 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().toggle_tab_bar_callback = Some(callback);
     }
 
+    fn immediate_uses_view_link(&self) -> bool {
+        matches!(&self.0.lock().frame_source, FrameSource::View(_))
+    }
+    fn immediate_supported(&self) -> bool {
+        self.0.lock().renderer.immediate_allowed()
+    }
     fn immediate_build_ready(&self) -> bool {
         let state = self.0.lock();
         crate::fast::composition::any_build_ready(&state, state.handle.window_id())
+    }
+    fn can_present_immediately(&self) -> bool {
+        let state = self.0.lock();
+        state.renderer.immediate_allowed()
+            && crate::fast::composition::any_immediate_ready(&state, state.handle.window_id())
+    }
+    fn immediate_submitted(&self) -> bool {
+        crate::fast::composition::any_submitted(&self.0.lock())
+    }
+    fn on_drawable_available(&self, wake: Box<dyn Fn() + Send + Sync>) {
+        self.0.lock().renderer.on_drawable_available(wake);
     }
     fn draw(&self, scene: &gpui::Scene) {
         if let Some(view_link) = &self.2 {
@@ -2710,6 +2727,7 @@ impl PlatformWindow for MacWindow {
         let native_view_layout = native_views::plan_layout(&this, scene);
         native_views::update_background(&mut this, scene);
         native_views::scene_drawn(&mut this, scene);
+        crate::fast::composition::begin_surface_frame(&this);
         this.renderer.draw(scene);
         drop(this);
         native_views::apply_layout(&self.0, native_view_layout);
@@ -2766,16 +2784,26 @@ impl PlatformWindow for MacWindow {
     // GPUI calls this without waking the frame waker when a window only needs
     // a present, so a paused view link must resume here too.
     fn schedule_frame(&self) {
+        if gpui::fast_immediate_demand(self.0.lock().handle.window_id()) { return; }
         if let Some(view_link) = &self.2 {
             view_link.wake();
         }
     }
 
     fn frame_waker(&self) -> Option<Rc<dyn Fn()>> {
-        let view_link = Rc::downgrade(self.2.as_ref()?);
-        Some(Rc::new(move || {
-            if let Some(view_link) = view_link.upgrade() {
-                view_link.wake();
+        let state = self.0.lock();
+        let id = state.handle.window_id();
+        let executor = state.foreground_executor.clone();
+        let view = self.2.as_ref().map(Rc::downgrade);
+        let weak_state = Rc::downgrade(&self.0);
+        Some(crate::fast::immediate_present::frame_waker(id, view, executor, move || {
+            if let Some(state) = weak_state.upgrade() {
+                let mut state = state.lock();
+                if matches!(&state.frame_source, FrameSource::DisplayLink(source)
+                    if source.as_ref().is_none_or(|source| !source.is_running()))
+                {
+                    state.start_display_link();
+                }
             }
         }))
     }

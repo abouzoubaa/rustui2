@@ -340,6 +340,8 @@ impl WindowFrameSource {
         })
     }
 
+    pub(crate) fn is_running(&self) -> bool { self.registration.is_some() }
+
     pub fn take_signal(&self) -> Option<(Instant, FrameRequestSource)> {
         self.signal.take()
     }

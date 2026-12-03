@@ -149,7 +149,10 @@ pub use fast::change_present::{
     fast_refresh_slot_observe, fast_refresh_slot_requested, fast_refresh_slot_reset,
     fast_refresh_slot_source, fast_surface_admit, fast_surface_build_admit, fast_surface_submitted,
 };
-pub use fast::edit_present::fast_immediate_enabled;
+pub use fast::immediate_present::{
+    fast_defer_native_layer_frame, fast_immediate_active, fast_immediate_demand,
+    fast_immediate_enabled, fast_immediate_hold_active, fast_immediate_suspend,
+};
 #[doc(hidden)]
 pub use fast::g5_profile::fast_g5_profile_enabled;
 #[doc(hidden)]

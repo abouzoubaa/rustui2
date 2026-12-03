@@ -10,5 +10,6 @@
 
 pub(crate) mod composition;
 pub(crate) mod frame_pacing;
+pub(crate) mod immediate_present;
 pub(crate) mod marked_text;
 pub(crate) mod menu;

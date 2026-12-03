@@ -1420,7 +1420,26 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn on_button_layout_changed(&self, _callback: Box<dyn FnMut()>) {}
     fn draw(&self, scene: &Scene);
     /// Whether a presentation surface can accept a newly built scene.
-    fn immediate_build_ready(&self) -> bool { true }
+    fn resume_frame_source_after_drain(&self) {}
+    fn immediate_uses_view_link(&self) -> bool {
+        false
+    }
+    fn immediate_supported(&self) -> bool {
+        false
+    }
+    fn immediate_input_state(&self) -> [f64; 4] {
+        [-1.; 4]
+    }
+    fn immediate_build_ready(&self) -> bool {
+        true
+    }
+    fn can_present_immediately(&self) -> bool {
+        false
+    }
+    fn immediate_submitted(&self) -> bool {
+        true
+    }
+    fn on_drawable_available(&self, _wake: Box<dyn Fn() + Send + Sync>) {}
 
     fn draw_composed(&self, scene: crate::fast::composition::ComposedScene<'_>) {
         crate::fast::composition::draw_uncomposed(self, scene)

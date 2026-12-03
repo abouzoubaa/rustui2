@@ -190,6 +190,9 @@ impl WindowInvalidator {
             }
             cx.push_effect(Effect::Notify { emitter: entity });
             if let Some(waker) = waker {
+                let _wake = crate::fast::native_scheduler::fast_wake_cause(
+                    match crate::fast::native_scheduler::cause() { 0 => 5, cause => cause },
+                );
                 waker();
             }
             true
@@ -220,6 +223,9 @@ impl WindowInvalidator {
             profiler::journal::record_frame_pending(window_id, dirty_at);
         }
         if let Some(waker) = waker {
+            let _wake = crate::fast::native_scheduler::fast_wake_cause(
+                match crate::fast::native_scheduler::cause() { 0 => 5, cause => cause },
+            );
             waker();
         }
     }
@@ -2007,6 +2013,24 @@ impl Window {
                 let has_frame_demand =
                     has_demand_besides_animation || scene_animation_interval.get().is_some();
 
+                // Compositor animations still need upstream's regular refresh callback.
+                if scene_animation_interval.get().is_none()
+                    && !force_render
+                    && crate::fast::immediate_present::route_native_frame_callback(
+                        handle.window_id(), has_frame_demand,
+                    )
+                {
+                    return;
+                }
+                if scene_animation_interval.get().is_none()
+                    && crate::fast::immediate_present::scheduled(
+                        handle, force_render || (!crate::fast_coalesce_enabled()
+                            && (request_frame_options.require_presentation || needs_present.get() || high_rate_input)),
+                        &mut cx,
+                    )
+                {
+                    return;
+                }
                 let should_throttle = !request_frame_options.require_presentation;
                 let inactive_without_high_rate_input =
                     should_throttle && !active.get() && !high_rate_input;
@@ -2329,6 +2353,7 @@ impl Window {
                     .log_err();
             }
         }));
+        crate::fast::immediate_present::install(handle, platform_window.as_ref(), cx);
         platform_window.on_input({
             let mut cx = cx.to_async();
             Box::new(move |event| {
@@ -2795,8 +2820,7 @@ impl Window {
 
     /// Close this window.
     pub fn remove_window(&mut self) {
-        crate::fast::change_present::close(self.handle.window_id());
-        crate::fast::present_order::close(self.handle.window_id());
+        crate::fast::immediate_present::close(self.handle.window_id());
         self.removed = true;
     }
 
@@ -4262,7 +4286,7 @@ impl Window {
     }
 
     #[profiling::function]
-    fn present(&mut self) {
+    pub(crate) fn present(&mut self) {
         #[cfg(feature = "profiler")]
         let _foreground_turn = profiler::journal::foreground_turn();
         #[cfg(feature = "profiler")]
@@ -6458,6 +6482,8 @@ impl Window {
     /// Dispatch a mouse, keyboard, or touch event on the window.
     #[profiling::function]
     pub fn dispatch_event(&mut self, event: PlatformInput, cx: &mut App) -> DispatchEventResult {
+        crate::fast::frame_pacing::input(self.handle.window_id(), &event);
+        crate::fast::immediate_present::before_input(self, cx);
         #[cfg(feature = "profiler")]
         self.window_profiler.begin_input(event.kind_name());
         let update_count_before = self.invalidator.update_count();
@@ -6637,6 +6663,7 @@ impl Window {
         #[cfg(feature = "profiler")]
         self.window_profiler.end_input(caused_invalidation);
 
+        crate::fast::immediate_present::after_input(self, cx);
         DispatchEventResult {
             propagate: cx.propagate_event,
             default_prevented: self.default_prevented,
