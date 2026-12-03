@@ -749,3 +749,5 @@ L-0203 through L-0226 identify the tagged Fast and Kit extension methods encount
 - L-0232. The headless driver requests presentation through TestWindow and retains the tagged one-period clock advance. It exercises the real latest draw and present callback.
 
 - L-0202. The diagnostic build initially reported zero layout work. The module path in gpui.rs selects fast/taffy.rs. Observe dirty nodes before its solver, measured leaves inside its callback, and actual uncached bounds in that module.
+
+- L-0202. The native runner retains the first failing exit code and continues through independent groups. The budget runner reports independent workloads and their negative controls after a failed sample. A regression exercises both failure paths.
