@@ -1,4 +1,20 @@
-# Verified crate map and upstream overlap
+# Crate map and upstream overlap — WIP
+
+**NOT DONE — steps 8–10 and 15 are blocked by a substantive nearest-package validation failure.** Six Kit commits touch the independent, unpublished `gpui-base-examples` package at `crates/base/examples/native/`. The current overlap-v2 generator incorrectly assigned those paths to parent package `gpui-base`. Both overlap-v2 CSVs and their aggregate counts are unaccepted WIP pending correction and full revalidation. The verified baseline crate-map, archive branches and two-merge scratch evidence remain preserved.
+
+Affected raw paths: `crates/base/examples/native/Cargo.toml` (six commits) and `crates/base/examples/native/src/bin/scroll_bounce.rs` (one of those commits). These paths must be resolved through their actual nearest package or marked possible conflict; they must not inherit the parent's package identity.
+
+| Upstream commit | Release | Actual nearest package |
+| --- | --- | --- |
+| `f697c3133d55c64fa8a5b67926147fb3dadd276d` | v0.10.0 | gpui-base-examples |
+| `69dab1accf3570bf3c0974bc32241bb031cc0b1b` | v0.11.0 | gpui-base-examples |
+| `da0850fb837b0514bb6835c091846a0c62ad8cae` | v0.11.0 | gpui-base-examples |
+| `e97fe438129c5e4ccab504f2e6fafd9a4e396bba` | v0.11.0 | gpui-base-examples |
+| `87db56f32b63d2052ed0fa536f78765507108891` | v0.12.0 | gpui-base-examples |
+| `7fa360ad951364126c9d76b4842e2765b054c19f` | v0.12.0 | gpui-base-examples |
+
+The owner-authorized recovery distinguished routine execution errors from substantive validation failures. This later audit found the latter, so work stopped without correcting or waiving it. Required resumption: honor every nearest nested manifest on both rename sides, regenerate overlap-v2 and all totals, repeat the data audit, request review on the new final head, and satisfy CI before any merge. No authorization to continue past this new stop has been received.
+
 
 Baseline main: `eaf4bd71ba24b337e19fb33cb025c28b936cdbee`; Cargo.toml and Cargo.lock are unchanged from RustUI v0.6.0 (`b9a7a5040188eb7ff44677c3e7476fdb8022e594`). This ticket changes documentation/data and isolated vendor/scratch branches. It adopts no upstream code into main.
 
@@ -904,7 +920,7 @@ These Fast-repository helper folders map to gpui-pre dependencies by authenticat
 | crates/ztracing_macro | gpui-pre-ztracing-macro | 1 |
 
 
-## Recalculated overlap-v2
+## Recalculated overlap-v2 — provisional, blocked
 
 The original R-PRE-1 CSVs are unchanged. New files retain their SHA, release and primary category and add upgrade steps: A = Fast through 0.1.16 / Kit 0.10.0; B = Fast through 0.1.19 / Kit 0.11.0; C = Fast 0.1.20 / Kit 0.12.0. All intervening Fast tags are included in their step.
 

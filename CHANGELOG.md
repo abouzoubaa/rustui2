@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Verify upstream crate provenance, archive mirrors, categorized overlap and two-merge ancestry; document the owner’s routine-merge and execution-recovery rules.
+- Preserve verified upstream archives, crate provenance and two-merge ancestry, with overlap-v2 blocked by a nested-package mapping defect; document the owner’s merge and recovery rules.
 
 - Add pristine GPUI Fast/Kit version mirrors and a categorized Stage R upstream diff inventory.
 
