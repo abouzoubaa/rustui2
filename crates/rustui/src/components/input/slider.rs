@@ -383,7 +383,9 @@ fn handle_slider_accessibility_action(
 }
 
 fn configured_slider_state(min: f32, max: f32, step: f32, value: f32) -> SliderState {
+    // ThemedSlider paints against the physical left edge and Right increases its value.
     SliderState::new()
+        .input_direction(gpui_base::LayoutDirection::Ltr)
         .min(min)
         .max(max)
         .step(step)
@@ -717,7 +719,8 @@ mod tests {
     #[gpui::test]
     fn rendered_slider_thumb_drag_updates_owner(cx: &mut gpui::TestAppContext) {
         use crate::{prelude::*, runtime::ComponentHost};
-        use gpui::{Modifiers, MouseButton, px};
+        use gpui::{AppContext as _, Modifiers, MouseButton, px};
+        use gpui_base::LayoutDirection::{Ltr, Rtl};
         use rustui_core::Identity;
 
         struct Owner {
@@ -747,7 +750,8 @@ mod tests {
             gpui_component::init(app);
             crate::theme::activate_theme(&theme, Some(AppearanceMode::Dark), app).unwrap();
         });
-        for vertical in [false, true] {
+        for (direction, vertical) in [(Ltr, false), (Ltr, true), (Rtl, false), (Rtl, true)] {
+            cx.update(|app| direction.set_global(app));
             let (owner, window) = cx.add_window_view(|_, cx| {
                 ComponentHost::new(
                     Owner {
@@ -810,6 +814,30 @@ mod tests {
                 track_value > 30.0 && track_value < 50.0,
                 "first track movement was lost: {track_value}"
             );
+            if !vertical && direction == Rtl {
+                // A plain Kit state still measures from the right edge.
+                window.update(|window, app| {
+                    let kit = app.new(|_| super::SliderState::new());
+                    kit.update(app, |slider, cx| {
+                        slider.set_bounds(bounds);
+                        slider.update_value_by_position(
+                            Axis::Horizontal,
+                            point(0.2),
+                            false,
+                            window,
+                            cx,
+                        );
+                        assert_eq!(slider.value().end(), 80.);
+                    });
+                });
+            }
+            if !vertical {
+                window.update(|window, app| window.focus_next(app));
+                window.simulate_keystrokes("right");
+                window.update(|_, app| assert_eq!(owner.read(app).component().value, 60.));
+                window.simulate_keystrokes("left");
+                window.update(|_, app| assert_eq!(owner.read(app).component().value, 40.));
+            }
         }
     }
 

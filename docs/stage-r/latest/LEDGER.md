@@ -11,7 +11,7 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 | dep | 35 | 0 | 0 | 35 |
 | i | 148 | 0 | 0 | 148 |
 | ii | 2 | 0 | 0 | 2 |
-| iii | 37 | 0 | 0 | 37 |
+| iii | 38 | 0 | 0 | 38 |
 | iv | 10 | 0 | 0 | 10 |
 
 All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Initial group ii coverage counted files in the v0.6.0 crate map. L-0179 records a source adaptation in the newly imported macro.
@@ -751,3 +751,5 @@ L-0203 through L-0226 identify the tagged Fast and Kit extension methods encount
 - L-0202. The diagnostic build initially reported zero layout work. The module path in gpui.rs selects fast/taffy.rs. Observe dirty nodes before its solver, measured leaves inside its callback, and actual uncached bounds in that module.
 
 - L-0202. The native runner retains the first failing exit code and continues through independent groups. The budget runner reports independent workloads and their negative controls after a failed sample. A regression exercises both failure paths.
+
+- L-0233. On v0.6.0 the test-window drag and physical Right/Left assertions pass. Kit 0.12.0 initially returned 40 when dragging toward 65 in an RTL app. RustUI now declares its physical track direction for Kit input. The test covers horizontal and vertical sliders in LTR and RTL, including the thumb fraction, bound value and horizontal keys. The same fixture checks that an ordinary Kit slider reads a pointer at 20% from the left as 80 in RTL.

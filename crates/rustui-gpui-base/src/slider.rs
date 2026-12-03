@@ -170,6 +170,7 @@ pub struct SliderState {
     /// The bounds of the slider after rendered.
     bounds: Bounds<Pixels>,
     mapping: ValueMapping,
+    input_direction: Option<LayoutDirection>,
     /// Tracks whether the user is currently interacting with the slider so we
     /// only emit [`SliderEvent::Release`] after a real press/drag.
     dragging: bool,
@@ -197,9 +198,23 @@ impl SliderState {
             percentage: (0.0..0.0),
             bounds: Bounds::default(),
             mapping: ValueMapping::default(),
+            input_direction: None,
             dragging: false,
             touch_drag: None,
         }
+    }
+
+    /// Match horizontal input to a custom track with a fixed physical orientation.
+    #[doc(hidden)]
+    pub fn input_direction(mut self, direction: LayoutDirection) -> Self {
+        self.input_direction = Some(direction);
+        self
+    }
+
+    fn horizontal_is_rtl(&self, cx: &App) -> bool {
+        self.input_direction
+            .unwrap_or_else(|| LayoutDirection::global(cx))
+            .is_rtl()
     }
 
     /// Set the minimum value of the slider, default: 0.0
@@ -532,7 +547,7 @@ impl SliderState {
     fn offset_along(&self, axis: Axis, position: Point<Pixels>, cx: &App) -> Pixels {
         if axis.is_vertical() {
             self.bounds.bottom() - position.y
-        } else if LayoutDirection::global(cx).is_rtl() {
+        } else if self.horizontal_is_rtl(cx) {
             self.bounds.right() - position.x
         } else {
             position.x - self.bounds.left()
@@ -788,8 +803,8 @@ impl RenderOnce for Slider {
                 .on_key_down({
                     let state = slider_state.clone();
                     move |event: &KeyDownEvent, window, cx| {
-                        let rtl = LayoutDirection::global(cx).is_rtl();
                         state.update(cx, |state, cx| {
+                            let rtl = state.horizontal_is_rtl(cx);
                             let step = state.accessibility_step();
                             let range = state.max - state.min;
                             let Some(delta) = key_delta(&event.keystroke, axis, rtl, step, range)
