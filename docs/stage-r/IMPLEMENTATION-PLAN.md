@@ -56,7 +56,7 @@ All 411 upstream commits since RustUI's pins (146 in GPUI Fast 0.1.15–0.1.20, 
 | Layout | Layout nodes and measured text kept between frames | R2 more likely deferred; Slint idea likely solved |
 | Telemetry and benches | Input-latency histograms, frame telemetry, instruction-count bench harness | P1M-02, P1M-03 and the R1 HUD reuse them |
 | Accessibility | AccessKit built in; visible-only clicks; LiveRegion; many disabled, focus and naming fixes | R5 re-scoped to audit and gaps; many RustUI patches likely solved upstream |
-| Dates | Kit calendar and Fast scheduler moved to jiff | Calendar becomes batch R-LATEST-6a; jiff is an owner decision |
+| Dates | Kit calendar and Fast scheduler moved to jiff | R-LATEST-6a retains public chrono dates and uses jiff internally |
 | gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | Zed-engine crates leave every supported graph before R-LATEST-V (macOS in R-LATEST-0, others in R-LATEST-7) |
 
 Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame scheduling (G5 patches vs CADisplayLink), the editor (fold caches, Enter cheap-first and visible-row reuse vs Kit's soft wrap, display-map versions and parse budgets), the calendar, right-to-left (Kit's global direction), and accessibility semantics. Note: the renderer redesign is tagged 0.1.18 and shipped with 0.1.19.
@@ -105,11 +105,11 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
 6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
 7. **R-LATEST-5 Accessibility, input, IME.** RustUI's accessibility patches (disabled states, focus, naming; many now fixed upstream) vs upstream accessibility focus, dead-key input, keyboard navigation and accessibility memory fixes; Arabic and Japanese IME checked.
-8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and jiff needs the owner. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
+8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and the owner requires RustUI to keep chrono at its public boundary. Extreme-year picker navigation outside Kit’s civil range remains pending. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
 9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
 10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. After main CI succeeds and the owner approves the validated migration, r-latest merges into main.
 
-Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
+Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. The owner chose the Kit minimum-relative slider step (L-0046) and a private chrono ↔ jiff boundary (L-0191). A binding containing an extreme chrono year keeps its value. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
 
 ### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
@@ -435,7 +435,7 @@ Every item in both source files maps to a ticket here, or to the conditional or 
 | Fast 0.1.19: Windows partial redraw for software rendering | R-LATEST-7, reused by R6 |
 | Fast 0.1.15–16: layer caching retries, truncated text, list sizing, menu deadlocks, hover, native dragging, font smoothing, emoji fallback, OpenGL | R-LATEST-2, 4, 6, 7 |
 | Kit 0.12: editor features, spell-checking, faster DataTable, charts, Markdown caching, accessibility, keyboard navigation, popup positioning, Wry 0.57.3, Fast-only builds | R-LATEST-4/5/6; P9-UP exposes new features through RustUI's API after R-LATEST-V |
-| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; jiff is an owner decision |
+| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; the owner retained the public chrono API |
 | Kit 0.10: RTL layout, reduced motion, grapheme cursor, selection, completion menus, fewer table redraws, tab navigation | R-LATEST-5/6; B-04 uses reduced motion |
 | Kit 0.12 stable-Rust WASM builds | Web deferred; build time noted in P5-07 |
 | Upstream −1.53% instructions/frame claim | Not a RustUI result; only RustUI pairs count |
@@ -560,7 +560,7 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | # | Decision | When |
 | --- | --- | --- |
 | 1 | Batch gates on r-latest vs the final parity gate (temporary regressions allowed only on r-latest) | Before R-LATEST-0 |
-| 2 | chrono → jiff (Kit's calendar in 0.11 and GPUI Fast's scheduler), which changes RustUI's public API | R-LATEST-4 to 6 |
+| 2 | Interactive navigation of chrono dates beyond Kit’s jiff civil limits. Public chrono types are retained. | R-LATEST-4 to 6 |
 | 3 | Toolchain: rust-toolchain 1.100.1 vs workspace rust-version 1.98.0 vs upstream MSRV | R-LATEST-PLAN |
 | 4 | Every visual difference and default change found in Phase 1 | R-LATEST-6, R-LATEST-V |
 | 5 | The r-latest → main merge | R-LATEST-V |

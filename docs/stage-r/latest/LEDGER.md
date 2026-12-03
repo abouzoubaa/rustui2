@@ -711,3 +711,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0191. A queued clear or ordinary Kit selection cannot overwrite an intervening owner update to chrono::NaiveDate::MIN or MAX, even before a repaint installs the disabled writer. Extreme-year interactive navigation remains pending by owner direction.
 
 - L-0201. Integrity, rollback, and untouched-source rejection tests retain their assertions. Only the patch test inputs come from the authenticated v0.6.0 tag. Popup behavior tests still read current owned source.
+
+- L-0191. The owner retained RustUI’s public chrono API and deferred interactive navigation outside jiff’s civil range. The plans distinguish this pending UI from the binding guarantee.
