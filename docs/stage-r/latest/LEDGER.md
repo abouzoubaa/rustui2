@@ -715,3 +715,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0191. The owner retained RustUI’s public chrono API and deferred interactive navigation outside jiff’s civil range. The plans distinguish this pending UI from the binding guarantee.
 
 - L-0043. The baseline test_bounce_oracle_is_opt_in_and_keeps_visual_and_logical_offsets_separate passed. The active verifier exercises the same opt-in behavior, distinguishing logical offset from elastic displacement.
+
+- L-0073. The v0.6.0 stale-rendering tests passed. The current Playground click helpers require each real AccessKit node’s bounds and the window scale factor to target the control.
