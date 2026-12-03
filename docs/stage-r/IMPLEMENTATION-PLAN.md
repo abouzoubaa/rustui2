@@ -65,6 +65,8 @@ Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame schedu
 
 Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that closes the phase. Tickets marked (owner) stop for an owner decision before merging.
 
+Until MVP, add one line per new GPUI Fast or Kit release beyond 0.1.20 or 0.12.0 to [UPSTREAM-WATCH.md](UPSTREAM-WATCH.md), with its version, date and summary. Porting starts after MVP.
+
 ### Phase 0 — Repos and upstream data (done)
 
 | Ticket | What it delivered |
@@ -74,6 +76,8 @@ Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that 
 | R-PRE-2 | 37 vendor-crates branches (crates.io content), verified crate map (51 rows, 0 unexplained files), nearest-package overlap, two-merge ancestry dry run (3 and 5 conflicts vs 10 without ancestry). |
 
 ### Phase 1M — Baselines on v0.6.0 (measurement only, runs alongside Phase 1)
+
+Complete the six Phase 1M measurements in two tickets before R-LATEST-V, only when the Mac is free. Group P1M-01 through P1M-03 in the first ticket and P1M-04 through P1M-06 in the second.
 
 These give every later gate a v0.6.0 number. They change no GPUI code on main, so the patch-only rule is respected.
 
@@ -91,8 +95,8 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 
    - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
    - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
-   - **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count. Gather the outstanding evidence in the relevant migration batches.
-   - **LEDGER-3**: add remaining tests, including the external consumer test crate, alongside the relevant migration batches. Record their passing v0.6.0 baseline before applying each port.
+   - **LEDGER-2b**: inventory group iii in R-LATEST-1. Inventory group iv in the batch that touches each wrapper file. Assign the component audit A–D and U-4…U-n family count to R-UNIFY U-0.
+   - **LEDGER-3**: each R-LATEST batch adds its tests and records their passing v0.6.0 baseline before porting. R-LATEST-V adds the consumer test crate and runs the release pipeline’s existing fresh external-consumer check.
 
    Begin the pristine foundation after LEDGER-2a. Outstanding LEDGER-2b/3 work belongs in the migration PRs before the relevant areas can pass acceptance. A foundation checkpoint may contain verified imports and manifest wiring before compatibility work makes the workspace build. [Checkpoint details](latest/FOUNDATION.md).
 
@@ -131,7 +135,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 5. Order: R-LATEST-V → R-UNIFY → R-DOC.
 6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
 
-**Component categories** (assigned per component in R-LATEST-LEDGER-2b):
+**Component categories** (assigned per component in R-UNIFY U-0):
 
 - **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
 - **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
@@ -140,7 +144,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Tickets:**
 
-- **U-0** — confirm the public API snapshot from LEDGER-2a still matches main; no code change.
+- **U-0** — complete the component audit and count the U-4…U-n families. Confirm the public API snapshot from LEDGER-2a still matches main; no code change.
 - **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
 - **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
 - **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
@@ -148,17 +152,6 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 - **U-Z** — closing check: re-run the GPUI Fast-only check on the macOS, Linux, Windows and wasm32 graphs (GPUI Fast's helper crates are allowed) and confirm the Zed-engine folders archived in R-LATEST-7 are still unused.
 
 **Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
-
-### Phase 2 — Upstream pipeline (needed before the first post-migration upstream release)
-
-1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
-2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
-3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
-4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
-5. **P2-05 Second-agent spec check** against the diff.
-6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
-7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
-8. **P2-08 MVP definition** written now (see Phase 10).
 
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
 
@@ -319,6 +312,17 @@ Also in Phase 9: **P9-UP** exposes new upstream Kit features through RustUI's pu
 1. **MVP gate:** Chorus runs on rustui2; all tests and components pass; no REGRESSION in any scene vs v0.6.0; T0 done, and T1–T3 either done or closed by T0 evidence (owner decides, see conditional items).
 2. **Rename** (owner): abouzoubaa/rustui → rustui0 first, then rustui2 → rustui (GitHub's old-name redirect ends on purpose).
 3. **Release** (owner): version and tag; crates.io only if RustUI is published there (the workspace is publish = false today).
+
+### Phase 2 — Upstream pipeline (after MVP)
+
+1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
+2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
+3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
+4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
+5. **P2-05 Second-agent spec check** against the diff.
+6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
+7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
+8. **P2-08 MVP definition** reviewed against the Phase 10 release.
 
 ## Traceability index
 
