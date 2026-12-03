@@ -639,3 +639,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0066. The Base tree owns the semantic node. Component forwards its wrapper name to that node.
 
 - L-0092. Ported the approved refresh-on-render path into the latest dropdown implementation.
+
+- L-0084. Kit keeps its global default while a RustUI toolbar can set its own direction for both display and horizontal arrows.

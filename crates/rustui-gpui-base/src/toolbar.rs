@@ -44,6 +44,7 @@ pub struct Toolbar {
     base: crate::ObservedElement<Stateful<Div>>,
     style: StyleRefinement,
     disabled: bool,
+    right_to_left: Option<bool>,
     axis: Axis,
     children: SmallVec<[AnyElement; 4]>,
 }
@@ -55,6 +56,7 @@ impl Toolbar {
             base: div().id(id.clone()).test_support(),
             style: StyleRefinement::default(),
             disabled: false,
+            right_to_left: None,
             axis: Axis::Horizontal,
             children: SmallVec::new(),
             id,
@@ -65,6 +67,12 @@ impl Toolbar {
     /// not automatically disabled.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Override the layout direction for this toolbar.
+    pub fn right_to_left(mut self, value: bool) -> Self {
+        self.right_to_left = Some(value);
         self
     }
 
@@ -118,6 +126,7 @@ fn move_focus(container: &FocusHandle, forward: bool, window: &mut Window, cx: &
 
 fn handle_key_down(
     disabled: bool,
+    right_to_left: bool,
     axis: Axis,
     container: &FocusHandle,
     event: &KeyDownEvent,
@@ -130,8 +139,8 @@ fn handle_key_down(
 
     let forward = match (axis, event.keystroke.key.as_str()) {
         // In a right-to-left layout the next item sits to the left.
-        (Axis::Horizontal, "left") => Some(LayoutDirection::global(cx).is_rtl()),
-        (Axis::Horizontal, "right") => Some(!LayoutDirection::global(cx).is_rtl()),
+        (Axis::Horizontal, "left") => Some(right_to_left),
+        (Axis::Horizontal, "right") => Some(!right_to_left),
         (Axis::Vertical, "up") => Some(false),
         (Axis::Vertical, "down") => Some(true),
         _ => None,
@@ -181,10 +190,13 @@ impl RenderOnce for Toolbar {
             .use_keyed_state(self.id, cx, |_, cx| cx.focus_handle().tab_stop(false))
             .read(cx)
             .clone();
+        let rtl = self
+            .right_to_left
+            .unwrap_or_else(|| LayoutDirection::global(cx).is_rtl());
         let key_handler = {
             let focus_handle = focus_handle.clone();
             move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
-                handle_key_down(disabled, axis, &focus_handle, event, window, cx);
+                handle_key_down(disabled, rtl, axis, &focus_handle, event, window, cx);
             }
         };
 

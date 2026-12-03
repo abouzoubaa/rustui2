@@ -160,6 +160,7 @@ pub struct Toolbar {
     style: StyleRefinement,
     size: Size,
     disabled: bool,
+    right_to_left: Option<bool>,
     items: SmallVec<[ToolbarItem; 4]>,
 }
 
@@ -171,6 +172,7 @@ impl Toolbar {
             style: StyleRefinement::default(),
             size: Size::Small,
             disabled: false,
+            right_to_left: None,
             items: SmallVec::new(),
         }
     }
@@ -179,6 +181,12 @@ impl Toolbar {
     /// Hosted controls must be disabled by their owner.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Override the layout direction for this toolbar.
+    pub fn right_to_left(mut self, value: bool) -> Self {
+        self.right_to_left = Some(value);
         self
     }
 
@@ -247,6 +255,14 @@ impl RenderOnce for Toolbar {
         BaseToolbar::new(self.id)
             .disabled(self.disabled)
             .flex_row_dir(cx)
+            .when_some(self.right_to_left, |bar, rtl| {
+                let bar = bar.right_to_left(rtl);
+                if rtl {
+                    bar.w_full().flex_row_reverse()
+                } else {
+                    bar.flex_row()
+                }
+            })
             .items_center()
             .flex_shrink_0()
             .map(|this| match size {
