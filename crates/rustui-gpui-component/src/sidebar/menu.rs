@@ -307,6 +307,7 @@ impl SidebarItem for SidebarMenuItem {
                     .role(Role::TreeItem)
                     .aria_label(accessibility_label.unwrap_or_else(|| label_text.clone()))
                     .aria_selected(is_active)
+                    .aria_disabled(is_disabled)
                     .when(is_submenu && !is_collapsed, |this| {
                         this.aria_expanded(is_open)
                     })
