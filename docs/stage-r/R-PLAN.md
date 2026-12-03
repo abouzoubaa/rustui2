@@ -78,7 +78,7 @@ Batches merge into r-latest. Main keeps the v0.6.0 product until final validatio
 
 ## R-LATEST-0 Foundation + R-LATEST-1 Build
 
-Use one ticket branch, r-latest-foundation. See the [foundation checkpoint](latest/FOUNDATION.md). Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
+Use one ticket branch, r-latest-foundation. The native all-targets build passes. Track outstanding tests and work budgets in the [foundation checkpoint](latest/FOUNDATION.md) and [known failures](latest/KNOWN-FAILURES.md). Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
 
 For each modified package, make two commits:
 

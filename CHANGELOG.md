@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build all native workspace targets on GPUI Fast 0.1.20 and Kit 0.12.0, retain chrono date bindings and align slider input on Kit’s minimum-relative grid.
+
 - Begin adapting RustUI callers and inspector reflection to Fast 0.1.20 and Kit 0.12.0.
 
 - Begin the GPUI Fast 0.1.20 and Kit 0.12.0 foundation with verified package ancestry and Fast-only dependency wiring.
