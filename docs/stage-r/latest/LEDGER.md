@@ -667,3 +667,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0051. Ported the per-calendar override while retaining the upstream global default. Baseline date picker and calendar tests passed.
 
 - L-0055. Kit’s animated positioner retains its motion and resolves the alignment from the picker direction.
+
+- L-0034. Month navigation stops at both jiff limits. Checked padding preserves weekday columns across the boundary.

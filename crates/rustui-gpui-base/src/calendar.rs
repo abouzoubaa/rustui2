@@ -314,7 +314,9 @@ impl CalendarState {
         cx.notify();
     }
     fn apply_year_range(&mut self, range: (i32, i32)) {
-        self.years = (range.0..range.1)
+        let start = range.0.max(i32::from(civil::Date::MIN.year()));
+        let end = range.1.min(i32::from(civil::Date::MAX.year()) + 1);
+        self.years = (start..end)
             .collect::<Vec<_>>()
             .chunks(20)
             .map(<[_]>::to_vec)
@@ -325,26 +327,27 @@ impl CalendarState {
             .position(|v| v.contains(&self.current_year))
             .unwrap_or(0) as i32;
     }
+    fn months_available(&self) -> usize {
+        ((i32::from(civil::Date::MAX.year()) - self.current_year) as usize * 12)
+            + (13 - self.current_month as usize)
+    }
     pub fn offset_year_month(&self, offset: usize) -> (i32, u32) {
-        let n = self.current_month as i64 - 1 + offset as i64;
-        (
-            self.current_year + n.div_euclid(12) as i32,
-            n.rem_euclid(12) as u32 + 1,
-        )
+        let total =
+            self.current_year as i128 * 12 + self.current_month as i128 - 1 + offset as i128;
+        let maximum = i32::from(civil::Date::MAX.year()) as i128 * 12 + 11;
+        let total = total.min(maximum);
+        (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1)
     }
     pub fn days(&self) -> Vec<Vec<civil::Date>> {
         self.month_days().into_iter().flatten().collect()
     }
-    /// Calendar weeks grouped by visible month. This preserves six-week
-    /// months and is the preferred rendering API.
+    /// Calendar weeks grouped by visible month. Weeks at the civil date limits
+    /// contain fewer than seven dates where padding is not representable.
     pub fn month_days(&self) -> Vec<Vec<Vec<civil::Date>>> {
-        (0..self.number_of_months)
+        (0..self.number_of_months.min(self.months_available()))
             .map(|n| {
-                days_in_month(
-                    self.current_year,
-                    self.current_month as u32 + n as u32,
-                    Weekday::Sunday,
-                )
+                let (year, month) = self.offset_year_month(n);
+                days_in_month(year, month, Weekday::Sunday)
             })
             .collect()
     }
@@ -371,6 +374,9 @@ impl CalendarState {
         }
     }
     pub fn prev_month(&mut self) {
+        if self.current_year == i32::from(civil::Date::MIN.year()) && self.current_month == 1 {
+            return;
+        }
         if self.current_month == 1 {
             self.current_year -= 1;
             self.current_month = 12;
@@ -379,6 +385,9 @@ impl CalendarState {
         }
     }
     pub fn next_month(&mut self) {
+        if self.current_year == i32::from(civil::Date::MAX.year()) && self.current_month == 12 {
+            return;
+        }
         if self.current_month == 12 {
             self.current_year += 1;
             self.current_month = 1;
@@ -746,7 +755,9 @@ impl Styled for Calendar {
 
 impl RenderOnce for Calendar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let count = self.number_of_months;
+        let count = self
+            .number_of_months
+            .min(self.state.read(cx).months_available());
         self.state
             .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
         let view = self.state.read(cx).view();
@@ -758,7 +769,12 @@ impl RenderOnce for Calendar {
             .child({
                 let st = CalendarItemState::new(CalendarItemKind::Previous).disabled(
                     view.is_month()
-                        || (view.is_year() && !self.state.read(cx).has_prev_year_page()),
+                        || (view.is_year() && !self.state.read(cx).has_prev_year_page())
+                        || (view.is_day()
+                            && (
+                                self.state.read(cx).current_year,
+                                self.state.read(cx).current_month,
+                            ) == (i32::from(civil::Date::MIN.year()), 1)),
                 );
                 let mut item =
                     CalendarItem::new("calendar-prev", st).with_label((self.label)(st.kind(), 0));
@@ -827,7 +843,13 @@ impl RenderOnce for Calendar {
         }
         header = header.child({
             let st = CalendarItemState::new(CalendarItemKind::Next).disabled(
-                view.is_month() || (view.is_year() && !self.state.read(cx).has_next_year_page()),
+                view.is_month()
+                    || (view.is_year() && !self.state.read(cx).has_next_year_page())
+                    || (view.is_day()
+                        && (
+                            self.state.read(cx).current_year,
+                            self.state.read(cx).current_month,
+                        ) == (i32::from(civil::Date::MAX.year()), 12)),
             );
             let mut item =
                 CalendarItem::new("calendar-next", st).with_label((self.label)(st.kind(), 0));
@@ -858,7 +880,7 @@ impl RenderOnce for Calendar {
         if view.is_day() {
             for offset in 0..count {
                 let (year, month_number) = self.state.read(cx).offset_year_month(offset);
-                let weeks = days_in_month(year, month_number, self.first_day_of_week);
+                let weeks = calendar_slots(year, month_number, self.first_day_of_week);
                 let mut month = v_flex();
                 let mut header_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                 for weekday in 0..7 {
@@ -877,8 +899,19 @@ impl RenderOnce for Calendar {
                 let today = self.state.read(cx).today();
                 for (week_index, week) in weeks.iter().enumerate() {
                     let mut week_row = h_flex().when(rtl, |row| row.flex_row_reverse());
-                    for date in week {
-                        let date = *date;
+                    for (column, date) in week.iter().enumerate() {
+                        let Some(date) = *date else {
+                            let st = CalendarItemState::new(CalendarItemKind::Weekday)
+                                .disabled(true)
+                                .muted(true);
+                            let item = CalendarItem::new(
+                                format!("calendar-padding-{offset}-{week_index}-{column}"),
+                                st,
+                            );
+                            week_row = week_row.child((self.item)(item, st, window, cx));
+                            continue;
+                        };
+
                         let st = {
                             let s = self.state.read(cx);
                             let (_, m) = s.offset_year_month(offset);
@@ -983,16 +1016,28 @@ impl RenderOnce for Calendar {
 }
 
 fn days_in_month(year: i32, month: u32, first_day: Weekday) -> Vec<Vec<civil::Date>> {
-    let total = year as i64 * 12 + month as i64 - 1;
-    let year = total.div_euclid(12) as i16;
-    let month = total.rem_euclid(12) as i8 + 1;
-    let first = civil::date(year, month, 1);
+    calendar_slots(year, month, first_day)
+        .into_iter()
+        .map(|week| week.into_iter().flatten().collect())
+        .collect()
+}
+
+fn calendar_slots(year: i32, month: u32, first_day: Weekday) -> Vec<Vec<Option<civil::Date>>> {
+    let Some(first) = i16::try_from(year)
+        .ok()
+        .zip(i8::try_from(month).ok())
+        .and_then(|(y, m)| civil::Date::new(y, m, 1).ok())
+    else {
+        return Vec::new();
+    };
     let offset = first.weekday().since(first_day);
-    let start = first - jiff::Span::new().days(offset);
     let count = (first.days_in_month() + offset) as usize;
-    start
-        .series(jiff::Span::new().days(1))
-        .take(count.div_ceil(7) * 7)
+    (0..count.div_ceil(7) * 7)
+        .map(|n| {
+            first
+                .checked_add(jiff::Span::new().days(n as i64 - i64::from(offset)))
+                .ok()
+        })
         .collect::<Vec<_>>()
         .chunks(7)
         .map(<[_]>::to_vec)
