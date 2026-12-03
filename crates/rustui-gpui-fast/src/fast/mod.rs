@@ -17,8 +17,6 @@
 
 pub(crate) mod a11y;
 pub(crate) mod app_borrow;
-#[cfg(any(test, feature = "test-support"))]
-pub(crate) mod budget_clock;
 pub(crate) mod clock;
 pub(crate) mod composition;
 pub(crate) mod dependencies;

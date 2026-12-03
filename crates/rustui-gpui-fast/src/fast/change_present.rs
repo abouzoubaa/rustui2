@@ -226,7 +226,15 @@ pub fn fast_surface_build_admit(w: WindowId, surface: u64) -> bool {
     let (surface, period) = s.surface_cadence(w, surface, now);
     surface.before_build(now, period)
 }
+#[cfg(any(test, feature = "test-support"))]
+#[path = "budget_clock.rs"]
+pub(crate) mod budget_clock;
+
 pub(crate) fn before_build(window: &Window, cx: &mut App) -> bool {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(admitted) = budget_clock::allow_build(window.window_handle().window_id()) {
+        return admitted;
+    }
     configure(window, cx);
     if !fast_coalesce_enabled() || window.platform_window.immediate_build_ready() {
         return true;

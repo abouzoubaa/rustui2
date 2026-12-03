@@ -709,14 +709,14 @@ impl TestAppContext {
     /// Start deterministic refresh admission for a single test window.
     #[doc(hidden)]
     pub fn p3_budget_start(&self, window: AnyWindowHandle, period: std::time::Duration) {
-        crate::fast::budget_clock::start(window.window_id(), period);
+        crate::fast::change_present::budget_clock::start(window.window_id(), period);
         self.test_platform.set_active_window(Some(self.test_window(window)));
     }
 
     /// Advance the virtual clock and deliver the platform frame request.
     #[doc(hidden)]
     pub fn p3_budget_tick(&self, window: AnyWindowHandle) {
-        crate::fast::budget_clock::tick(window.window_id());
+        crate::fast::change_present::budget_clock::tick(window.window_id());
         self.test_window(window).simulate_frame_request(crate::RequestFrameOptions {
             require_presentation: true,
             ..Default::default()
