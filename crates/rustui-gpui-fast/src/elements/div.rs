@@ -129,6 +129,7 @@ impl Interactivity {
         button: MouseButton,
         listener: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
     ) {
+        self.has_primary_mouse_down_listener |= button == MouseButton::Left;
         self.mouse_down_listeners
             .push(Box::new(move |event, phase, hitbox, window, cx| {
                 if phase == DispatchPhase::Bubble
@@ -2296,6 +2297,7 @@ pub struct Interactivity {
         Box<dyn Fn(&dyn Any, &mut Window, &mut App) -> StyleRefinement>,
     )>,
     pub(crate) group_drag_over_styles: crate::fast::interactivity::LazyVec<(TypeId, GroupStyle)>,
+    pub(crate) has_primary_mouse_down_listener: bool,
     pub(crate) mouse_down_listeners: crate::fast::interactivity::LazyVec<MouseDownListener>,
     pub(crate) mouse_up_listeners: crate::fast::interactivity::LazyVec<MouseUpListener>,
     pub(crate) mouse_pressure_listeners: crate::fast::interactivity::LazyVec<MousePressureListener>,
@@ -3809,7 +3811,7 @@ impl Interactivity {
         if let Some(count) = self.aria.column_count {
             node.set_column_count(count);
         }
-        if !self.click_listeners.is_empty() {
+        if !self.click_listeners.is_empty() || self.has_primary_mouse_down_listener {
             node.add_action(accesskit::Action::Click);
         }
         if self.tracked_focus_handle.is_some() || self.focusable {
