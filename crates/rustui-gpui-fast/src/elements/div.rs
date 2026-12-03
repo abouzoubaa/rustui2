@@ -1457,6 +1457,12 @@ pub trait StatefulInteractiveElement: InteractiveElement {
         self
     }
 
+    /// Expose a column header's sort direction.
+    fn aria_sort(mut self, direction: accesskit::SortDirection) -> Self {
+        self.interactivity().aria.sort = Some(direction);
+        self
+    }
+
     /// Set the toggled state for this element.
     fn aria_toggled(mut self, toggled: accesskit::Toggled) -> Self {
         self.interactivity().aria.toggled = Some(toggled);
@@ -2229,6 +2235,7 @@ pub(crate) struct AriaProperties {
     pub(crate) selected: Option<bool>,
     pub(crate) expanded: Option<bool>,
     pub(crate) readonly: Option<bool>,
+    pub(crate) sort: Option<accesskit::SortDirection>,
     pub(crate) toggled: Option<accesskit::Toggled>,
     pub(crate) numeric_value: Option<f64>,
     pub(crate) min_numeric_value: Option<f64>,
@@ -3735,6 +3742,9 @@ impl Interactivity {
             } else {
                 node.clear_read_only();
             }
+        }
+        if let Some(sort) = self.aria.sort {
+            node.set_sort_direction(sort);
         }
         if let Some(toggled) = self.aria.toggled {
             node.set_toggled(toggled);
