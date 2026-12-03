@@ -26,6 +26,8 @@ The owner adopted Kit’s minimum-relative slider steps on 3 December 2026 (L-00
 
 [Rendering evidence](RENDERING.md) records the tagged A/A qualification failure, native pixel proofs, shadow comparison and Stage G port status. The native Stage G proofs cover L-0119–L-0125, L-0128–L-0135 and L-0156. All 15 scroll traces and five Kit editor traces matched full redraws on both versions. L-0102 retains the plain CoreText hit-test discrepancy. L-0202 retains the 40-view idle budget. Each performance item stays unverified pending matched measurements.
 
+Round 2 separates whole-renderer results by scene from single-area interventions. Only a controlled per-area comparison and passing behavior and visual tests can close that area as a verified upstream equivalent. The tagged warmup matched all 1,873 shown drawables. Two of the foundation’s 2,390 shown drawables lacked an independent display-frame match. A/A and A/B stayed unscored. All 18 rendering-batch rows remain unverified. L-0102 belongs to R-LATEST-4. L-0118 and L-0144 also track the optional motion diagnostic’s missing coalescing query. [Display-sync qualifications](RENDERING.md#round-2-qualification) · [Open cases](KNOWN-FAILURES.md)
+
 L-0118, L-0126, L-0127, L-0138, L-0144, L-0146 and L-0155 retain six mandatory R-LATEST-3 cases. Each name below maps to its full test and ledger IDs in [the source-failure table](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance).
 
 - `test_exact_pool_and_scope_tests_and_default_off`

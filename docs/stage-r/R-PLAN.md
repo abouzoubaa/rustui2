@@ -107,9 +107,9 @@ Build makes the minimum source changes for all workspace targets to build and te
 
 | Batch | Area |
 | --- | --- |
-| R-LATEST-2 | Rendering + Stage G damage/scroll shift. [Native proof and measurement status](latest/RENDERING.md). |
+| R-LATEST-2 | Rendering + Stage G damage/scroll shift. Score each scene across renderers. An individual ledger item needs its own isolated measurement and passing behavioral and visual tests. [Native proof and measurement status](latest/RENDERING.md). |
 | R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. Prove [all six G5 source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) on Fast 0.1.20 and retain their v0.6.0 references. |
-| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series |
+| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series and the plain CoreText Hebrew edge hit (L-0102). |
 | R-LATEST-5 | Accessibility (AccessKit), input and IME |
 | R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
 | R-LATEST-6a | Calendar and date picker. Keep RustUI's public chrono API and convert civil dates only at the Kit boundary. Interactive navigation beyond jiff's year range remains pending. |

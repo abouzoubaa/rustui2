@@ -15,6 +15,53 @@ The A/A control is **inconclusive**. Zero pairs qualified. There is no GPU-time,
 
 Timing captures stopped at the control. Qualification requires a way to observe continuous display sync on the baseline while preserving the measurement protocol. A warmup, a pixel assertion and an upstream benchmark each answer different questions. None supplies the missing paired comparison under [the measurement rules](../../perf/MEASUREMENT_RULES.md).
 
+
+## Round 2 qualification
+
+The whole-renderer comparison uses the same G0 scene on v0.6.0 and the foundation. The built-in 3456 × 2234 display reported 1728 × 1117 points at 120 Hz. No other Lab, feeder, Instruments recording or power sampler was running at preflight. Per-area acceptance requires holding the rest of the renderer fixed and varying one area at a time. The native clipping, batching, rounded split, sort, list-layer and scene-reuse fixtures establish behavior. None alone isolates a performance change. Stage G damage and scroll shift have separate switches. An isolated shift comparison must hold retained drawing enabled in both arms.
+
+Metal System Trace could not start the tagged process. Xcode reported `DTServiceHubClient Code=1`; the exported trace had duration zero and contained no processes, tracks or event tables. The fallback uses a single [measurement-only Metal observer](../../../scripts/perf/renderer_present_probe.m) and identical [call sites added to two detached worktrees](../../../scripts/perf/instrument_renderer_worktree.py). The unscored runs used the pinned Rust 1.100.1 release build. Both trees have the same eight added lines at Metal submission and the same three lines at the G0 boundaries. Only the two disposable release binaries link the observer. Both read the drawable’s actual layer at submission and in its presentation callback. The callback supplies Metal’s on-screen `presentedTime`. A display link on the single online screen independently records its current frame `timestamp`. It keeps the system refresh rate. The comparison excludes predicted target times and treats a zero presentation timestamp as a skipped drawable.
+
+The [qualification check](../../../scripts/perf/renderer_sync_evidence.py) requires the correct display, a valid 1200 × 800-point workload at 2×, a callback and enabled synchronization for every submitted drawable in the block, and display samples bracketing the block. Each shown drawable must match an observed display timestamp within 1.0 ms, fixed before capture (one eighth of a 120 Hz interval is 1.04 ms). Synthetic negative controls exercise a disabled layer, missing display coverage and an out-of-phase presentation. Qualified timing also requires the independent A/A controls.
+
+Both 20-second G0 scroll warmups completed. Metal delivered a presentation callback for every submission. The independent display records bracketed both windows. A zero `presentedTime` accounts for each skipped drawable.
+
+| Build | Live sync enabled at submit and callback | Shown | Skipped | Within 1.0 ms of an observed display frame | Largest separation | Proof |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| v0.6.0 | 1,876 / 1,876 | 1,873 | 3 | 1,873 / 1,873 | 0.033 ms | Passed |
+| Foundation 96e3c78e | 2,392 / 2,392 | 2,390 | 2 | 2,388 / 2,390 | 8.312 ms | Incomplete |
+
+Two foundation presentations fell within the same 18.632 ms gap between display callbacks. The surrounding Core Animation host timestamps were 898995.175787000 s and 898995.194418792 s. Drawable 12 appeared at 898995.184098792 s (8.312 ms from its nearest sample). Drawable 13 appeared at 898995.192432042 s (1.987 ms from its nearest sample). The on-screen times are 8.333 ms apart, but the independent observer recorded no intervening display timestamp. The evidence leaves synchronization of those two presentations unverified.
+
+Measurement stopped at this prerequisite. Neither version entered A/A. There are zero matched A/B pairs. Whole-renderer results for idle, typing, hover, log, drag and scroll are unscored for GPU time, energy and work counts. The same holds for the composite acceptance scene. Each per-area result remains open: clipping, batching, depth and rounded split, primitive sort, list layers, scene reuse, Stage G damage and scroll shift. All 18 R-LATEST-2 ledger items remain unverified. The shadow images below still require owner review.
+
+To reproduce the sync qualification, use detached worktrees outside the repository for `v0.6.0` and the foundation checkpoint. Use each checkout’s own lockfile and vendor configuration. Both versions run the ordinary G0 driver. The optional motion diagnostic on latest has an open coalescing query in [R-LATEST-3](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance). These commands use absolute paths in `repo`, `evidence` and `worktree`. Build the two shared libraries once, then run the second block in each checkout with a separate output directory.
+
+```sh
+xcrun clang -O2 -fobjc-arc -DP2_MOTION_DRIVER -dynamiclib "$repo/apps/latency-ref/native_input.m" \
+  -framework AppKit -framework QuartzCore -framework CoreGraphics -o "$evidence/libG5Native.dylib"
+xcrun clang -O2 -fobjc-arc -Wall -Wextra -Werror -dynamiclib "$repo/scripts/perf/renderer_present_probe.m" \
+  -framework AppKit -framework CoreGraphics -framework QuartzCore -framework Metal -o "$evidence/observer.dylib"
+```
+
+```sh
+python3 "$repo/scripts/perf/instrument_renderer_worktree.py" "$worktree"
+cd "$worktree"
+export CARGO_TARGET_DIR="$HOME/.cache/rustui-target"
+"$repo/scripts/with-pinned-toolchain" cargo rustc --locked --offline --release -p rustui-lab --bin rustui-lab -- \
+  -C "link-arg=-Wl,-needed_library,$evidence/libG5Native.dylib" -C "link-arg=-Wl,-needed_library,$evidence/observer.dylib"
+cp "$CARGO_TARGET_DIR/release/rustui-lab" "$arm_dir/lab"
+```
+
+After both builds, start each frozen binary separately with the same display, no competing measurement or build, and a clean experiment environment. The built-in display ID was 1.
+
+```sh
+RUSTUI_G5_PROFILE=1 RUSTUI_DAMAGE=0 GPUI_FAST_NO_DISPLAY_SYNC=0 RUSTUI_L1_NATIVE=1 \
+  RUSTUI_FRAME_LOG=buffered RUSTUI_RENDER_PROBE="$arm_dir/observer.txt" \
+  "$arm_dir/lab" --g0-scene scroll --duration 20 > "$arm_dir/lab.log" 2>&1
+python3 "$repo/scripts/perf/renderer_sync_evidence.py" "$arm_dir/observer.txt" "$arm_dir/lab.log" 1
+```
+
 ## Native correctness
 
 The same Rust test renders tagged and latest scenes through their actual Metal implementations at 2×. On the detached tag, the added integration fixtures use the existing gpui-fast-apple package as a macOS test dependency. The only lockfile change is the corresponding development edge. The tag’s renderer source and package versions are untouched. `metal_clip_overdraw_order_shadow_and_replay` checks the rounded corner, child clipping, the lower and upper quads, shadow falloff and every replayed pixel against a fresh paint. `metal_list_layers_match_independent_full_redraw_on_scroll` compares two independently rendered windows with layers enabled and disabled, checks the four visible row colors and the viewport boundary, and requires actual reuse of row construction on a scroll frame. List layers replay row operations into the frame.
