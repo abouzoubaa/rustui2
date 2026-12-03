@@ -1,0 +1,549 @@
+# RustUI Stage R — Implementation Plan and Roadmap
+
+Owner: Adil Bouzoubaa · Version: 3 Dec 2026 · Source of truth for ticket scope and gates. R-PLAN.md holds the phase order and points here.
+
+## Summary
+
+Stage R runs in phases 0 to 10, with baseline phase 1M alongside phase 1: rustui2 first moves to the latest GPUI Fast 0.1.20, GPUI Kit 0.12.0 and gpui-pre 0.3.15, and every feature in the two source files then lands on that validated base. The two sources are the handoff for this reviewer role and "Stage R addons" Parts 0–8. Every item they contain appears in the traceability index below, mapped to a ticket and phase, or to a written reason why it is conditional or not adopted.
+
+Three decisions shape the order:
+
+- **Latest-first (owner, 3 Dec 2026).** The old plan (R0 pure merge of the pinned 0.1.14 / 0.9.1) is replaced by the R-LATEST migration. Part 4's upstream improvements arrive with the base and are judged inside the migration batches, under the prefer-upstream-when-proven rule.
+- **R before B, G2-8d after B** (Part 7.2). Features that need deep GPUI access wait until GPUI is ordinary RustUI source.
+- **Measure before changing.** Measurement-only work (GPU baseline, count-based benches, main-lag baselines, typing and kernel profiles) runs first, on the v0.6.0 code, so every later gate has a baseline. Only one Codex session measures on the Mac at a time.
+
+How to read it: phases run top to bottom; ticket IDs from the sources are kept (R1-1, GX-4, E3, T0); items that had no ID get a phase-prefixed ID here (for example P5A-03). The index shows where every source item lands.
+
+## Ground rules for every ticket
+
+These rules come from the handoff, Part 1 §1, Part 5.12 and AGENTS.md, and they bind every ticket below.
+
+| Area | Rule |
+| --- | --- |
+| Ticket shape | Max 2 hours, one branch + one PR, push WIP before stopping, explicit stop rule, report as DONE / NOT DONE / GIT. |
+| Merging | Routine merge by Codex only when all criteria pass, CI is green and every review finding is resolved; real merge commits only, never squash or rebase; CI re-verified on the new main commit. |
+| Owner approval | Architecture, public API, toolchain, visual or default changes, performance exceptions, releases, repo settings, the r-latest → main merge. |
+| Measurement | MEASUREMENT\_RULES.md: identical-binary A/A first; five matched pairs; GAIN (all ≤ −3%), NEUTRAL (all within ±3%), REGRESSION (all > +3%), else INCONCLUSIVE. A REGRESSION blocks and is never retried away; INCONCLUSIVE is never a pass. |
+| What to measure | Warm headless bench and work counts, not live-app CPU (macOS background noise). Realistic inputs, total cost (Immediate + Total CPU per key), not per frame only. Battery tickets are judged by energy (mW × time); GPU never by wall-clock frame time. Record display size and scale with every GPU result. |
+| Instruments off | Never measure with the R1 overlay, Metal HUD or a GPU capture active. |
+| Defaults | New behaviour sits behind an env switch, OFF by default; the owner decides adoption. Budgets are recalibrated only after a default change and only with owner approval. |
+| Visuals | Side-by-side screenshots, RustUI vs reference, light and dark; Codex never self-approves visuals. |
+| macOS versions | Minimum macOS 13. Any macOS 14+ (or 15+, 26+) technique keeps a working fallback. |
+| Platforms | Linux, Windows, web and wgpu code is never deleted. Web/Wasm is deferred: no tickets run or report web checks until after MVP. |
+| Dev-only code | Debug features (R1, R4 dev mode, live preview) are compiled out of release by a cargo feature, not just switched off at runtime. |
+| Code facts | Never guess what the code contains: every "check the code" step writes a file path and a finding, or NOT FOUND. |
+| Source of change | On r-latest and after it: ordinary source, no new patch files; patches/ stays read-only history. On main until R-LATEST-V: the patch-only rule. |
+
+## Roadmap overview
+
+*Roadmap diagram: see the PDF or the whiteboard. Phases run 0 → 1 (with 1M alongside) → 2 → … → 10, each closing on its gate.*
+
+Read it top to bottom: each phase closes on the gate at its right. Phase 1M only measures the v0.6.0 code and runs beside Phase 1. Phase 5 tickets may interleave with Phase 4 when the Mac is free for measuring.
+
+The same roadmap is on a shared whiteboard: [RustUI Stage R roadmap](https://claude.ai/artifact/Xj5Jv7StXjVr3moG8UkjB5).
+
+## Upstream check (3 Dec 2026)
+
+All 411 upstream commits since RustUI's pins (146 in GPUI Fast 0.1.15–0.1.20, 265 in GPUI Kit 0.10–0.12) were reviewed, and the 0.1.20 source was read where it mattered. The phase order holds; the items below were adjusted in place.
+
+| Topic | What 0.1.20 / 0.12.0 actually has | Effect on this plan |
+| --- | --- | --- |
+| Opaque pass | Rounded and bordered boxes already split into an opaque middle plus four strips (#66811: −47% to −70% GPU time on an Intel GPU) | GX-5 interior split done upstream; GX-4 narrowed |
+| Shadows | Raph Levien's approximation, not Evan Wallace's (−30% shadow GPU time) | GX-5 measured against Levien |
+| List layers | LIST\_LAYERS on, visible-row repaint, demotion of busy layers | Lists stay in the P5-06 audit as a measurement; a fix ticket only if they still cost |
+| Display link | CAMetalDisplayLink tried and replaced by CADisplayLink: drawables 3–5 frames ahead, frozen windows after display changes | Excluded from E3; R-LATEST-3 is the main risk to the 14.4 ms typing result |
+| Overdraw culling | Windows culls everything under opaque boxes and images (no-GPU case: 5.7× overdraw, \~300 ms per present before) | P5-03 ports it to Metal; R6-1 shrinks |
+| Layout | Layout nodes and measured text kept between frames | R2 more likely deferred; Slint idea likely solved |
+| Telemetry and benches | Input-latency histograms, frame telemetry, instruction-count bench harness | P1M-02, P1M-03 and the R1 HUD reuse them |
+| Accessibility | AccessKit built in; visible-only clicks; LiveRegion; many disabled, focus and naming fixes | R5 re-scoped to audit and gaps; many RustUI patches likely solved upstream |
+| Dates | Kit calendar and Fast scheduler moved to jiff | Calendar becomes batch R-LATEST-6a; jiff is an owner decision |
+| gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | R-LATEST-PLAN may find gpui-pre only in the web and wgpu crates |
+
+Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame scheduling (G5 patches vs CADisplayLink), the editor (fold caches, Enter cheap-first and visible-row reuse vs Kit's soft wrap, display-map versions and parse budgets), the calendar, right-to-left (Kit's global direction), and accessibility semantics. Note: the renderer redesign is tagged 0.1.18 and shipped with 0.1.19.
+
+## Phase details
+
+Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that closes the phase. Tickets marked (owner) stop for an owner decision before merging.
+
+### Phase 0 — Repos and upstream data (done)
+
+| Ticket | What it delivered |
+| --- | --- |
+| R-PRE-0 | Public rustui2 with rustui history to v0.6.0, tag r-base-v0.6.0, LFS objects, secret scan, license notices kept. |
+| R-PRE-1 | Pristine vendor/gpui-fast and vendor/gpui-kit branches; 411-commit categorized inventory (146 Fast, 265 Kit). |
+| R-PRE-2 | 37 vendor-crates branches (crates.io content), verified crate map (51 rows, 0 unexplained files), nearest-package overlap, two-merge ancestry dry run (3 and 5 conflicts vs 10 without ancestry). |
+
+### Phase 1M — Baselines on v0.6.0 (measurement only, runs alongside Phase 1)
+
+These give every later gate a v0.6.0 number. They change no GPUI code on main, so the patch-only rule is respected.
+
+1. **P1M-01 GX-0 external baseline.** GPU ms p50/p95 (Instruments Metal System Trace), GPU power (powermetrics gpu\_power) and memory traffic per scene: typing, hover, drag, scroll, log, idle, caret blink, spinner, streaming table; fullscreen and windowed; display size and scale recorded. Output: docs/perf/GX-0-gpu-baseline.md.
+2. **P1M-02 Count-based benches** (xgpui idea 4): reuse upstream's bench harness (instructions per frame, gpui-bench-compare) and add heap allocations and context switches per scene, as the first filter before five pairs.
+3. **P1M-03 T0 baselines:** main-lag meter (exists since G5-L5) and input delay (event timestamp → handler start) for typing, hover, drag, scroll, resize; slow-frame counts; reads GPUI Fast's own input-latency histograms and frame telemetry (profiler) instead of new tooling.
+4. **P1M-04 E1 typing profile** with samply (release, line tables): ≥ 80% of CPU in named functions, top 10 written, read with the Part 3 E1 table.
+5. **P1M-05 E2 kernel profile** of drag and hover (System Trace): ≥ 70% of system time explained, one fix idea per cause.
+6. **P1M-06 Binary size and clean build time** of v0.6.0, the baseline for E5 and for optional Kit components.
+
+### Phase 1 — R-LATEST migration (owner decision: latest-first)
+
+1. **R-LATEST-PLAN:** roadmap rewrite, dependency resolution against RustUI's real lockfile, patch-replay and vendoring inventory, AGENTS.md branch rules.
+2. **R-LATEST-LEDGER** (2–3 tickets): every active RustUI change in four groups (187 approved patches incl. block and cosmic-text; owned-crate files; RustUI-added GPUI APIs; wrapper code in crates/rustui and the apps), each with a test ID; shared tests allowed when they assert each item. It also records the GPUI dependency and feature audit, before and planned after (see "GPUI Fast only on macOS" below).
+3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only on macOS" check below.
+4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area.
+5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
+6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
+7. **R-LATEST-5 Accessibility, input, IME.** RustUI's accessibility patches (disabled states, focus, naming; many now fixed upstream) vs upstream accessibility focus, dead-key input, keyboard navigation and accessibility memory fixes; Arabic and Japanese IME checked.
+8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and jiff needs the owner. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
+9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; web stays deferred.
+10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main. Then r-latest merges into main.
+
+Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase.
+
+### GPUI Fast only on macOS (owner requirement, 3 Dec 2026)
+
+GPUI Fast is RustUI's only UI engine in the default macOS build, and the migration must not bring gpui-pre back. gpui-kit-assets 0.12.0 declares `default = ["gpui-pre"]`, and its `gpui-fast` feature does not turn that default off, so RustUI's current `features = ["gpui-fast"]` line alone would pull gpui-pre in.
+
+1. **Audit (R-LATEST-LEDGER):** every direct and transitive GPUI Kit dependency and its enabled Cargo features, gpui-kit-assets included, on v0.6.0 and on the planned latest graph.
+2. **Configure (R-LATEST-0):** gpui-kit-assets with `default-features = false` and `features = ["gpui-fast"]`, plus any other feature the audit shows RustUI needs. Each other Kit dependency gets the same treatment only where its own audit justifies it.
+3. **Verify:** `cargo tree --target aarch64-apple-darwin -e normal,features -i <gpui-pre package>` for every workspace default member and app shows no path. Any remaining path is either removed or explained with code evidence before an owner decision.
+4. **Other targets:** gpui-pre stays only on non-macOS targets that demonstrably need it, with their source and compatibility kept. Web execution stays deferred until MVP.
+5. **No lost function:** icons, images, widgets, accessibility and every existing behaviour still work: full check.sh, Playground stories rendered, side-by-side screenshots of icons and images (light and dark), accessibility tests. A dependency is never removed by disabling a function RustUI uses.
+6. **Record and guard:** the dependency graph before and after, package counts and test results go into the ledger. A check in scripts/check.sh fails if gpui-pre reappears in the default macOS graph. R-LATEST-V repeats checks 3, 5 and 6.
+
+### Phase 2 — Upstream pipeline (needed before the first post-migration upstream release)
+
+1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
+2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
+3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
+4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
+5. **P2-05 Second-agent spec check** against the diff.
+6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
+7. **P2-07 Release watch:** GPUI Fast, GPUI Kit, gpui-pre and Zed GPUI releases checked weekly for input, IME, accessibility and macOS fixes.
+8. **P2-08 MVP definition** written now (see Phase 10).
+
+### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
+
+1. **R-DOC:** one rope model with versioned read-only snapshots shared by editor, owner binding and syntax worker; edit transactions as deltas; full string only on explicit request; revision checks replace equality; covers external changes, undo/redo, IME, Unicode, selection, read-only, observers; replaces Kit InputState::value() materialization and the binding macro's clones. Gate: zero whole-document copies per ordinary key; allocation bytes per key scale with the edit.
+2. **R-SYNTAX:** revision-coalesced background parsing, persistent parse scratch, delimiter-edit strategy from the P4-3 matrix, shared tree access between highlighter and input, no stale colouring. Gate: ordinary edits and delimiter edits measured separately.
+3. **R-RENDER:** buffer reuse across frames for prepaint, scene primitives, sprite gathering and sorting, highlight style arrays, with retained-memory limits. Gate: warm bench plus native smoothness checks.
+
+All three are measured with Immediate and Total CPU per key, identical edit sequences, on the warm headless bench.
+
+### Phase 4 — Features R1 → R6 (fixed order; R1 first because it verifies R2–R6)
+
+**R-SPECS (docs):** write docs/stage-r/R1…R6 spec files with the nine required sections (Goal; Why it matters; Code findings with file paths or NOT FOUND; Design; Cost rules; Tickets; Measurements; Owner checks; Out of scope), against the migrated code. Code findings use Zed's existing AccessKit, frame-time overlay, hang detector and hot reload as reference specs (xgpui idea 7) and check whether GPUI Fast already has them.
+
+**R1 Debug overlay** (cargo feature debug-overlay, compiled out of release; one branch per frame when compiled in but off; toggle Cmd+Shift+D or a documented free shortcut). First version = flashing, HUD and redraw reasons (Part 7.5).
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R1-1 | Overlay layer, toggle, feature, HUD: frame time, FPS, render / layout / prepaint / paint / GPU submit split, red bar over one refresh interval at the real display rate, 120-frame graph | Feature-off build NEUTRAL vs current |
+| R1-2 | Repaint flashing from the damage Stage G actually submitted; full-window redraws in a second colour; \~150 ms | Owner confirms flashing during drag, scroll, typing |
+| R1-3 | Redraw reasons (notify() sources with #\[track\_caller\], counts, sorted) + counters (draw calls, quads, text runs, atlas uploads, damage rect count and area) | Screenshot in PR |
+| R1-4 | Layout boxes (reuse the GPUI inspector if present) + hover inspector (type, ID, theme tokens, accessibility node; n/a until R5) | Owner visual approval |
+| GX-1 | Overdraw heatmap mode + GPU ms in the HUD | Feature off NEUTRAL; heatmap screenshot |
+| P4-01 | Lab registry (labs.toml, CI check; every UI ticket names its lab view), from xgpui idea 5 | Every Playground story registered |
+
+Rule written into the spec: never measure with the overlay on. After the threading split (T4), the toggle only sends a command from the main thread to the app thread.
+
+**R2 Reactive properties**
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R2-0 (gate) | Share of frame time in render() + layout for scroll, drag, typing, log append (run on the latest base, after upstream scene reuse and layout skipping) | If < 20% in all four: R2 marked DEFERRED, owner decides. Also decides the Slint-style precomputed static layout idea |
+| R2-1 | Signal\<T> in a slotmap with version counter; dirty kinds PaintOnly / Layout; reused dirty Vec; unit tests | No per-frame allocation |
+| R2-2 | Bind text, colour, opacity; PaintOnly bounds feed Stage G damage directly | Five pairs on the 4 scenes; R1 flashing shows only the bound element |
+| R2-3 | Layout-dirty path, subtree relayout only | Five pairs on the 4 scenes |
+| R2-4 | Convert one real hot spot (status counter or log line count) | Five pairs; R1 screenshot |
+
+**R3 Binding\<T>** (setter writes and calls notify() once; targets a Signal when R2 is active; closures stored once)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R3-1 | Binding\<T> core + checkbox + switch, before/after examples for checkbox and slider in the spec | Owner approves the API before R3-2 |
+| R3-2 | Slider, text input, select/dropdown | Tests pass |
+| R3-3 | Convert 3 example call sites | Five pairs NEUTRAL |
+
+**R4 Theme hot reload** (theme data only; same struct in both modes; applies to macos27.json; Stage B must use the same loading path)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R4-1 | build.rs codegen of theme constants for release; equality test (constants == parsed file) in check.sh | Startup five pairs NEUTRAL or GAIN |
+| R4-2 | Dev feature hot-reload: notify watcher, 100 ms debounce, off-main parse (task pool once T7 exists), swap next frame, one full repaint; invalid file keeps old theme and logs line/column (shown in R1 HUD) | Owner sees a radius/colour change in < 1 s |
+| E12 | Dev-only live preview (spec tier H1) on preview/composition.rs, no Cargo run | Edit to presented frame < 100 ms, state kept |
+
+**R5 AccessKit** (accesskit + accesskit\_macos; Windows and Linux adapters wired behind cfg; lazy activation; stable NodeId from element id; incremental TreeUpdate; Click, Focus, SetValue, Increment/Decrement; focus reported)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R5-1 | Audit the AccessKit integration GPUI Fast and Kit already ship (RustUI already calls gpui::accesskit): lazy activation, incremental updates, gaps such as ScrollIntoView; adopt Kit's LiveRegion for status announcements | VoiceOver-off five pairs NEUTRAL |
+| R5-2 | Button, text field, checkbox, list item, label | Owner hears "Run, button"; Accessibility Inspector tree correct |
+| R5-3 | rustui-tools a11y-dump: indented text + JSON, stable order, diffable | Two dumps diff cleanly |
+| R5-4+ | All remaining Kit widgets, ≤ 4 per ticket, list written in the spec; reuse Kit 0.12 accessibility work | VoiceOver-on cost recorded; any REGRESSION needs owner approval |
+| E13 | Remote inspection of the AccessKit tree over a local socket (dev only): an agent reads the tree and clicks by name | Same result as the GPUI test window |
+
+**R6 Software fallback** (use the OS driver, never a custom CPU renderer)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| R6-0 | Code findings: real backends per platform with paths (Windows D3D11 + DirectWrite expected; Linux wgpu expected); vello\_cpu listed as an alternative to evaluate | Findings written |
+| R6-1 | Windows WARP when hardware device creation fails or only the Basic Render Driver exists; one warning; is\_software\_rendering() | App usable in a Windows VM without GPU passthrough |
+| R6-2 | Linux lavapipe/llvmpipe (VK\_PHYSICAL\_DEVICE\_TYPE\_CPU) or wgpu force\_fallback\_adapter, per findings; wgpu's GLES 3.0 path (no compute or storage buffers needed) on llvmpipe as a second route | App usable in a Linux VM on lavapipe |
+| R6-3 | Effect lowering when software: no MSAA, blur, large shadows (9-slice or none), cap 60 Hz (30 Hz animations), opaque pipeline split; blur pyramid and SDF text check the flag too | Software-path frame time recorded; macOS five pairs NEUTRAL |
+
+No VM available → stop and report; never mark R6 done without the VM test. Device-loss recovery with fake-loss env vars (xgpui 8a) is added to R6-1/R6-2.
+
+Gate for Phase 4: every R ticket passed its paired checks; the owner approved overlay visuals, the R3 API and R5 screen-reader output.
+
+### Phase 5 — Measured quick wins (may interleave with Phase 4 when the Mac is free for measuring)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| GX-0b | In-app GPU timing: GPUStartTime / GPUEndTime per command buffer, counter samples per pass, logged next to CPU frame time, shown in the R1 HUD | Blocks every later GX ticket |
+| T8 | Watchdog: any main-thread stall > 100 ms logged with a stack | A forced 200 ms stall is logged |
+| E3 | Frame pacing: RustUI's G5 path vs upstream CADisplayLink, rate pinned to 120/120/120 during drag and scroll, idle pause, late latching from CADisplayLink's targetTimestamp. CAMetalDisplayLink is excluded: upstream found drawables scheduled 3–5 frames ahead and a frozen-window bug after display changes; presentedTime p50/p95 and share at 8.3 ms; macOS 13 fallback kept | Hover and drag ≥ 115 fps p50, no CPU REGRESSION; owner picks the default |
+| P5-01 | Let ProMotion lower the display rate when only small animations run (upstream already caps each animation's renders with with\_max\_fps and re-renders spinners only when their glyph changes): preferredFrameRateRange ≤ 30 Hz for caret, spinner, progress; pinned rate during drag and scroll; caret timer stops when hidden or unfocused | Energy GAIN, no visible loss |
+| P5-02 | macOS Low Power Mode (isLowPowerModeEnabled) lowers frame rate and effects | Energy GAIN in Low Power Mode |
+| GX-8 | Private, losslessly compressed text and image atlases; dirty-region uploads through a staging blit | Memory bytes NEUTRAL or GAIN |
+| P5-03 | Port GPUI Fast's Windows occlusion culling (#149: skips everything hidden under opaque boxes and fully opaque images) to Metal; then merge same-colour neighbours and turn masks into clips | GPU ms GAIN, identical screenshots |
+| GX-6 | Instance-struct diet: print size\_of per primitive, shrink the largest (unorm8x4 colours, smaller bounds) | Upload bytes down; CPU GAIN or NEUTRAL |
+| GX-7 | Load/store and memoryless audit of every pass and target | Table of every pass; fixes only where bytes drop |
+| GX-9 | Drawable count 2 vs 3 plus late drawable acquire, under the G5 profile | Data for the owner; 3 stays default unless data says otherwise |
+| GX-10 + E4 | Pipeline precreation (alloc thread later), MTLBinaryArchive, precompiled .metallib vs runtime\_shaders | Cold start ≥ 20 ms faster, no first-use stall; else dropped |
+| E5 | Release profile lto = "fat" (today "thin", codegen-units = 1) plus a fast dev profile (incremental, LTO off) for widget-edit rebuilds | GAIN in ≥ 2 scenes, no REGRESSION; rebuild time recorded |
+| E10 | Hash audit of hot maps flagged by E1; FxHash for small integer keys | GAIN or reverted |
+| P5-04 | Memory budgets on RustUI-owned caches + process memory watchdog for long Chorus sessions | Caps enforced in a test |
+| P5-05 | Layer tax: timing markers around RustUI build, Kit render, GPUI layout / prepaint / paint, plus allocations per frame (feeds R2-0) | Table per scene |
+| P5-06 | Savings-off audit: measure each case where GPUI Fast drops retention or scroll tiles (drag, refresh/resize/focus, non-opaque scroll content, focused input or popovers in scrolled content, nested layers, fast scrollbar drag, jump to item, lists (layers are on upstream: measure only), paths over tiles, content changing every frame) | Ranked list with costs; feeds Phase 7 |
+| P5-07 | Optional Kit components behind cargo features | Binary size and build time vs P1M-06 |
+
+Also in Phase 5: **P5-08** compressed formats (ASTC/BC7) for static icons and a one-time downscale or mipmaps for images drawn smaller than their size; done when memory bytes are NEUTRAL or GAIN with identical screenshots.
+
+### Phase 6 — Stage B: native widget and theme engine, macOS 27 look (after R; before G2-8d)
+
+1. **GX-4** Widen the existing opaque pass (0.1.18 already draws solid quads front to back into a memoryless Depth32Float buffer and splits rounded and bordered boxes into an opaque middle plus four strips): fully opaque borders, images without alpha on the opaque path, depth for every draw, opaque draws sorted by pipeline and texture; a switch to turn depth off for A/B (Skia fAvoidDepth). Gate: GAIN or NEUTRAL, identical screenshots.
+2. **GX-5** Shadow interior skip (ring) and 9-slice cached shadows, measured against upstream's Levien shadow approximation (already −30% shadow GPU time); the rounded-rect interior split is already upstream. Gate: GAIN on hover/scroll; owner visual approval.
+3. **B-01 Theme engine** on the R4 loading path (dev reload, compile-time release), macOS 27 tokens, native widget engine; side-by-side screenshots light and dark.
+4. **B-02 System glass:** NSGlassEffectView (macOS 26+) under transparent chrome regions only, NSVisualEffectView fallback, following the rio-window pattern; content areas stay opaque so direct-to-display is kept.
+5. **B-03 Light/dark signal** from robius-theme behind an optional adapter, callbacks forwarded to the UI thread.
+6. **B-04 Visual states** (normal, hover, pressed, disabled…) with defined transitions on GPUI springs, respecting Kit 0.10 reduced motion.
+7. **B-05 Fidelity re-certification** against AppKit after renderer and text changes.
+
+Gate: owner visual approval for every component, NEUTRAL or GAIN on every scene. B may come before R only if Chorus needs the macOS 27 look first (owner).
+
+### Phase 7 — Damage and deep renderer work (after Stage B)
+
+| Ticket | Scope | Done when |
+| --- | --- | --- |
+| G2-8d-0 | Spec: a command identity on every scene primitive that survives view reuse, plus a revision when it changes (xgpui idea 1); input for early damage, R2 PaintOnly and GX-3 | Spec merged |
+| G2-8d | Early damage built on that identity | Five pairs GAIN on typing/hover energy; pixel-identical output |
+| P7-01 | Cached layer pixels for drag and animation layers (xgpui idea 2), only for surfaces measured as costly (Makepad cache\_bg rule) | GAIN on the measured surface |
+| GX-2 | Audit which partial-redraw strategy is in use (A persistent texture + copy, B load + scissor, C buffer age) with memory bytes per typing frame | Written finding |
+| GX-3 | Buffer-age partial redraw (C), or Part 8's back buffer (A + B) if C is not possible; fullscreen stays Direct | Energy GAIN on typing/caret/idle; pixel-identical |
+| P7-02 | Compositor tiles: GPUI Fast's 512 px scroll tiles become IOSurface-backed CALayers, so a pure scroll moves layers; windowed only | Scroll energy GAIN |
+| P7-03 | Fix the costly savings-off cases ranked by P5-06 (for example retention during drag, layers for lists, tiles over non-opaque content, paths in tiles, live resize), one ticket each | Each its own five pairs |
+| P7-04 | Specialized quad pipelines with Metal function constants; no discard in common shaders; no per-pixel divergent branches | GPU ms GAIN, identical screenshots |
+| GX-12 | Half precision in fragment shaders | Energy GAIN; text fidelity bench passes |
+| P7-05 | Fewer batch breaks: atlas pages in a texture array or argument buffer (bind once, index many); merge non-overlapping batches | Draw calls down; GAIN or NEUTRAL |
+| P7-06 | GPU-kept shape data per retained view (upload only rebuilt views; GPU copy of reused ranges). Includes Makepad's immutable instance blocks. Starts only if GX-0b / E1 show upload cost | Upload bytes follow what changed |
+| P7-07 | Mesh-shader text runs: upload glyph id + advance, build quads on the GPU | Upload bytes GAIN in text-heavy views |
+| P7-08 | Rive-style single-pass path coverage for charts, sparklines and vector icons | Chart scene GAIN |
+| P7-09 | Metal residency sets (macOS 15+) with fallback | NEUTRAL or GAIN |
+
+### Phase 8 — Text, editor and input depth
+
+1. **P8-01 Text fidelity bench:** 11–24 pt, three weights, light and dark, Latin, digits, Arabic; ink density, stroke width, image similarity per size; glyph creation µs; cold start on a 10,000-line file; frame times in a 13 → 20 pt zoom; atlas memory.
+2. **P8-02 Hybrid CoreText + SDF:** CoreText for certified small text; SDF/MSDF (sdfer crate, Makepad stem darkening and SDF math) for ≥ 20 pt, zoomed canvases, node graph, minimap; SDF while a size animates, CoreText when it stops (end-of-zoom CoreText burst on the task pool). The seven SDF fidelity fixes in order: baseline snap + quarter-pixel x; SF Pro optical size + tracking; size-dependent stem darkening (±2% ink); separate contrast for dark-on-light and light-on-dark; one-pixel edge ramp; real-size fields below 32 px/em; 2 × 2 sampling.
+3. **P8-03 Editor ASCII monospace path:** layout from cached advances, other lines to CoreText, verified against CoreText on a corpus.
+4. **E7** Shaping fast paths: skip BiDi for pure-LTR runs, LRU shaping cache, byte-capped layout cache; fast-path hit rate reported.
+5. **E8** NEON UTF-8 → UTF-16 before CoreText line layout and a 16-byte ASCII scan (plain Rust first, then intrinsics with scalar fallback, property tests). **E9** asm! only if E8 won and asm beats the intrinsics with a scene GAIN. Rect maths with NEON only if the damage planner shows in profiles; image decode and resize through vImage; no AMX.
+6. **GX-11** rustui-tools gpu-sweep: every compute kernel at every allowed group size (wgpu default max 256), winners in gpu-tuning.toml embedded at build time, default 64 (8 × 8), chosen size shown in the R1 HUD.
+7. **GX-13** CPU SDF creation baseline for 1/10/100/1,000 glyphs; **GX-14** batched GPU SDF/MSDF from outlines, one dispatch per frame, written straight into the atlas, curves in threadgroup memory, f32 maths / 8-bit storage, CPU edge colouring on the task pool; **GX-15** group-size sweep (8 × 4 to 16 × 16) + per-tile curve culling. Gate: GAIN on cold start or zoom, max difference ≤ 1/255.
+8. **P8-04 Text from outlines for large and zooming text:** HarfBuzz 14 GPU text (Slug-based, Metal shaders) or GPUI Fast's own Slug path shader, also for big Arabic and CJK fonts; confirm the Slug public-domain status before shipping.
+9. **P8-05 RTL:** Parley (xgpui) compared with Kit 0.10 RTL using the fidelity bench's Arabic rows; CoreText kept for small certified text; Arabic and Japanese IME tested.
+10. **E6 Scroll anchors** (Robrix) in List, KeyedList and Table, checked with upstream visible-row repaint: 0 px movement after prepending 200 rows, CPU NEUTRAL or better.
+
+### Phase 9 — Platforms, native services, product tools
+
+- **E11 Robius adapter** (optional rustui-platform-robius): file picker, open URL, share sheet, standard directories, theme signal; callbacks relayed to the GPUI thread; no new crate in the default build. Serves Stage D dialogs. Authentication and speech later, optional.
+- **Stage D** (native dialogs and services) and **Stage H** (localization), as AGENTS.md defines them, on the migrated base.
+- **Windows port:** flip-model swap chain (FLIP\_DISCARD), Present1 with dirty and scroll rects, frame-latency waitable object, DiscardView on unneeded targets, low-power GPU preference, fence-based freeing of GPU resources, device-loss recovery, WARP (R6-1).
+- **Linux port:** wgpu present mode and frame latency, Wayland damage\_buffer or VK\_KHR\_incremental\_present (small hook if wgpu lacks it), power-profiles PowerMode, lavapipe (R6-2).
+- **Tile-GPU ports** (Android, iOS, Windows on Arm): re-run GX-7. **Every port:** re-run GX-0 and GX-11, add winners to gpu-tuning.toml. Platform stages J–N follow AGENTS.md.
+- **UI Studio:** 2D canvas camera and median-split BVH for hit-testing (xgpui idea 9); lab registry and Storybook view (Phase 4).
+- **Chorus guidance:** keep agent logic outside the UI crate with thin widgets on top (Moly / aitk split); Chorus agents drive the app through the AccessKit tree (R5, E13).
+
+Also in Phase 9: **P9-UP** exposes new upstream Kit features through RustUI's public API (spell-checking, reduced motion, editor gutter and line backgrounds, fold-all, selectable text, completion menus, DataTable and chart improvements, native views composited into the scene, LiveRegion, synthesized italic, Popover boundary, RadioGroup roving focus, Shift+F10 menus), one ticket per feature, each with screenshots and owner approval.
+
+### Phase 10 — MVP and rename
+
+1. **MVP gate:** Chorus runs on rustui2; all tests and components pass; no REGRESSION in any scene vs v0.6.0; T0 done, and T1–T3 either done or closed by T0 evidence (owner decides, see conditional items).
+2. **Rename** (owner): abouzoubaa/rustui → rustui0 first, then rustui2 → rustui (GitHub's old-name redirect ends on purpose).
+3. **Release** (owner): version and tag; crates.io only if RustUI is published there (the workspace is publish = false today).
+
+## Traceability index
+
+Every item in both source files maps to a ticket here, or to the conditional or not-adopted lists with a reason. Pure background (Makepad facts, Robius maturity, decision history) is marked "reference".
+
+### Handoff
+
+| Item | Where |
+| --- | --- |
+| Reviewer job: verify on GitHub, plain numbers, one prompt at a time, Sol or Astra, weigh Abium's critiques | Applies to every ticket |
+| Standing rules (2 h tickets, env switches OFF by default, macOS 13 fallback, measurement verdicts, one measurer on the Mac) | Ground rules |
+| Patch-only rule until R0 | Ground rules: patch-only on main until R-LATEST-V, then retired |
+| v0.6.0 gains (G5 14.4 ms, L9 −37%, Enter 0.22 ms, borrow-text 1.99 MB/key) and defaults | R-LATEST-3/4 gates; R-LATEST-V |
+| Measurement toolkit (warm bench, external driver, P3a/P3b, PLAYBOOK) | Used by every gate; P1M-02 adds count benches |
+| Lessons (live-app CPU unreliable, realistic benchmarks, total cost, tree.edit() is not a reparse, recalibrate after default changes) | Ground rules; R-SYNTAX |
+| Owner session: display sync off (tearing, power), damage tracking (power), refresh-slot coalescing (trackpad) | Owner decisions |
+| Self-hosted Mac runner for the two native CI jobs | Owner decisions |
+| Pre-R0 pipeline, first input 0.1.15–0.1.20 / 0.10–0.12 | R-PRE-1/2 done; latest-first absorbs that input; Phase 2 for later releases |
+| R0 pure merge from 0.1.14 / 0.9.1 | Replaced by Phase 1 (owner decision 3 Dec) |
+| R-DOC, R-SYNTAX, R-RENDER | Phase 3 |
+| R1–R6 | Phase 4 |
+| Upstream changes as measured tickets | Phase 1 batches for 0.1.15–0.1.20 / 0.10–0.12; Phase 2 afterwards |
+| Stage B; G2-8d; GX tickets | Phases 6; 7; 1M, 5, 6, 7, 8 |
+| rustui2 private until MVP | Superseded: public from day one (owner) |
+| Rename rustui → rustui0, rustui2 → rustui | Phase 10 |
+
+### Part 0 — overlaps resolved
+
+| # | Topic | Resolution in this plan |
+| --- | --- | --- |
+| 1 | Part 8 reads upstream, not RustUI | Moot after Phase 1: RustUI's GPUI is upstream latest; still check each gap in code first |
+| 2 | Display link history | E3 compares RustUI's G5 path with upstream CADisplayLink; CAMetalDisplayLink excluded on upstream evidence |
+| 3 | Two vs three drawables | 3 stays default; GX-9 is a measured check only |
+| 4 | Opaque pass already exists | GX-4/GX-5 widen it; depth-off switch kept |
+| 5 | Partial redraw options | GX-2 audit, then GX-3 (C) or back buffer; compositor tiles P7-02; fullscreen Direct |
+| 6 | Software fallback vs vello\_cpu | R6 as written; vello\_cpu evaluated in R6-0 findings |
+| 7 | When GPU tickets run | Measurement any time (P1M-01); renderer changes after Phase 1 |
+| 8 | Slug licence | Confirm public-domain status in P8-04 before shipping |
+| 9 | Small-animation rate vs pinned rate | P5-01 lowers slow animations; E3 pins during drag and scroll |
+| 10 | Atlas storage | GX-8 |
+| 11 | Render thread | T3 conditional on T0 evidence |
+
+### Parts 1 and 2 — R-PLAN and how the tracks fit
+
+| Item | Where |
+| --- | --- |
+| R0 placeholder and "R0 adds no features" rule | Became R-LATEST-V's parity gate |
+| Spec files with nine sections; ROADMAP edit | R-SPECS; R-LATEST-PLAN |
+| R1 modes a–f, cargo feature, toggle, never measure with overlay on | R1-1 to R1-4 |
+| R2 gate, Signal\<T>, PaintOnly / Layout, status-bar example | R2-0 to R2-4 |
+| R3 Binding\<T>, helpers, before/after examples, API approval | R3-1 to R3-3 |
+| R4 codegen, dev watcher, error handling, Stage B uses same path | R4-1, R4-2, B-01 |
+| R5 plumbing, five widgets, a11y-dump, remaining widgets, VoiceOver on/off checks | R5-1 to R5-4+ |
+| R6 findings, WARP, lavapipe, effect lowering, VM tests | R6-0 to R6-3 |
+| R1 toggle on app thread after T4; R4 parse on T7 pool; R5 activation reads T5 snapshots; R6 flag checked by blur and SDF text | Notes in R1, R4-2, R5-1 specs; R6-3 |
+
+### Part 3 — Makepad, Robius, rustui2 report
+
+| Item | Where |
+| --- | --- |
+| §1 Makepad internals, weaknesses, maturity; §2 Robius maturity | Reference |
+| Scroll anchors | E6 (Phase 8) |
+| Pinned display-link rate + idle pause | E3 |
+| Precompiled Metal shaders | GX-10 + E4 |
+| Robius native services | E11, B-03 |
+| Remote UI inspection + catalogue | E13, P4-01 |
+| Fast dev build profile | E5 |
+| FxHash on hot maps | E10 |
+| Live preview without Cargo (H1/H2) | E12 |
+| Shaping fast paths | E7 |
+| Fenwick variable-height index | E14 (conditional) |
+| Shared lazy blur pyramid | Conditional |
+| Immutable shared instance blocks | P7-06 (conditional on upload cost) |
+| Background caching (cache\_bg) | P7-01 rule; conditional beyond that |
+| Declarative visual states (Animator) | B-04 |
+| Memory budgets + watchdog | P5-04 |
+| Retained draw lists; full-pass re-encode; ManyInstances; SDF-only text; Splash runtime; turtle layout; 2 ms encode slices | Not adopted |
+| Dependencies: robius file-picker, open, share, directories, theme, authentication, speech; sdfer | E11, B-03, P8-02 |
+| Ports: scroll anchors, Fenwick, display link, thread split, blur pyramid, stem darkening + SDF maths, memory watchdog, fast profile | E6, E14, E3, T-stages, conditional, P8-02, P5-04, E5 |
+| Reimplement: live preview, remote UI, shared a11y tree for agents, Animator, shaping cache, FxHash, instance blocks, HAL contract, one shader source, Moly split | E12, E13, R5, B-04, E7, E10, P7-06, Phase 9 ports, conditional, Chorus guidance |
+| §4 rustui2 contents, history, AGENTS.md update, frozen fallback | Phase 0 and Phase 1 (rustui v0.6.0 untouched) |
+| One invalidation system; one copy of component state | R-DOC, R2, R3 |
+| Shared core with per-platform backends (thin contract) | Phase 9 ports |
+| Editor-specific text path | Phase 3, P8-03 |
+| Layer tax check | P5-05 |
+| Optional Kit components behind features | P5-07 |
+| Upstream fixes become manual ports; visual re-certification; keep frozen RustUI buildable | Phase 2; B-05; rustui v0.6.0 untouched |
+| MVP definition; rename; crates.io | P2-08, Phase 10 |
+| §4b T0 to T8 and the hard parts (App on one thread, executor, callbacks, snapshots, live resize, shared Scene and atlas) | T0 P1M-03; T8 Phase 5; T1–T7 conditional |
+| §4c hybrid text, seven fixes, fidelity proof | P8-01, P8-02, P8-03 |
+| §5 SIMD: UTF-8 → UTF-16, ASCII scan, hashing, rect maths, glyph post-processing (skip), instance upload (skip), vImage, rules incl. no AMX | E8, E9, E10, Phase 8 item 5 |
+| §6 E0 | Replaced by R-LATEST-V parity |
+| E1, E2 | P1M-04, P1M-05 (re-run after Phase 1) |
+| E3, E4, E5, E10 | Phase 5 |
+| E6, E7, E8, E9, E14 | Phase 8 |
+| E11 | Phase 9 |
+| E12, E13 | Phase 4 |
+| Deferred: blur pyramid, instance blocks, background caching | Conditional list |
+
+### Part 4 — upstream releases (arrive with the latest base; judged in Phase 1)
+
+| Upstream change | Judged in |
+| --- | --- |
+| Fast 0.1.20: CADisplayLink scheduling | R-LATEST-3, E3 |
+| Fast 0.1.20: scene reuse on texture change, skipped layout when sizes are unchanged, Zed layout caching and animation | R-LATEST-2; R2-0 runs after them |
+| Fast 0.1.20: font fallback crash, hover, accessibility focus, dead-key fixes | R-LATEST-4, R-LATEST-5, R-LATEST-6 |
+| Fast 0.1.20: Windows first frame after idle without VSync | R-LATEST-7 |
+| Fast 0.1.19: renderer redesign, faster primitive sort, layer caching rules, fewer texture upload copies | R-LATEST-2 vs Stage G |
+| Fast 0.1.19: SVG transforms animate without rebuilds; list layers repaint visible rows; native view composition; WebView clipping | R-LATEST-2, R-LATEST-6; E6 check |
+| Fast 0.1.19: Windows partial redraw for software rendering | R-LATEST-7, reused by R6 |
+| Fast 0.1.15–16: layer caching retries, truncated text, list sizing, menu deadlocks, hover, native dragging, font smoothing, emoji fallback, OpenGL | R-LATEST-2, 4, 6, 7 |
+| Kit 0.12: editor features, spell-checking, faster DataTable, charts, Markdown caching, accessibility, keyboard navigation, popup positioning, Wry 0.57.3, Fast-only builds | R-LATEST-4/5/6; P9-UP exposes new features through RustUI's API after R-LATEST-V |
+| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; jiff is an owner decision |
+| Kit 0.10: RTL layout, reduced motion, grapheme cursor, selection, completion menus, fewer table redraws, tab navigation | R-LATEST-5/6; B-04 uses reduced motion |
+| Kit 0.12 stable-Rust WASM builds | Web deferred; build time noted in P5-07 |
+| Upstream −1.53% instructions/frame claim | Not a RustUI result; only RustUI pairs count |
+
+P9-UP (added to Phase 9): expose new Kit features through RustUI's public API, one ticket per feature, each with screenshots and owner approval.
+
+### Part 5 — GPU work across APIs
+
+| Item | Where |
+| --- | --- |
+| 5.0–5.2 backend table, cost model, TBDR vs IMR | Reference; R6-0 confirms backends |
+| 5.3a opaque / translucent; 5.3b rounded-rect split; 5.3c shadows | GX-4, GX-5 |
+| 5.3d partial redraw A/B/C; 5.3e compositor damage per platform | GX-2, GX-3, P7-02; Phase 9 ports |
+| 5.4a load/store; 5.4b memoryless; 5.4c fewer passes | GX-7 |
+| 5.4d instance diet; 5.4e private storage; 5.4f ASTC/BC7 icons, mipmaps for downscaled images | GX-6, GX-8, P5-08 |
+| 5.5 frames in flight, late acquire, present modes, no readback | GX-9, E3; ports |
+| 5.6.1 batch by pipeline (T20 showed no gain: not redone) | Reference |
+| 5.6.2 pipelines ahead of time + caches | GX-10 |
+| 5.6.3 bind once, index many | P7-05 |
+| 5.6.4 indirect draws for stable content | Conditional |
+| 5.6.5 residency sets | P7-09 |
+| 5.7 half precision, no discard, branches, no uber-shaders | GX-12, P7-04 |
+| 5.8 / 5.8a compute rules, group widths, runtime limits, per-platform table | GX-11 |
+| 5.8b compute for SDF text | GX-13 to GX-15 |
+| 5.9 software rendering rules | R6-3 |
+| 5.10 battery: idle, caret, refresh rate, low-power GPU, energy verdict | P5-01, P5-02; ports; ground rules |
+| 5.11 cheat sheet | Reference for ports |
+| 5.12 GPU metrics and rules | Ground rules, P1M-01, GX-0b |
+| GX-0 to GX-15 | P1M-01/GX-0b, GX-1 (Ph 4), GX-2/3 (Ph 7), GX-4/5 (Ph 6), GX-6–10 (Ph 5), GX-11, GX-13–15 (Ph 8), GX-12 (Ph 7) |
+| Platform-port items (Windows, Linux, tile GPUs, every port) | Phase 9 |
+
+P5-08 (added to Phase 5): compressed formats (ASTC/BC7) for static icons and a one-time downscale or mipmaps for images drawn smaller, measured in memory bytes.
+
+### Part 6 — xgpui
+
+| Idea | Where |
+| --- | --- |
+| 1 command identity + revision | G2-8d-0 |
+| 2 cached layer pixels | P7-01 |
+| 3 release-sync tool | P2-01 |
+| 4 count-based benches | P1M-02 |
+| 5 lab registry | P4-01 |
+| 6 Parley RTL | P8-05 |
+| 7 Zed features as specs | R-SPECS, T8 |
+| 8a device-loss recovery + fault env vars; 8b fence freeing; 8c power mode | R6-1/R6-2; Windows port; P5-02 + Linux port |
+| 9 canvas camera + BVH | Phase 9 UI Studio |
+| 6.4 wide gamut, custom shaders, curves | Not adopted for now |
+
+### Part 7 — decisions and backlog
+
+| Item | Where |
+| --- | --- |
+| 7.1 how the fork decision was reached; layers cost almost nothing; price of the fork is upstream tracking | Reference; Phase 2 |
+| 7.2 order (R before B, G2-8d after R), exit gates, fork lightly, crate-by-crate | Phase order; R-LATEST keeps paths and names; per-package commits |
+| 7.3 R-DOC, R-SYNTAX, R-RENDER, typing evidence, tools ready | Phase 3 |
+| 7.4 pipeline tools, spec per change, Chorus runner and scores | Phase 2 |
+| 7.5 speed reality, Slint precomputed layout, egui and custom renderer skipped, overlay first version, AccessKit uses | R2-0, R1, R5, not-adopted list |
+| 7.6 threading verdict: T0 and T8 now, T3 if needed, T4–T6 only for real freezes, IME risk | P1M-03, T8, conditional list |
+
+### Part 8 — GPUI Fast on the GPU
+
+| Item | Where |
+| --- | --- |
+| Key concepts, frame steps, shaders, source weights, upstream context | Reference |
+| Gaps: full-window shading, re-upload, narrow opaque path, big blended fragments, batch breaks, one thread, pacing without deadlines, heavy scroll repaints, shared atlases, glyph-by-glyph text, full-rate small animations | GX-3, P7-06, GX-4/5, P7-04, P7-05, T3, E3, P5-06, GX-8, P7-07, P5-01 |
+| Savings-off moments (drag, refresh/resize/focus, non-opaque scroll, inputs/popovers, nested/fast/jump, lists, paths, changing content) | P5-06 audit, P7-03 fixes |
+| Ranked 1 GPU timing; 2 back buffer; 3 CA tiles; 4 opaque segments; 5 deadlines; 6 GPU-kept data; 7 specialized pipelines; 8 fewer breaks; 9 render thread; 10 Slug text; 11 Liquid Glass; 12 Metal 4; 13 vello\_cpu | GX-0b; GX-3; P7-02; GX-4; E3; P7-06; P7-04; P7-05; T3 (cond.); P8-04; B-02; conditional; R6-0 |
+| New: OS compositor tiles; depth for every draw; Rive paths; onedraw; HarfBuzz GPU text; mesh-shader text; lower shading rate; compressed atlases; per-animation frame rate; scene optimizer | P7-02; GX-4; P7-08; conditional; P8-04; P7-07; conditional; GX-8; P5-01; P5-03 |
+| What not to adopt (Vello, MetalFX, MSAA, two drawables, ICB culling, linear blending default) | Not-adopted list |
+| Suggested order steps 1–9 | Phases 5, 6, 7, 8 follow it |
+
+## Conditional and not-adopted items
+
+Conditional items start only when their trigger is measured; not-adopted items stay out unless the owner reopens them.
+
+| Conditional item | Starts only if | Source |
+| --- | --- | --- |
+| T1 alloc thread, T2 submit thread, T3 render thread | T0 shows main-thread frames over the 8.3 ms budget in real workloads | Part 3 §4b, 7.6 |
+| T4 app thread, T5 snapshots, T6 live resize and menus, T7 two-lane pool | Freezes during resize or open menus are a real Chorus problem; Arabic and Japanese IME pass with one-frame-old snapshots | Part 3 §4b, 7.6 |
+| R2-1 to R2-4 | R2-0 finds render() + layout ≥ 20% in a key scenario | Part 1 |
+| Precomputed layout for static parts (Slint idea) | Layout still shows in R2-0 after upstream keeps layout nodes and measured text between frames (likely solved upstream) | 7.5 |
+| E14 Fenwick height index | Chorus lists move to variable row heights | Part 3 |
+| Shared lazy blur pyramid; lower shading rate under blur (rasterization rate map) | In-content glass or a custom blur is added | Part 3, Part 8 |
+| Immutable instance blocks / GPU-kept shape data | GX-0b or E1 shows instance upload is a real cost | Part 3, Part 8 |
+| Background texture caching beyond P7-01 | A surface is measured as costly | Part 3 |
+| Indirect draws for stable lists | Upload cost proven and P7-06 insufficient | 5.6.4 |
+| onedraw-style one-draw GPU binning | CPU encode stays significant after P7-05 | Part 8 |
+| Metal 4 command model | Encode cost matters; macOS 26+ path with Metal 3 kept | Part 8 row 12 |
+| One shader source → Metal, HLSL, SPIR-V, WGSL | Ports need it | Part 3 §3b |
+| GPU path rasterization | A product needs large vector canvases | 5.8a |
+| vello\_cpu as software renderer | WARP / lavapipe fall short in R6 | Part 8 row 13 |
+| robius-authentication (speech: Kit's SystemRecognizer) | Chorus needs Touch ID or dictation | Part 3 |
+| E9 asm! | E8 intrinsics won and asm beats them with a scene GAIN | Part 3 §5 |
+| Wide gamut colour | A product need, such as Chorus image previews | Part 6 |
+
+| Not adopted | Why |
+| --- | --- |
+| Splash runtime language in production | Spec forbids building widgets at runtime |
+| Turtle one-pass layout | Would replace Taffy and layout caching with no measured need |
+| Whole Makepad renderer; full-pass re-encode with scissors | Stage G damage is already ahead |
+| Retained draw lists | GPUI Fast retained views already do this |
+| ManyInstances quad instancing | GPUI batches by kind; T20 quad sort showed no gain |
+| SDF/MSDF as the only text path | Small text must match AppKit; hybrid used instead |
+| Makepad 2 ms encode slices | Draw + present is only \~0.4–2.3 ms |
+| egui immediate mode engine | Redraws everything, against damage and battery goals; ergonomics taken instead |
+| Custom CPU software renderer | Replaced by R6 (OS drivers) |
+| Full Vello compute renderer | Instanced SDF quads are already near minimal for UI |
+| MetalFX frame interpolation | Adds at least a frame of latency |
+| MSAA | Shaders already compute exact coverage |
+| Two drawables by default | Compositor stalls reported; draw later instead |
+| Indirect command buffers and GPU culling | UI frames have tens to hundreds of draws |
+| Linear-light blending by default | Text looks lighter than native; maybe for gradients and image scaling only |
+| Tile diffing to find damage | Stage G knows damage exactly; diffing costs a full-frame read (debug check only) |
+| Custom shader pipeline, curves (xgpui) | Per-frame cost; the theme adds none |
+| Undocumented Apple instructions (AMX) | Outside the no-private-API rule |
+| robius-location; robius-web-auth-session | Not needed; iOS only |
+
+## Owner decisions and sessions
+
+These 16 points need the owner; Codex stops and reports when it reaches one.
+
+| # | Decision | When |
+| --- | --- | --- |
+| 1 | Batch gates on r-latest vs the final parity gate (temporary regressions allowed only on r-latest) | Before R-LATEST-0 |
+| 2 | chrono → jiff (Kit's calendar in 0.11 and GPUI Fast's scheduler), which changes RustUI's public API | R-LATEST-4 to 6 |
+| 3 | Toolchain: rust-toolchain 1.100.1 vs workspace rust-version 1.98.0 vs upstream MSRV | R-LATEST-PLAN |
+| 4 | Every visual difference and default change found in Phase 1 | R-LATEST-6, R-LATEST-V |
+| 5 | The r-latest → main merge | R-LATEST-V |
+| 6 | R-DOC before or alongside R1 | Start of Phase 3 |
+| 7 | R2 deferred if R2-0 finds < 20% | R2-0 |
+| 8 | R3 API approval before R3-2; R5 VoiceOver-on cost; R1 overlay look | Phase 4 |
+| 9 | Display-link default after E3; drawable count after GX-9 | Phase 5 |
+| 10 | Owner session at the Mac: display sync off (tearing and power), damage tracking (power), refresh-slot coalescing (trackpad) | Any time; needed for those defaults |
+| 11 | Self-hosted Mac runner for macos-and-web-builds and native-mvp-smoke. On a public repo it must not run pull requests from forks | Any time |
+| 12 | Stage B before R features only if Chorus needs the macOS 27 look first | Before Phase 4 |
+| 13 | Threading T4–T6 go / no-go | After T0 evidence |
+| 14 | Slug licence confirmation for outline text | P8-04 |
+| 15 | MVP definition and rename timing | P2-08, Phase 10 |
+| 16 | Each upstream feature newly exposed through RustUI's API | P9-UP |
+
+## Risks
+
+| Risk | How the plan handles it |
+| --- | --- |
+| The latest base does not compile with RustUI for a while | Foundation and build on one branch with checkpoints; merge into r-latest only when it builds; known-failure list |
+| A regression cannot be pinned to one upstream release | 411-commit inventory and vendor-crates history allow bisecting to one upstream commit |
+| A RustUI fix silently lost in migration | Ledger with a test per item, proven on v0.6.0 first; zero unverified items at R-LATEST-V |
+| Patches applied twice | Patch replay disabled per migrated package; checked at R-LATEST-V |
+| Upstream redid a RustUI optimization worse or better | Prefer upstream only when five pairs show NEUTRAL or GAIN and the item's test passes without RustUI's change |
+| Noisy measurements on the Mac | Warm headless bench, counts first, A/A controls, one measurer at a time |
+| Future upstream releases get hard to absorb | Paths and names kept, upstream ancestry recorded, release-sync tool, Chorus mission |
+| Threading breaks IME or accessibility | T4–T6 only with a proven need and Arabic and Japanese IME tests first |
+| Public repo plus a self-hosted runner | Runner restricted to trusted events |
+| Scope creep from the many ideas | Conditional and not-adopted lists; every ticket ≤ 2 h with a stop rule |

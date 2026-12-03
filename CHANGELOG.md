@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: add the owner-approved Stage R implementation plan.
+
 - Plan the latest GPUI foundation against RustUI’s shipping dependency graph and inventory patch replay for migration.
 
 - Verify upstream package provenance and merge ancestry; correct nested-package overlap with per-commit outside-RustUI evidence and document the owner’s merge and recovery rules.
