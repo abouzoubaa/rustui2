@@ -57,6 +57,13 @@ impl OrderState {
     pub(crate) fn surface(&self) -> u64 {
         self.surface
     }
+    pub(crate) fn wake_callback(&self) -> Box<dyn Fn() + Send + Sync> {
+        let live = self.live.get().cloned();
+        Box::new(move || {
+            let wake = live.as_ref().and_then(|s| s.lock().unwrap().wake.clone());
+            if let Some(wake) = wake { wake(); }
+        })
+    }
     pub(crate) fn set_waker(&self, wake: Box<dyn Fn() + Send + Sync>) {
         if let Some(s) = self.register() {
             s.lock().unwrap().wake = Some(Arc::from(wake));

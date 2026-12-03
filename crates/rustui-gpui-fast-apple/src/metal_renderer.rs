@@ -128,6 +128,7 @@ pub struct MetalRenderer {
     pub(crate) presents_with_transaction: bool,
     /// For headless rendering, tracks whether output should be opaque
     pub(crate) opaque: bool,
+    frame_ahead: crate::fast::frame_pacing::State,
     order: crate::fast::present_order::OrderState,
     pub(crate) damage: crate::fast::damage::frame::State,
     damage_pipelines: Option<crate::fast::damage::shaders::Pipelines>,
@@ -427,6 +428,7 @@ impl MetalRenderer {
             depth_write_state,
             depth_test_state,
             depth_texture: None,
+            frame_ahead: Default::default(),
             order: Default::default(),
             damage: Default::default(),
             damage_pipelines: None,
@@ -534,7 +536,7 @@ impl MetalRenderer {
         {
             self.damage.acquisitions += 1;
         }
-        if !self.order.current_ready(0) || !self.order.has_capacity(layer.maximumDrawableCount()) {
+        if !self.frame_ahead.ready() || !self.order.current_ready(0) || !self.order.has_capacity(layer.maximumDrawableCount()) {
             gpui::fast_order_defer();
             return;
         }
@@ -578,6 +580,9 @@ impl MetalRenderer {
             self.damage.invalidate();
             gpui::fast_order_defer();
             return;
+        }
+        if gpui::fast_frame_ahead_enabled() && !self.presents_with_transaction {
+            self.frame_ahead.observe(&command_buffer, self.order.wake_callback());
         }
         if self.presents_with_transaction {
             command_buffer.commit();

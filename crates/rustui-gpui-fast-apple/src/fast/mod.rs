@@ -15,6 +15,7 @@ pub(crate) mod composition;
 // Stage G planner and native Metal proofs (L-0121 and L-0124).
 pub(crate) mod damage;
 pub(crate) mod dynamic_textures;
+pub(crate) mod frame_pacing;
 pub(crate) mod present_order;
 #[cfg(feature = "font-kit")]
 pub(crate) mod font_fallbacks;

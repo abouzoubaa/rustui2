@@ -63,6 +63,7 @@ pub(crate) mod truncation;
 mod tests;
 
 pub(crate) mod present_hint;
+pub(crate) mod frame_pacing;
 pub(crate) mod present_order;
 
 pub(crate) mod damage;

@@ -153,6 +153,9 @@ pub use fast::edit_present::fast_immediate_enabled;
 #[doc(hidden)]
 pub use fast::g5_profile::fast_g5_profile_enabled;
 #[doc(hidden)]
+pub use fast::frame_pacing::{fast_frame_ahead_enabled, fast_force_legacy_link, fast_view_link_requested,
+    fast_frame_continuous, fast_frame_input_active, fast_frame_uses_view};
+#[doc(hidden)]
 pub use fast::latency_breakdown::fast_latency_tick;
 pub use fast::layers::scene::{
     LAYER_TILE_TEXTURE_BASE, LayerContent, LayerFrame, LayerKey, SceneLayers, TileCoord,

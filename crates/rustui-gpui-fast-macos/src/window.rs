@@ -1586,11 +1586,13 @@ impl MacWindow {
             let native_view_ptr = NonNull::new_unchecked(native_view);
             let mut view_link = None;
             let state = Rc::new_cyclic(|weak_state| {
-                let frames = is_macos_version_at_least(NSOperatingSystemVersion {
+                let supported_os = is_macos_version_at_least(NSOperatingSystemVersion {
                     majorVersion: 14,
                     minorVersion: 0,
                     patchVersion: 0,
-                })
+                });
+                let has_selector: bool = msg_send![native_view, respondsToSelector: sel!(displayLinkWithTarget:selector:)];
+                let frames = crate::fast::frame_pacing::use_view_link(supported_os, has_selector, gpui::fast_force_legacy_link())
                 .then(|| {
                     let weak_state = weak_state.clone();
                     let native_view = native_view_ptr.cast::<NSView>();

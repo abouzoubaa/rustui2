@@ -9,5 +9,6 @@
 //! tests — is written here, one file per topic.
 
 pub(crate) mod composition;
+pub(crate) mod frame_pacing;
 pub(crate) mod marked_text;
 pub(crate) mod menu;
