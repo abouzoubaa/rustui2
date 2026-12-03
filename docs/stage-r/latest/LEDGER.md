@@ -747,3 +747,5 @@ L-0203 through L-0226 identify the tagged Fast and Kit extension methods encount
 - L-0231. The standard callback admits one virtual scene build per configured period, preserves force-render recovery and never throttles another window. The tagged Lab used this virtual branch before its live platform branch. Native G5 scheduling remains independently gated.
 
 - L-0232. The headless driver requests presentation through TestWindow and retains the tagged one-period clock advance. It exercises the real latest draw and present callback.
+
+- L-0202. The diagnostic build initially reported zero layout work. The module path in gpui.rs selects fast/taffy.rs. Observe dirty nodes before its solver, measured leaves inside its callback, and actual uncached bounds in that module.

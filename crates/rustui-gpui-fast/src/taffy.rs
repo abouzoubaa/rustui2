@@ -511,16 +511,12 @@ impl TaffyLayoutEngine {
             transform(available_space.height),
         );
 
-        #[cfg(feature = "p2-counters")]
-        crate::p2_work::before_solve(&self.taffy, id.into());
         let contexts = &mut self.contexts;
         self.taffy
             .compute_layout_with_measure(
                 id.into(),
                 available_space.into(),
                 |input, id, _, style| {
-                    #[cfg(feature = "p2-counters")]
-                    crate::p2_work::leaf(id);
                     let node_context = contexts.get_mut(node_key(id));
                     taffy::compute_leaf_layout(
                         input,
@@ -645,8 +641,6 @@ impl TaffyLayoutEngine {
             return layout;
         }
 
-        #[cfg(feature = "p2-counters")]
-        crate::p2_work::computed(id.into());
         let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
         let layout_location = layout.location;
         let layout_size = layout.size;
