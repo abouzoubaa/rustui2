@@ -639,7 +639,11 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     if quotient.is_finite() {
         // Match GPUI's pointer path, which divides, rounds, and multiplies in f32.
         let grid = (min + quotient.round() * step).clamp(min, max);
-        return if (clamped - max).abs() < (clamped - grid).abs() { max } else { grid };
+        return if (clamped - max).abs() < (clamped - grid).abs() {
+            max
+        } else {
+            grid
+        };
     }
 
     // Preserve useful normalization for direct calls with subnormal steps even
@@ -1030,7 +1034,7 @@ mod tests {
     fn keyboard_adjustment_tracks_orientation_and_clamps_to_range() {
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "right", 5.0, 0.0, 10.0, 2.0),
-            Some(7.0)
+            Some(8.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "left", 1.0, 0.0, 10.0, 2.0),
@@ -1038,11 +1042,11 @@ mod tests {
         );
         assert_eq!(
             slider_keyboard_value(Axis::Vertical, "up", 5.0, 0.0, 10.0, 2.0),
-            Some(7.0)
+            Some(8.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Vertical, "down", 5.0, 0.0, 10.0, 2.0),
-            Some(3.0)
+            Some(4.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "home", 5.0, 0.0, 10.0, 2.0),
@@ -1515,6 +1519,25 @@ mod tests {
                 .unwrap();
             retained.read(app).state.clone()
         });
+        // L-0046: reach the same minimum-relative step through actual pointer and key events.
+        let point = |value: f32| {
+            window.update(|_, app| {
+                let bounds = state.read(app).bounds();
+                gpui::point(
+                    bounds.left() + bounds.size.width * ((value - 5.) / 90.),
+                    bounds.top() + bounds.size.height / 2.,
+                )
+            })
+        };
+        let start = point(50.);
+        let end = point(37.);
+        window.simulate_mouse_down(start, gpui::MouseButton::Left, Default::default());
+        window.simulate_mouse_move(end, Some(gpui::MouseButton::Left), Default::default());
+        window.simulate_mouse_up(end, gpui::MouseButton::Left, Default::default());
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "drag"));
+        window.update(|window, app| window.focus_next(app));
+        window.simulate_keystrokes("home right right right");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "keyboard"));
         // Window::handle_a11y_action is crate-private. Call exactly the function
         // registered by ThemedSlider's platform callbacks, including its emitted event.
         for (action, data, expected) in [
