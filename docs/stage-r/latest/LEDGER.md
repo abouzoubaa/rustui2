@@ -683,3 +683,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0049. The four v0.6.0 calendar controls passed. Keep the historical fixture for its original Kit version. The latest counterpart exercises equivalent selection, alignment, accessibility and date-limit assertions.
 
 - L-0199. The pinned analyzer reports E0658 for std::mem::DropGuard. The prior private representation performs the same notify, end_lease and finish_update operations in the same order on Drop. Neither the public methods nor the pinned compilers change.
+
+- L-0122. The v0.6.0 scene test passes with per-viewport replacement and per-frame clearing. Uniform lists now submit their revision, device-space row height, clip and offset under the original opt-in flags. Metal damage replay and performance acceptance remain in R-LATEST-2.

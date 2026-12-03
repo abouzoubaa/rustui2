@@ -238,6 +238,10 @@ pub struct GlobalElementId {
 pub(crate) struct PathHash(u64);
 
 impl PathHash {
+    pub(crate) fn as_u64(self) -> u64 {
+        self.0
+    }
+
     /// The hash of an empty id path.
     pub(crate) const EMPTY: Self = Self(0);
 
