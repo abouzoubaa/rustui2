@@ -649,3 +649,5 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 - L-0094. The dropdown refresh now uses the approved enabled-item wraparound algorithm and its regression test.
 
 - L-0192. Baseline prepares_diagonal_native_path_and_clipped_rect passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0193. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
