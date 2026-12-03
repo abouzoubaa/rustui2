@@ -560,7 +560,15 @@ impl Styled for Tree {
 
 impl RenderOnce for Tree {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus_handle = self.state.read(cx).focus_handle.clone();
+        let state = self.state.read(cx);
+        let disabled = state.entries.iter().all(TreeEntry::is_disabled);
+        let focus_handle = state.focus_handle.clone().tab_stop(!disabled);
+        if disabled && focus_handle.contains_focused(window, cx) {
+            window.focus_next(cx);
+            if focus_handle.contains_focused(window, cx) {
+                window.blur(cx);
+            }
+        }
         self.state.update(cx, |state, _| {
             state.render_item = self.render_item;
             state.list_style = self.list_style;
