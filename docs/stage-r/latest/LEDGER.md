@@ -1,6 +1,6 @@
 # R-LATEST migration ledger, part 1
 
-Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. Groups iii and iv belong to LEDGER-2. LEDGER-3 assigns the remaining tests and verifies the baseline. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
+Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. R-LATEST-1 inventories group iii. Each migration batch inventories the group iv callers it touches and proves its baseline tests. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
 
 JSON lists in the CSV store duplicate paths, package-relative paths (including both rename endpoints), and overlapping upstream commits. A verified test identity is attached only when provenance names it and its exact name appeared in the green check output.
 
@@ -10,13 +10,17 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 | --- | ---: | ---: | ---: | ---: |
 | dep | 30 | 0 | 0 | 30 |
 | i | 148 | 0 | 0 | 148 |
-| ii | 0 | 0 | 0 | 0 |
+| ii | 1 | 0 | 0 | 1 |
+| iii | 6 | 0 | 0 | 6 |
+| iv | 5 | 0 | 0 | 5 |
 
-All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Group ii emits a separate row only for a file without approved-patch attribution.
+All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Initial group ii coverage counted files in the v0.6.0 crate map. L-0179 records a source adaptation in the newly imported macro.
 
 ## Macro replacement
 
-L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The row stays unverified until the inspector builds and reflection test run. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
+L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The R-LATEST-1 debug fixture built Base and Component with inspector enabled. Both StyledExt invocation and reflected doc spacing passed. Full migration acceptance remains open. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
+
+The slider SetValue migration (L-0046) is pending an owner decision on how steps are counted. See [the failing compatibility case](KNOWN-FAILURES.md).
 
 ## Classification examples
 
