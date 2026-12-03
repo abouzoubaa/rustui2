@@ -464,3 +464,37 @@ fn declared_editor_row_invalidates_on_style_only_changes() {
         );
     }
 }
+
+#[test]
+fn metal_distinguishes_srgb_and_oklab_gradient_pixels() {
+    use gpui::{
+        Bounds, ColorSpace, ContentMask, Quad, ScaledPixels, linear_color_stop, linear_gradient,
+    };
+    let mut metal = gpui_apple::metal_renderer::MetalHeadlessRenderer::new().unwrap();
+    let gradient = linear_gradient(
+        90.,
+        linear_color_stop(rgb(0xff0000), 0.),
+        linear_color_stop(rgb(0x0000ff), 1.),
+    );
+    let bounds = Bounds::new(
+        point(ScaledPixels(8.), ScaledPixels(8.)),
+        size(ScaledPixels(32.), ScaledPixels(32.)),
+    );
+    let mut draw = |space| {
+        let mut scene = Scene::default();
+        scene.insert_primitive(Quad {
+            bounds,
+            content_mask: ContentMask { bounds },
+            background: gradient.color_space(space),
+            ..Default::default()
+        });
+        scene.finish();
+        metal
+            .render_scene_to_image(&scene, size(DevicePixels(48), DevicePixels(48)))
+            .unwrap()
+    };
+    let srgb = draw(ColorSpace::Srgb);
+    let oklab = draw(ColorSpace::Oklab);
+    assert_ne!(srgb.get_pixel(24, 24), oklab.get_pixel(24, 24));
+    assert_eq!(srgb.get_pixel(0, 0), oklab.get_pixel(0, 0));
+}

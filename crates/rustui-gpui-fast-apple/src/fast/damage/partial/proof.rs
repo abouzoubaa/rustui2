@@ -53,6 +53,45 @@ pub(in crate::fast::damage) fn partial_scene(case: &str, changed: bool) -> Resul
         0.,
     );
     match case {
+        "gradient interpolation" | "path gradient interpolation" => {
+            let bounds = box_at(12., 16., 48., 32.);
+            let space = if changed {
+                gpui::ColorSpace::Oklab
+            } else {
+                gpui::ColorSpace::Srgb
+            };
+            let background = gpui::linear_gradient(
+                90.,
+                gpui::linear_color_stop(gpui::rgb(0xff0000), 0.),
+                gpui::linear_color_stop(gpui::rgb(0x0000ff), 1.),
+            )
+            .color_space(space);
+            if case == "path gradient interpolation" {
+                let mut shape = gpui::PathBuilder::fill();
+                shape.move_to(gpui::point(gpui::px(12.), gpui::px(16.)));
+                shape.line_to(gpui::point(gpui::px(60.), gpui::px(16.)));
+                shape.line_to(gpui::point(gpui::px(12.), gpui::px(48.)));
+                shape.close();
+                scene.insert_primitive(gpui::PaintedPath::new(
+                    shape.build()?,
+                    1.,
+                    gpui::ContentMask {
+                        bounds: gpui::Bounds::new(
+                            gpui::point(gpui::px(0.), gpui::px(0.)),
+                            gpui::size(gpui::px(256.), gpui::px(256.)),
+                        ),
+                    },
+                    background,
+                ));
+            } else {
+                scene.insert_primitive(gpui::Quad {
+                    bounds,
+                    content_mask: gpui::ContentMask { bounds },
+                    background,
+                    ..Default::default()
+                });
+            }
+        }
         "row hover" => {
             for row in 0..3 {
                 quad(

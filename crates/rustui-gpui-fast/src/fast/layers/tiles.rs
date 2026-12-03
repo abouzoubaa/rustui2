@@ -361,7 +361,8 @@ fn hash_edges(edges: &Edges<ScaledPixels>, hasher: &mut FxHasher) {
     hash_f32(edges.left.0, hasher);
 }
 
-fn hash_background(background: &Background, hasher: &mut FxHasher) {
+/// Hash the shader inputs of a background for tile reuse and retained damage.
+pub fn hash_background(background: &Background, hasher: &mut FxHasher) {
     hasher.write_u8(background.tag as u8);
     hasher.write_u8(background.color_space as u8);
     hash_hsla(&background.solid, hasher);

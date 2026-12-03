@@ -265,12 +265,12 @@ impl Key {
             .u(t.bounds.size.height.0 as u64)
     }
 
-    /// A background: its colour, or for a gradient (rare) its description.
+    /// Keep the common solid case small and use the tile renderer’s full key for other paints.
     fn background(mut self, background: &Background) -> Key {
         match background.as_solid() {
             Some(color) => self.u(0).color(&color),
             None => {
-                format!("{background:?}").hash(&mut self.0);
+                gpui::hash_damage_background(background, &mut self.0);
                 self
             }
         }

@@ -508,10 +508,14 @@ pub fn painted_path_key(path: &PaintedPath) -> (DrawOrder, u64) {
         path.bounds.origin.y.0,
         path.bounds.size.width.0,
         path.bounds.size.height.0,
+        path.paint.bounds.origin.x.0,
+        path.paint.bounds.origin.y.0,
+        path.paint.bounds.size.width.0,
+        path.paint.bounds.size.height.0,
     ] {
         value.to_bits().hash(&mut hasher);
     }
-    format!("{:?}", path.paint.color).hash(&mut hasher);
+    crate::fast::layers::tiles::hash_background(&path.paint.color, &mut hasher);
     (path.paint.even_odd == true.into()).hash(&mut hasher);
     (path.order, hasher.finish())
 }

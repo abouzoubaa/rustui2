@@ -151,6 +151,8 @@ pub use fast::layers::scene::{
     decode_layer_tile, layer_tile_id, layer_tile_texture_id, painted_path_key,
 };
 #[doc(hidden)]
+pub use fast::layers::tiles::hash_background as hash_damage_background;
+#[doc(hidden)]
 pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 #[doc(hidden)]
 pub use fast::present_hint::fast_present_required;

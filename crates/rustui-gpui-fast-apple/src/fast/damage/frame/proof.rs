@@ -393,6 +393,8 @@ impl MetalRenderer {
         let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         objc2::rc::autoreleasepool(|_| {
             for case in [
+                "gradient interpolation",
+                "path gradient interpolation",
                 "row hover",
                 "caret blink",
                 "card move",
