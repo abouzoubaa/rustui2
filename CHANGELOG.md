@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record the Fast macro migration, pin the v0.6.0 public API snapshots, and inventory consumer compatibility cases.
+
 - Docs: align Stage R with the owner-approved GPUI Fast-only architecture and R-UNIFY phase.
 
 - Inventory RustUI’s approved patches and record the remaining GPUI Pre dependency edges for the Fast and Kit migration.

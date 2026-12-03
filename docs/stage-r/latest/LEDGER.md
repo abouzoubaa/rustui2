@@ -8,11 +8,15 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 
 | Group | Items | NOT FOUND purposes | likely-solved-upstream | unverified |
 | --- | ---: | ---: | ---: | ---: |
-| dep | 29 | 0 | 0 | 29 |
+| dep | 30 | 0 | 0 | 30 |
 | i | 148 | 0 | 0 | 148 |
 | ii | 0 | 0 | 0 | 0 |
 
 All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Group ii emits a separate row only for a file without approved-patch attribution.
+
+## Macro replacement
+
+L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The row stays unverified until the inspector builds and reflection test run. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
 
 ## Classification examples
 
