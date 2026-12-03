@@ -129,6 +129,8 @@ pub use elements::*;
 pub use executor::*;
 #[doc(hidden)]
 pub use fast::app_borrow::app_is_borrowed;
+pub use fast::latency_breakdown::fast_latency_tick;
+pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 pub use fast::edit_present::{fast_draw_first_enabled, fast_g5_profile_enabled, fast_immediate_enabled};
 pub use fast::composition::{
     ComposedScene, ComposedSceneLayer, CompositionSurfaceId, CompositionSurfaceKind,

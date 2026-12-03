@@ -41,6 +41,8 @@ pub(crate) mod path_cache;
 pub(crate) mod pointer;
 pub(crate) mod edit_present;
 pub(crate) mod owner_present;
+pub(crate) mod latency_breakdown;
+pub(crate) mod native_scheduler;
 pub(crate) mod retained;
 pub(crate) mod rounded_clip;
 pub(crate) mod rounded_clip_scene;
