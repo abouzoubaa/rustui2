@@ -429,6 +429,7 @@ impl ColorPickerView {
                     .child(
                         TabBar::new("color-picker-mode")
                             .segmented()
+                            .keyboard_managed_by_parent()
                             .selected_index(displayed_tab)
                             .on_click(move |index: &usize, _, cx| {
                                 if let Some(logical) = color_mode_index(*index, direction) {
@@ -798,7 +799,7 @@ fn keyboard_color_slider(id: &'static str, state: &gpui::Entity<SliderState>) ->
             }
             cx.stop_propagation();
         })
-        .child(GpuiSlider::new(state).w_full())
+        .child(GpuiSlider::new(state).tab_stop(false).w_full())
 }
 
 // The two-mode display mapping is its own inverse.
@@ -971,6 +972,8 @@ impl View for ColorPickerView {
         });
         let trigger = GpuiButton::new(format!("{identity}:trigger"))
             .secondary()
+            // The enclosing Base picker owns the trigger's keyboard stop.
+            .tab_stop(false)
             .disabled(self.disabled)
             .with_size(if self.compact {
                 Size::Small

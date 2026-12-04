@@ -257,6 +257,7 @@ pub struct Tabs {
     base: gpui::Stateful<Div>,
     style: StyleRefinement,
     axis: Axis,
+    keyboard_managed_by_parent: bool,
     children: SmallVec<[AnyElement; 2]>,
 }
 
@@ -267,6 +268,7 @@ impl Tabs {
             base: div().id(id.clone()),
             style: StyleRefinement::default(),
             axis: Axis::Horizontal,
+            keyboard_managed_by_parent: false,
             children: SmallVec::new(),
             id,
         }
@@ -276,6 +278,13 @@ impl Tabs {
     /// vertical (Up/Down). Assistive technology hears the same orientation.
     pub fn axis(mut self, axis: Axis) -> Self {
         self.axis = axis;
+        self
+    }
+
+    /// The enclosing control provides the tab stop and key handling.
+    #[doc(hidden)]
+    pub fn keyboard_managed_by_parent(mut self) -> Self {
+        self.keyboard_managed_by_parent = true;
         self
     }
 }
@@ -293,7 +302,7 @@ struct TabEntry {
 type TabRegistry = Rc<RefCell<Vec<TabEntry>>>;
 
 thread_local! {
-    static TAB_LIST_STACK: RefCell<Vec<TabRegistry>> = const { RefCell::new(Vec::new()) };
+    static TAB_LIST_STACK: RefCell<Vec<Option<TabRegistry>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Wraps a tab list so the tabs rendered while it lays out register with it.
@@ -304,13 +313,13 @@ thread_local! {
 /// so tabs nested in wrappers or lists still count, and the registry always
 /// matches what was rendered last.
 struct TabListScope {
-    registry: TabRegistry,
+    registry: Option<TabRegistry>,
     inner: AnyElement,
 }
 
 impl TabListScope {
     fn current() -> Option<TabRegistry> {
-        TAB_LIST_STACK.with(|stack| stack.borrow().last().cloned())
+        TAB_LIST_STACK.with(|stack| stack.borrow().last().cloned().flatten())
     }
 }
 
@@ -333,7 +342,9 @@ impl Element for TabListScope {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, ()) {
-        self.registry.borrow_mut().clear();
+        if let Some(registry) = &self.registry {
+            registry.borrow_mut().clear();
+        }
         TAB_LIST_STACK.with(|stack| stack.borrow_mut().push(self.registry.clone()));
         let layout_id = self.inner.request_layout(window, cx);
         TAB_LIST_STACK.with(|stack| stack.borrow_mut().pop());
@@ -349,7 +360,9 @@ impl Element for TabListScope {
         window: &mut Window,
         cx: &mut App,
     ) {
-        sync_tab_stops(&self.registry.borrow(), window, cx);
+        if let Some(registry) = &self.registry {
+            sync_tab_stops(&registry.borrow(), window, cx);
+        }
         self.inner.prepaint(window, cx);
     }
 
@@ -490,8 +503,17 @@ impl RenderOnce for Tabs {
             base,
             style,
             axis,
+            keyboard_managed_by_parent,
             children,
         } = self;
+
+        let base = tab_list(base, axis).children(children).refine_style(&style);
+        if keyboard_managed_by_parent {
+            return TabListScope {
+                registry: None,
+                inner: base.into_any_element(),
+            };
+        }
 
         // The registry outlives the frame so the key handler sees the tabs
         // rendered last, in the same order the user sees them.
@@ -507,12 +529,8 @@ impl RenderOnce for Tabs {
         };
 
         TabListScope {
-            registry,
-            inner: tab_list(base, axis)
-                .on_key_down(key_handler)
-                .children(children)
-                .refine_style(&style)
-                .into_any_element(),
+            registry: Some(registry),
+            inner: base.on_key_down(key_handler).into_any_element(),
         }
     }
 }
