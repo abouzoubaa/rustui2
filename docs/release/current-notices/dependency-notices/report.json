@@ -1,7 +1,7 @@
 {
   "complete_license_or_compatibility_claim": false,
   "inputs": {
-    "cargo_lock_sha256": "9a8c884139df9fc5771232a485ee27adedf7c76ba7ca1db62f1cb142a8f9f9df",
+    "cargo_lock_sha256": "c7b3059cf756b836ec2b6e419aa2a0dcfca33a9e52d5858ca77dcb4e8cad1fad",
     "supplement_manifest_sha256": "c76f63b4852345898bd8558cdd9bb8253e157a8c849ba8be582a90a311cd8426"
   },
   "packages": [
@@ -27,7 +27,7 @@
     {
       "license_expression": "MIT",
       "manifest_path": "repository:crates/rustui/Cargo.toml",
-      "manifest_sha256": "baa80a15a6318393c02a8fd088cd8e80e04935bbd10dfedca00f31291c3b5ebf",
+      "manifest_sha256": "5ef5398c871119737fb2206f75262bfb3acd3a3b230e845116a9ee8dd71863ee",
       "name": "rustui",
       "notice_review_notes": [],
       "notices": [
