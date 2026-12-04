@@ -394,8 +394,32 @@ fn collect_fold_children(
 /// VS Code and Zed do) or more code follows the node on that row (`) t; SELECT 1`).
 fn fold_range_for_node(node: tree_sitter::Node, text: &Rope) -> Option<FoldRange> {
     let start = node.start_position().row;
-    let end = node.end_position().row;
-    fold_range_at(text, start, end, node.end_byte())
+    let mut end = node.end_position().row;
+    let mut end_byte = node.end_byte();
+    if node.has_changes() && end > start {
+        #[cfg(feature = "tree-sitter-rust")]
+        if node.kind() == "line_comment" && *node.language() == tree_sitter_rust::LANGUAGE.into() {
+            // The edited tree may still treat text on both sides of an
+            // inserted newline as one comment. Neither line can fold it.
+            return None;
+        }
+
+        // Tree::edit can extend a node over whitespace inserted at its
+        // trailing boundary. Keep that synthetic row out of provisional
+        // gutter geometry until the worker returns a fresh tree.
+        let bytes = text.try_slice(node.byte_range()).ok()?;
+        let trailing = bytes
+            .chars_at(bytes.len())
+            .reversed()
+            .take_while(char::is_ascii_whitespace)
+            .count();
+        end_byte -= trailing;
+        end = text.byte_to_line_idx(end_byte, LineType::LF);
+    }
+    if end <= start {
+        return None;
+    }
+    fold_range_at(text, start, end, end_byte)
 }
 
 fn fold_range_at(text: &Rope, start: usize, end: usize, end_byte: usize) -> Option<FoldRange> {
@@ -509,6 +533,49 @@ mod tests {
 #[cfg(all(test, feature = "tree-sitter-rust"))]
 mod scoped_fold_tests {
     use super::*;
+
+    #[test]
+    fn newline_at_type_item_end_does_not_create_a_provisional_fold() {
+        let source = "pub type Micros = u64;// G0 source block 0\nfn f() {\n let x = 1;\n}\n";
+        let offset = source.find(";//").unwrap() + 1;
+        assert_no_provisional_fold_at_newline(source, offset, "type_item");
+    }
+
+    #[test]
+    fn newline_between_line_comments_does_not_create_a_provisional_fold() {
+        let source = "// Timing limits for a motion recorder.// G0 source block 0\nfn f() {\n let x = 1;\n}\n";
+        let offset = source.find(".//").unwrap() + 1;
+        assert_no_provisional_fold_at_newline(source, offset, "line_comment");
+    }
+
+    fn assert_no_provisional_fold_at_newline(source: &str, offset: usize, kind: &str) {
+        let edited = format!("{}\n{}", &source[..offset], &source[offset..]);
+        let text = Rope::from(edited.as_str());
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_rust::LANGUAGE.into())
+            .unwrap();
+        let mut provisional = parser.parse(source, None).unwrap();
+        provisional.edit(&InputEdit {
+            start_byte: offset,
+            old_end_byte: offset,
+            new_end_byte: offset + 1,
+            start_position: Point::new(0, offset),
+            old_end_position: Point::new(0, offset),
+            new_end_position: Point::new(1, 0),
+        });
+        let first = provisional.root_node().named_child(0).unwrap();
+        assert_eq!(first.kind(), kind);
+        assert!(first.has_changes());
+        assert_eq!(first.end_position().row, 1);
+        let parsed = parser.parse(&edited, None).unwrap();
+        let expected = extract_fold_ranges_in_rows(&parsed, &text, 0..=5);
+        assert!(!expected.is_empty(), "retain the genuine function fold");
+        assert_eq!(
+            extract_fold_ranges_in_rows(&provisional, &text, 0..=5),
+            expected
+        );
+    }
 
     #[test]
     fn seeking_fold_children_preserves_ranges_and_edit_boundaries() {
