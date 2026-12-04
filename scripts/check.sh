@@ -30,6 +30,7 @@ RUSTUI_P2_COUNTERS=1 run_test_group "Work-counter assertions" pinned_cargo test 
 
 if [[ "$(uname -s)" == Darwin ]]; then
   run_test_group "Native rendering fixtures" pinned_cargo test --no-fail-fast -p rustui --test gpui_bidi_input_hit --test rendering_parity --locked --offline
+  RUSTUI_G5_PROFILE=1 run_test_group "Editor first-paint guards" pinned_cargo test -p rustui-lab --lib --features headless-bench --locked --offline first_paint_tests -- --test-threads=1
 fi
 
 # Each workload runs in its own process. Stage its allocator inputs before building.

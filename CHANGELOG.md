@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Measure the editor’s tab stop on demand during wrapping so tab-free edits keep their first painted caret without shaping an unused space.
+
 - Add opt-in diagnostics for unsplit rounded quads and cached Metal interiors, with native pixel and work-count tests for clipping, overdraw and scrolling.
 
 - Cache unscaled CoreText face metrics across syntax runs and use single-word sort keys for glyph batches when the draw order, atlas texture and tile IDs, and input index each fit 16 bits.

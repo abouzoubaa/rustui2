@@ -1,0 +1,131 @@
+{
+  "arabic-preedit": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "6c84ac855887d2e775869c1ea6a98cc82ac123cdfc3b2bdd2c2e248263c6ba2c",
+      "after_sha256": "6c84ac855887d2e775869c1ea6a98cc82ac123cdfc3b2bdd2c2e248263c6ba2c",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    }
+  },
+  "block-close-first": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "da3d3684699528fcaa51d09eb53e5102382040556ad585bddf695b7978490c1c",
+      "after_sha256": "da3d3684699528fcaa51d09eb53e5102382040556ad585bddf695b7978490c1c",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "2f91ce4b71440f2849651bfc321a16bf2e5744349b069b562760b9a0a6d66668",
+      "after_sha256": "561681cfadfcfa0a95955c1b2c8b5d2fa92e9cf74c42d9aa541a9838527ec12e",
+      "pixels_differing": 44664,
+      "bounds": [
+        2302,
+        66,
+        2333,
+        1461
+      ],
+      "max_channel_delta": 3
+    }
+  },
+  "block-close-settled": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "78406eddf7538447a5fa50b65ac2b79a92cedf79a2708f85433e54610e5de268",
+      "after_sha256": "78406eddf7538447a5fa50b65ac2b79a92cedf79a2708f85433e54610e5de268",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "4855578d08739ebb66238ce797831104c4c86ae27887457738d53ce05772e177",
+      "after_sha256": "d1ea21e4d861b7de07c43ab4d7ad6e322c2325aa772824d7a2216caef8b55c62",
+      "pixels_differing": 1588,
+      "bounds": [
+        2302,
+        66,
+        2326,
+        1461
+      ],
+      "max_channel_delta": 20
+    }
+  },
+  "japanese-preedit": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "cccd61736ac8fbd2b6e3895d216103663d5d3ed4aa272cb003a0a0f984741e09",
+      "after_sha256": "cccd61736ac8fbd2b6e3895d216103663d5d3ed4aa272cb003a0a0f984741e09",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    }
+  },
+  "newline-middle-first": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "be63e3f993e126c53337f6bbe9b408ca685f052b101b641d57926613dfc01d8b",
+      "after_sha256": "be63e3f993e126c53337f6bbe9b408ca685f052b101b641d57926613dfc01d8b",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "844113204000b334400e3e75cdbc88198bac3b655ed78f3eacd49c0c08ac5e6a",
+      "after_sha256": "844113204000b334400e3e75cdbc88198bac3b655ed78f3eacd49c0c08ac5e6a",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    }
+  },
+  "newline-middle-settled": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "2f21cf2740deaadb55a952e0490fe023d602fc448007b1c08987d79e61d3ed7d",
+      "after_sha256": "2f21cf2740deaadb55a952e0490fe023d602fc448007b1c08987d79e61d3ed7d",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "f66184f0f6f83d2f451c81a65a78ccbf1fde3d1fa07eb10f53705c404772334a",
+      "after_sha256": "844113204000b334400e3e75cdbc88198bac3b655ed78f3eacd49c0c08ac5e6a",
+      "pixels_differing": 8,
+      "bounds": [
+        2314,
+        721,
+        2325,
+        800
+      ],
+      "max_channel_delta": 1
+    }
+  },
+  "string-close-first": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "ca3ba1ded9a95b527a6ebd468409ebac2126a2257b3044c545352adc4032612f",
+      "after_sha256": "ca3ba1ded9a95b527a6ebd468409ebac2126a2257b3044c545352adc4032612f",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "6530322e8f87e446b2e7fcca9183225c9f8e0f0254ea0a3c26c346c226b0d2cc",
+      "after_sha256": "6530322e8f87e446b2e7fcca9183225c9f8e0f0254ea0a3c26c346c226b0d2cc",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    }
+  },
+  "string-close-settled": {
+    "synchronized_scrollbar_clock": {
+      "before_sha256": "c571a9fa81bcc3b9a2108bd41391af2546208ea5dbb8a6e6d588e72e01e4d3b8",
+      "after_sha256": "c571a9fa81bcc3b9a2108bd41391af2546208ea5dbb8a6e6d588e72e01e4d3b8",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "independent_clock": {
+      "before_sha256": "c822a5f3e7d9abdeeb28dd58c480244c0c218776c8beaba2c1e228244f265820",
+      "after_sha256": "c822a5f3e7d9abdeeb28dd58c480244c0c218776c8beaba2c1e228244f265820",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    }
+  }
+}

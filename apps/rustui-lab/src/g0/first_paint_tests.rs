@@ -207,6 +207,34 @@ fn wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels() {
         let editor = fixture.editor.as_ref().unwrap().clone();
         let start = source.encode_utf16().count();
         fixture.window.update(|w, app| {
+            // Exercise real proportional digits and ligatures in the editor's font.
+            let face = [".SystemUIFont", "Avenir Next", "Georgia", "Times New Roman"]
+                .into_iter()
+                .find(|family| {
+                    let system = w.text_system();
+                    let font = gpui::font(*family);
+                    let id = system.resolve_font(&font);
+                    let size = gpui::px(14.);
+                    if system.layout_width(id, size, '1') == system.layout_width(id, size, '8') {
+                        return false;
+                    }
+                    let run = gpui::TextRun {
+                        len: 3,
+                        font,
+                        ..Default::default()
+                    };
+                    let layout = system.layout_line("ffi", size, &[run], None);
+                    layout
+                        .runs
+                        .iter()
+                        .map(|run| run.glyphs.len())
+                        .sum::<usize>()
+                        < 3
+                })
+                .expect("a native font with proportional digits and an ffi ligature");
+            rustui::gpui_component::Theme::global_mut(app).mono_font_family = face.into();
+            w.refresh();
+            w.draw(app).clear(app);
             editor.update(app, |state, cx| {
                 state.set_soft_wrap(true, w, cx);
                 state.replace_and_mark_text_in_range(Some(start..start), marked, Some(1..1), w, cx);
@@ -230,6 +258,14 @@ fn wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels() {
                 assert_ne!(left.left(), caret.left());
                 assert_eq!(left.top(), caret.top());
                 assert!(input.intersects(&caret));
+                let tab = source[..source.find('\t').unwrap()].encode_utf16().count();
+                let before_tab = state.bounds_for_range(tab..tab, input, w, cx).unwrap();
+                let after_tab = state
+                    .bounds_for_range(tab + 1..tab + 1, input, w, cx)
+                    .unwrap();
+                assert_eq!(before_tab.top(), after_tab.top());
+                assert!(before_tab.left() < after_tab.left());
+
                 assert!(
                     state.display_map().wrap_row_count() > state.display_map().buffer_line_count()
                 );

@@ -89,6 +89,18 @@ Exact-code CI first stopped at the formatting check in [rendering_parity.rs, lin
 
 The additional Apple crate lib-test invocation stops before executing the pointer-identity unit test. `src/fast/layers/tests.rs:31` expects the upstream sibling `gpui` directory. Recreating the original Core and Linux source locations in a scratch tree exposed missing upstream test-font assets (`src/fast/color_bitmap_fonts.rs:51`, `src/fast/font_fallbacks.rs:95`). This is a test-fixture packaging failure. The normal native workspace fixture independently rendered and replayed the same scene with a real cached Metal buffer, checked byte-identical pixels, and verified the upload count stayed constant.
 
+### R-PERF-1d editor first paint
+
+L-0202 stays open for owner visual approval. In each of four 401-frame sequences (two typing modes, light and dark), the candidate matches the pre-ticket build on every full Metal frame. Against v0.6.0, text and caret match 401/401 and full-frame RGBA matches 0/401. Replaying the same scenes after removing only the indent-guide primitive yields 401/401 matching images per sequence. Both exact typing workloads remain at 451 views, 4,045 layout nodes and 6,760 prepaints against budgets of 452, 4,048 and 6,764. All nine injected-work controls still reject extra work.
+
+On the isolated tab-stop change, middle Enter Immediate remains PENDING for both comparisons. Identical candidate binaries differed by +3.97% CPU. The candidate’s descriptive median was 0.886 ms/key in the blocks collected for the qualified Total timer, above the 0.831 target. Middle Enter Total gained against v0.6.0. Block-close Immediate and Total were inconclusive against v0.6.0. Both string-close comparisons against v0.6.0 remain pending after failed A/A. Warm typing also remains pending because candidate Immediate failed its control. The native probe identified the eliminated space measurement on the tagged engine as well. The remaining window-only shape counts preserve the original gap. [Individual A/A and scored pairs](editor-1d/README.md#paired-headless-cpu-and-wall-results)
+
+The independent unmodified P3b gate qualified all 14 rows on its first control. Nine passed. The five qualified failures are middle Enter Immediate, block-close Immediate and Total, string-close Immediate and log append. Middle Enter measured 0.8908 ms CPU/key and 0.8189 ms wall p10. Both absolute limits and the owner’s 0.831 ms CPU target remain blocking. The isolated comparisons and the original absolute gate use independent binaries and controls. [Original limits and measurements](editor-1d/p3b.json)
+
+On the implementation head `ea8d92966`, hosted Linux and Windows passed. Source CI’s first real failure was the existing typing work assertion, 451 measured views against 452 required. The same check then reported both typing modes’ node and prepaint mismatches. All nine injected operations were rejected. This is a test failure. [Exact-head source job](https://github.com/abouzoubaa/rustui2/actions/runs/47437777338/job/145407475268) · [Budget assertion](../../../scripts/check_work_budgets.py#L39)
+
+[Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [All frames and paint inputs](editor-1d/README.md) · [Timing disposition](LEDGER.md#r-perf-1d-editor-first-paint)
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)

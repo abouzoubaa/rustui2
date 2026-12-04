@@ -1324,3 +1324,50 @@ Separate release builds timed the foreground thread inside [uncached line shapin
 A causal fraction attributable to shaping requires isolating the extra shaping without delaying visible content. That belongs to R-PERF-1d. The two scopes above have different clocks and baselines; subtracting their medians would not identify a residual cause.
 
 Across the full check, 1,912 Rust tests passed and seven were ignored. Seven normal Lab budgets passed, both typing budgets failed and all nine injected-work controls rejected extra work. Total: **1,928 passed, two failed, seven ignored** (exit 1). The public API gate and report exited 0; the Fast/Kit report exactly matched the existing reference. The four locked dependency graphs each contained zero Zed engines. No timing row or performance ledger item was closed.
+
+## R-PERF-1d editor first paint
+
+L-0202 remains open. The first-paint trace identified a per-edit CoreText space measurement in the wrap pass. Its tab stop was unused in all three tab-free edit fixtures. Commit `ea8d92966` makes the scratch text system and its tab stop local lazy values, shared only within that wrap pass. v0.6.0 also computed this tab stop. The window-only middle-Enter counts remain one on the tag and six on the candidate. The previous-frame row and glyph caches retain their existing keys and bounds. Kit still reveals the new caret in its first painted revision.
+
+The pre-ticket count test detected one avoidable shape on block close. On the candidate the same test detected zero through first paint and settlement on each edit. The native fixture compared source, selection and visible caret on middle Enter, block close and string close. All six delimiter RGBA frames and both Arabic and Japanese preedit images matched the pre-ticket source at identical scrollbar animation times. The full-shape verifier also passed on the three delimiter edits. The native Rust and JSON syntax-style regressions passed in the workspace suite.
+
+[Per-string trace, native tests and capture method](editor-1d/README.md) · [Full-surface delimiter and preedit comparisons](editor-1d/delimiter-pixels.json)
+
+| First paint | Shape misses | Cache lookup | Numeric assembly¹ | Input fonts | CoreText line | Output fonts | Glyph copy | Row reuse² | Editor prepaint² | Editor paint² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| newline-middle | 2 / 7 / 6 | 17.7 / 21.9 / 21.7 | 0.0 / 5.2 / 5.6 | 3.7 / 27.3 / 27.6 | 6.8 / 26.1 / 30.0 | 0.9 / 5.5 / 5.8 | 0.5 / 4.8 / 4.4 | 33.7 / 100.3 / 118.4 | 441.6 / 565.2 / 593.4 | 164.1 / 180.8 / 183.9 |
+| block-close | 3 / 6 / 5 | 18.0 / 21.9 / 21.7 | 0.0 / 3.7 / 3.5 | 6.4 / 18.4 / 16.6 | 11.3 / 17.7 / 18.4 | 1.7 / 2.9 / 2.8 | 1.4 / 2.4 / 2.5 | 35.4 / 65.5 / 75.4 | 444.1 / 533.0 / 545.0 | 187.3 / 197.6 / 205.7 |
+| string-close | 3 / 6 / 5 | 18.3 / 21.7 / 21.8 | 0.0 / 3.8 / 4.2 | 10.5 / 31.9 / 27.5 | 16.6 / 30.0 / 23.2 | 3.1 / 6.6 / 5.6 | 2.7 / 5.6 / 4.8 | 45.4 / 97.5 / 94.2 | 468.8 / 569.2 / 565.1 | 191.3 / 196.3 / 189.3 |
+
+Values are v0.6.0 / pre-ticket / candidate. Times are median foreground thread CPU in microseconds. ¹ Includes assembly overhead after subtracting measured native digit and pair probes. ² Inclusive scopes overlap their child timers. The counters include dispatch and both prepaints when a pre-edit draw precedes the changed revision.
+
+Measured CPU for the removed one-space metric, before the change:
+
+| Edit | Attributed string and fonts | CTLine | Output font | Glyph copy |
+| --- | ---: | ---: | ---: | ---: |
+| newline-middle | 5.17 µs | 5.38 µs | 0.79 µs | 0.46 µs |
+| block-close | 5.00 µs | 4.46 µs | 0.83 µs | 0.42 µs |
+| string-close | 5.67 µs | 5.58 µs | 0.92 µs | 0.42 µs |
+
+On the pre-ticket middle Enter, inclusive row handling cost 33.3 µs for `value_5004` and 27.3 µs for `value_5005`. Both were cold source rows. A scratch one-row reduction in the lookahead shifted the cold rows and labels and left the miss count unchanged. The first edit’s native stack was `DisplayMap::on_text_changed → TextWrapper::update_wrapped_ranges → WindowTextSystem::layout_width → LineShaping::shape_line`.
+
+[Build identities and flags](editor-1d/builds.json) · [String-level counters and timings](editor-1d/first-paint-items.csv) · [Eleven per-edit samples after warmup](editor-1d/first-paint-profile.json)
+
+The public RustUI API gate exited 0. The Fast/Kit report exited 0 and its 703,316 bytes match the [committed reference report](public-api/reports/R-LATEST-4.txt). The locked default dependency graphs contain zero Zed-engine crates across 476 macOS, 555 Linux, 447 Windows and 428 static wasm32 packages.
+
+| Row | vs v0.6.0, CPU / wall p10 | vs pre-ticket, CPU / wall p10 | Candidate CPU ms/key¹ |
+| --- | --- | --- | ---: |
+| newline-middle.immediate | PENDING (candidate A/A) | PENDING (candidate A/A) | 0.8856 |
+| newline-middle.total | GAIN (-7.85% / -7.44%) | INCONCLUSIVE (-0.63% / -0.42%) | 3.7257 |
+| block-close.immediate | INCONCLUSIVE (+2.71% / +3.02%) | INCONCLUSIVE (-1.38% / -1.01%) | 0.8418 |
+| block-close.total | INCONCLUSIVE (+0.99% / +1.64%) | NEUTRAL (-0.19% / -0.31%) | 15.1621 |
+| string-close.immediate | PENDING (tag/candidate A/A) | PENDING (candidate A/A) | 0.8777 |
+| string-close.total | PENDING (tag A/A) | NEUTRAL (-0.79% / -0.60%) | 12.0263 |
+| typing.immediate | PENDING (candidate A/A) | PENDING (candidate A/A) | — |
+| typing.total | PENDING (warm companion timer A/A) | PENDING (warm companion timer A/A) | — |
+
+¹ Candidate CPU is descriptive for a timer whose A/A failed. A qualified companion timer can generate observations for that fixture. In the independent P3b run all 14 rows qualified on the first A/A. Middle Enter Immediate measured **0.8908 ms CPU/key** and 0.8189 ms wall p10. The owner target is 0.831 ms CPU/key against the 0.807 reference.
+
+Nine original P3b rows passed. Middle Enter Immediate exceeded CPU and wall limits. Block-close Immediate exceeded its wall limit, block-close Total exceeded both, string-close Immediate exceeded both, and log append exceeded its wall limit. These five remain blocking. The prior R-PERF-1c run had nine passes, four qualified failures and one unqualified row. Both original typing work gates remain open. The source suite including the new native guard group reported 1,931 passed, two failed and seven ignored. All nine injected-work controls rejected the extra operation, including frame 224 in both typing modes. No performance ledger item closed. Calendar remains a separate R-PERF-2 blocker.
+
+[Original ceilings, absolute readings and controls](editor-1d/p3b.json) · [All A/A and five-pair values](editor-1d/matched.json)
