@@ -849,3 +849,37 @@ The public RustUI snapshot gate passes. The Fast/Kit API report matches the [R-L
 The native behavior checks exercise the current Fast/Kit source. Keep the historical exact-replay fixtures on v0.6.0. The legacy select-title fixture still requests the older 0.7.3 vendor tree, and two legacy slider subtests request flat manifest paths absent at the tag. Their original failures are recorded as historical fixture gaps. The live select and slider tests exercise the corresponding behaviors directly. The earlier viewport and modal focus tests remain active.
 
 L-0197 and L-0202 keep the Lab log oracle behind RustUI’s macOS test-support feature. PR #8’s native preflight flagged a direct Lab dev-dependency on `gpui-fast-apple`. The Lab now uses the same CoreText and independent Metal renderer factory through a hidden RustUI test context. The only removed lockfile edge was the Lab’s direct reference, which restores the existing release notice binding. The unchanged dependency-boundary guard and native release preflight pass, including all 1,000 vendor origins.
+
+The locked native release controls passed on the branch (19 tests). The same 19 checks passed on the tagged baseline across the original suite and the four new or newly wired fixtures. The wider native widget and theme selection ran 166 passing cases on the tag with one manual timing case ignored. Keep L-0043’s scroll-bounce visual proof and the light/dark screen comparison open for visual validation.
+
+### R-LATEST-6 warm headless typing
+
+The frozen v0.6.0 and branch releases used the same 10,000-line document, 200-key warm batches, shipping G5 profile and disabled damage. Each arm measured 2,000 keys. Each version warmed up separately. Tagged A/A initially exceeded ±3% for Immediate CPU (−3.38%). Its one retry qualified at −0.90% Immediate CPU and −0.68% Total CPU, with both wall p10 changes below 0.5%. Branch A/A qualified on its first attempt at +1.34% Immediate CPU and +0.15% Total CPU, with both wall p10 changes below 0.5%. Five paired comparisons alternated tag/branch order.
+
+| Pair | Immediate CPU ms/key | Immediate wall p10 ms/key | Total CPU ms/key | Total wall p10 ms/key |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.3592 → 0.4115 (+14.55%) | 0.2973 → 0.3559 | 1.6661 → 1.8401 (+10.44%) | 1.0840 → 1.2118 |
+| 2 | 0.3574 → 0.4102 (+14.80%) | 0.2966 → 0.3567 | 1.6588 → 1.8349 (+10.62%) | 1.0800 → 1.2127 |
+| 3 | 0.3534 → 0.4078 (+15.40%) | 0.2972 → 0.3550 | 1.6500 → 1.8285 (+10.82%) | 1.0808 → 1.2130 |
+| 4 | 0.3534 → 0.4119 (+16.55%) | 0.2947 → 0.3546 | 1.6541 → 1.8289 (+10.57%) | 1.0793 → 1.2080 |
+| 5 | 0.3667 → 0.4027 (+9.82%) | 0.2954 → 0.3535 | 1.6845 → 1.8171 (+7.87%) | 1.0818 → 1.2053 |
+
+The median paired CPU regression was **+14.80% Immediate** and **+10.57% Total**. Each pair exceeded +3% on both timings. Keep the performance ledger items open. The comparison covers the whole migration branch. A separate isolated measurement would be needed to attribute the change to an item. The original tagged `scripts/check.sh --perf` run passed after its one permitted retry for Immediate CPU.
+
+#### P3b ceiling check
+
+The same Mac ran the tagged and migrated `scripts/check.sh --perf` sequentially. The tagged run passed after one retry. The branch exited 1. Each reported miss below passed the identical-binary ±3% control. Block-close Immediate was excluded from judgment because its p10 wall control differed by −3.54%. The script stopped on qualified regressions.
+
+| Metric | CPU measured / cap (ms) | Wall p10 measured / cap (ms) |
+| --- | ---: | ---: |
+| Typing Immediate | 0.4077 / 0.3731 | 0.3570 / 0.3029 |
+| Typing Total | 1.8345 / 1.7398 | 1.2167 / 1.1138 |
+| Newline middle Immediate | 0.9273 / 0.8505 | 0.8589 / 0.7719 |
+| Newline middle Total | 4.2936 / 4.1764 | 4.0347 / 3.8800 |
+| Newline end Immediate | — | 0.7314 / 0.7202 |
+| Newline end Total | 3.9073 / 3.3901 | 3.7230 / 3.1817 |
+| Block-close Total | 15.6199 / 15.1841 | 15.0915 / 14.6996 |
+| String-close Immediate | 0.9229 / 0.8524 | 0.8443 / 0.7778 |
+| String-close Total | — | 12.1091 / 11.9293 |
+| Scroll | 0.1535 / 0.1490 | 0.1401 / 0.1343 |
+| Log | 0.6114 / 0.5880 | 0.5658 / 0.5398 |

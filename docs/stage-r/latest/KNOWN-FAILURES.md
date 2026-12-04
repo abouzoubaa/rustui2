@@ -18,7 +18,7 @@ The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
-**Current status.** All six cases below pass on Fast 0.1.20 and at the v0.6.0 tag. The table preserves their earlier failure messages. The latest optional motion build also compiles. Performance acceptance remains open.
+All six cases below passed on Fast 0.1.20 and at the v0.6.0 tag in R-LATEST-3. The table preserves their earlier failure messages. R-LATEST-6 reproduces the draw-first source assertion on its foundation commit and carries it as a source CI blocker. Performance acceptance remains open.
 
 At the R-LATEST-1 checkpoint the native preflight accepted the latest package imports, the offline external consumer and all 1,000 vendor origins. Release-source passed notice freshness, 17 native behaviour checks and both inspector tests. Its Python group still has six failures. The owner independently verified that the source suite at both 22b76fb and 6340b08 passed 798 of 804 tests and failed the same six below. R-LATEST-3 must exercise pool and scope defaults, coalescing, both ordering/admission paths, frame-source handoff and capacity on live Fast 0.1.20. Keep the v0.6.0 reference checks and the API, behavior, performance and single-engine gates. All six named historical controls passed again against the tagged source during R-LATEST-2. All six equivalent live cases must pass on Fast 0.1.20 for R-LATEST-3 acceptance.
 
@@ -156,3 +156,11 @@ The original Arabic locale-switch and HSLA/hex tests pass without changing their
 The first trial removed the empty deferred layer and mounted the touch overlay only when a snapshot existed. It still rendered WindowState once during idle (41 renders) and both typing variants produced 451 views, 4,049 nodes and 6,763 prepaints. The second trial decoupled the touch overlay from ordinary caret changes. Both typing cases stay active under L-0202. The exact budgets and their counting paths are intact.
 
 PR #8’s native release preflight at f96eb69a rejected the Lab’s direct macOS dev-dependency on `gpui-fast-apple`. The RustUI test-support context now owns the same Metal factory. The original dependency-boundary check and native preflight pass, and the restored release notice binding verifies against Cargo.lock. [Original CI run](https://github.com/abouzoubaa/rustui2/actions/runs/47237930548/job/144721699708)
+
+The final `scripts/check.sh` run exited 101 with **1,918 passed, 4 failed and 7 ignored**. The four distinct open cases are the two exact typing workloads and the two extreme-year date tests. All nine extra-operation controls rejected the extra work. The original log pixel comparison still passed all 141 frames after the RustUI test-context change, and the exact log gate passed at 3,300 rows with 3,333 rejected.
+
+`scripts/verify-release.sh source` passed 23 native controls and 809 of 810 source tests. The remaining assertion is `test_draw_first_is_queued_after_local_edit_before_legacy_effects` at `scripts/tests/test_g5_draw_first.py:64` (L-0126, L-0155). It expects `!highlighter.borrow().text().eq(&text_for_apply)`. The implementation checks `!syntax.text().eq(&text_for_apply)` after binding the mutable borrow. The same assertion fails against the source and test extracted from foundation commit `f96eb69a`. R-LATEST-6 leaves that path and the mandatory assertion intact. This source failure blocks integration.
+
+Warm headless typing exceeds the original baseline in all five pairs after A/A qualification. This blocks performance acceptance even though idle and log work gates pass. [Paired results](LEDGER.md#r-latest-6-warm-headless-typing)
+
+`./scripts/check.sh --perf` passed on v0.6.0 and exited 1 with REGRESSION on the migration branch. Qualified failures cover warm typing, newline middle and end, string close, block-close Total, scroll and log. Block-close Immediate was unqualified because its wall p10 A/A changed by −3.54%. Both measurements block integration under the existing performance rules.
