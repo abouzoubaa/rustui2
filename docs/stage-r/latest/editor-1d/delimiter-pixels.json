@@ -6,6 +6,13 @@
       "pixels_differing": 0,
       "bounds": null,
       "max_channel_delta": 0
+    },
+    "verified_ligature_and_proportional_digit_font": {
+      "before_sha256": "9721bf12ae282e39a94576d4c901f06d201bf097f3f335052b028b55c860836c",
+      "after_sha256": "9721bf12ae282e39a94576d4c901f06d201bf097f3f335052b028b55c860836c",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
     }
   },
   "block-close-first": {
@@ -54,6 +61,13 @@
     "synchronized_scrollbar_clock": {
       "before_sha256": "cccd61736ac8fbd2b6e3895d216103663d5d3ed4aa272cb003a0a0f984741e09",
       "after_sha256": "cccd61736ac8fbd2b6e3895d216103663d5d3ed4aa272cb003a0a0f984741e09",
+      "pixels_differing": 0,
+      "bounds": null,
+      "max_channel_delta": 0
+    },
+    "verified_ligature_and_proportional_digit_font": {
+      "before_sha256": "26fc0ba57fc706350411abf08717cc7f3bd117ea04efd9f47c26d19b172c344f",
+      "after_sha256": "26fc0ba57fc706350411abf08717cc7f3bd117ea04efd9f47c26d19b172c344f",
       "pixels_differing": 0,
       "bounds": null,
       "max_channel_delta": 0

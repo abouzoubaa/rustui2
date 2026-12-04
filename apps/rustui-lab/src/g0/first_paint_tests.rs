@@ -208,7 +208,7 @@ fn wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels() {
         let start = source.encode_utf16().count();
         fixture.window.update(|w, app| {
             // Exercise real proportional digits and ligatures in the editor's font.
-            let face = [".SystemUIFont", "Avenir Next", "Georgia", "Times New Roman"]
+            let face = ["Hoefler Text", "Athelas"]
                 .into_iter()
                 .find(|family| {
                     let system = w.text_system();
