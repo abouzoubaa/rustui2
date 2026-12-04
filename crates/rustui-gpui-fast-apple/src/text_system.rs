@@ -555,12 +555,20 @@ impl AppleTextSystemState {
     }
 
     fn layout_line(&mut self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
+        let insert_ascii_once = font_runs.len() > 1 && text.is_ascii();
         // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
         let mut string = CFMutableAttributedString::new();
         let mut italic_ranges = Vec::new(); // crate::fast::synthetic_italic fallback runs
         let mut max_ascent = 0.0f32;
         let mut max_descent = 0.0f32;
 
+        // ASCII byte offsets are UTF-16 offsets. Insert the covered prefix once
+        // and set the original attributes on each run below. Other text keeps
+        // the per-run insertion because CoreFoundation can discard a leading BOM.
+        if insert_ascii_once {
+            let covered = font_runs.iter().map(|run| run.len).sum::<usize>();
+            string.replace_str(&CFString::new(&text[..covered]), CFRange::init(0, 0));
+        }
         {
             let mut text = text;
             // CoreText merges adjacent runs that end up in equal fonts, including runs of
@@ -569,14 +577,19 @@ impl AppleTextSystemState {
             // run keeps its exact size: SF tracks by its exact point size, and a nudged size
             // draws wider or narrower than AppKit sets the same text.
             let mut break_ligature = false;
+            let mut ascii_offset = 0;
             for run in font_runs {
-                let text_run;
-                (text_run, text) = text.split_at(run.len);
-
-                let utf16_start = string.char_len(); // insert at end of string
-                // note: replace_str may silently ignore codepoints it dislikes (e.g., BOM at start of string)
-                string.replace_str(&CFString::new(text_run), CFRange::init(utf16_start, 0));
-                let utf16_end = string.char_len();
+                let (utf16_start, utf16_end) = if insert_ascii_once {
+                    let start = ascii_offset;
+                    ascii_offset += run.len as isize;
+                    (start, ascii_offset)
+                } else {
+                    let text_run;
+                    (text_run, text) = text.split_at(run.len);
+                    let start = string.char_len();
+                    string.replace_str(&CFString::new(text_run), CFRange::init(start, 0));
+                    (start, string.char_len())
+                };
 
                 crate::fast::synthetic_italic::record_range(
                     &mut italic_ranges,

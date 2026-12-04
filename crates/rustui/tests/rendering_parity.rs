@@ -722,3 +722,57 @@ fn paint_order_trace_identifies_flat_and_rounded_quads_by_element(cx: &mut gpui:
         })
         .unwrap();
 }
+
+#[test]
+fn ascii_source_runs_match_incremental_core_text_insertion() {
+    use gpui::{FontRun, LineLayout, PlatformTextSystem, font};
+
+    let fonts = gpui_apple::AppleTextSystem::new();
+    let body = fonts.font_id(&font("Menlo")).unwrap();
+    let keyword = fonts.font_id(&font(".SystemUIFont")).unwrap();
+    let text = "    let value_5004 = 5004;";
+    let runs = [
+        FontRun {
+            font_id: body,
+            len: 4,
+        },
+        FontRun {
+            font_id: keyword,
+            len: 0,
+        },
+        FontRun {
+            font_id: keyword,
+            len: 3,
+        },
+        FontRun {
+            font_id: body,
+            len: text.len() - 7,
+        },
+    ];
+    let glyphs = |shape: &LineLayout| {
+        shape
+            .runs
+            .iter()
+            .flat_map(|run| {
+                run.glyphs
+                    .iter()
+                    .map(|g| (run.font_id, g.id, g.position, g.index, g.is_emoji))
+            })
+            .collect::<Vec<_>>()
+    };
+
+    // The suffix lies outside the runs. The non-ASCII suffix selects
+    // incremental insertion while CoreText shapes the same prefix.
+    let expected = fonts.layout_line(&format!("{text}é"), px(13.), &runs);
+    let actual = fonts.layout_line(&format!("{text}!~"), px(13.), &runs);
+    assert_eq!(actual.len, expected.len);
+    assert_eq!(actual.width, expected.width);
+    assert_eq!(actual.ascent, expected.ascent);
+    assert_eq!(actual.descent, expected.descent);
+    assert_eq!(glyphs(&actual), glyphs(&expected));
+
+    let fully_covered = fonts.layout_line(text, px(13.), &runs);
+    assert_eq!(fully_covered.len, text.len());
+    assert_eq!(fully_covered.width, actual.width);
+    assert_eq!(glyphs(&fully_covered), glyphs(&actual));
+}

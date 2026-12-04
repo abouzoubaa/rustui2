@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Emit retained glyph layers directly from their recorded paint operations.
+- Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
 
 - Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
 
