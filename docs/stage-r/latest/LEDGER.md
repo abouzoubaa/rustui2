@@ -1198,3 +1198,11 @@ Samply sampled each frozen release executable at 2 kHz across 180 middle Enter e
 | All post-paint samples through settlement | 3294.5 | 2878.5 | 2921.2 |
 
 Both versions make six uncached shaping calls by settlement. The two new source lines and three gutter labels are visible in the candidate’s first paint. The per-face cache reduces native metric queries within those shapes. First-paint shaping still cost 84.2 µs per key on the candidate and 34.3 µs on the tag in this capture. The allocator row counts sampled leaves. The font and sprite tests establish work reductions; their separate timing effects remain unverified.
+
+### Next controlled comparisons
+
+1. Isolate the rounded-quad split using the same design with and without the split. Compare CPU, GPU time and energy, require identical pixels and rerun Stage G damage correctness before choosing a path. The four extra quads per frame establish a work count. Their individual timing cost remains unknown.
+2. Profile first-paint prepaint/draw and glyph shaping separately. Identify each newly visible source or gutter row and distinguish its shaping from repeated work. Preserve early caret reveal unless a controlled alternative improves the measured result and passes the behaviour checks.
+3. For L-0202 compare the startup RGBA buffers from v0.6.0, the exact pre-ticket head and the candidate. Locate differing regions and channels, then identify which primitives own the pixels. The full-frame hashes localize the difference to before this ticket. They do not identify the responsible primitive.
+
+Keep the original budgets, all nine injected-work controls and historical captures. Record the frozen build identities, raw A/A and five pairs and the profile for each individual change. Regression, inconclusive timing, pending energy or pending visual evidence keeps the corresponding gate open.

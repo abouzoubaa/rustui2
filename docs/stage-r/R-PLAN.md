@@ -134,7 +134,7 @@ Each batch requires a passing full build, passing area and ledger tests, and evi
 
 PR #9 entered the foundation under the owner’s integration exception. Resolve [every open P3b and paired result](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Kit’s earlier caret reveal accounts for the five additional first-paint shapes on middle Enter. Measure the foreground cost and log append independently. [R-PERF-1 ledger](latest/LEDGER.md#r-perf-1-foreground-editing-and-log-append) Keep the original absolute ceilings and qualify all cases with A/A and five alternating matched pairs.
 
-R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ticket platform head. The two exact typing-work budgets retain their original counts until pixel, text and caret parity is demonstrated and the owner approves a change.
+R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ticket platform head. The two exact typing-work budgets retain their original counts until pixel, text and caret parity is demonstrated and the owner approves a change. The next comparisons isolate rounded-quad CPU/GPU/energy cost, first-paint shaping and prepaint, and the three-way startup pixel difference. [Controls and evidence required](latest/LEDGER.md#next-controlled-comparisons)
 
 ## R-PERF-2 Calendar navigation before final validation
 
