@@ -584,19 +584,26 @@ impl Primitive {
         }
     }
 
-    fn transformation(&self) -> TransformationMatrix {
-        match self {
-            Primitive::MonochromeSprite(sprite) => sprite.transformation,
-            Primitive::SubpixelSprite(sprite) => sprite.transformation,
-            _ => TransformationMatrix::unit(),
-        }
-    }
-
     #[inline] // fast: also read by fast::scene
     pub(crate) fn clipped_bounds(&self) -> Bounds<ScaledPixels> {
-        self.transformation()
-            .transform_bounds(*self.bounds())
-            .intersect(&self.content_mask().bounds)
+        let (bounds, mask) = match self {
+            Primitive::Shadow(shadow) => (shadow.bounds, &shadow.content_mask),
+            Primitive::Quad(quad) => (quad.bounds, &quad.content_mask),
+            Primitive::Path(path) => (path.bounds, &path.paint.content_mask),
+            Primitive::Underline(underline) => (underline.bounds, &underline.content_mask),
+            Primitive::MonochromeSprite(sprite) => (
+                sprite.transformation.transform_bounds(sprite.bounds),
+                &sprite.content_mask,
+            ),
+            Primitive::SubpixelSprite(sprite) => (
+                sprite.transformation.transform_bounds(sprite.bounds),
+                &sprite.content_mask,
+            ),
+            Primitive::PolychromeSprite(sprite) => (sprite.bounds, &sprite.content_mask),
+            Primitive::Surface(surface) => (surface.bounds, &surface.content_mask),
+            Primitive::NativeView(native_view) => (native_view.bounds, &native_view.content_mask),
+        };
+        bounds.intersect(&mask.bounds)
     }
 
     pub fn content_mask(&self) -> &ContentMask<ScaledPixels> {

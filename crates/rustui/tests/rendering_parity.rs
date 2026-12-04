@@ -462,6 +462,79 @@ fn mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay() {
 }
 
 #[test]
+fn clipping_uses_transformed_sprite_bounds_for_overlap_and_replay() {
+    use gpui::{
+        AtlasTextureId, AtlasTextureKind, AtlasTile, Bounds, ContentMask, MonochromeSprite, Quad,
+        ScaledPixels, SpriteAnimationId, SubpixelSprite, TileId, TransformationMatrix,
+    };
+
+    let square = |x| {
+        Bounds::new(
+            point(ScaledPixels(x), ScaledPixels(0.)),
+            size(ScaledPixels(8.), ScaledPixels(8.)),
+        )
+    };
+    let mask = ContentMask { bounds: square(8.) };
+    let tile = |kind| AtlasTile {
+        texture_id: AtlasTextureId { index: 0, kind },
+        tile_id: TileId(0),
+        padding: 0,
+        bounds: Bounds::new(
+            point(DevicePixels(0), DevicePixels(0)),
+            size(DevicePixels(8), DevicePixels(8)),
+        ),
+    };
+    let shifted = TransformationMatrix::unit().translate(point(ScaledPixels(8.), ScaledPixels(0.)));
+    let mono = MonochromeSprite {
+        order: 0,
+        animation: SpriteAnimationId::NONE,
+        tile: tile(AtlasTextureKind::Monochrome),
+        bounds: square(0.),
+        content_mask: mask,
+        color: black(),
+        transformation: shifted,
+    };
+    let subpixel = SubpixelSprite {
+        order: 0,
+        pad: 0,
+        tile: tile(AtlasTextureKind::Subpixel),
+        bounds: square(0.),
+        content_mask: mask,
+        color: black(),
+        transformation: shifted,
+    };
+
+    let mut scene = Scene::default();
+    scene.insert_primitive(MonochromeSprite {
+        transformation: TransformationMatrix::unit(),
+        ..mono
+    });
+    scene.insert_primitive(SubpixelSprite {
+        transformation: TransformationMatrix::unit(),
+        ..subpixel
+    });
+    scene.insert_primitive(mono);
+    scene.insert_primitive(subpixel);
+    scene.insert_primitive(Quad {
+        bounds: mask.bounds,
+        content_mask: mask,
+        background: white().into(),
+        ..Default::default()
+    });
+    scene.finish();
+
+    let mut replayed = Scene::default();
+    replayed.replay(0..scene.len(), &scene);
+    replayed.finish();
+    for scene in [&scene, &replayed] {
+        assert_eq!(scene.monochrome_sprites.len(), 1);
+        assert_eq!(scene.subpixel_sprites.len(), 1);
+        assert!(scene.monochrome_sprites[0].order < scene.quads[0].order);
+        assert!(scene.subpixel_sprites[0].order < scene.quads[0].order);
+    }
+}
+
+#[test]
 fn declared_editor_row_invalidates_on_style_only_changes() {
     use gpui::{StrikethroughStyle, TextRun, TextSystem, UnderlineStyle, WindowTextSystem, font};
     use std::sync::Arc;
