@@ -22,8 +22,8 @@ fn draws_a_window_on_the_configured_display() {
     let frame_completed = completed.clone();
     gpui_platform::application().run(move |cx| {
         assert!(
-            cx.primary_display().is_some(),
-            "a native display is required"
+            !cx.displays().is_empty(),
+            "a native display output is required"
         );
         cx.open_window(WindowOptions::default(), |window, cx| {
             window.on_next_frame({
