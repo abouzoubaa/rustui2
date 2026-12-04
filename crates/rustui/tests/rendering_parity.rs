@@ -87,6 +87,15 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
                 let extent = size(side, side);
                 let scene = window.painted_scene();
                 assert!(!scene.shadows.is_empty(), "expected a real shadow draw");
+                let rounded_blue = scene
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.background.as_solid() == Some(rgb(0x0000ff).into()))
+                    .count();
+                let unsplit =
+                    std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() == Ok("1");
+                assert_eq!(rounded_blue, if unsplit { 1 } else { 5 });
+
                 let image = metal.render_scene_to_image(scene, extent).unwrap();
                 let pixel = |x: u32, y: u32| {
                     image
@@ -124,20 +133,79 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
     }
 }
 
+#[test]
+fn rounded_split_and_unsplit_match_in_light_dark_and_scroll() {
+    // Each child starts with a fresh renderer and reads its diagnostic setting once.
+    let dir = std::env::temp_dir().join(format!(
+        "rustui-rounded-parity-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    let capture = |mode: &str| {
+        for probe in [
+            "metal_clip_overdraw_order_shadow_and_replay",
+            "rounded_list_layers_match_full_redraw_on_scroll",
+        ] {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", probe])
+                .env("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED", mode)
+                .env("RUSTUI_RENDER_PROOF_IMAGES", &dir)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{probe} (unsplit={mode}) failed:\n{}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        let mut names = vec!["light.png".to_owned(), "dark.png".to_owned()];
+        names.extend((0..8).map(|frame| format!("rounded-scroll-{frame}.png")));
+        names
+            .into_iter()
+            .map(|name| {
+                let path = dir.join(name);
+                let png = std::fs::read(&path).unwrap();
+                std::fs::remove_file(path).unwrap();
+                png
+            })
+            .collect::<Vec<_>>()
+    };
+    let split = capture("0");
+    let unsplit = capture("1");
+    std::fs::remove_dir(dir).unwrap();
+    assert!(
+        split == unsplit,
+        "rounded geometry changed the rendered pixels"
+    );
+}
+
 struct ListProbe {
+    radius: gpui::Pixels,
     built_rows: std::rc::Rc<std::cell::Cell<usize>>,
 }
 
 impl Render for ListProbe {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let built_rows = self.built_rows.clone();
+        let radius = self.radius;
         div().size_full().bg(white()).child(
             gpui::uniform_list("rows", 180, move |range, _, _| {
                 if range != (0..1) {
                     built_rows.set(built_rows.get() + range.len());
                 }
                 range
-                    .map(|row| div().w(px(80.)).h(px(16.)).bg(rgb(0x305000 + row as u32)))
+                    .map(|row| {
+                        div()
+                            .w(px(80.))
+                            .h(px(16.))
+                            .rounded(radius)
+                            .bg(rgb(0x305000 + row as u32))
+                    })
                     .collect()
             })
             .w(px(80.))
@@ -148,6 +216,15 @@ impl Render for ListProbe {
 
 #[gpui::test]
 fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppContext) {
+    compare_scrolling_list_with_full_redraw(cx, px(0.));
+}
+
+#[gpui::test]
+fn rounded_list_layers_match_full_redraw_on_scroll(cx: &mut TestAppContext) {
+    compare_scrolling_list_with_full_redraw(cx, px(5.));
+}
+
+fn compare_scrolling_list_with_full_redraw(cx: &mut TestAppContext, radius: gpui::Pixels) {
     use gpui::{PlatformInput, ScrollDelta, ScrollEvent, TouchPhase};
     let counts: [_; 2] = std::array::from_fn(|_| std::rc::Rc::new(std::cell::Cell::new(0)));
     let make = |cx: &mut TestAppContext, i: usize| {
@@ -155,6 +232,7 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
             app.open_window(Default::default(), |window, app| {
                 window.set_scroll_layers(i == 0);
                 app.new(|_| ListProbe {
+                    radius,
                     built_rows: counts[i].clone(),
                 })
             })
@@ -167,7 +245,7 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
         handles.map(|_| gpui_apple::metal_renderer::MetalHeadlessRenderer::new().unwrap());
     let mut reused_rows = false;
     let mut first_row = 0i32;
-    for dy in [0, -16, -16, -16, -16, -16, 16, 16] {
+    for (frame, dy) in [0, -16, -16, -16, -16, -16, 16, 16].into_iter().enumerate() {
         first_row -= dy / 16;
         for count in &counts {
             count.set(0);
@@ -217,6 +295,13 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
             })
             .unwrap()
         });
+        if radius > px(0.)
+            && let Some(dir) = std::env::var_os("RUSTUI_RENDER_PROOF_IMAGES")
+        {
+            actual
+                .save(std::path::Path::new(&dir).join(format!("rounded-scroll-{frame}.png")))
+                .unwrap();
+        }
         reused_rows |= dy != 0 && counts[0].get() < counts[1].get();
         assert!(
             actual.as_raw() == expected.as_raw(),

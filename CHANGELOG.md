@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an opt-in unsplit rounded-quad diagnostic and native Metal pixel and work-count tests for clipping, overdraw and scrolling.
+
 - Cache unscaled CoreText face metrics across syntax runs and use single-word sort keys for glyph batches when the draw order, atlas texture and tile IDs, and input index each fit 16 bits.
 
 - Wire the native Linux Wayland backend with optional X11, add hosted Linux and Windows checks, and archive the inactive Zed-engine mirrors.

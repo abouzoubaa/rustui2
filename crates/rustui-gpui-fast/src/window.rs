@@ -5445,6 +5445,16 @@ impl Window {
             return;
         }
 
+        // R-PERF-1c compares the ordinary rounded shader with the same quad
+        // split into an opaque-pass candidate and masked edge strips.
+        static UNSPLIT_ROUNDED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+            std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() == Ok("1")
+        });
+        if quad.corner_radii != Corners::default() && *UNSPLIT_ROUNDED {
+            self.next_frame.scene.insert_primitive(quad);
+            return;
+        }
+
         let plain_border = quad.corner_radii == Corners::default()
             && quad.border_style == BorderStyle::Solid
             && (!has_background || quad.border_color.is_opaque());

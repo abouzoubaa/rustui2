@@ -77,6 +77,10 @@ The frozen release passed 14/14 rows. The pre-ticket build qualified all 14 and 
 
 Both typing modes still require 452 view renders, 4,048 layout nodes and 6,764 prepaints for the scripted sequence. The candidate was compared with the recorded native v0.6.0 Metal oracle at startup and at the first painted revision and settlement of each of 200 keys. For each mode, text, selection, cursor offset and caret geometry matched on 401/401 captures. Full-frame RGBA matched on 0/401, including the initial frame. Against a fresh capture from the exact pre-ticket head, all 401 borrowed-mode RGBA hashes, text hashes and caret states matched the candidate. The tag difference predates these two changes. L-0202 stays open. The owner’s condition for a budget change has not been met.
 
+### R-PERF-1c startup pixel difference
+
+L-0202 stays open. Startup readback at 2,400 × 1,600 pixels differed from v0.6.0 at 5,900 pixels, all inside x=204…236, y=162…1461 (inclusive). Pre-ticket, candidate split and candidate unsplit images were byte-identical. Omitting only the editor indent-guide paint call on both versions eliminated the entire startup RGBA difference. No alpha pixels changed. Both typing budgets and the owner’s parity requirement still apply. [Measurements and primitive ownership](LEDGER.md#r-perf-1c-rounded-quad-split)
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)

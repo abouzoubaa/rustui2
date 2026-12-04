@@ -1206,3 +1206,22 @@ Both versions make six uncached shaping calls by settlement. The two new source 
 3. For L-0202 compare the startup RGBA buffers from v0.6.0, the exact pre-ticket head and the candidate. Locate differing regions and channels, then identify which primitives own the pixels. The full-frame hashes localize the difference to before this ticket. They do not identify the responsible primitive.
 
 Keep the original budgets, all nine injected-work controls and historical captures. Record the frozen build identities, raw A/A and five pairs and the profile for each individual change. Regression, inconclusive timing, pending energy or pending visual evidence keeps the corresponding gate open.
+
+## R-PERF-1c rounded-quad split
+
+With `RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED=1`, Fast’s `Window::insert_quad` inserts one original rounded quad. The switch is off by default. Rectangular borders retain their existing treatment. The default rounded path computes an interior and four masked strips; `fast::scene::insert_bounded_pieces` can share one draw order between them. The diagnostic uses ordinary scene insertion, replay, damage tracking and Metal shaders on the same release source. [Insertion](../../../crates/rustui-gpui-fast/src/window.rs#L5433) · [Draw order](../../../crates/rustui-gpui-fast/src/fast/scene.rs#L650)
+
+`rounded_split_and_unsplit_match_in_light_dark_and_scroll` checks the work difference (five pieces versus one), native light/dark Metal output and eight retained scroll frames against independent full redraws, including reversal. All 20 rendering tests passed with the switch off and on, including partial redraw, retained-frame verification and bidirectional scroll repair. The independent 141-frame Lab log oracle also passed in both processes.
+
+### Startup pixel ownership
+
+The same scripted typing fixture produced the following SHA-256 over raw RGBA bytes. Removing and restoring scene primitives took place only in disposable measurement builds. Each restored readback exactly matched its original.
+
+| Source and geometry | Startup SHA-256 |
+| --- | --- |
+| v0.6.0 | `41ccf2ea5cf78362bc620a020846f59356b1308ab9cdd845fa6c67e04fa87fb3` |
+| Pre-ticket, candidate split and candidate unsplit | `115d66b5883d895e9d364479ddb9b3f4e14a2ff162ffef8d93389432f46d579b` |
+
+All 5,900 differing pixels were within x=204…236 and y=162…1461 of the 2,400 × 1,600 capture. Red changed at 2,360 pixels, green at 2,360, blue at 5,900 and alpha at zero. Signed channel changes ranged from −2 to +2 (red/green) and −3 to +2 (blue). Each scene contained exactly one painted path and zero shadows. Removing the path from both scenes left zero differing pixels. Removing monochrome glyphs from both left all 5,900 differences. The version differences were already present at startup before an edit. The original L-0202 work counts continue to apply.
+
+A second control removed only the indent-guide paint call in the Kit editor on the tag and the pre-ticket build. Each image matched the corresponding all-paths-omitted image byte for byte. The two no-guide images also matched each other. The owning call is [the editor indent-guide path](../../../crates/rustui-gpui-base/src/input/base/element.rs#L4955), at line 4089 on the tag. The split accounted for zero startup pixel differences. This control covers startup; the other 400 typing captures retain their existing parity requirement.
