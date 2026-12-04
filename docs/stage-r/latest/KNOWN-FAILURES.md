@@ -167,6 +167,6 @@ Warm headless typing exceeds the original baseline in all five pairs after A/A q
 
 ### R-LATEST-6 round 2
 
-The fold-cache-only comparison put Total typing below the tag in all five qualified pairs. Immediate typing still regressed. Scroll, log and the edit matrix require their own comparisons. [Round 2 ledger](LEDGER.md#r-latest-6-round-2-cpu-investigation)
+The fold-cache-only comparison put Total typing below the tag in all five qualified pairs while Immediate still regressed. With viewport reuse and the typed scene batches, both warm typing timers then qualified as NEUTRAL in all five pairs. The edit matrix, scroll and log still require comparison on the final source. [Round 2 ledger](LEDGER.md#r-latest-6-round-2-cpu-investigation)
 
 The cross-version Metal typing oracle compared the initial frame, first painted revision and settled frame for each of 200 scripted keys, in both borrowed-text and copy-text modes. Each mode matched all 401 text hashes and caret states. All 401 RGBA hashes per mode differed, including the initial frame. The owner’s pixel prerequisite is unmet and both exact-count gates stay unchanged.

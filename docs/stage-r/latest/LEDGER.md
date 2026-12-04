@@ -888,7 +888,7 @@ The same Mac ran the tagged and migrated `scripts/check.sh --perf` sequentially.
 
 ### R-LATEST-6 round 2 CPU investigation
 
-The frozen release binaries ran the same 200-key Lab batches. System sample stacks captured during measured keystrokes form the CPU split below. The phase values scale each exclusive sample share by the run's process CPU per key. Retired instructions and Rust allocator requests came from a separate counting build and are aggregate per key.
+The frozen release binaries ran the same 200-key Lab batches. `xctrace` could not connect to `DTServiceHub`. macOS `sample` stacks captured during measured keystrokes form the CPU split below. The phase values scale each exclusive sample share by the run's process CPU per key. Retired instructions and Rust allocator requests came from a separate counting build and are aggregate per key.
 
 | Diagnostic | v0.6.0 | Round 2 starting head |
 | --- | ---: | ---: |
@@ -915,3 +915,14 @@ Both A/A controls qualified. Total wall p10 improved by 11.15–12.04% in all fi
 L-0202 avoids cloning a primitive enum when replay puts a typed primitive into its draw batch. It reads split-quad decisions by reference. `mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay` checks overlapping paint order and Metal output. In an isolated five-pair comparison against the fold-cache build, Immediate typing CPU fell by 2.56–4.56% and wall p10 by 2.34–2.79%. Single cold captures showed lower scroll and log CPU. The remaining comparisons stay open.
 
 L-0165 keeps the worker viewport padded across adjacent single-line paint requests. `visible_lines_share_a_worker_viewport_until_the_window_scrolls` checks viewport retention and recentering. All six focused highlighting, folding and worker checks passed.
+
+At the viewport checkpoint, both warm typing A/A controls qualified. Immediate medians were 0.3536 → 0.3492 ms/key and Total medians were 1.6545 → 1.6693 ms/key. All five pairs stayed within ±3% for CPU and wall p10 on both timers.
+
+| Warm typing timer | Five paired CPU changes | Five paired wall p10 changes | Verdict |
+| --- | --- | --- | --- |
+| Immediate | −0.19%, −0.14%, −2.20%, −0.31%, +2.97% | −1.74%, −1.35%, −1.97%, −1.70%, −0.47% | NEUTRAL |
+| Total | +0.39%, +1.53%, +0.09%, +1.20%, +2.73% | −0.80%, −0.29%, −1.40%, −1.08%, +1.00% | NEUTRAL |
+
+The sampled delimiter-close window contained 1,223 measured-key stack samples. Thirty-eight reached fold terminal-row classification, 28 reached Rope row-to-byte lookup from that work, and 10 reached conversion to an owned string. L-0170 reads the final row with one pair of boundaries and borrows contiguous Rope slices. Repeated row conversion and allocation are avoided on that path. The multi-chunk and UTF-8 test covers comment versus code suffixes and rejection of a mid-character endpoint.
+
+L-0202 also computes the mask and bounds in one primitive dispatch, applying the transform to both sprite kinds before intersection. `clipping_uses_transformed_sprite_bounds_for_overlap_and_replay` verifies culling, overlap order and scene replay. All 17 native rendering tests passed.
