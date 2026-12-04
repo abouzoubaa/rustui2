@@ -36,6 +36,7 @@ pub(crate) fn input_highlighter_factory() -> InputHighlighterFactory {
 const SYNC_PARSE_TIMEOUT: Duration = Duration::from_millis(2);
 const SYNC_PARSE_MAX_BYTES: usize = 256 * 1024;
 const PARSE_DEBOUNCE: Duration = Duration::from_millis(150);
+const HIGHLIGHT_VIEWPORT_PADDING: usize = 4096;
 
 struct TreeSitterInputHighlighter {
     inner: Rc<RefCell<SyntaxHighlighter>>,
@@ -54,7 +55,7 @@ impl TreeSitterInputHighlighter {
             fold_cache: Default::default(),
             pending_edits: Default::default(),
             revision: Default::default(),
-            visible: RefCell::new(0..4096),
+            visible: RefCell::new(0..HIGHLIGHT_VIEWPORT_PADDING),
         }
     }
 
@@ -295,7 +296,14 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        self.visible.replace(range.clone());
+        let mut visible = self.visible.borrow_mut();
+        // Styles are requested one line at a time. Keep the surrounding lines
+        // in the worker's viewport until painting moves outside it.
+        if range.start < visible.start || range.end > visible.end {
+            *visible = range.start.saturating_sub(HIGHLIGHT_VIEWPORT_PADDING)
+                ..range.end.saturating_add(HIGHLIGHT_VIEWPORT_PADDING);
+        }
+        drop(visible);
         self.inner.borrow().styles(range, resolver)
     }
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
@@ -628,6 +636,22 @@ mod fold_end_tests {
 mod worker_parity_tests {
     use super::*;
     use gpui::{AppContext as _, TestAppContext};
+
+    #[test]
+    fn visible_lines_share_a_worker_viewport_until_the_window_scrolls() {
+        let adapter = TreeSitterInputHighlighter::new("rust");
+        let theme = crate::highlighter::HighlightTheme::default_dark();
+        adapter.styles(&(0..16), theme.as_ref());
+        adapter.styles(&(20..36), theme.as_ref());
+        assert_eq!(*adapter.visible.borrow(), 0..HIGHLIGHT_VIEWPORT_PADDING);
+
+        let scroll = 10_000..10_032;
+        adapter.styles(&scroll, theme.as_ref());
+        let expected =
+            scroll.start - HIGHLIGHT_VIEWPORT_PADDING..scroll.end + HIGHLIGHT_VIEWPORT_PADDING;
+        adapter.styles(&(scroll.end + 4..scroll.end + 20), theme.as_ref());
+        assert_eq!(*adapter.visible.borrow(), expected);
+    }
 
     #[gpui::test]
     fn stale_worker_cannot_publish_syntax_or_folds(cx: &mut TestAppContext) {
