@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retain fold endpoint rows and the editor highlighting viewport during updates, and avoid cloning paint operations for Fast scene batches.
+
 - Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
 
 - Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.

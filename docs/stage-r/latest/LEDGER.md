@@ -885,3 +885,33 @@ The same Mac ran the tagged and migrated `scripts/check.sh --perf` sequentially.
 | String-close Total | — | 12.1091 / 11.9293 |
 | Scroll | 0.1535 / 0.1490 | 0.1401 / 0.1343 |
 | Log | 0.6114 / 0.5880 | 0.5658 / 0.5398 |
+
+### R-LATEST-6 round 2 CPU investigation
+
+The frozen release binaries ran the same 200-key Lab batches. System sample stacks captured during measured keystrokes form the CPU split below. The phase values scale each exclusive sample share by the run's process CPU per key. Retired instructions and Rust allocator requests came from a separate counting build and are aggregate per key.
+
+| Diagnostic | v0.6.0 | Round 2 starting head |
+| --- | ---: | ---: |
+| Foreground edit, estimated CPU ms/key | 0.046 | 0.029 |
+| Background parser and highlighting, estimated CPU ms/key | 1.130 | 1.321 |
+| Allocator, exclusive estimated CPU ms/key | 0.133 | 0.129 |
+| Layout, estimated CPU ms/key | 0.068 | 0.060 |
+| Scene build, estimated CPU ms/key | 0.250 | 0.267 |
+| Scheduler and observer, estimated CPU ms/key | 0.040 | 0.041 |
+| Immediate retired instructions/key | 3,573,852 | 4,280,932 |
+| Total retired instructions/key | 21,174,088 | 23,124,823 |
+| Rust allocation requests/key | 1,860.72 | 1,861.62 |
+| Rust requested bytes/key | 1,989,396 | 1,887,254 |
+
+L-0170 and L-0172 retain the row with each fold endpoint. Mapping a byte through an edit also maps its row. The unchanged-fold shortcut checks the endpoint rows directly, and the rebuild uses retained rows for unaffected subtrees. The incremental/full fold and worker-parity tests cover structural changes, CRLF, multibyte text and stale work.
+
+| Fold-cache-only comparison | Median CPU ms/key v0.6.0 → branch | Five paired CPU changes | Verdict |
+| --- | ---: | --- | --- |
+| Immediate | 0.3554 → 0.3935 | +12.29%, +10.06%, +11.60%, +11.10%, +11.91% | REGRESSION |
+| Total | 1.6588 → 1.5410 | −6.91%, −7.32%, −6.26%, −7.37%, −6.80% | GAIN |
+
+Both A/A controls qualified. Total wall p10 improved by 11.15–12.04% in all five pairs. Immediate wall p10 regressed by 15.10–15.88%. The ledger stays open until the remaining gates pass.
+
+L-0202 avoids cloning a primitive enum when replay puts a typed primitive into its draw batch. It reads split-quad decisions by reference. `mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay` checks overlapping paint order and Metal output. In an isolated five-pair comparison against the fold-cache build, Immediate typing CPU fell by 2.56–4.56% and wall p10 by 2.34–2.79%. Single cold captures showed lower scroll and log CPU. The remaining comparisons stay open.
+
+L-0165 keeps the worker viewport padded across adjacent single-line paint requests. `visible_lines_share_a_worker_viewport_until_the_window_scrolls` checks viewport retention and recentering. All six focused highlighting, folding and worker checks passed.
