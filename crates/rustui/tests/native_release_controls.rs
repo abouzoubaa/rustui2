@@ -68,3 +68,10 @@ mod input_placeholder {
 
 #[path = "native_release_controls/root_overlays.rs"]
 mod root_overlays;
+
+#[path = "native_release_controls/select_rtl.rs"]
+mod select_rtl;
+
+mod toolbar_rtl {
+    include!("../../../scripts/kit08_family_proofs/tests/toolbar_rtl.rs");
+}
