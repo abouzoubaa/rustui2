@@ -179,14 +179,18 @@ impl Scene {
             return;
         }
         let order = self.primitive_bounds.insert(layer.bounds);
+        // Emission appends to the typed batches and records their original
+        // indices. Borrow the paint stream separately so it stays available
+        // for replay without cloning each primitive into a temporary.
+        let mut operations = std::mem::take(&mut self.paint_operations);
         for index in layer.primitives.into_iter().flatten() {
             // fast: the painted primitive keeps its draw order too (fast::layers reads it).
-            if let PaintOperation::Primitive(primitive) = &mut self.paint_operations[index] {
+            if let PaintOperation::Primitive(primitive) = &mut operations[index] {
                 crate::fast::scene::set_draw_order(primitive, order);
-                let primitive = primitive.clone();
-                self.push_primitive(&primitive, order, index);
+                self.push_primitive(primitive, order, index);
             }
         }
+        self.paint_operations = operations;
     }
 
     /// Inserts a layer that a native view was painted in.
