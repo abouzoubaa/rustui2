@@ -12,7 +12,7 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 | i | 148 | 0 | 0 | 148 |
 | ii | 2 | 0 | 0 | 2 |
 | iii | 39 | 0 | 0 | 39 |
-| iv | 11 | 0 | 0 | 11 |
+| iv | 12 | 0 | 0 | 12 |
 
 All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Initial group ii coverage counted files in the v0.6.0 crate map. L-0179 records a source adaptation in the newly imported macro.
 
@@ -812,3 +812,22 @@ The macOS native-text group of `scripts/test_px3_highlighter.sh` runs the upstre
 Kit’s display-map suite passed 18 native tests, including incremental splices, full deletion, wrap-boundary carets, CJK/Latin boundaries and grapheme preservation. `render_local_foregrounds_keep_reused_leaf_geometry` passed for Markdown. In separate tag and branch fixtures, the same inline Markdown plugin test counted exactly 12 calls to the plugin renderer on each revision and delivered both clicks to the native child. The small fixture added a counter at entry to the plugin renderer in `inline_plugin_reuses_render_and_preserves_native_child_events`. This measures that path only. The private suites passed 17 Component cases and 21 Base cases. An upstream-equivalence performance disposition still requires the controlled work and speed comparison for that item.
 
 The [Fast and Kit API report](public-api/reports/R-LATEST-4.txt) is relative to v0.6.0. Compared with R-LATEST-3, Base and Component expose the explicit `Tab::track_focus` implementation for L-0228. Base’s tagged `highlighter_visible_range` and `apply_highlighter_fold_candidates_quiet` signatures return to the reference for L-0161–L-0163. L-0235 is a doc-hidden Fast helper.
+
+
+## R-LATEST-5 accessibility, input and IME
+
+| Ledger | Disposition | Native test evidence |
+| --- | --- | --- |
+| L-0064 | Ported RustUI’s disabled AX flag onto Kit’s current sidebar tree-node rendering. | NavigationSplitItem and SidebarItem expose disabled state with their existing label and selection assertions. |
+| L-0066, L-0087, L-0207 | Kept Kit’s existing tree naming API. Ported RustUI’s one-based row depth to the Base renderer. | The rendered RustUI tree has its root name and exposes levels 1 through 4 on the named rows. |
+| L-0081 | Ported selectable ListBox/ListBoxOption roles and kept plain List/ListItem semantics without selection attributes. Preserved Kit’s upstream grouping and input-list implementation. | Both selectable-list tests and Kit’s adapted `list_state_role_follows_selectability` pass. Picker, ComboBox and PropertyChoice reopen and deliver the second option to their bindings. |
+| L-0073, L-0085, L-0086, L-0091 | Reused Fast’s disabled-state projection. Ported the missing flag and disabled traversal on the Kit tree. | The disabled target is named and disabled. Enabling restores its tab stop. |
+| L-0088 | Ported the disabled-folder guard, preserving Kit’s direction-aware expand and collapse keys. | The v0.6.0 folder test rejects arrow and Enter expansion or collapse on disabled entries. The enabled control still expands and collapses. |
+| L-0097, L-0105, L-0115 | Adopted Kit’s first eligible child for initial dialog focus. Retained RustUI’s modal guard and focus memory. | Text reaches the original owner on open and reopen. Tab and Shift-Tab stay inside. Escape returns focus to the trigger. Reactivation restores the last child, falls back to the first when needed and releases the guard when the modal owner is removed. |
+| L-0229 | Restricted Base’s unbound-Tab observer to an active Base trap. RustUI continues to install initial traversal for each window it owns. | Initial Tab traversal stays within the owning window. A blurred sheet or dialog does not let Tab or Shift-Tab reach the background. |
+| L-0168, L-0202 | Suppressed invalid provisional folds when an edited tree includes a trailing newline in a single-line declaration or temporarily merges two Rust line comments across a newline. The worker still publishes fully parsed folds. | Two focused regressions compare against a fresh parse and retain a genuine function fold. Both typing variants now match the tag’s 223 frames and remove all 28 extra non-root layout nodes. The tests exercise the editor’s actual fold candidates. The full typing budgets remain open. |
+| L-0236 | Kept the retained editor input path. Tested the same UTF-16 input handler on the tag and on the branch. | Arabic and Japanese preedit, replacement by a supplied candidate, commit, cancel and candidate-anchor caret geometry pass. The bound value changes only on commit. Native input-source behavior and candidate-panel interaction remain pending. |
+
+L-0202 retains the exact 3,300-row log gate after the 141-frame Metal parity test. The injected operation increased row builds to 3,333 and was rejected. All performance ledger items remain open for the deferred measurements. [Failure inventory](KNOWN-FAILURES.md#r-latest-5-accessibility-input-and-ime)
+
+The public RustUI snapshot gate passes. The Fast/Kit API report matches the [R-LATEST-4 report](public-api/reports/R-LATEST-4.txt) byte for byte.

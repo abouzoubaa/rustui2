@@ -4,37 +4,19 @@ The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 an
 
 ## Workspace library tests
 
-At R-LATEST-4 the seven workspace library groups reported 1,860 passed, 22 failed and 7 ignored. All 22 failures below previously passed on v0.6.0. Both native work-counter assertions passed.
+The two color-picker cases belong to R-LATEST-6. The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner decision. All four passed at v0.6.0.
 
 | Failing test | Assertion location | First error | Ledger |
 | --- | --- | --- | --- |
-| `components::data::list::p2_list_semantics_tests::component_list_exposes_selectable_roles_and_selected_state` | `crates/rustui/src/components/data/list.rs:1070:17` | missing ListBox | L-0081 |
-| `components::data::list::p2_list_semantics_tests::rustui_list_exposes_selection_and_nonselectable_semantics` | `crates/rustui/src/components/data/list.rs:1139:17` | missing ListBox | L-0081 |
-| `components::data::tree::p2_disabled_keyboard_tests::disabled_base_tree_folders_ignore_keyboard_expansion_and_collapse` | `crates/rustui/src/components/data/tree.rs:1816:13` | disabled collapsed folder must stay closed after right | L-0088 |
-| `components::data::tree::rendered_accessibility_tests::rendered_tree_projects_root_name_and_one_based_row_levels` | `crates/rustui/src/components/data/tree.rs:1552:52` | called Option::unwrap() on a None value | L-0066, L-0087 |
-| `components::disabled_tests::combo_box::recovery` | `crates/rustui/src/components/disabled_tests.rs:530:18` | second popup option | L-0081 |
-| `components::disabled_tests::navigation_split_item::accessibility` | `crates/rustui/src/components/disabled_tests.rs:938:21` | assertion left == right failed: NavigationSplitItem: disabled AX node: {"role":"TreeItem","label":"Target","selected":false} (actual Null, expected true) | L-0064 |
-| `components::disabled_tests::picker::recovery` | `crates/rustui/src/components/disabled_tests.rs:530:18` | second popup option | L-0081 |
-| `components::disabled_tests::property_choice::recovery` | `crates/rustui/src/components/disabled_tests.rs:530:18` | second popup option | L-0081 |
-| `components::disabled_tests::sidebar_item::accessibility` | `crates/rustui/src/components/disabled_tests.rs:938:21` | assertion left == right failed: SidebarItem: disabled AX node: {"role":"TreeItem","label":"Target","selected":false} (actual Null, expected true) | L-0064 |
-| `components::disabled_tests::tree_item::accessibility` | `crates/rustui/src/components/disabled_tests.rs:938:21` | assertion left == right failed: TreeItem: disabled AX node: {"role":"TreeItem","label":"Target","selected":false} (actual Null, expected true) | L-0085, L-0091 |
-| `components::disabled_tests::tree_item::recovery` | `crates/rustui/src/components/disabled_tests.rs:947:13` | TreeItem: enabled control has no focusable element | L-0085, L-0091 |
 | `components::input::color_picker::rendered_locale_tests::hsla_keyboard_controls_and_hex_commit_update_owner` | `crates/rustui/src/components/input/color_picker.rs:1567:13` | assertion failed: (owner.read(app).component().color.unwrap().h - 0.26).abs() < 0.0001 | L-0227 |
 | `components::input::color_picker::rendered_locale_tests::open_picker_retains_color_and_mode_across_locale_switch` | `crates/rustui/src/components/input/color_picker.rs:1433:13` | assertion left == right failed (actual 1, expected 0) | L-0227 |
 | `components::input::date_picker::tests::keyboard_selects_day_after_chrono_minimum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(-262143-01-01), expected Some(-262143-01-02)) | L-0191 |
 | `components::input::date_picker::tests::keyboard_selects_day_before_chrono_maximum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(+262142-12-31), expected Some(+262142-12-30)) | L-0191 |
-| `components::overlay::dialog::tests::native_dialog_text_field_updates_original_owner` | `crates/rustui/src/components/overlay/dialog.rs:681:13` | assertion left == right failed (actual "", expected "RustUI") | L-0097, L-0105, L-0115 |
-| `components::overlay::drawer::tests::unfocused_components_modal_does_not_tab_to_background` | `crates/rustui/src/components/overlay/drawer_tests.rs:234:21` | focus escaped the modal | L-0097, L-0105, L-0115 |
-| `overlay_focus_recovery_tests::dialog_restores_first_child_when_focused_child_was_removed` | `crates/rustui/src/components/overlay/focus_recovery_tests.rs:218:9` | assertion failed: modal_root.contains(&first, window) | L-0097, L-0105, L-0115 |
-| `overlay_focus_recovery_tests::dialog_restores_last_focused_child_after_reactivation` | `crates/rustui/src/components/overlay/focus_recovery_tests.rs:218:9` | assertion failed: modal_root.contains(&first, window) | L-0097, L-0105, L-0115 |
-| `overlay_focus_recovery_tests::modal_owner_removal_releases_focus_guard` | `crates/rustui/src/components/overlay/focus_recovery_tests.rs:218:9` | assertion failed: modal_root.contains(&first, window) | L-0097, L-0105, L-0115 |
-| `runtime::window::tests::initial_traversal_is_scoped_to_its_root_window` | `crates/rustui/src/runtime/window.rs:936:42` | assertion failed: window.focused(app).is_none() | L-0229 |
-| `story_smoke_tests::f0_list_keyed_grid_and_editor_resize_with_the_window` | `apps/rustui-playground/src/story_smoke_tests.rs:504:36` | missing List/Some("RustUI List") viewport | L-0081 |
 
 ## Owner decisions
 
 - **L-0191, extreme calendar years.** The owner deferred interactive navigation beyond jiff’s civil range. Both chrono extremes survive rendering and attempted write-back exactly. The two keyboard tests above still require moving one day inward from each limit. Inside the civil range, the public chrono binding round-trips without a time-zone conversion.
-- **L-0097, L-0115, initial modal focus.** Kit 0.12.0 schedules focus on an eligible child at first paint in `gpui-component/src/root.rs`, in `WindowState::schedule_initial_focus`. The tagged fixtures also exercise tabbing from the container. The child-versus-container default needs owner review. Containment, text delivery and restoration each retain their own assertions.
+- **Levien shadows.** The light and dark pixel comparison still awaits owner review. [Rendering evidence](RENDERING.md)
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
@@ -144,3 +126,21 @@ Root and WindowState account for 2,232 of the 2,260 additional layout nodes. R-L
 **Log.** The row-range trace showed matching visible tail rows and measurement rows on both versions. On promotion only the tag requested `909..970` in addition. Those 61 offscreen rows account for the full difference. Fast #170 deliberately paints the visible rows on promotion and grows overscan on subsequent frames. The exact gate stays open under L-0202. The owner decision is how to reconcile upstream’s reduced promotion work with the existing exact log-row requirement. [Upstream change and tests](https://github.com/longbridge/gpui-fast/commit/a6bf056ba4b9a1b9fa3413aab38fce2ad0479288)
 
 The full native check exited 101. Rust test groups reported 1,880 passed, 22 failed and 7 ignored. The nine normal workloads contributed five passes and four failures; the nine injected controls contributed eight passes and the idle assertion failure. Across all groups, **1,893 passed, 27 failed and 7 ignored**. The v0.6.0 Lab passed all nine workloads and rejected all nine injected operations. The paired timing and energy gates for rendering, scheduling and Stage P remain deferred. Levien shadows remain pending owner review.
+
+
+## R-LATEST-5 accessibility, input and IME
+
+The focused run passed 221 RustUI library cases and the Playground list, grid and editor resize check. The dialog text field receives native test-window key input when it opens and reopens. Tab and Shift-Tab stay inside the dialog. Escape returns focus to the trigger. A removed focused child falls back to the first eligible child on reactivation. The drawer cannot tab into the background and a removed modal owner releases its guard. [Accessibility and modal cases](LEDGER.md#r-latest-5-accessibility-input-and-ime)
+
+| Input source | Preedit | Candidate choice supplied to input handler | Commit and binding | Cancel | UTF-16 caret and candidate anchor | Native input source and candidate panel |
+| --- | --- | --- | --- | --- | --- | --- |
+| Arabic | Pass | Pass | Pass | Pass | Pass | PENDING |
+| Japanese | Pass | Pass | Pass | Pass | Pass | PENDING |
+
+The same test adds preedit after a surrogate pair on the preceding line and exercises nonempty marked text, candidate replacement, empty preedit, committed selection and anchor geometry. It passed on a disposable v0.6.0 checkout and on latest. The native input source, its candidate UI and physical keyboard interaction require the manual check.
+
+**Log.** The Metal test `log_scene_pixels_match_full_redraw_through_layer_promotion` compares 141 full-size frames at 2× using the Lab log surface, real CoreText glyphs and independent Metal renderers. It covers the initial unpromoted frame, 100 appends, promotion, and 40 wheel frames with movement in both directions and continued reuse. All pixels matched. The owner-approved exact budget passes at 3,300 rows. The extra-operation control builds 3,333 and is rejected. All other budgets remain active.
+
+**Typing.** At operation 194 of the 200-key workload, the edited pre-parse tree extended a single-line Rust type declaration into the next row. That added a temporary gutter fold marker. The worker’s colours were unchanged, but removing the marker invalidated the editor and built a second frame. The port trims trailing whitespace from changed nodes when deriving provisional folds. The fully parsed tree still supplies the authoritative folds. An intermediate run built 223 frames with 6,276 layout nodes. The last eight extra editor nodes came from provisional fold icons when Enter split adjacent Rust line-comment text at operations 86 and 171. The scope check now rejects a provisional multi-line Rust line comment as a fold. Both variants build 223 frames and compute 6,268 nodes, with two measured leaves and eight dirty nodes. The frame, leaf and dirty-node counts match v0.6.0. The 2,220-node difference versus the tag’s 4,048 nodes belongs to Kit Root and WindowState in R-LATEST-6. The full typing budgets remain active.
+
+Distinct open cases fell **26 → 7**. The full native `scripts/check.sh` run exited 101 with **1,914 passed, 8 failed and 7 ignored** across all test groups. The seven open cases are four workspace tests and three normal Lab workloads. The idle extra-operation control hits the same unrelated-view assertion as normal idle.
