@@ -1050,4 +1050,17 @@ The untouched v0.6.0 date-picker group passed all 27 tests. In the detached tag 
 | L-0052 | Ported the 38 French and Arabic weekday and month translations from v0.6.0 into Kit’s catalog. | The native catalog test verifies the same lookup used by Kit for all 38 entries on the tag and the branch. |
 | L-0053, L-0054 | Retained the accessible trigger and RustUI locale week rules and date formatting. | `rtl_multi_month_navigation_and_date_picker_accessibility_are_exposed`, `trigger_name_defaults_to_visible_label_and_stays_stable_for_selected_values`, and `calendar_uses_locale_week_rules_and_date_format`. |
 
-The headless Lab’s `calendar` and `calendar-wide` modes measure the same bounded RustUI picker and real text system. Each operation dispatches a navigation key and draws. The fixture verifies that navigation leaves the binding unchanged until confirmation. Apply the same workload to a detached tag checkout and the branch, then record A/A and five matched pairs in the ticket PR.
+The headless Lab’s `calendar` and `calendar-wide` modes measure the same bounded RustUI picker and real text system. Each operation dispatches a navigation key and draws. The fixture verifies that navigation leaves the binding unchanged until confirmation. The same workload ran on a detached tag checkout, the branch, and a post-PR #9 foundation control. The fixture opens a fixed-size picker, warms 32 operations and samples 1,000 actions per arm. Each run uses the pinned release build, the original lockfile for that arm and the same native text system.
+
+
+### R-LATEST-6a calendar timing
+
+| Comparison | Tag or control A/A peak | Ticket A/A peak | Median CPU ms per key | CPU change in each pair | Wall p10 change in each pair | Result |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| v0.6.0 ordinary | 2.10% | 0.79% | 0.2715 → 0.4021 | +49.06%, +47.24%, +48.28%, +44.40%, +43.70% | +77.38%, +77.26%, +78.06%, +76.14%, +75.96% | REGRESSION |
+| v0.6.0 extended year | 1.31% | 1.89% | 0.3031 → 0.4607 | +51.25%, +52.78%, +51.98%, +50.84%, +52.03% | +83.46%, +84.29%, +84.52%, +82.01%, +84.18% | REGRESSION |
+| Post-PR #9 foundation ordinary | 0.98% | 0.23% | 0.3975 → 0.4007 | +1.01%, -0.69%, -1.14%, -0.55%, +1.74% | +0.07%, +0.37%, -0.72%, -0.09%, +1.31% | NEUTRAL |
+
+The ordinary regression was present in the foundation before R-LATEST-6a. The foundation’s picker disabled extended-year navigation, so the wide result compares only with v0.6.0.
+
+Separate 6,000-operation Samply captures of ordinary navigation sampled 160.5, 253.5 and 254.5 µs/key on window-layout stacks for v0.6.0, the foundation and this ticket respectively. Prepaint stacks sampled 36.4, 96.4 and 99.5 µs/key. Date arithmetic sampled 5.6, 1.2 and 1.8 µs/key. Stack categories can overlap. Both latest builds spend much more time drawing while dispatch effects flush. The profile leaves the exact cause of the additional redraw work open.

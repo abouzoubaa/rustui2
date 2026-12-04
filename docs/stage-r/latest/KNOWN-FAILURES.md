@@ -32,6 +32,15 @@ The owner authorized PR #9’s merge into the foundation while performance remai
 | End Enter Immediate | Inconclusive across five pairs. End Enter Total qualified as neutral. |
 | Scroll | Latest P3b row qualified within its ceilings. Five-pair result inconclusive after one wall p10 pair exceeded +3%. |
 
+## Calendar timing blockers for R-LATEST-V
+
+Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)
+
+| Workload | Median paired CPU / wall p10 change vs v0.6.0 | Disposition |
+| --- | ---: | --- |
+| Ordinary picker navigation | +47.24% / +77.26% | Predates R-LATEST-6a. Window layout and prepaint dominate the profile. |
+| Extended-year picker navigation | +51.98% / +84.18% | The foundation had no active extended-year navigation to compare. The v0.6.0 regression remains open. |
+
 ## Mandatory R-LATEST-3 release-source acceptance
 
 All six cases below passed on Fast 0.1.20 and at the v0.6.0 tag in R-LATEST-3. The table preserves their earlier failure messages. R-LATEST-6 updates the draw-first source assertion for the revised highlighter adapter under the same ordering and stale-result requirements. Performance acceptance remains open.
