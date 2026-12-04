@@ -101,7 +101,7 @@ fn touch_edit_menu_mounts_after_long_press_and_closes_after_copy(cx: &mut TestAp
     }
     window.run_until_parked();
     let menu = copy_button(window).expect("long press opens the edit menu");
-    let selected = window.update(|window, cx| TextSelection::selected_text(window, cx));
+    let selected = window.update(TextSelection::selected_text);
     assert!(!selected.trim().is_empty());
     assert_eq!(copy_button(window), Some(menu));
 
