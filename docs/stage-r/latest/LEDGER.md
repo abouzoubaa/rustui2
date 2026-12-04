@@ -1064,3 +1064,7 @@ The headless Lab’s `calendar` and `calendar-wide` modes measure the same bound
 The ordinary regression was present in the foundation before R-LATEST-6a. The foundation’s picker disabled extended-year navigation, so the wide result compares only with v0.6.0.
 
 Separate 6,000-operation Samply captures of ordinary navigation sampled 160.5, 253.5 and 254.5 µs/key on window-layout stacks for v0.6.0, the foundation and this ticket respectively. Prepaint stacks sampled 36.4, 96.4 and 99.5 µs/key. Date arithmetic sampled 5.6, 1.2 and 1.8 µs/key. Stack categories can overlap. Both latest builds spend much more time drawing while dispatch effects flush. The profile leaves the exact cause of the additional redraw work open.
+
+### R-LATEST-6a headless acceptance
+
+P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt and failed six workload ceilings. Warm typing Total was neutral over five pairs. Warm Immediate, start Enter Immediate, end Enter Immediate and Total, and scroll remain inconclusive. Middle Enter Immediate regressed 12.39% CPU and 12.14% wall p10, while middle Enter Total gained 6.20% CPU and 6.23% wall p10. [R-PERF-1 blockers](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v)

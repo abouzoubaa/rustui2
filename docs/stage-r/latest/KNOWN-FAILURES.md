@@ -32,6 +32,8 @@ The owner authorized PR #9’s merge into the foundation while performance remai
 | End Enter Immediate | Inconclusive across five pairs. End Enter Total qualified as neutral. |
 | Scroll | Latest P3b row qualified within its ceilings. Five-pair result inconclusive after one wall p10 pair exceeded +3%. |
 
+The R-LATEST-6a rerun passed all 14 ceilings at v0.6.0. All 14 branch rows qualified their A/A control. Middle Enter Immediate, block-close Immediate and Total, string-close Immediate, log append and scroll exceeded an original ceiling. Five matched pairs also left start Enter Immediate and end Enter Total inconclusive. R-PERF-1 must clear those timings before final validation. The existing test and threshold files are unchanged.
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)
