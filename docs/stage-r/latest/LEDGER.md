@@ -1213,6 +1213,8 @@ With `RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED=1`, Fast’s `Window::insert_quad` inser
 
 `rounded_split_and_unsplit_match_in_light_dark_and_scroll` checks the work difference (five pieces versus one), native light/dark Metal output and eight retained scroll frames against independent full redraws, including reversal. All 20 rendering tests passed with the switch off and on, including partial redraw, retained-frame verification and bidirectional scroll repair. The independent 141-frame Lab log oracle also passed in both processes.
 
+With `RUSTUI_DIAGNOSTIC_CACHED_ROUNDED=1` on macOS, each solid opaque rounded quad occupies one logical primitive in paint order, replay and damage tracking. Metal caches four conservative edge insets for each combination of corner radii and border widths. It binds that immutable buffer for the opaque interior at the logical quad’s original depth. The ordinary color pass shades the remainder because its strict Greater depth test rejects pixels already covered by the interior. Changes to position, clip or size reuse the same geometry. A full cache or failed allocation uses the ordinary rounded shader. Nonopaque fills keep the existing split. Both diagnostics are off by default. [Metal geometry cache](../../../crates/rustui-gpui-fast-apple/src/fast/rounded_interiors.rs)
+
 ### Startup pixel ownership
 
 The same scripted typing fixture produced the following SHA-256 over raw RGBA bytes. Removing and restoring scene primitives took place only in disposable measurement builds. Each restored readback exactly matched its original.
@@ -1225,3 +1227,100 @@ The same scripted typing fixture produced the following SHA-256 over raw RGBA by
 All 5,900 differing pixels were within x=204…236 and y=162…1461 of the 2,400 × 1,600 capture. Red changed at 2,360 pixels, green at 2,360, blue at 5,900 and alpha at zero. Signed channel changes ranged from −2 to +2 (red/green) and −3 to +2 (blue). Each scene contained exactly one painted path and zero shadows. Removing the path from both scenes left zero differing pixels. Removing monochrome glyphs from both left all 5,900 differences. The version differences were already present at startup before an edit. The original L-0202 work counts continue to apply.
 
 A second control removed only the indent-guide paint call in the Kit editor on the tag and the pre-ticket build. Each image matched the corresponding all-paths-omitted image byte for byte. The two no-guide images also matched each other. The owning call is [the editor indent-guide path](../../../crates/rustui-gpui-base/src/input/base/element.rs#L4955), at line 4089 on the tag. The split accounted for zero startup pixel differences. This control covers startup; the other 400 typing captures retain their existing parity requirement.
+
+### Isolated paired measurements
+
+Fresh startup readbacks from the final renderer in shipping and cached modes also matched the pre-ticket RGBA SHA-256 byte for byte.
+
+The [measurement data](r-perf-1c-measurements.json) contain the binary and source identities, A/A controls, individual arm medians and paired deltas. The CPU study uses the pinned release benchmarks with G5 enabled, damage disabled and the shipping display-sync setting. Each timed arm has 2,000 common operations or 100 separately initialized rare edits. The Lab CPU fixture uses a test window and measures editing and scene construction. Its CPU numbers do not include a native Metal encoder; the Metal command-buffer timings below were measured separately. Warm typing requires both Immediate and Total to qualify. Mixed pairs and failed controls leave the gate open. Negative percentages mean unsplit used less time.
+
+| Workload | Split → unsplit CPU (ms/op) | Median paired CPU / wall p10 | Split → unsplit verdict | Cached CPU | Cached vs split | Cached vs pre-ticket | Cached vs v0.6.0 |
+| --- | ---: | ---: | --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3273 → 0.3234 | -1.09% / -0.21% | INCONCLUSIVE | 0.3281 | +0.97% NEUTRAL | +0.43% INCONCLUSIVE | -2.91% INCONCLUSIVE |
+| typing.total | 1.5997 → 1.5910 | -0.45% / -0.16% | INCONCLUSIVE | 1.6009 | +0.32% NEUTRAL | +0.97% INCONCLUSIVE | -0.77% NEUTRAL |
+| newline-middle.immediate | 0.8934 → 0.8864 | -0.37% / -0.61% | INCONCLUSIVE | — | — INCONCLUSIVE (A/A) | — INCONCLUSIVE (A/A) | — INCONCLUSIVE (A/A) |
+| newline-middle.total | 3.7128 → 3.7092 | -0.35% / +0.25% | NEUTRAL | — | — INCONCLUSIVE (A/A) | — INCONCLUSIVE (A/A) | — INCONCLUSIVE (A/A) |
+| block-close.immediate | 0.8891 → 0.8810 | +0.93% / +0.24% | INCONCLUSIVE (A/A) | 0.8821 | -0.79% INCONCLUSIVE (A/A) | -2.57% INCONCLUSIVE (A/A) | +4.96% INCONCLUSIVE (A/A) |
+| block-close.total | 15.5185 → 15.5236 | +0.37% / +0.53% | INCONCLUSIVE (A/A) | 15.5958 | +0.25% INCONCLUSIVE (A/A) | +0.20% NEUTRAL | +1.61% INCONCLUSIVE |
+| string-close.immediate | 0.9060 → 0.9294 | +1.81% / +0.04% | INCONCLUSIVE (A/A) | 0.9234 | +0.71% INCONCLUSIVE | -0.89% INCONCLUSIVE | +8.51% REGRESSION |
+| string-close.total | 12.3724 → 12.3675 | +0.19% / +0.85% | NEUTRAL | 12.4231 | +0.82% NEUTRAL | -0.04% INCONCLUSIVE | +1.46% INCONCLUSIVE |
+| scroll | 0.1464 → 0.1482 | +0.46% / +1.12% | INCONCLUSIVE | — | — PENDING | — PENDING | — PENDING |
+| log | 0.5841 → 0.5847 | +0.06% / -0.08% | NEUTRAL | — | — PENDING | — PENDING | — PENDING |
+
+The schedule reserved the remaining time for full 2,000-operation split and unsplit scroll and log arms before either workload started. The cached comparisons with the pre-ticket and release binaries for these workloads remain pending. Their separate five-pair GPU results are below.
+
+For the requested middle Enter and delimiter comparisons, the release runner selected the three named edit cards before any fixture setup. It omitted start/end Enter and eight unrelated matrix cards from these paired runs. All three source versions used the identical selection. A local file search also ran during the middle-Enter A/A window. The table retains the measured controls and all five pairs. Each arm ran the unchanged middle Enter, block-close and string-close fixtures and their final text and scene assertions 100 times each, with fresh A/A controls on all five arms. The separate P3b ceiling gate used every original workload and all 14 rows.
+
+Original P3b on the default split path: 9/14 within both ceilings on qualified controls; 4 exceeded a qualified ceiling and 1 remained unqualified (exit 1). Qualified ceiling misses: block-close.immediate, block-close.total, log, string-close.immediate. Unqualified: newline-middle.immediate.
+
+Middle Enter Immediate on the default path was **0.8729 ms CPU/key** in the P3b control, against the ticket target of **≤0.831 ms** and the historical **0.807 ms**. Its CPU A/A was +4.12%, outside the ±3% band. The table gives the independently measured unsplit and cached values when those arms qualified.
+
+### Metal timings and primitive counts
+
+The split/unsplit treatments use the same Metal fixture and explicit completed-buffer GPU start and end timestamps. Readbacks render the first painted revision or settled scene into a texture. Submitted times sum the ordinary Metal command-buffer intervals attributed to the operation. Interval-union times count overlaps once. Both describe this headless workload. Counts below sum quads, paths, shadows, underlines, monochrome/subpixel/polychrome sprites and surfaces in the captured scene. First two operations in each arm were excluded from GPU medians. A GPU-time comparison needs both A/A arm changes within ±3% and five consistent paired results.
+
+| Workload and frame | Primitives split → unsplit (median) | GPU ms split → unsplit | Median GPU difference | A/A split / unsplit | Five-pair result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| block-close.first | 1006 → 995 | 0.2755 → 0.7033 | +155.60% | -0.09% / +0.59% | REGRESSION |
+| block-close.interval-union | — | 0.4972 → 1.2735 | +156.07% | +0.74% / -0.30% | REGRESSION |
+| block-close.settled | 1006 → 995 | 0.2659 → 0.7169 | +164.29% | +0.62% / -7.40% | INCONCLUSIVE (A/A) |
+| block-close.submitted | — | 0.5449 → 1.7491 | +219.26% | +1.15% / -9.58% | INCONCLUSIVE (A/A) |
+| log.interval-union | — | 0.2412 → 0.2432 | +0.83% | +0.16% / +1.30% | NEUTRAL |
+| log.settled | 765.5 → 765.5 | 0.2385 → 0.2400 | +0.54% | -0.17% / +0.25% | NEUTRAL |
+| log.submitted | — | 0.2412 → 0.2432 | +0.83% | +0.16% / +1.30% | NEUTRAL |
+| newline-middle.first | 989 → 978 | 0.2744 → 0.7070 | +158.33% | -0.66% / +0.01% | REGRESSION |
+| newline-middle.interval-union | — | 0.5165 → 1.2760 | +147.82% | +4.38% / +2.64% | INCONCLUSIVE (A/A) |
+| newline-middle.settled | 989 → 978 | 0.2681 → 0.7004 | +161.02% | -2.82% / -0.03% | REGRESSION |
+| newline-middle.submitted | — | 0.5220 → 1.6922 | +223.18% | +2.38% / -9.68% | INCONCLUSIVE (A/A) |
+| scroll.interval-union | — | 0.2686 → 0.2688 | +0.22% | -0.83% / +1.35% | NEUTRAL |
+| scroll.settled | 684 → 684 | 0.2635 → 0.2645 | -0.25% | -0.75% / -0.54% | NEUTRAL |
+| scroll.submitted | — | 0.2686 → 0.2688 | +0.22% | -0.83% / +1.35% | NEUTRAL |
+| string-close.first | 1018 → 1007 | 0.2759 → 0.7034 | +155.35% | +0.55% / -0.38% | REGRESSION |
+| string-close.interval-union | — | 0.5227 → 1.2753 | +146.30% | -1.61% / +0.01% | REGRESSION |
+| string-close.settled | 1018 → 1007 | 0.2696 → 0.6926 | +158.88% | +1.82% / -0.53% | REGRESSION |
+| string-close.submitted | — | 0.5254 → 1.6399 | +198.16% | +1.16% / -5.03% | INCONCLUSIVE (A/A) |
+| typing.first | 793.5 → 786.5 | 0.2652 → 0.6971 | +162.41% | -0.71% / +0.30% | REGRESSION |
+| typing.interval-union | — | 0.4212 → 1.2670 | +200.50% | +13.73% / -0.29% | INCONCLUSIVE (A/A) |
+| typing.settled | 793.5 → 786.5 | 0.2603 → 0.7165 | +175.89% | -0.45% / -4.28% | INCONCLUSIVE (A/A) |
+| typing.submitted | — | 0.6743 → 1.9504 | +189.98% | -9.04% / -0.17% | INCONCLUSIVE (A/A) |
+
+23/30 independent-process RGBA captures matched. Every settled frame matched. Separate runs of the same edit also produced different first-paint images with the geometry setting held fixed. The data give the count and bounds for each mismatch.
+
+For the transient frames, a separate control froze each actual editor display list. It replayed the same non-rounded paint operations, chose split or unsplit for each original rounded quad, finished the scene, and compared the complete Metal readback to the original immutable frame. All 36 readbacks matched exactly across the first paint and settlement of three fresh operations for each of middle Enter, block close and string close. Frozen replay with the original geometry was the positive control.
+
+**Cached interior against the default split.** The separate same-build Metal trial used eight common operations and four independently initialized rare operations in each arm, discarding the first operation from each arm median. Times are GPU milliseconds for the complete scene readback. The data contain all A/A medians and five paired percentages.
+
+| Scene and frame | Primitives split → cached | Split → cached GPU ms | Paired change | A/A split / cached | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| block-close.first | 1006 → 1002 | 0.2775 → 0.3017 | +8.21% | -0.30% / +0.95% | INCONCLUSIVE |
+| block-close.settled | 1006 → 998 | 0.2688 → 0.3000 | +11.66% | +4.05% / +1.64% | INCONCLUSIVE (A/A) |
+| log.settled | 693.5 → 693.5 | 0.2361 → 0.2355 | -0.16% | -0.63% / +0.62% | NEUTRAL |
+| newline-middle.first | 989 → 985 | 0.2749 → 0.3012 | +9.02% | +1.01% / +1.01% | INCONCLUSIVE |
+| newline-middle.settled | 989 → 981 | 0.2659 → 0.2920 | +9.93% | +0.78% / -17.95% | INCONCLUSIVE (A/A) |
+| scroll.settled | 684.5 → 684.5 | 0.2674 → 0.2619 | -2.26% | -1.68% / +4.82% | INCONCLUSIVE (A/A) |
+| string-close.first | 1018 → 1014 | 0.2764 → 0.3059 | +10.53% | +0.27% / -0.22% | REGRESSION |
+| string-close.settled | 1018 → 1010 | 0.2671 → 0.2953 | +10.87% | +0.42% / -2.29% | REGRESSION |
+| typing.first | 785.5 → 781.5 | 0.2630 → 0.2934 | +11.55% | +0.52% / -0.61% | REGRESSION |
+| typing.settled | 785.5 → 781.5 | 0.2586 → 0.2889 | +11.52% | -0.65% / -1.38% | REGRESSION |
+
+On the 2,272 × 1,400 scaled-pixel startup editor panel (12-pixel radii), the shipping interior mask covered 2,258.586 × 1,394.4297, about 3,149,439 square pixels. The cached prototype’s conservative insets left a 2,246 × 1,374 interior (3,086,004 square pixels). About 63,435 more square pixels remain for shaped rendering, and the prototype adds an interior draw call for each eligible logical quad. [Existing interior calculation](../../../crates/rustui-gpui-fast/src/window.rs#L5363) · [Cached Metal pass](../../../crates/rustui-gpui-fast-apple/src/fast/rounded_interiors.rs)
+
+The qualified typing and string-close first-paint GPU regressions rule out enabling this prototype. A subsequent design would cache the original largest-interior geometry with its subpixel snapping and batch the per-quad cache indices into one instanced opaque draw. The present experiment establishes the area and submission differences; it does not apportion the residual GPU time between them.
+
+Energy per operation is **PENDING**. Spotlight indexing reached 87.7% of one core on this mains-powered Mac, with other applications active. The diagnostic stays off. The owner’s default decision and the Stage G/P performance gates remain open.
+
+### Delimiter first-paint attribution
+
+Separate release builds timed the foreground thread inside [uncached line shaping](../../../crates/rustui-gpui-fast/src/fast/text.rs#L799). The probe stopped its first interval at the first painted editor revision and its second interval at settlement. Each measured arm used 20 fresh edits per delimiter. These are scoped thread-CPU measurements; they cannot partition all foreground and background process CPU into percentages. The uninstrumented isolated experiment above measures the total effect of toggling rounded geometry.
+
+| Operation | First-paint calls tag / split / unsplit | Shaping CPU µs tag / split / unsplit | Split minus tag, µs | Tag → split shaping result |
+| --- | ---: | ---: | ---: | --- |
+| block-close | 3 / 6 / 6 | 26.04 / 48.98 / 46.77 | +23.27 | INCONCLUSIVE (A/A) |
+| string-close | 3 / 6 / 6 | 30.23 / 75.56 / 77.79 | +45.48 | REGRESSION |
+
+- block-close showed a descriptive difference of +7.95 µs/key in whole-operation Immediate CPU when the split was removed. The paired verdict was INCONCLUSIVE (A/A).
+- string-close showed a descriptive difference of +16.60 µs/key in whole-operation Immediate CPU when the split was removed. The paired verdict was INCONCLUSIVE (A/A).
+
+A causal fraction attributable to shaping requires isolating the extra shaping without delaying visible content. That belongs to R-PERF-1d. The two scopes above have different clocks and baselines; subtracting their medians would not identify a residual cause.
+
+Across the full check, 1,912 Rust tests passed and seven were ignored. Seven normal Lab budgets passed, both typing budgets failed and all nine injected-work controls rejected extra work. Total: **1,928 passed, two failed, seven ignored** (exit 1). The public API gate and report exited 0; the Fast/Kit report exactly matched the existing reference. The four locked dependency graphs each contained zero Zed engines. No timing row or performance ledger item was closed.
