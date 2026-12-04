@@ -1035,3 +1035,9 @@ Delimiter A/A qualified on both versions (largest deltas 1.41% on the tag and 1.
 | block-close.total | +1.28%, +0.09%, +2.43% | +2.09%, +0.39%, +1.05% |
 | string-close.immediate | +4.87%, +4.47%, +6.46% | +7.80%, +7.27%, +8.63% |
 | string-close.total | -0.74%, -0.92%, +0.46% | -1.01%, -0.68%, +0.66% |
+
+## R-LATEST-6a calendar
+
+L-0191 retains the public `Binding<Option<chrono::NaiveDate>>`. Base uses jiff where a date is representable and switches to checked chrono arithmetic outside that range. The same Kit picker, grid, labels, focus and selection handlers serve both. The wide-date event carries the previous committed date so a late event cannot replace a newer owner value. No timestamp or time-zone conversion enters the date-only path.
+
+The untouched v0.6.0 date-picker group passed all 27 tests. In the detached tag worktree, the existing keyboard fixture also passed inward moves at both chrono limits and all four transitions at the equivalent jiff boundaries. The original live extreme-year tests remain in place. Branch coverage adds round trips at the jiff limits, month paging to an extended leap day, cancellation, clearing and pointer selection at the chrono maximum.

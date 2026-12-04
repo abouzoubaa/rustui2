@@ -1890,6 +1890,7 @@ dependencies = [
  "anyhow",
  "ashpd",
  "async-channel",
+ "chrono",
  "data-url",
  "futures",
  "gpui-fast",

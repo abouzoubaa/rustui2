@@ -1,10 +1,10 @@
 # Foundation known failures
 
-The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The following failures remain active at the R-LATEST-6 checkpoint. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
+The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
-## Workspace library tests
+## Resolved calendar library tests
 
-The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner decision. Both passed at v0.6.0.
+Both original extreme-year tests now pass. The v0.6.0 keyboard fixture also passed the inward steps and the four jiff boundary transitions in a detached test worktree. The table retains the previous failures.
 
 | Failing test | Assertion location | First error | Ledger |
 | --- | --- | --- | --- |
@@ -13,8 +13,24 @@ The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner
 
 ## Owner decisions
 
-- **L-0191, extreme calendar years.** The owner deferred interactive navigation beyond jiff’s civil range. Both chrono extremes survive rendering and attempted write-back exactly. The two keyboard tests above still require moving one day inward from each limit. Inside the civil range, the public chrono binding round-trips without a time-zone conversion.
 - **Levien shadows.** The light and dark pixel comparison still awaits owner review. [Rendering evidence](RENDERING.md)
+
+## R-PERF-1 blockers for R-LATEST-V
+
+The owner authorized PR #9’s merge into the foundation while performance remained open. R-PERF-1 must resolve every row with the original P3b ceilings, A/A qualification and five alternating matched pairs against v0.6.0. These rows block R-LATEST-V and the merge into main. [PR #9](https://github.com/abouzoubaa/rustui2/pull/9) · [Timing evidence](LEDGER.md#focused-matched-headless-comparisons)
+
+| Workload | Open evidence from PR #9 |
+| --- | --- |
+| Middle Enter Immediate | Five-pair regression, +13.87% CPU and +12.08% wall p10. Unqualified in the P3b ceiling run. |
+| Middle Enter Total | Five-pair gain. The P3b ceiling run still needs a qualified result. |
+| Log append | Five-pair regression, +4.39% CPU and +4.20% wall p10. Both P3b ceilings exceeded. |
+| Block-close Immediate | Previous five-pair regression. Unqualified in the latest P3b ceiling run. Three of five fresh pairs completed. |
+| Block-close Total | Previous P3b ceiling miss. The latest P3b row qualified within its ceilings, with three of five fresh pairs complete. |
+| String-close Immediate | Previous five-pair regression. Both latest P3b ceilings exceeded. Three of five fresh pairs completed. |
+| String-close Total | Latest P3b row qualified within its ceilings. Three of five fresh pairs completed. |
+| Warm typing Immediate | Inconclusive across five pairs. |
+| End Enter Immediate | Inconclusive across five pairs. End Enter Total qualified as neutral. |
+| Scroll | Latest P3b row qualified within its ceilings. Five-pair result inconclusive after one wall p10 pair exceeded +3%. |
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
