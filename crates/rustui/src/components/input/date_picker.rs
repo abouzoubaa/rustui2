@@ -8,7 +8,10 @@ use gpui::{AnyElement, AppContext as _, IntoElement, SharedString};
 use gpui_component::{
     Disableable as _,
     calendar::Date as CalendarDate,
-    date_picker::{DatePicker as GpuiDatePicker, DatePickerEvent, DatePickerState, DateTime},
+    date_picker::{
+        DatePicker as GpuiDatePicker, DatePickerEvent, DatePickerState, DateTime,
+        WideDatePickerChange,
+    },
 };
 use jiff::civil::Weekday;
 use rustui_core::{Binding, Identity};
@@ -20,6 +23,7 @@ use crate::view::{EmptyView, RenderContext, View};
 
 type EventWriter<Value, Context> = Rc<dyn Fn(Value, &mut Context)>;
 type DateWriterSlot = Rc<RefCell<Option<EventWriter<Option<NaiveDate>, gpui::App>>>>;
+type WideDateWriterSlot = Rc<RefCell<Option<EventWriter<WideDatePickerChange, gpui::App>>>>;
 
 fn localized_calendar(
     locale: Option<&Locale>,
@@ -101,6 +105,7 @@ fn year_range_around(date: NaiveDate) -> (i32, i32) {
 struct RetainedDatePicker {
     state: gpui::Entity<DatePickerState>,
     writer: DateWriterSlot,
+    wide_writer: WideDateWriterSlot,
 }
 
 /// A controlled optional date picker whose calendar state survives body rebuilds.
@@ -257,28 +262,25 @@ impl View for DatePickerView {
 
     fn into_element(&self, context: &mut RenderContext<'_>) -> AnyElement {
         let identity = self.identity(context);
-        let initial_value = self.value.value();
-        let (bridge, created) = context.retained_entity(identity.clone(), move |window, cx| {
+        let (bridge, created) = context.retained_entity(identity.clone(), |window, cx| {
             let state = cx.new(|cx| {
                 let mut state = DatePickerState::new(window, cx);
-                if let Some(date) = initial_value.and_then(kit_date) {
-                    state.set_date(CalendarDate::Single(Some(date)), window, cx);
-                    state.set_year_range(year_range_around(chrono_date(date)), cx);
-                }
+                state.enable_wide_dates(window, cx);
                 state
             });
             RetainedDatePicker {
                 state,
                 writer: Rc::new(RefCell::new(None)),
+                wide_writer: Rc::new(RefCell::new(None)),
             }
         });
 
         let state = bridge.read(context.app()).state.clone();
         let current = self.value.value();
         let (week_start, mut display_value) = localized_calendar(context.locale(), current);
-        // Keep an out-of-range owner value intact until the extreme-year UI is available.
-        let outside_kit = current.filter(|date| kit_date(*date).is_none());
-        if let Some(date) = outside_kit {
+        let current_kit = current.and_then(kit_date);
+        let current_wide = current.filter(|_| current_kit.is_none());
+        if let Some(date) = current_wide {
             display_value.get_or_insert_with(|| date.format("%Y/%m/%d").to_string());
         }
         if state.read(context.app()).week_start() != week_start {
@@ -286,23 +288,28 @@ impl View for DatePickerView {
                 state.set_week_start(week_start, cx);
             });
         }
-        let retained = match state.read(context.app()).date() {
-            CalendarDate::Single(value) => value,
-            CalendarDate::Range(_, _) => unreachable!("RustUI DatePicker retains one date"),
-        };
-        if outside_kit.is_none() && retained != current.and_then(kit_date) {
+        let picker_state = state.read(context.app());
+        if picker_state.date() != CalendarDate::Single(current_kit)
+            || picker_state.wide_date() != current_wide
+        {
             context.update_entity(&state, move |state, window, cx| {
-                state.set_date(CalendarDate::Single(current.and_then(kit_date)), window, cx);
-                if let Some(date) = current.filter(|d| kit_date(*d).is_some()) {
+                if let Some(date) = current_wide {
+                    state.set_wide_date(date, cx);
+                } else {
+                    state.set_date(CalendarDate::Single(current_kit), window, cx);
+                }
+                if let Some(date) = current {
                     state.set_year_range(year_range_around(date), cx);
                 }
             });
         }
 
         let writer = bridge.read(context.app()).writer.clone();
-        let disabled = self.disabled || outside_kit.is_some();
+        let wide_writer = bridge.read(context.app()).wide_writer.clone();
+        let disabled = self.disabled;
         if disabled {
             *writer.borrow_mut() = None;
+            *wide_writer.borrow_mut() = None;
         } else {
             // The owner may replace the date between painting and a queued Kit event.
             let current_writer =
@@ -314,6 +321,17 @@ impl View for DatePickerView {
                     true
                 });
             replace_event_writer(&writer, current_writer);
+            let current_wide_writer = context.binding_event_updater(
+                self.value.clone(),
+                |current, change: WideDatePickerChange| {
+                    if *current != change.previous {
+                        return false;
+                    }
+                    *current = change.date;
+                    true
+                },
+            );
+            replace_event_writer(&wide_writer, current_wide_writer);
         }
 
         if created {
@@ -333,6 +351,13 @@ impl View for DatePickerView {
                             unreachable!("RustUI DatePicker retains one date")
                         }
                     }
+                },
+            );
+            context.subscribe_retained(
+                &identity,
+                &state,
+                move |_state, event: &WideDatePickerChange, cx| {
+                    write_with_current_writer(&wide_writer, *event, cx);
                 },
             );
         }
@@ -511,17 +536,21 @@ mod tests {
     }
     impl View for KeyboardDateOwner {
         fn body(&self) -> impl View {
-            DatePicker(
-                "Choose a date",
-                Binding::new(
-                    self.date,
-                    |owner: &KeyboardDateOwner| owner.date,
-                    |owner, value| {
-                        owner.date = value;
-                    },
-                ),
+            crate::modifiers::frame::Frame(
+                DatePicker(
+                    "Choose a date",
+                    Binding::new(
+                        self.date,
+                        |owner: &KeyboardDateOwner| owner.date,
+                        |owner, value| {
+                            owner.date = value;
+                        },
+                    ),
+                )
+                .id("keyboard-date"),
             )
-            .id("keyboard-date")
+            .width(240.)
+            .height(32.)
         }
     }
 
@@ -597,6 +626,60 @@ mod tests {
             "left",
             NaiveDate::MAX.pred_opt().unwrap(),
         );
+    }
+
+    #[gpui::test]
+    fn keyboard_crosses_both_jiff_boundaries_in_both_directions(cx: &mut gpui::TestAppContext) {
+        let min = chrono_date(jiff::civil::Date::MIN);
+        let max = chrono_date(jiff::civil::Date::MAX);
+        let before = min.pred_opt().unwrap();
+        let after = max.succ_opt().unwrap();
+        for (start, key, expected) in [
+            (min, "left", before),
+            (before, "right", min),
+            (max, "right", after),
+            (after, "left", max),
+        ] {
+            assert_extreme_keyboard_step(cx, start, key, expected);
+        }
+    }
+
+    #[gpui::test]
+    fn wide_calendar_pages_cancels_and_clears(cx: &mut gpui::TestAppContext) {
+        let start = NaiveDate::from_ymd_opt(10000, 1, 31).unwrap();
+        let leap_day = NaiveDate::from_ymd_opt(10000, 2, 29).unwrap();
+        let (owner, window) = keyboard_date_window(cx, start);
+        for stroke in ["enter", "pagedown", "escape"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| window.draw(app).clear(app));
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(start)));
+
+        for stroke in ["enter", "pagedown", "enter"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| window.draw(app).clear(app));
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(leap_day)));
+
+        window.simulate_keystrokes("backspace");
+        window.update(|window, app| {
+            window.draw(app).clear(app);
+            assert_eq!(owner.read(app).component().date, None);
+        });
+    }
+
+    #[gpui::test]
+    fn wide_calendar_day_is_selectable_by_pointer(cx: &mut gpui::TestAppContext) {
+        let start = NaiveDate::MAX.pred_opt().unwrap();
+        let target = NaiveDate::MAX;
+        let (owner, window) = keyboard_date_window(cx, start);
+        window.simulate_keystrokes("enter");
+        window.update(|window, app| window.draw(app).clear(app));
+        let bounds = window
+            .debug_bounds("calendar-day-0-+262142-12-31")
+            .expect("the last chrono day is rendered in the calendar grid");
+        window.simulate_click(bounds.center(), gpui::Modifiers::default());
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(target)));
     }
 
     #[gpui::test]

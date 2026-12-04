@@ -2,6 +2,7 @@ use crate::TestSupportExt as _;
 use std::rc::Rc;
 
 use crate::{h_flex, styled::StyledExt as _, v_flex};
+use chrono::Datelike as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, ElementId, Empty, Entity, EventEmitter, FocusHandle,
@@ -9,6 +10,15 @@ use gpui::{
     StatefulInteractiveElement, StyleRefinement, Styled, Window, div, px,
 };
 use jiff::civil::{self, Weekday};
+
+mod civil_day;
+use civil_day::CalendarDay;
+
+#[doc(hidden)]
+pub type WideCalendarDate = chrono::NaiveDate;
+
+#[doc(hidden)]
+pub struct WideCalendarSelection(pub WideCalendarDate);
 
 /// A controlled calendar value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,8 +203,10 @@ pub struct CalendarState {
     year_page: i32,
     number_of_months: usize,
     disabled_matcher: Option<Rc<Matcher>>,
+    wide_dates_enabled: bool,
+    wide_date: Option<WideCalendarDate>,
     /// Day the keyboard cursor sits on (single tab stop, ARIA grid style).
-    focused_day: Option<civil::Date>,
+    focused_day: Option<CalendarDay>,
 }
 
 impl CalendarState {
@@ -211,6 +223,8 @@ impl CalendarState {
             year_page: 0,
             number_of_months: 1,
             disabled_matcher: None,
+            wide_dates_enabled: false,
+            wide_date: None,
             focused_day: None,
         }
         .year_range((i32::from(today.year()) - 50, i32::from(today.year()) + 50))
@@ -257,12 +271,42 @@ impl CalendarState {
             return false;
         }
         self.date = date;
+        self.wide_date = None;
         if let Some(v) = date.start() {
             self.current_month = v.month() as u8;
             self.current_year = v.year().into();
         }
         true
     }
+
+    #[doc(hidden)]
+    pub fn enable_wide_dates(&mut self) {
+        self.wide_dates_enabled = true;
+    }
+
+    #[doc(hidden)]
+    pub fn set_wide_date(&mut self, date: WideCalendarDate, cx: &mut Context<Self>) {
+        debug_assert!(self.wide_dates_enabled);
+        self.date = Date::Single(None);
+        self.wide_date = Some(date);
+        self.current_year = date.year();
+        self.current_month = date.month() as u8;
+        self.focused_day = None;
+        cx.notify();
+    }
+
+    fn activate_day(&mut self, day: CalendarDay, cx: &mut Context<Self>) {
+        match day {
+            CalendarDay::Kit(day) => {
+                self.activate_date(day, cx);
+            }
+            CalendarDay::Wide(day) => {
+                self.set_wide_date(day, cx);
+                cx.emit(WideCalendarSelection(day));
+            }
+        }
+    }
+
     pub fn select_date(&mut self, value: civil::Date) -> bool {
         if self
             .disabled_matcher
@@ -314,8 +358,8 @@ impl CalendarState {
         cx.notify();
     }
     fn apply_year_range(&mut self, range: (i32, i32)) {
-        let start = range.0.max(i32::from(civil::Date::MIN.year()));
-        let end = range.1.min(i32::from(civil::Date::MAX.year()) + 1);
+        let start = range.0.max(self.min_year());
+        let end = range.1.min(self.max_year() + 1);
         self.years = (start..end)
             .collect::<Vec<_>>()
             .chunks(20)
@@ -327,14 +371,29 @@ impl CalendarState {
             .position(|v| v.contains(&self.current_year))
             .unwrap_or(0) as i32;
     }
+    fn min_year(&self) -> i32 {
+        if self.wide_dates_enabled {
+            WideCalendarDate::MIN.year()
+        } else {
+            civil::Date::MIN.year().into()
+        }
+    }
+
+    fn max_year(&self) -> i32 {
+        if self.wide_dates_enabled {
+            WideCalendarDate::MAX.year()
+        } else {
+            civil::Date::MAX.year().into()
+        }
+    }
+
     fn months_available(&self) -> usize {
-        ((i32::from(civil::Date::MAX.year()) - self.current_year) as usize * 12)
-            + (13 - self.current_month as usize)
+        ((self.max_year() - self.current_year) as usize * 12) + (13 - self.current_month as usize)
     }
     pub fn offset_year_month(&self, offset: usize) -> (i32, u32) {
         let total =
             self.current_year as i128 * 12 + self.current_month as i128 - 1 + offset as i128;
-        let maximum = i32::from(civil::Date::MAX.year()) as i128 * 12 + 11;
+        let maximum = self.max_year() as i128 * 12 + 11;
         let total = total.min(maximum);
         (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1)
     }
@@ -374,7 +433,7 @@ impl CalendarState {
         }
     }
     pub fn prev_month(&mut self) {
-        if self.current_year == i32::from(civil::Date::MIN.year()) && self.current_month == 1 {
+        if self.current_year == self.min_year() && self.current_month == 1 {
             return;
         }
         if self.current_month == 1 {
@@ -385,7 +444,7 @@ impl CalendarState {
         }
     }
     pub fn next_month(&mut self) {
-        if self.current_year == i32::from(civil::Date::MAX.year()) && self.current_month == 12 {
+        if self.current_year == self.max_year() && self.current_month == 12 {
             return;
         }
         if self.current_month == 12 {
@@ -430,13 +489,13 @@ impl CalendarState {
 impl CalendarState {
     /// The date under keyboard navigation, prior to confirmation.
     pub fn keyboard_cursor(&self) -> Option<civil::Date> {
-        self.focused_day
+        self.focused_day.and_then(CalendarDay::kit)
     }
 
     /// Move focus without changing the committed selection.
     pub fn set_keyboard_cursor(&mut self, date: Option<civil::Date>, cx: &mut Context<Self>) {
         if let Some(day) = date {
-            self.focus_day(day);
+            self.focus_day(CalendarDay::Kit(day));
         } else {
             self.focused_day = None;
         }
@@ -445,30 +504,48 @@ impl CalendarState {
 
     /// The day the keyboard acts on: the moved-to day, else the selected
     /// day, else today, else the first of the visible month.
-    fn keyboard_day(&self) -> civil::Date {
-        let first = civil::Date::new(self.current_year as i16, self.current_month as i8, 1)
-            .unwrap_or_else(|_| self.today());
-        let visible = |d: &civil::Date| {
-            let n = (d.year() as i32 - self.current_year) * 12 + d.month() as i32
-                - self.current_month as i32;
+    fn keyboard_day(&self) -> CalendarDay {
+        let first = CalendarDay::new(
+            self.current_year,
+            self.current_month.into(),
+            1,
+            self.wide_dates_enabled,
+        )
+        .unwrap_or_else(|| CalendarDay::Kit(self.today()));
+        let visible = |d: &CalendarDay| {
+            let n =
+                (d.year() - self.current_year) * 12 + d.month() as i32 - self.current_month as i32;
             n >= 0 && (n as usize) < self.number_of_months.max(1)
         };
         self.focused_day
-            .or(self.date.start())
-            .or_else(|| Some(self.today()))
+            .or_else(|| self.wide_date.map(CalendarDay::Wide))
+            .or_else(|| self.date.start().map(CalendarDay::Kit))
+            .or_else(|| Some(CalendarDay::Kit(self.today())))
             .filter(visible)
             .unwrap_or(first)
     }
 
     /// Moves the keyboard day and pages the view so it stays visible.
-    fn focus_day(&mut self, day: civil::Date) {
+    fn focus_day(&mut self, day: CalendarDay) {
         self.focused_day = Some(day);
-        let n = (day.year() as i32 - self.current_year) * 12 + day.month() as i32
-            - self.current_month as i32;
+        let n =
+            (day.year() - self.current_year) * 12 + day.month() as i32 - self.current_month as i32;
         if n < 0 || n as usize >= self.number_of_months.max(1) {
-            self.current_year = day.year().into();
+            self.current_year = day.year();
             self.current_month = day.month() as u8;
         }
+    }
+
+    #[doc(hidden)]
+    pub fn confirm_keyboard_cursor(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(day) = self.focused_day else {
+            return false;
+        };
+        if !self.view.is_day() {
+            return false;
+        }
+        self.activate_day(day, cx);
+        true
     }
 
     /// Handles the WAI-ARIA date picker keys in the day view. Returns
@@ -484,35 +561,30 @@ impl CalendarState {
             return false;
         }
         let day = self.keyboard_day();
-        let months = |n: i32| jiff::Span::new().months(n);
+        let add_days = |days| day.add_days(days, self.wide_dates_enabled);
+        let add_months = |months| day.add_months(months, self.wide_dates_enabled);
         let target = match key {
-            "left" if self.right_to_left(cx) => day.tomorrow().ok(),
-            "right" if self.right_to_left(cx) => day.yesterday().ok(),
-            "left" => day.yesterday().ok(),
-            "right" => day.tomorrow().ok(),
-            "up" => day.checked_sub(jiff::Span::new().days(7)).ok(),
-            "down" => day.checked_add(jiff::Span::new().days(7)).ok(),
+            "left" if self.right_to_left(cx) => add_days(1),
+            "right" if self.right_to_left(cx) => add_days(-1),
+            "left" => add_days(-1),
+            "right" => add_days(1),
+            "up" => add_days(-7),
+            "down" => add_days(7),
             "home" => {
-                let back = (day.weekday().to_sunday_zero_offset() as i64
-                    - first_day.to_sunday_zero_offset() as i64)
-                    .rem_euclid(7);
-                day.checked_sub(jiff::Span::new().days(back)).ok()
+                let back =
+                    (day.weekday_index() - first_day.to_sunday_zero_offset() as i64).rem_euclid(7);
+                add_days(-back)
             }
             "end" => {
-                let back = (day.weekday().to_sunday_zero_offset() as i64
-                    - first_day.to_sunday_zero_offset() as i64)
-                    .rem_euclid(7);
-                day.checked_add(jiff::Span::new().days(6 - back)).ok()
+                let back =
+                    (day.weekday_index() - first_day.to_sunday_zero_offset() as i64).rem_euclid(7);
+                add_days(6 - back)
             }
-            "pageup" => day
-                .checked_sub(if shift { months(12) } else { months(1) })
-                .ok(),
-            "pagedown" => day
-                .checked_add(if shift { months(12) } else { months(1) })
-                .ok(),
+            "pageup" => add_months(if shift { -12 } else { -1 }),
+            "pagedown" => add_months(if shift { 12 } else { 1 }),
             "enter" | "space" => {
                 self.focused_day = Some(day);
-                self.activate_date(day, cx);
+                self.activate_day(day, cx);
                 return true;
             }
             _ => return false,
@@ -523,6 +595,7 @@ impl CalendarState {
         true
     }
 }
+impl EventEmitter<WideCalendarSelection> for CalendarState {}
 
 impl EventEmitter<CalendarEvent> for CalendarState {}
 impl Render for CalendarState {
@@ -789,7 +862,7 @@ impl RenderOnce for Calendar {
                             && (
                                 self.state.read(cx).current_year,
                                 self.state.read(cx).current_month,
-                            ) == (i32::from(civil::Date::MIN.year()), 1)),
+                            ) == (self.state.read(cx).min_year(), 1)),
                 );
                 let mut item =
                     CalendarItem::new("calendar-prev", st).with_label((self.label)(st.kind(), 0));
@@ -864,7 +937,7 @@ impl RenderOnce for Calendar {
                         && (
                             self.state.read(cx).current_year,
                             self.state.read(cx).current_month,
-                        ) == (i32::from(civil::Date::MAX.year()), 12)),
+                        ) == (self.state.read(cx).max_year(), 12)),
             );
             let mut item =
                 CalendarItem::new("calendar-next", st).with_label((self.label)(st.kind(), 0));
@@ -895,7 +968,12 @@ impl RenderOnce for Calendar {
         if view.is_day() {
             for offset in 0..count {
                 let (year, month_number) = self.state.read(cx).offset_year_month(offset);
-                let weeks = calendar_slots(year, month_number, self.first_day_of_week);
+                let weeks = calendar_slots(
+                    year,
+                    month_number,
+                    self.first_day_of_week,
+                    self.state.read(cx).wide_dates_enabled,
+                );
                 let mut month = v_flex();
                 let mut header_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                 for weekday in 0..7 {
@@ -911,7 +989,7 @@ impl RenderOnce for Calendar {
                     ));
                 }
                 month = month.child(header_row);
-                let today = self.state.read(cx).today();
+                let today = CalendarDay::Kit(self.state.read(cx).today());
                 for (week_index, week) in weeks.iter().enumerate() {
                     let mut week_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                     for (column, date) in week.iter().enumerate() {
@@ -930,24 +1008,31 @@ impl RenderOnce for Calendar {
                         let st = {
                             let s = self.state.read(cx);
                             let (_, m) = s.offset_year_month(offset);
-                            let disabled =
-                                s.disabled_matcher_ref().is_some_and(|x| x.matched(&date));
+                            let (active, in_range, disabled) = match date {
+                                CalendarDay::Kit(day) => (
+                                    s.date().is_active(&day),
+                                    s.date().is_in_range(&day),
+                                    s.disabled_matcher_ref().is_some_and(|x| x.matched(&day)),
+                                ),
+                                CalendarDay::Wide(day) => (s.wide_date == Some(day), false, false),
+                            };
                             CalendarItemState::new(CalendarItemKind::Day)
-                                .active(s.date().is_active(&date))
-                                .in_range(s.date().is_in_range(&date))
-                                .muted(date.month() as u32 != m || disabled)
+                                .active(active)
+                                .in_range(in_range)
+                                .muted(date.month() != m || disabled)
                                 .disabled(disabled)
                                 .today(date == today)
                         };
                         let mut item =
                             CalendarItem::new(format!("calendar-{date}-{offset}-{week_index}"), st)
                                 .with_label((self.label)(st.kind(), date.day() as i32))
-                                .aria_label(date.to_string());
+                                .aria_label(date.to_string())
+                                .debug_selector(|| format!("calendar-day-{offset}-{date}"));
                         if !st.is_disabled() {
                             let entity = self.state.clone();
                             item = item.on_click(move |_, _, cx| {
                                 entity.update(cx, |s, cx| {
-                                    s.activate_date(date, cx);
+                                    s.activate_day(date, cx);
                                 })
                             });
                         }
@@ -1031,28 +1116,30 @@ impl RenderOnce for Calendar {
 }
 
 fn days_in_month(year: i32, month: u32, first_day: Weekday) -> Vec<Vec<civil::Date>> {
-    calendar_slots(year, month, first_day)
+    calendar_slots(year, month, first_day, false)
         .into_iter()
-        .map(|week| week.into_iter().flatten().collect())
+        .map(|week| {
+            week.into_iter()
+                .flatten()
+                .filter_map(CalendarDay::kit)
+                .collect()
+        })
         .collect()
 }
 
-fn calendar_slots(year: i32, month: u32, first_day: Weekday) -> Vec<Vec<Option<civil::Date>>> {
-    let Some(first) = i16::try_from(year)
-        .ok()
-        .zip(i8::try_from(month).ok())
-        .and_then(|(y, m)| civil::Date::new(y, m, 1).ok())
-    else {
+fn calendar_slots(
+    year: i32,
+    month: u32,
+    first_day: Weekday,
+    extended: bool,
+) -> Vec<Vec<Option<CalendarDay>>> {
+    let Some(first) = CalendarDay::new(year, month, 1, extended) else {
         return Vec::new();
     };
-    let offset = first.weekday().since(first_day);
-    let count = (first.days_in_month() + offset) as usize;
+    let offset = (first.weekday_index() - first_day.to_sunday_zero_offset() as i64).rem_euclid(7);
+    let count = first.days_in_month() + offset as usize;
     (0..count.div_ceil(7) * 7)
-        .map(|n| {
-            first
-                .checked_add(jiff::Span::new().days(n as i64 - i64::from(offset)))
-                .ok()
-        })
+        .map(|n| first.add_days(n as i64 - offset, extended))
         .collect::<Vec<_>>()
         .chunks(7)
         .map(<[_]>::to_vec)

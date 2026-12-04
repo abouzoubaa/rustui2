@@ -107,6 +107,8 @@ pub use calendar::{
     Calendar, CalendarEvent, CalendarItem, CalendarItemKind, CalendarItemState, CalendarState,
     CalendarView, Date, IntervalMatcher, Matcher, RangeMatcher,
 };
+#[doc(hidden)]
+pub use calendar::{WideCalendarDate, WideCalendarSelection};
 pub use checkbox::{
     Checkbox, CheckboxIndicator, CheckboxIndicatorStyles, CheckboxState, CheckboxStyles,
 };

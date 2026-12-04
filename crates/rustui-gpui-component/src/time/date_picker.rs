@@ -23,7 +23,9 @@ use super::calendar::{Calendar, CalendarEvent, CalendarState, Date, Matcher};
 use super::time_field::{
     HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision, tabular_figures,
 };
-use gpui_base::{DatePicker as BaseDatePicker, ElementExt as _};
+use gpui_base::{
+    DatePicker as BaseDatePicker, ElementExt as _, WideCalendarDate, WideCalendarSelection,
+};
 
 const CONTEXT: &'static str = "DatePicker";
 pub(crate) fn init(cx: &mut App) {
@@ -41,6 +43,18 @@ pub enum DatePickerEvent {
     /// The user changed the value. With a time precision set, this is emitted
     /// on every edit while the popup stays open.
     Change(DateTime),
+}
+
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct WideDatePickerChange {
+    pub previous: Option<WideCalendarDate>,
+    pub date: Option<WideCalendarDate>,
+}
+
+fn wide_calendar_date(date: civil::Date) -> WideCalendarDate {
+    WideCalendarDate::from_ymd_opt(date.year().into(), date.month() as u32, date.day() as u32)
+        .expect("every Kit date fits the extended civil range")
 }
 
 /// The value of a [`DatePicker`]: the selected date or dates combined with
@@ -153,6 +167,7 @@ impl DateRangePreset {
 pub struct DatePickerState {
     focus_handle: FocusHandle,
     date: Date,
+    wide_date: Option<WideCalendarDate>,
     open: bool,
     calendar: Entity<CalendarState>,
     date_format: Option<SharedString>,
@@ -180,6 +195,7 @@ impl Focusable for DatePickerState {
     }
 }
 impl EventEmitter<DatePickerEvent> for DatePickerState {}
+impl EventEmitter<WideDatePickerChange> for DatePickerState {}
 
 impl DatePickerState {
     /// Create a date state.
@@ -231,6 +247,7 @@ impl DatePickerState {
         Self {
             focus_handle: cx.focus_handle(),
             date,
+            wide_date: None,
             calendar,
             open: false,
             date_format: None,
@@ -316,6 +333,47 @@ impl DatePickerState {
 
     pub fn date(&self) -> Date {
         self.date
+    }
+
+    #[doc(hidden)]
+    pub fn enable_wide_dates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.calendar.update(cx, |view, _| view.enable_wide_dates());
+        self._subscriptions.push(cx.subscribe_in(
+            &self.calendar,
+            window,
+            |this, _, event: &WideCalendarSelection, window, cx| {
+                this.update_wide_date(event.0, true, cx);
+                this.focus_handle.focus(window, cx);
+            },
+        ));
+    }
+
+    #[doc(hidden)]
+    pub fn wide_date(&self) -> Option<WideCalendarDate> {
+        self.wide_date
+    }
+
+    #[doc(hidden)]
+    pub fn set_wide_date(&mut self, date: WideCalendarDate, cx: &mut Context<Self>) {
+        self.update_wide_date(date, false, cx);
+    }
+
+    fn update_wide_date(&mut self, date: WideCalendarDate, emit: bool, cx: &mut Context<Self>) {
+        let previous = self
+            .wide_date
+            .or_else(|| self.date.start().map(wide_calendar_date));
+        self.date = Date::Single(None);
+        self.wide_date = Some(date);
+        self.calendar
+            .update(cx, |view, cx| view.set_wide_date(date, cx));
+        self.open = false;
+        if emit {
+            cx.emit(WideDatePickerChange {
+                previous,
+                date: Some(date),
+            });
+        }
+        cx.notify();
     }
 
     /// Get the value, combining the date with its time of day.
@@ -427,6 +485,7 @@ impl DatePickerState {
     }
 
     fn update_date(&mut self, date: Date, emit: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let previous_wide = self.wide_date.take();
         self.date = date;
         self.calendar.update(cx, |view, cx| {
             view.set_date(date, window, cx);
@@ -434,7 +493,14 @@ impl DatePickerState {
         });
         self.open = false;
         if emit {
-            cx.emit(DatePickerEvent::Change(self.date_time()));
+            if let Some(previous) = previous_wide {
+                cx.emit(WideDatePickerChange {
+                    previous: Some(previous),
+                    date: date.start().map(wide_calendar_date),
+                });
+            } else {
+                cx.emit(DatePickerEvent::Change(self.date_time()));
+            }
         }
         cx.notify();
     }
@@ -455,7 +521,11 @@ impl DatePickerState {
         if !open {
             self.focus_back_if_need(window, cx);
             self.calendar.update(cx, |calendar, cx| {
-                calendar.set_date(self.date, window, cx);
+                if let Some(date) = self.wide_date {
+                    calendar.set_wide_date(date, cx);
+                } else {
+                    calendar.set_date(self.date, window, cx);
+                }
                 calendar.set_keyboard_cursor(None, cx);
             });
         }
@@ -496,11 +566,10 @@ impl DatePickerState {
     fn on_calendar_confirm(&mut self, _: &Confirm, window: &mut Window, cx: &mut Context<Self>) {
         if self.open
             && self.focus_handle.is_focused(window)
-            && self.calendar.read(cx).view().is_day()
-            && let Some(day) = self.calendar.read(cx).keyboard_cursor()
+            && self
+                .calendar
+                .update(cx, |calendar, cx| calendar.confirm_keyboard_cursor(cx))
         {
-            self.calendar
-                .update(cx, |calendar, cx| calendar.activate_date(day, cx));
             cx.stop_propagation();
         }
     }
@@ -766,12 +835,13 @@ impl RenderOnce for DatePicker {
         // This for keep focus border style, when click on the popup.
         let is_focused = self.focus_handle(cx).contains_focused(window, cx);
         let state = self.state.read(cx);
-        let show_clean = self.cleanable && state.date.is_some();
+        let has_date = state.date.is_some() || state.wide_date.is_some();
+        let show_clean = self.cleanable && has_date;
         let placeholder = self
             .placeholder
             .clone()
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
-        let has_value = self.display_value.is_some() || state.date.is_some();
+        let has_value = self.display_value.is_some() || has_date;
         let display_title = self
             .display_value
             .or_else(|| state.date_time().format(&state.display_format()))

@@ -19,6 +19,8 @@ Attachment:
 Calendar:
   week.0:
     en: Su
+    fr: di
+    ar: ح
     ja: "日"
     pt-BR: "Do"
     ru: "Вс"
@@ -28,6 +30,8 @@ Calendar:
     it: Do
   week.1:
     en: Mo
+    fr: lu
+    ar: ن
     ja: "月"
     pt-BR: "Se"
     ru: "Пн"
@@ -37,6 +41,8 @@ Calendar:
     it: Lu
   week.2:
     en: Tu
+    fr: ma
+    ar: ث
     ja: "火"
     pt-BR: "Te"
     ru: "Вт"
@@ -46,6 +52,8 @@ Calendar:
     it: Ma
   week.3:
     en: We
+    fr: me
+    ar: ر
     ja: "水"
     pt-BR: "Qa"
     ru: "Ср"
@@ -55,6 +63,8 @@ Calendar:
     it: Me
   week.4:
     en: Th
+    fr: je
+    ar: خ
     ja: "木"
     pt-BR: "Qi"
     ru: "Чт"
@@ -64,6 +74,8 @@ Calendar:
     it: Gi
   week.5:
     en: Fr
+    fr: ve
+    ar: ج
     ja: "金"
     pt-BR: "Sx"
     ru: "Пт"
@@ -73,6 +85,8 @@ Calendar:
     it: Ve
   week.6:
     en: Sa
+    fr: sa
+    ar: س
     ja: "土"
     pt-BR: "Sá"
     ru: "Сб"
@@ -82,6 +96,8 @@ Calendar:
     it: Sa
   month.January:
     en: January
+    fr: janvier
+    ar: يناير
     ja: "1月"
     pt-BR: "Janeiro"
     ru: "Январь"
@@ -91,6 +107,8 @@ Calendar:
     it: Gennaio
   month.February:
     en: February
+    fr: février
+    ar: فبراير
     ja: "2月"
     pt-BR: "Fevereiro"
     ru: "Февраль"
@@ -100,6 +118,8 @@ Calendar:
     it: Febbraio
   month.March:
     en: March
+    fr: mars
+    ar: مارس
     ja: "3月"
     pt-BR: "Março"
     ru: "Март"
@@ -109,6 +129,8 @@ Calendar:
     it: Marzo
   month.April:
     en: April
+    fr: avril
+    ar: أبريل
     ja: "4月"
     pt-BR: "Abril"
     ru: "Апрель"
@@ -118,6 +140,8 @@ Calendar:
     it: Aprile
   month.May:
     en: May
+    fr: mai
+    ar: مايو
     ja: "5月"
     pt-BR: "Maio"
     ru: "Май"
@@ -127,6 +151,8 @@ Calendar:
     it: Maggio
   month.June:
     en: June
+    fr: juin
+    ar: يونيو
     ja: "6月"
     pt-BR: "Junho"
     ru: "Июнь"
@@ -136,6 +162,8 @@ Calendar:
     it: Giugno
   month.July:
     en: July
+    fr: juillet
+    ar: يوليو
     ja: "7月"
     pt-BR: "Julho"
     ru: "Июль"
@@ -145,6 +173,8 @@ Calendar:
     it: Luglio
   month.August:
     en: August
+    fr: août
+    ar: أغسطس
     ja: "8月"
     pt-BR: "Agosto"
     ru: "Август"
@@ -154,6 +184,8 @@ Calendar:
     it: Agosto
   month.September:
     en: September
+    fr: septembre
+    ar: سبتمبر
     ja: "9月"
     pt-BR: "Setembro"
     ru: "Сентябрь"
@@ -163,6 +195,8 @@ Calendar:
     it: Settembre
   month.October:
     en: October
+    fr: octobre
+    ar: أكتوبر
     ja: "10月"
     pt-BR: "Outubro"
     ru: "Октябрь"
@@ -172,6 +206,8 @@ Calendar:
     it: Ottobre
   month.November:
     en: November
+    fr: novembre
+    ar: نوفمبر
     ja: "11月"
     pt-BR: "Novembro"
     ru: "Ноябрь"
@@ -181,6 +217,8 @@ Calendar:
     it: Novembre
   month.December:
     en: December
+    fr: décembre
+    ar: ديسمبر
     ja: "12月"
     pt-BR: "Dezembro"
     ru: "Декабрь"

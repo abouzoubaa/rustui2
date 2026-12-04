@@ -122,6 +122,10 @@ features = ["wasm-bindgen"]
 [dependencies.itertools]
 version = "0.14.0"
 
+[dependencies.chrono]
+version = "=0.4.45"
+default-features = false
+
 [dependencies.jiff]
 version = "1.0"
 
