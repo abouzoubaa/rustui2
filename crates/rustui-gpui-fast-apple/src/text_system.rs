@@ -74,6 +74,9 @@ struct AppleTextSystemState {
     system_source: SystemSource,
     fonts: Vec<FontKitFont>,
     font_selections: HashMap<Font, FontId>,
+    shaping_metrics: HashMap<FontId, Metrics>,
+    #[cfg(test)]
+    shaping_metric_reads: usize,
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
     postscript_names_by_font_id: HashMap<FontId, String>,
@@ -90,6 +93,9 @@ impl AppleTextSystem {
             system_source: SystemSource::new(),
             fonts: Vec::new(),
             font_selections: HashMap::default(),
+            shaping_metrics: HashMap::default(),
+            #[cfg(test)]
+            shaping_metric_reads: 0,
             font_ids_by_postscript_name: HashMap::default(),
             font_ids_by_font_key: HashMap::default(),
             postscript_names_by_font_id: HashMap::default(),
@@ -601,7 +607,15 @@ impl AppleTextSystemState {
                 let cf_range = CFRange::init(utf16_start, length);
                 let font = &self.fonts[run.font_id.0];
 
-                let font_metrics = font.metrics();
+                // Font IDs are append-only. Metrics are in font units and apply
+                // to every point size and syntax run using the same face.
+                let font_metrics = self.shaping_metrics.entry(run.font_id).or_insert_with(|| {
+                    #[cfg(test)]
+                    {
+                        self.shaping_metric_reads += 1;
+                    }
+                    font.metrics()
+                });
                 let font_scale = f32::from(font_size) / font_metrics.units_per_em as f32;
                 max_ascent = max_ascent.max(font_metrics.ascent * font_scale);
                 max_descent = max_descent.max(-font_metrics.descent * font_scale);
@@ -835,6 +849,27 @@ mod tests {
         FontFallbacks, FontFeatures, FontId, FontRun, GlyphId, PlatformTextSystem, font, px,
     };
     use std::sync::Arc;
+
+    #[test]
+    fn syntax_runs_read_native_metrics_once_per_face_across_sizes() {
+        let system = AppleTextSystem::new();
+        let body = system.font_id(&font("Menlo")).unwrap();
+        let other = system.font_id(&font("Times")).unwrap();
+        let runs = [body, other, body, other, body].map(|font_id| FontRun { font_id, len: 1 });
+        let metrics = [system.font_metrics(body), system.font_metrics(other)];
+        for size in [13., 18., 13.] {
+            let layout = system.layout_line("abcde", px(size), &runs);
+            let ascent = metrics
+                .iter()
+                .map(|m| m.ascent * (size / m.units_per_em as f32));
+            let descent = metrics
+                .iter()
+                .map(|m| -m.descent * (size / m.units_per_em as f32));
+            assert_eq!(layout.ascent, px(ascent.fold(0., f32::max)));
+            assert_eq!(layout.descent, px(descent.fold(0., f32::max)));
+            assert_eq!(system.0.read().shaping_metric_reads, 2);
+        }
+    }
 
     #[test]
     fn test_reload_family_with_features_and_fallbacks() {

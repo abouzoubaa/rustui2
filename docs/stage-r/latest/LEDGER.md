@@ -1082,3 +1082,11 @@ P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt an
 | L-0243 | Windows links the Lab without macOS's `dlsym` event driver. A direct request for that diagnostic path fails explicitly. | `macos_native_input_is_rejected_on_windows` passes on Windows. |
 
 Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows runner supplies that dependency and embeds the release's application manifest for Common Controls v6 when linking the test executable in its temporary worktree. The original suites pass with the cases requiring an interactive desktop still ignored. [Windows verification](KNOWN-FAILURES.md#r-latest-7-native-platforms)
+
+## R-PERF-1 foreground editing and log append
+
+L-0202 tracks the exact typing work on both the borrowed and copied text paths. For middle Enter, Kit 0.12 resolves the cursor's scroll position before selecting the visible lines in `input/base/element.rs`. The tagged editor selects lines using its earlier scroll position and reveals the caret on the following frame. The shape-input trace identifies the five extra first-paint requests as source rows ending in `value_5004` and `value_5005` and gutter labels 5005–5007. Both versions reach six counted shapes by settlement. Restoring the old order would change what the user sees on the first frame.
+
+The earlier 180-key CPU profile measured 33.6 µs of shaping per middle Enter on the tag and 75.9 µs on the migration. The encompassing draw-root stacks took 374.2 and 503.2 µs respectively. Sprite sorting used about 14.9 µs per middle Enter and 5.3 µs per log append on the migration. These sampled stacks overlap. The measurements cover the complete stack and do not isolate font-metric lookup.
+
+Apple shaping now caches the face metrics in font units for each immutable FontId. The CoreText runs keep their original font, size and ligature boundaries. `syntax_runs_read_native_metrics_once_per_face_across_sizes` checks the ascent and descent at three sizes and counts two native reads for fifteen runs across two faces. To run the Apple library test from published sources, supply Fast 0.1.20's upstream test fonts and the sibling rounded-clip and X11 fixture modules in a disposable workspace. The test-only direct-damage policy module also needs its parent module's MetalRenderer import.
