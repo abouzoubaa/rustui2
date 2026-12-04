@@ -8,6 +8,7 @@ use gpui::Half;
 use measurements::WidthMeasurements;
 use monospace::{MonospaceWidths, is_printable_ascii};
 use std::borrow::Cow;
+use std::cell::LazyCell;
 use std::ops::Range;
 use std::rc::Rc;
 use wrap_width::{MeasuredWrap, WidthRange};
@@ -833,11 +834,22 @@ impl TextWrapper {
         if reuse == Reuse::Nothing {
             measurements.borrow_mut().clear();
         }
-        let text_system = gpui::WindowTextSystem::new(cx.text_system().clone());
+        // An unwrapped edit (or a verified monospace width) needs no shaper.
+        // Keep native scratch local to this wrap pass, including its font generation.
+        let app_text = cx.text_system().clone();
+        let text_system = LazyCell::new(|| gpui::WindowTextSystem::new(app_text));
         let font = self.font.clone();
         let font_size = self.font_size;
         let wrapping_indent = self.wrapping_indent;
-        let tab_stop = tab_stop_width(&text_system, &font, font_size, self.tab_size);
+        let tab_size = self.tab_size;
+        let tab_stop = LazyCell::new(|| tab_stop_width(&text_system, &font, font_size, tab_size));
+        let stop_for = |text: &str| {
+            if text.as_bytes().contains(&b'\t') {
+                *tab_stop
+            } else {
+                px(0.)
+            }
+        };
         let layout = |text: &str| {
             text_system.layout_line(
                 text,
@@ -853,7 +865,7 @@ impl TextWrapper {
                 None,
             )
         };
-        let shaped = |text: &str| expanded_width(&layout(text), text, tab_stop);
+        let shaped = |text: &str| expanded_width(&layout(text), text, stop_for(text));
         // `text` starts at buffer offset `start` and is drawn in `spans` where they cover it.
         let styled = |text: &str, start: usize, spans: &[FontSpan]| {
             let mut runs = Vec::with_capacity(spans.len() * 2 + 1);
@@ -882,7 +894,7 @@ impl TextWrapper {
             }
             run(text.len() - offset, font.clone());
             let layout = text_system.layout_line(text, font_size, &runs, None);
-            expanded_width(&layout, text, tab_stop)
+            expanded_width(&layout, text, stop_for(text))
         };
         let cached = |text: &str| measurements.borrow_mut().measure(text, || shaped(text));
         let glyph_starts = |text: &str| {
@@ -976,7 +988,7 @@ impl TextWrapper {
                     && let Some(widths) = char_widths.line_widths(
                         line_str,
                         monospace,
-                        tab_stop,
+                        stop_for(line_str),
                         &mut |text: &str| shaped(text),
                         &mut |text: &str| glyph_starts(text),
                     )

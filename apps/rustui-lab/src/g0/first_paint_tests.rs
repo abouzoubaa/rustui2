@@ -1,0 +1,252 @@
+//! Count shaper calls at the first painted revision and check native Metal output.
+use super::*;
+use gpui::{
+    BackendWrappedRow, Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, Hsla,
+    LineLayout, MissingGlyphSink, Pixels, PlatformTextSystem, RenderGlyphParams, Size,
+    TextRenderingMode,
+};
+use std::{
+    borrow::Cow,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+struct CountSpaces {
+    inner: gpui::NoopTextSystem,
+    spaces: AtomicUsize,
+}
+
+impl PlatformTextSystem for CountSpaces {
+    fn layout_line(&self, text: &str, size: Pixels, runs: &[FontRun]) -> LineLayout {
+        if text == " " {
+            self.spaces.fetch_add(1, Ordering::Relaxed);
+        }
+        self.inner.layout_line(text, size, runs)
+    }
+
+    fn layout_line_wrapped(
+        &self,
+        text: &str,
+        size: Pixels,
+        runs: &[FontRun],
+        width: Pixels,
+        max: Option<usize>,
+    ) -> Option<Vec<BackendWrappedRow>> {
+        self.inner.layout_line_wrapped(text, size, runs, width, max)
+    }
+    fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> gpui::Result<()> {
+        self.inner.add_fonts(fonts)
+    }
+    fn set_missing_glyph_sink(&self, sink: Option<Arc<dyn MissingGlyphSink>>) {
+        self.inner.set_missing_glyph_sink(sink)
+    }
+    fn all_font_names(&self) -> Vec<String> {
+        self.inner.all_font_names()
+    }
+    fn font_id(&self, font: &Font) -> gpui::Result<FontId> {
+        self.inner.font_id(font)
+    }
+    fn prewarm_fonts(&self, ids: &[FontId]) {
+        self.inner.prewarm_fonts(ids)
+    }
+    fn font_metrics(&self, id: FontId) -> FontMetrics {
+        self.inner.font_metrics(id)
+    }
+    fn typographic_bounds(&self, font: FontId, glyph: GlyphId) -> gpui::Result<Bounds<f32>> {
+        self.inner.typographic_bounds(font, glyph)
+    }
+    fn advance(&self, font: FontId, glyph: GlyphId) -> gpui::Result<Size<f32>> {
+        self.inner.advance(font, glyph)
+    }
+    fn glyph_for_char(&self, font: FontId, ch: char) -> Option<GlyphId> {
+        self.inner.glyph_for_char(font, ch)
+    }
+    fn glyph_raster_bounds(&self, p: &RenderGlyphParams) -> gpui::Result<Bounds<DevicePixels>> {
+        self.inner.glyph_raster_bounds(p)
+    }
+    fn rasterize_glyph(
+        &self,
+        p: &RenderGlyphParams,
+        bounds: Bounds<DevicePixels>,
+    ) -> gpui::Result<(Size<DevicePixels>, Vec<u8>)> {
+        self.inner.rasterize_glyph(p, bounds)
+    }
+    fn recommended_rendering_mode(&self, font: FontId, size: Pixels) -> TextRenderingMode {
+        self.inner.recommended_rendering_mode(font, size)
+    }
+    fn glyph_dilation_for_color(&self, color: Hsla) -> u8 {
+        self.inner.glyph_dilation_for_color(color)
+    }
+}
+
+fn edits() -> impl Iterator<Item = Edit> {
+    cases()
+        .into_iter()
+        .chain(newline_cases())
+        .filter(|e| matches!(e.name, "block-close" | "string-close" | "newline-middle"))
+}
+
+fn prepare(edit: &Edit, cx: &mut gpui::TestAppContext) -> ScriptedFixture {
+    let prefix = &edit.before[..edit.offset];
+    let position = rustui::gpui_component::input::Position::new(
+        prefix.matches('\n').count() as u32,
+        prefix.rsplit('\n').next().unwrap().len() as u32,
+    );
+    let fixture = ScriptedFixture::prepare_typing_document(cx, edit.before.clone(), position);
+    cx.executor().advance_clock(KEY_INTERVAL);
+    fixture
+}
+
+fn observe_edit(
+    edit: &Edit,
+    fixture: &mut ScriptedFixture,
+    mut capture: impl FnMut(&str, &mut gpui::VisualTestContext),
+) {
+    let start = fixture.window.update(|w, _| w.layout_stats().frames);
+    let editor = fixture.editor.as_ref().unwrap().clone();
+    let mut seen = false;
+    fixture.dispatch(Scene::Typing, 0, Some(edit.key));
+    let mut observe = |window: &mut gpui::VisualTestContext| {
+        if !seen
+            && window.update(|w, cx| {
+                w.layout_stats().frames > start && editor.read(cx).fast_current_text_was_painted()
+            })
+        {
+            capture("first", window);
+            seen = true;
+        }
+    };
+    observe(&mut fixture.window);
+    fixture.finish_typing_observing(observe);
+    assert!(seen, "{} never painted the edit", edit.name);
+    capture("settled", &mut fixture.window);
+}
+
+#[test]
+fn first_paint_of_tab_free_delimiters_does_not_shape_an_unused_space() {
+    for edit in edits() {
+        let counter = Arc::new(CountSpaces {
+            inner: gpui::NoopTextSystem::new(),
+            spaces: AtomicUsize::new(0),
+        });
+        let mut cx = gpui::TestAppContext::build_with_text_system(
+            gpui::TestDispatcher::new(0),
+            None,
+            counter.clone(),
+        );
+        let mut fixture = prepare(&edit, &mut cx);
+        assert!(
+            counter.spaces.swap(0, Ordering::Relaxed) > 0,
+            "fixture must exercise the space shaper"
+        );
+        observe_edit(&edit, &mut fixture, |stage, _| {
+            assert_eq!(
+                counter.spaces.load(Ordering::Relaxed),
+                0,
+                "{} {stage}",
+                edit.name
+            );
+        });
+        close(cx, fixture);
+    }
+}
+
+#[test]
+fn first_and_settled_delimiter_frames_keep_text_and_visible_caret() {
+    let images = std::env::var_os("RUSTUI_EDITOR_FRAME_OUTPUT").map(std::path::PathBuf::from);
+    for edit in edits() {
+        let mut cx = rustui::headless_metal_test_context();
+        let mut fixture = prepare(&edit, &mut cx);
+        let editor = fixture.editor.as_ref().unwrap().clone();
+        let owner = fixture.owner.clone();
+        let mut expected = edit.before.clone();
+        expected.replace_range(edit.offset..edit.offset + edit.removed, edit.inserted);
+        let cursor = edit.offset + edit.inserted.len();
+        observe_edit(&edit, &mut fixture, |stage, window| {
+            window.update(|w, cx| {
+                let state = editor.read(cx);
+                assert!(state.text() == expected.as_str());
+                assert_eq!(owner.read(cx).component().source, expected);
+                assert_eq!(state.cursor(), cursor);
+                assert_eq!(state.selected_range(), cursor..cursor);
+                let geometry = state.prepaint_caret_geometry().unwrap();
+                let mut caret = geometry.cursor_bounds();
+                caret.origin.y += geometry.scroll_offset().y;
+                assert!(
+                    geometry.input_bounds().intersects(&caret),
+                    "{} {stage} {caret:?}",
+                    edit.name
+                );
+                let image = w.render_to_image().unwrap();
+                assert_eq!(
+                    image.dimensions(),
+                    ((WIDTH * 2.) as u32, (HEIGHT * 2.) as u32)
+                );
+                if let Some(images) = &images {
+                    image
+                        .save(images.join(format!("{}-{stage}.png", edit.name)))
+                        .unwrap();
+                    println!("{} {stage} caret={caret:?} cursor={cursor}", edit.name);
+                }
+            })
+        });
+        close(cx, fixture);
+    }
+}
+
+#[test]
+fn wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels() {
+    use gpui::EntityInputHandler as _;
+    let images = std::env::var_os("RUSTUI_EDITOR_FRAME_OUTPUT").map(std::path::PathBuf::from);
+    for (locale, marked) in [("arabic", "سلام"), ("japanese", "にほん")] {
+        let mut cx = rustui::headless_metal_test_context();
+        let prefix = "🙂 ffi 158\tאבג office 712 ".repeat(28);
+        let position = rustui::gpui_component::input::Position::new(1, 0);
+        let source = format!("{prefix}\n");
+        let mut fixture =
+            ScriptedFixture::prepare_typing_document(&mut cx, source.clone(), position);
+        let editor = fixture.editor.as_ref().unwrap().clone();
+        let start = source.encode_utf16().count();
+        fixture.window.update(|w, app| {
+            editor.update(app, |state, cx| {
+                state.set_soft_wrap(true, w, cx);
+                state.replace_and_mark_text_in_range(Some(start..start), marked, Some(1..1), w, cx);
+            });
+            w.draw(app).clear(app);
+            editor.update(app, |state, cx| {
+                assert_eq!(state.value().as_ref(), format!("{source}{marked}"));
+                assert_eq!(
+                    state.marked_text_range(w, cx),
+                    Some(start..start + marked.encode_utf16().count())
+                );
+                assert_eq!(
+                    state.selected_text_range(false, w, cx).unwrap().range,
+                    start + 1..start + 1
+                );
+                let input = state.input_bounds();
+                let left = state.bounds_for_range(start..start, input, w, cx).unwrap();
+                let caret = state
+                    .bounds_for_range(start + 1..start + 1, input, w, cx)
+                    .unwrap();
+                assert_ne!(left.left(), caret.left());
+                assert_eq!(left.top(), caret.top());
+                assert!(input.intersects(&caret));
+                assert!(
+                    state.display_map().wrap_row_count() > state.display_map().buffer_line_count()
+                );
+            });
+            let first = w.render_to_image().unwrap();
+            w.draw(app).clear(app);
+            let next = w.render_to_image().unwrap();
+            assert!(
+                first.as_raw() == next.as_raw(),
+                "{locale}: unchanged preedit redraw"
+            );
+            if let Some(images) = &images {
+                first
+                    .save(images.join(format!("{locale}-preedit.png")))
+                    .unwrap();
+            }
+        });
+        close(cx, fixture);
+    }
+}
