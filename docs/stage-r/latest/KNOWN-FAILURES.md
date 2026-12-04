@@ -10,12 +10,12 @@ The Linux workspace build and tests pass. Both Wayland and X11 controls open and
 
 The Windows workspace build and tests pass on hosted Windows Server 2025. The Windows Lab counts kernel and user CPU through `GetProcessTimes` (L-0242), and rejects requests for the macOS-only native-event driver (L-0243). These paths have passing Windows tests.
 
-| Pending Windows check | First error | Ledger |
+| Resolved Windows check | First error | Ledger |
 | --- | --- | --- |
 | Tagged Fast 0.1.14 library controls | The linked test executable exits `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) before running tests on both Server 2022 and Server 2025. | L-0238, L-0239 |
-| Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exits with the same loader error on Server 2025. Interactive DirectX pixel parity and first paint after idle remain pending. | L-0238, L-0239 |
+| Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exited with the same loader error on Server 2025. | L-0238, L-0239 |
 
-The prior native loader failures block PR #11 until both Fast test executables pass. Both releases import `TaskDialogIndirect`. The scratch test link now embeds each release's application manifest for Common Controls v6. [Windows API requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-taskdialogindirect)
+Both suites pass after the scratch test link embeds each release's application manifest for `TaskDialogIndirect` in Common Controls v6. Interactive DirectX pixel parity and first paint after idle remain PENDING. The relevant test requires an interactive desktop and was ignored in hosted CI. [Windows API requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-taskdialogindirect)
 
 ## Resolved calendar library tests
 

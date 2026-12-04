@@ -1074,11 +1074,11 @@ P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt an
 | Ledger | Disposition | Verification |
 | --- | --- | --- |
 | L-0237 | Linux uses Fast's Wayland backend by default. Opt into Fast's X11 backend with `cargo run -p rustui-playground --features rustui/x11`. | The hosted workspace suite passes. On both versions, each backend opens and draws a native window. |
-| L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | PENDING. The linked Fast test executables fail at startup. Interactive DirectX pixel parity remains pending. |
-| L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | PENDING. The linked Fast test executables fail at startup. Interactive first paint after idle remains pending. |
+| L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | Hosted Windows passes `fast::partial::tests`, including unchanged frames and copy-on-scroll damage. Interactive DirectX pixel parity remains pending. |
+| L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | The tagged and current hosted Windows runs pass `fast::frame_schedule::tests`, including initial windows, request coalescing and worker replacement. Interactive first paint after idle remains pending. |
 | L-0240 | Move five unused Zed-engine mirrors into `archive/pre-fast/crates/`. | Compare all 262 tracked paths, bytes and modes to the frozen v0.6.0 tree and run the locked platform graph guard. |
 | L-0241 | Send GPUI's host select-all shortcut in the grid, color-picker and stale-rendering tests. The Playground document-start check sends Cmd-Up on macOS and Ctrl-Home on Linux and Windows. | The original assertions pass in both hosted workspace suites. |
 | L-0242 | Windows Lab uses `GetProcessTimes` for process user and kernel CPU. Unix keeps `getrusage`. | `process_cpu_counts_both_user_and_system_without_sleep_wall_time` passes on Windows. |
 | L-0243 | Windows links the Lab without macOS's `dlsym` event driver. A direct request for that diagnostic path fails explicitly. | `macos_native_input_is_rejected_on_windows` passes on Windows. |
 
-Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows runner supplies that dependency and embeds the release's application manifest for Common Controls v6 when linking the test executable in its temporary worktree. The upstream assertions run unchanged. [Windows loader failures](KNOWN-FAILURES.md#r-latest-7-native-platforms)
+Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows runner supplies that dependency and embeds the release's application manifest for Common Controls v6 when linking the test executable in its temporary worktree. The original suites pass with the cases requiring an interactive desktop still ignored. [Windows verification](KNOWN-FAILURES.md#r-latest-7-native-platforms)
