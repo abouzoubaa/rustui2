@@ -49,6 +49,17 @@ The owner authorized PR #9’s merge into the foundation while performance remai
 
 The R-LATEST-6a rerun passed all 14 ceilings at v0.6.0. All 14 branch rows qualified their A/A control. Middle Enter Immediate, block-close Immediate and Total, string-close Immediate, log append and scroll exceeded an original ceiling. Five matched pairs also left start Enter Immediate and end Enter Total inconclusive. R-PERF-1 must clear those timings before final validation. The existing test and threshold files are unchanged.
 
+### R-PERF-1 five-pair disposition
+
+Five pairs against both baselines completed for all 14 rows. Against v0.6.0, three rows regressed, eight were inconclusive, one was neutral and two gained. Twelve of 14 still block on their five-pair verdict or their absolute ceiling. Both exact typing-work gates also remain open. [Pair-by-pair results](LEDGER.md#five-paired-runs-against-each-baseline)
+
+- **REGRESSION** `block-close.immediate`, `newline-middle.immediate`, `string-close.immediate`.
+- **INCONCLUSIVE** `block-close.total`, `log`, `newline-end.immediate`, `newline-end.total`, `newline-start.immediate`, `string-close.total`, `typing.immediate`, `typing.total`.
+- **NEUTRAL** `scroll`.
+- **GAIN** `newline-middle.total`, `newline-start.total`.
+
+Applying the same rule to the pre-ticket and tagged arms of these five blocks yields nine blocking rows before the changes and twelve after. Warm typing Total and start/end Enter Immediate moved from neutral to inconclusive. Log moved from regression to inconclusive and scroll became neutral, but both still miss an absolute ceiling. The two exact typing-work failures persist on both builds.
+
 ### R-PERF-1 absolute ceilings
 
 The frozen release passed 14/14 rows. The pre-ticket build qualified all 14 and passed 8/14. The candidate passed 7/14, exceeded the same six qualified rows and left warm typing Immediate unqualified (CPU A/A −5.12%). P3b exited 1 on its qualified regressions before a retry. Each row must pass both its original CPU and wall-p10 ceilings. Values are milliseconds per operation.
@@ -64,7 +75,7 @@ The frozen release passed 14/14 rows. The pre-ticket build qualified all 14 and 
 
 ### R-PERF-1 typing work and pixel parity
 
-Both typing modes still require 452 view renders, 4,048 layout nodes and 6,764 prepaints for the scripted sequence. The candidate was compared with the recorded native v0.6.0 Metal oracle at startup and at the first painted revision and settlement of each of 200 keys. For each mode, text, selection, cursor offset and caret geometry matched on 401/401 captures. Full-frame RGBA matched on 0/401, including the initial frame. L-0202 stays open. The owner’s condition for a budget change has not been met.
+Both typing modes still require 452 view renders, 4,048 layout nodes and 6,764 prepaints for the scripted sequence. The candidate was compared with the recorded native v0.6.0 Metal oracle at startup and at the first painted revision and settlement of each of 200 keys. For each mode, text, selection, cursor offset and caret geometry matched on 401/401 captures. Full-frame RGBA matched on 0/401, including the initial frame. Against a fresh capture from the exact pre-ticket head, all 401 borrowed-mode RGBA hashes, text hashes and caret states matched the candidate. The tag difference predates these two changes. L-0202 stays open. The owner’s condition for a budget change has not been met.
 
 ## Calendar timing blockers for R-LATEST-V
 

@@ -1108,6 +1108,93 @@ The work fixture ran each operation on both revisions with the P2 counters enabl
 
 The only missing view render in either typing mode was the empty NotificationList on the first key. That key accounts for all three fewer layout nodes (the list view and two divs) and all four fewer prepaints (the list view and three divs). Frame counts matched for every key, and the other 199 keys had the same render, layout and prepaint totals. For every key, the candidate’s increase in kept primitive insertions equalled four times that key’s frame count. The typed Editor and TextElement account for the same number of layouts as their tagged counterparts. Both modes notified 414 views. WindowState skips the notification layer when its tracked list is empty. The pixel mismatch already exists before the first keystroke. [Kit notification layer](../../../crates/rustui-gpui-component/src/root.rs#L334)
 
+On the first three keys the painted scenes contained 10 quads and one path at v0.6.0, and 14 quads and one path on the candidate. All ten original quad descriptions were present. The four additional quads had the same dark fill and 2,272 × 1,400 scaled-pixel bounds as the rounded background. One had square corners and three had 12-pixel corners. This matches Fast’s division of one rounded fill into an interior and four edge strips. The counter delta across all 223 frames was 892. The trace establishes the extra primitive count; it did not isolate a CPU cost for that split. [Fast quad split](../../../crates/rustui-gpui-fast/src/window.rs#L5481)
+
 Both log arms built one frame per append with the same number of insertions and replays. At the second append the migrated list skipped 61 offscreen rows. Each skipped row saved one stateful div and one shared-string layout and prepaint. This accounts for the entire difference of 122 in each counter.
 
 On macOS, `python3 scripts/perf/test_text_scene_work.py` runs both work assertions and the adjacent native controls. It requires the `vendor/gpui-fast` Git objects locally. It restores the upstream test-only fixtures in a temporary directory and checks that the only additional locked packages are the two upstream test tools. The release uses the repository lockfile.
+
+### Five paired runs against each baseline
+
+Values are median paired changes per operation. The decision uses all five CPU and wall-p10 differences and the A/A of both executables. A single value outside the neutral range prevents a neutral result. The absolute P3b verdict is a separate gate. [Ceilings and blockers](KNOWN-FAILURES.md#r-perf-1-absolute-ceilings)
+
+| Workload | CPU / wall p10 vs v0.6.0 | Result | CPU / wall p10 vs pre-ticket | Result |
+| --- | ---: | --- | ---: | --- |
+| typing.immediate | -4.31% / -3.42% | Inconclusive (A/A) | -1.46% / -1.62% | Inconclusive (A/A) |
+| typing.total | -1.64% / -1.29% | Inconclusive | -0.72% / -0.78% | Neutral |
+| newline-start.immediate | +1.43% / -0.09% | Inconclusive | -0.78% / +0.44% | Neutral |
+| newline-start.total | -18.28% / -18.62% | Gain | -1.16% / -0.22% | Neutral |
+| newline-middle.immediate | +10.43% / +10.65% | Regression | -2.25% / -0.86% | Inconclusive |
+| newline-middle.total | -6.53% / -7.21% | Gain | -0.72% / -0.56% | Neutral |
+| newline-end.immediate | -0.48% / -1.22% | Inconclusive | +2.32% / -0.77% | Inconclusive |
+| newline-end.total | +2.30% / +0.96% | Inconclusive | -0.55% / -0.09% | Inconclusive |
+| block-close.immediate | +6.72% / +4.63% | Regression | -0.91% / -1.50% | Inconclusive |
+| block-close.total | +1.92% / +1.71% | Inconclusive | -0.96% / -0.10% | Neutral |
+| string-close.immediate | +7.63% / +6.99% | Regression | -1.34% / -0.34% | Neutral |
+| string-close.total | +0.77% / +0.56% | Inconclusive | -0.24% / -0.54% | Neutral |
+| scroll | +1.45% / +1.60% | Neutral | -1.08% / -1.16% | Neutral |
+| log | +3.31% / +3.10% | Inconclusive | -0.60% / -1.43% | Inconclusive |
+
+<details>
+<summary>Paired changes and maximum absolute CPU or wall A/A per row</summary>
+
+**v0.6.0**
+
+| Workload | A/A baseline / candidate | Pair 1 | Pair 2 | Pair 3 | Pair 4 | Pair 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| typing.immediate | 2.09% / 5.12% | -4.31% / -3.09% | -2.29% / -3.48% | -5.50% / -3.82% | -0.74% / -2.92% | -5.15% / -3.42% |
+| typing.total | 0.72% / 1.87% | -1.64% / -0.85% | -0.77% / -1.65% | -3.01% / -1.76% | -0.05% / -0.58% | -2.78% / -1.29% |
+| newline-end.immediate | 1.90% / 1.09% | -0.55% / +0.04% | +0.40% / -1.53% | -0.84% / -1.22% | +4.94% / -0.05% | -0.48% / -1.66% |
+| newline-end.total | 2.20% / 1.08% | +3.06% / +1.80% | +2.30% / +0.96% | +1.26% / +0.94% | +1.90% / +0.83% | +2.73% / +1.10% |
+| newline-middle.immediate | 0.91% / 2.22% | +14.61% / +11.72% | +10.32% / +10.09% | +7.29% / +10.14% | +10.43% / +10.65% | +14.00% / +12.15% |
+| newline-middle.total | 0.53% / 1.54% | -5.35% / -6.33% | -7.63% / -7.57% | -7.56% / -7.36% | -6.53% / -7.21% | -6.00% / -6.77% |
+| newline-start.immediate | 1.26% / 1.25% | +2.22% / +0.21% | -0.24% / -0.52% | +1.43% / +0.76% | +3.55% / -0.20% | +0.20% / -0.09% |
+| newline-start.total | 0.24% / 0.40% | -17.19% / -18.61% | -20.78% / -18.62% | -18.28% / -18.35% | -18.27% / -18.83% | -18.80% / -19.10% |
+| block-close.immediate | 0.74% / 0.24% | +6.72% / +5.54% | +1.64% / +3.66% | +16.77% / +5.89% | +9.00% / +4.63% | +6.67% / +4.23% |
+| block-close.total | 0.91% / 1.10% | +3.07% / +3.32% | +1.92% / +1.71% | +7.69% / +5.46% | +1.82% / +1.32% | +1.35% / +0.66% |
+| string-close.immediate | 0.57% / 1.11% | +3.14% / +6.88% | +8.18% / +7.05% | +16.54% / +10.10% | +6.92% / +6.86% | +7.63% / +6.99% |
+| string-close.total | 0.90% / 0.68% | -1.63% / -1.68% | +0.98% / +1.14% | +6.31% / +2.19% | +0.12% / +0.05% | +0.77% / +0.56% |
+| scroll | 1.26% / 0.33% | +1.45% / +1.69% | +2.28% / +1.55% | +1.53% / +1.44% | +1.02% / +1.98% | +1.27% / +1.60% |
+| log | 0.40% / 0.68% | +4.66% / +3.93% | +2.23% / +2.54% | +3.68% / +3.27% | +3.31% / +3.10% | +2.72% / +2.45% |
+
+**Pre-ticket**
+
+| Workload | A/A baseline / candidate | Pair 1 | Pair 2 | Pair 3 | Pair 4 | Pair 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| typing.immediate | 0.94% / 5.12% | -1.25% / -1.30% | -0.07% / -1.98% | -2.94% / -1.84% | -1.46% / -1.62% | -2.34% / -0.78% |
+| typing.total | 0.46% / 1.87% | -0.72% / -0.78% | +0.31% / -1.10% | -1.82% / -0.90% | -0.08% / -0.03% | -1.26% / -0.14% |
+| newline-end.immediate | 1.40% / 1.09% | -2.98% / +0.40% | +2.90% / -0.94% | -1.58% / -1.34% | +3.47% / +1.04% | +2.32% / -0.77% |
+| newline-end.total | 0.70% / 1.08% | -0.77% / +0.35% | +3.08% / +0.32% | -0.55% / -0.67% | -0.62% / -0.84% | +1.41% / -0.09% |
+| newline-middle.immediate | 0.71% / 2.22% | +2.59% / -0.29% | -3.08% / -0.86% | -5.23% / -1.82% | -2.25% / -1.55% | +4.41% / +1.08% |
+| newline-middle.total | 0.85% / 1.54% | +1.76% / -0.56% | -2.01% / -1.17% | -0.72% / -0.41% | -2.48% / -2.23% | +1.56% / +0.10% |
+| newline-start.immediate | 2.65% / 1.25% | +2.03% / +0.46% | -2.06% / +0.00% | -0.78% / -0.26% | +2.63% / +0.52% | -1.41% / +0.44% |
+| newline-start.total | 1.19% / 0.40% | +0.44% / +0.66% | -2.17% / -0.56% | -1.73% / +0.18% | +0.55% / -0.22% | -1.16% / -0.93% |
+| block-close.immediate | 0.88% / 0.24% | -0.42% / -0.08% | -3.43% / -1.50% | -0.78% / -3.88% | -0.91% / -0.49% | -2.18% / -1.67% |
+| block-close.total | 0.56% / 1.10% | +0.00% / +0.41% | -0.34% / -0.10% | -0.96% / +0.81% | -1.27% / -1.09% | -1.47% / -2.05% |
+| string-close.immediate | 1.09% / 1.11% | -2.84% / -1.48% | +0.75% / -0.30% | -2.33% / -0.34% | -0.59% / -0.12% | -1.34% / -0.96% |
+| string-close.total | 0.78% / 0.68% | -1.85% / -0.97% | -0.22% / -0.54% | -0.84% / -1.14% | -0.17% / -0.32% | -0.24% / +0.12% |
+| scroll | 0.25% / 0.33% | +0.86% / -0.50% | -1.68% / -2.24% | -1.08% / -1.16% | -0.01% / +0.28% | -1.52% / -1.19% |
+| log | 1.25% / 0.68% | -0.51% / -0.55% | -3.48% / -3.56% | -0.60% / -1.43% | -1.55% / -2.21% | -0.48% / -0.79% |
+
+</details>
+
+The median CPU time for first paint after middle Enter was 0.8071 ms at v0.6.0, 0.9180 ms before this ticket and 0.9017 ms with both changes. Block close took 0.8152, 0.8742 and 0.8621 ms respectively. String close took 0.8254, 0.8894 and 0.8774 ms. Log append took 0.5751, 0.6008 and 0.5946 ms per append. These are medians of the individual arms. The paired percentages above use adjacent runs to account for drift.
+
+### Middle Enter before first paint and through settlement
+
+Samply sampled each frozen release executable at 2 kHz across 180 middle Enter edits. Each interval starts at the foreground edit and ends at its first painted revision. The settlement row covers the remaining work through worker completion. Values are sampled CPU microseconds per key. Draw-root and allocator rows overlap the categories above them. These profiles identify where work ran. The five-pair uninstrumented measurements determine the verdict.
+
+| Phase or stack | v0.6.0 | Pre-ticket | Candidate |
+| --- | ---: | ---: | ---: |
+| Foreground edit | 17.2 | 20.9 | 8.6 |
+| Syntax/parser | 462.5 | 426.0 | 389.6 |
+| Display map/layout | 109.3 | 98.4 | 97.5 |
+| Shaping | 34.3 | 61.4 | 84.2 |
+| Prepaint/draw | 101.2 | 130.6 | 168.7 |
+| Paint/primitive replay | 75.4 | 164.0 | 145.6 |
+| Draw-root stack | 325.4 | 417.6 | 453.6 |
+| Allocator leaf | 0.0 | 3.4 | 0.0 |
+| All first-paint samples | 911.2 | 1017.0 | 991.9 |
+| All post-paint samples through settlement | 3294.5 | 2878.5 | 2921.2 |
+
+Both versions make six uncached shaping calls by settlement. The two new source lines and three gutter labels are visible in the candidate’s first paint. The per-face cache reduces native metric queries within those shapes. First-paint shaping still cost 84.2 µs per key on the candidate and 34.3 µs on the tag in this capture. The allocator row counts sampled leaves. The font and sprite tests establish work reductions; their separate timing effects remain unverified.
