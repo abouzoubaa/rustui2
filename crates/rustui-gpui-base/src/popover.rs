@@ -166,7 +166,13 @@ impl PopoverState {
             // focus moves after the frame instead of reporting a second one.
             let state = cx.entity().downgrade();
             let opening = self.open;
+            let previous_focus = window.focused(cx);
             window.defer(cx, move |window, cx| {
+                // The owner can focus a newly mounted control before this
+                // callback runs. Leave that more recent focus request intact.
+                if window.focused(cx) != previous_focus {
+                    return;
+                }
                 _ = state.update(cx, |state, cx| {
                     state.move_focus(opening, restore, window, cx)
                 });

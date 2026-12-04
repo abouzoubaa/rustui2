@@ -92,6 +92,18 @@ pub fn headless_text_system() -> std::sync::Arc<dyn gpui::PlatformTextSystem> {
     gpui_platform::current_platform(true).text_system()
 }
 
+#[cfg(all(target_os = "macos", feature = "test-support"))]
+#[doc(hidden)]
+pub fn headless_metal_test_context() -> gpui::TestAppContext {
+    use gpui_apple::metal_renderer::MetalHeadlessRenderer;
+
+    gpui::TestAppContext::build_with_metal_fixture(
+        gpui::TestDispatcher::new(0),
+        std::sync::Arc::new(gpui_apple::AppleTextSystem::new()),
+        Box::new(|| Ok(Some(Box::new(MetalHeadlessRenderer::new()?)))),
+    )
+}
+
 #[cfg(test)]
 #[path = "components/overlay/focus_recovery_tests.rs"]
 mod overlay_focus_recovery_tests;

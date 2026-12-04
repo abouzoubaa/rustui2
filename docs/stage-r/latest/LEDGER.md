@@ -46,7 +46,7 @@ R-LATEST-3 exercises the actual Fast 0.1.20 ordering, admission, handoff and coa
 | L-0127 | Fast’s NSView CADisplayLink on macOS 14 or later with the selector available. CVDisplayLink below 14 or with the explicit legacy switch. RustUI’s optional frame-ahead gate follows the command buffer generation. | Runtime selection, stale completions and handoff |
 | L-0118, L-0146 | Per-surface scene versions, drawable capacity, dirty retry and CPU admission before ordinary and immediate scene builds | Surface coalescing, present order and CPU admission |
 | L-0138, L-0143 | Drawable release wakes queued work. The outer native event releases the scheduling callback on GPUI’s foreground executor. | Pool slots, nested scopes, native wake coalescing and default-off control |
-| L-0126, L-0155 | Kit queues the local edit before ordinary effects. Fast draws after the editor borrow ends. Component discards superseded background highlighting. | Draw-first ordering and stale-text guards |
+| L-0126, L-0155 | Kit queues the local edit before ordinary effects. Fast draws after the editor borrow ends. Component validates the edit revision and snapshot text before publishing highlights and folds. | Draw-first ordering and `stale_worker_cannot_publish_syntax_or_folds` |
 | L-0140 | On direct frames Fast prepares its native tile/instance data before taking the drawable. Retained/partial work still uses the actual acquired size. | Metal pre-acquisition output compared byte for byte with the ordinary path |
 | L-0144 | Synchronized drawable presentation timestamps feed the optional per-window phase clock. Screen changes invalidate old generations. | Refresh-slot boundary, generation and newest-input checks |
 | L-0230–L-0232 | The deterministic Lab drives the same per-surface admission calculation as the live renderer. | Nine workloads plus their injected-operation controls |
@@ -831,3 +831,207 @@ The [Fast and Kit API report](public-api/reports/R-LATEST-4.txt) is relative to 
 L-0202 retains the exact 3,300-row log gate after the 141-frame Metal parity test. The injected operation increased row builds to 3,333 and was rejected. All performance ledger items remain open for the deferred measurements. [Failure inventory](KNOWN-FAILURES.md#r-latest-5-accessibility-input-and-ime)
 
 The public RustUI snapshot gate passes. The Fast/Kit API report matches the [R-LATEST-4 report](public-api/reports/R-LATEST-4.txt) byte for byte.
+
+## R-LATEST-6 widgets, theme, RTL and Root
+
+| Items | Implementation and evidence |
+| --- | --- |
+| L-0202, Kit Root and WindowState | Omit the deferred notification surface while its list is empty. Fast can then splice an unrelated dirty editor or input while reusing the surrounding retained tree. Depend on the list through the first push and final removal. The touch overlay's observer invalidates it only for actual touch activity and the transition back to idle. `first_toast_mounts_repositions_on_resize_and_last_toast_unmounts` and `touch_edit_menu_mounts_after_long_press_and_closes_after_copy` pass on both revisions. Idle matches the tag. The two typing modes still fail their exact-count budgets. [Current counts](KNOWN-FAILURES.md#r-latest-6-widgets-theme-rtl-and-root) |
+| L-0227, RustUI color picker | Retain RustUI's single keyboard stop for the trigger, mode strip and each HSLA row. Kit still paints the controls and handles their pointer and accessibility semantics. Swatch selection returns focus to the trigger before the popup disappears. Deferred popover focus skips a later explicit focus change. Both original locale-switch and HSLA/hex regressions pass on v0.6.0 and latest. |
+| L-0041–L-0042, L-0205, resize | Keep the first movement and missed-release fixes already ported in the foundation. Native controls exercise the real resize handle. |
+| L-0044–L-0047, L-0206, sliders | Keep the ported endpoint and no-track guards and the owner-approved minimum-relative snapping. The existing RustUI and native release slider tests exercise pointer, keyboard and accessibility value changes. |
+| L-0057–L-0063, L-0215–L-0216, select | Keep RustUI's committed title, disabled confirmation, trailing affordance and automatic width coverage. The native popup alignment control exercises a widened menu from the keyboard in both directions. |
+| L-0076, L-0218, placeholder | Keep the native palette and accessibility description assertions. |
+| L-0078–L-0079, L-0106, L-0108–L-0109, L-0225–L-0226, anchored popup | Keep the existing anchor movement, scrolling, owner teardown and Escape coverage. |
+| L-0084, L-0219, toolbar | Use the existing native arrow-order control on the real Kit toolbar and retain the RustUI toolbar's RTL control. |
+| L-0092–L-0094, L-0220, menus | Keep the latest menu actions, popup confirmation and focus restoration under the existing menu lifecycle tests. Verify both theme appearances with the composited menu test. |
+
+L-0227 keeps a single retained focus handle on the color-picker mode strip. A pointer selection focuses the strip before the mode change can remove the focused hex field. The HSLA/hex test clicks Palette from the hex field and confirms that Right Arrow returns to HSLA immediately. The new assertion failed at the same point on the v0.6.0 tag and on the migration branch before the focus fix. The RTL locale test uses the arrow keys immediately after clicking HSLA.
+
+The native behavior checks exercise the current Fast/Kit source. Keep the historical exact-replay fixtures on v0.6.0. The legacy select-title fixture still requests the older 0.7.3 vendor tree, and two legacy slider subtests request flat manifest paths absent at the tag. Their original failures are recorded as historical fixture gaps. The live select and slider tests exercise the corresponding behaviors directly. The earlier viewport and modal focus tests remain active.
+
+L-0197 and L-0202 keep the Lab log oracle behind RustUI’s macOS test-support feature. PR #8’s native preflight flagged a direct Lab dev-dependency on `gpui-fast-apple`. The Lab now uses the same CoreText and independent Metal renderer factory through a hidden RustUI test context. The only removed lockfile edge was the Lab’s direct reference, which restores the existing release notice binding. The unchanged dependency-boundary guard and native release preflight pass, including all 1,000 vendor origins.
+
+The locked native release controls passed on the branch (19 tests). The same 19 checks passed on the tagged baseline across the original suite and the four new or newly wired fixtures. The wider native widget and theme selection ran 166 passing cases on the tag with one manual timing case ignored. Keep L-0043’s scroll-bounce visual proof and the light/dark screen comparison open for visual validation.
+
+### R-LATEST-6 warm headless typing
+
+The frozen v0.6.0 and branch releases used the same 10,000-line document, 200-key warm batches, shipping G5 profile and disabled damage. Each arm measured 2,000 keys. Each version warmed up separately. Tagged A/A initially exceeded ±3% for Immediate CPU (−3.38%). Its one retry qualified at −0.90% Immediate CPU and −0.68% Total CPU, with both wall p10 changes below 0.5%. Branch A/A qualified on its first attempt at +1.34% Immediate CPU and +0.15% Total CPU, with both wall p10 changes below 0.5%. Five paired comparisons alternated tag/branch order.
+
+| Pair | Immediate CPU ms/key | Immediate wall p10 ms/key | Total CPU ms/key | Total wall p10 ms/key |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.3592 → 0.4115 (+14.55%) | 0.2973 → 0.3559 | 1.6661 → 1.8401 (+10.44%) | 1.0840 → 1.2118 |
+| 2 | 0.3574 → 0.4102 (+14.80%) | 0.2966 → 0.3567 | 1.6588 → 1.8349 (+10.62%) | 1.0800 → 1.2127 |
+| 3 | 0.3534 → 0.4078 (+15.40%) | 0.2972 → 0.3550 | 1.6500 → 1.8285 (+10.82%) | 1.0808 → 1.2130 |
+| 4 | 0.3534 → 0.4119 (+16.55%) | 0.2947 → 0.3546 | 1.6541 → 1.8289 (+10.57%) | 1.0793 → 1.2080 |
+| 5 | 0.3667 → 0.4027 (+9.82%) | 0.2954 → 0.3535 | 1.6845 → 1.8171 (+7.87%) | 1.0818 → 1.2053 |
+
+The median paired CPU regression was **+14.80% Immediate** and **+10.57% Total**. Each pair exceeded +3% on both timings. Keep the performance ledger items open. The comparison covers the whole migration branch. A separate isolated measurement would be needed to attribute the change to an item. The original tagged `scripts/check.sh --perf` run passed after its one permitted retry for Immediate CPU.
+
+#### P3b ceiling check
+
+The same Mac ran the tagged and migrated `scripts/check.sh --perf` sequentially. The tagged run passed after one retry. The branch exited 1. Each reported miss below passed the identical-binary ±3% control. Block-close Immediate was excluded from judgment because its p10 wall control differed by −3.54%. The script stopped on qualified regressions.
+
+| Metric | CPU measured / cap (ms) | Wall p10 measured / cap (ms) |
+| --- | ---: | ---: |
+| Typing Immediate | 0.4077 / 0.3731 | 0.3570 / 0.3029 |
+| Typing Total | 1.8345 / 1.7398 | 1.2167 / 1.1138 |
+| Newline middle Immediate | 0.9273 / 0.8505 | 0.8589 / 0.7719 |
+| Newline middle Total | 4.2936 / 4.1764 | 4.0347 / 3.8800 |
+| Newline end Immediate | — | 0.7314 / 0.7202 |
+| Newline end Total | 3.9073 / 3.3901 | 3.7230 / 3.1817 |
+| Block-close Total | 15.6199 / 15.1841 | 15.0915 / 14.6996 |
+| String-close Immediate | 0.9229 / 0.8524 | 0.8443 / 0.7778 |
+| String-close Total | — | 12.1091 / 11.9293 |
+| Scroll | 0.1535 / 0.1490 | 0.1401 / 0.1343 |
+| Log | 0.6114 / 0.5880 | 0.5658 / 0.5398 |
+
+### R-LATEST-6 round 2 CPU investigation
+
+The frozen release binaries ran the same 200-key Lab batches. `xctrace` could not connect to `DTServiceHub`. macOS `sample` stacks captured during measured keystrokes form the CPU split below. The phase values scale each exclusive sample share by the run's process CPU per key. Retired instructions and Rust allocator requests came from a separate counting build and are aggregate per key.
+
+| Diagnostic | v0.6.0 | Round 2 starting head |
+| --- | ---: | ---: |
+| Foreground edit, estimated CPU ms/key | 0.046 | 0.029 |
+| Background parser and highlighting, estimated CPU ms/key | 1.130 | 1.321 |
+| Allocator, exclusive estimated CPU ms/key | 0.133 | 0.129 |
+| Layout, estimated CPU ms/key | 0.068 | 0.060 |
+| Scene build, estimated CPU ms/key | 0.250 | 0.267 |
+| Scheduler and observer, estimated CPU ms/key | 0.040 | 0.041 |
+| Immediate retired instructions/key | 3,573,852 | 4,280,932 |
+| Total retired instructions/key | 21,174,088 | 23,124,823 |
+| Rust allocation requests/key | 1,860.72 | 1,861.62 |
+| Rust requested bytes/key | 1,989,396 | 1,887,254 |
+
+L-0170 and L-0172 retain the row with each fold endpoint. Mapping a byte through an edit also maps its row. The unchanged-fold shortcut checks the endpoint rows directly, and the rebuild uses retained rows for unaffected subtrees. The incremental/full fold and worker-parity tests cover structural changes, CRLF, multibyte text and stale work.
+
+| Fold-cache-only comparison | Median CPU ms/key v0.6.0 → branch | Five paired CPU changes | Verdict |
+| --- | ---: | --- | --- |
+| Immediate | 0.3554 → 0.3935 | +12.29%, +10.06%, +11.60%, +11.10%, +11.91% | REGRESSION |
+| Total | 1.6588 → 1.5410 | −6.91%, −7.32%, −6.26%, −7.37%, −6.80% | GAIN |
+
+Both A/A controls qualified. Total wall p10 improved by 11.15–12.04% in all five pairs. Immediate wall p10 regressed by 15.10–15.88%. The ledger stays open until the remaining gates pass.
+
+L-0202 avoids cloning a primitive enum when replay puts a typed primitive into its draw batch. It reads split-quad decisions by reference. `mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay` checks overlapping paint order and Metal output. In an isolated five-pair comparison against the fold-cache build, Immediate typing CPU fell by 2.56–4.56% and wall p10 by 2.34–2.79%. Single cold captures showed lower scroll and log CPU. The remaining comparisons stay open.
+
+L-0165 keeps the worker viewport padded across adjacent single-line paint requests. `visible_lines_share_a_worker_viewport_until_the_window_scrolls` checks viewport retention and recentering. All six focused highlighting, folding and worker checks passed.
+
+At the viewport checkpoint, both warm typing A/A controls qualified. Immediate medians were 0.3536 → 0.3492 ms/key and Total medians were 1.6545 → 1.6693 ms/key. All five pairs stayed within ±3% for CPU and wall p10 on both timers.
+
+| Warm typing timer | Five paired CPU changes | Five paired wall p10 changes | Verdict |
+| --- | --- | --- | --- |
+| Immediate | −0.19%, −0.14%, −2.20%, −0.31%, +2.97% | −1.74%, −1.35%, −1.97%, −1.70%, −0.47% | NEUTRAL |
+| Total | +0.39%, +1.53%, +0.09%, +1.20%, +2.73% | −0.80%, −0.29%, −1.40%, −1.08%, +1.00% | NEUTRAL |
+
+The sampled delimiter-close window contained 1,223 measured-key stack samples. Thirty-eight reached fold terminal-row classification, 28 reached Rope row-to-byte lookup from that work, and 10 reached conversion to an owned string. L-0170 reads the final row with one pair of boundaries and borrows contiguous Rope slices. Repeated row conversion and allocation are avoided on that path. The multi-chunk and UTF-8 test covers comment versus code suffixes and rejection of a mid-character endpoint.
+
+L-0202 also computes the mask and bounds in one primitive dispatch, applying the transform to both sprite kinds before intersection. `clipping_uses_transformed_sprite_bounds_for_overlap_and_replay` verifies culling, overlap order and scene replay. All 17 native rendering tests passed.
+
+#### Final matched headless comparisons
+
+Both versions used the pinned release build and the same P3b work, with G5 on and damage off. Five alternating pairs followed each identical-binary control. Typing and newline cases use milliseconds per key. Scroll and log use milliseconds per operation.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3555 → 0.3506 | -0.29%, -1.25%, +0.23%, -2.22%, -1.38% | -1.05%, -1.17%, -1.11%, -2.09%, -1.60% | NEUTRAL |
+| typing.total | 1.6578 → 1.6483 | +0.03%, -1.48%, -0.00%, -1.58%, -0.58% | +0.78%, -0.66%, -0.12%, -0.96%, +0.02% | NEUTRAL |
+| newline-end.immediate | 0.7728 → 0.7820 | +1.56%, +1.38%, +1.31%, +3.48%, -1.04% | +0.42%, +0.37%, +1.24%, +1.16%, -0.64% | INCONCLUSIVE |
+| newline-end.total | 3.2803 → 3.3872 | +2.81%, +2.27%, +2.25%, +3.88%, +1.31% | +2.47%, +1.64%, +2.03%, +2.43%, +1.47% | INCONCLUSIVE |
+| newline-middle.immediate | 0.8072 → 0.9198 | +12.60%, +13.03%, +12.64%, +14.07%, +14.74% | +11.71%, +11.75%, +12.04%, +12.57%, +13.23% | REGRESSION |
+| newline-middle.total | 4.0559 → 3.7917 | -6.08%, -6.96%, -7.88%, -6.51%, -4.38% | -6.20%, -6.49%, -6.59%, -6.18%, -5.90% | GAIN |
+| newline-start.immediate | 0.7380 → 0.7495 | +2.68%, +2.10%, +3.61%, -1.36%, +1.80% | +1.90%, +0.80%, +3.05%, -0.27%, +1.09% | INCONCLUSIVE |
+| newline-start.total | 3.0888 → 2.5101 | -19.10%, -19.27%, -18.17%, -20.97%, -18.41% | -17.89%, -18.14%, -18.65%, -18.33%, -18.03% | GAIN |
+| block-close.immediate | 0.8386 → 0.8931 | +9.75%, +5.96%, +6.55%, +4.56%, +5.44% | +5.38%, +5.09%, +5.83%, +6.06%, +5.28% | REGRESSION |
+| block-close.total | 15.1937 → 15.4811 | +2.22%, +1.88%, +1.58%, +1.39%, +2.23% | +2.60%, +1.53%, +0.62%, +2.28%, +1.22% | NEUTRAL |
+| string-close.immediate | 0.8560 → 0.9245 | +7.15%, +8.19%, +9.48%, +7.68%, +7.13% | +8.92%, +9.04%, +7.60%, +8.38%, +8.11% | REGRESSION |
+| string-close.total | 12.1902 → 12.2303 | +0.91%, +0.74%, +1.37%, +0.14%, +0.16% | +0.51%, +0.62%, +1.16%, +0.64%, +0.22% | NEUTRAL |
+| scroll | 0.1449 → 0.1505 | +3.08%, +3.62%, +3.65%, +4.05%, +3.90% | +4.04%, +3.68%, +4.27%, +4.47%, +3.90% | REGRESSION |
+| log | 0.5805 → 0.6055 | +3.54%, +4.25%, +3.64%, +4.72%, +6.05% | +3.81%, +3.88%, +3.83%, +4.64%, +6.06% | REGRESSION |
+
+- typing-warm tag, 1 A/A attempts, largest deltas 1.45%, unqualified rows: none.
+- typing-warm branch, 1 A/A attempts, largest deltas 0.38%, unqualified rows: none.
+- typing-newline tag, 1 A/A attempts, largest deltas 1.67%, unqualified rows: none.
+- typing-newline branch, 1 A/A attempts, largest deltas 2.78%, unqualified rows: none.
+- typing-edit-matrix tag, 1 A/A attempts, largest deltas 2.54%, unqualified rows: none.
+- typing-edit-matrix branch, 2 A/A attempts, largest deltas 3.29%, 1.98%, unqualified rows: none.
+- scroll tag, 1 A/A attempts, largest deltas 1.79%, unqualified rows: none.
+- scroll branch, 1 A/A attempts, largest deltas 1.02%, unqualified rows: none.
+- log tag, 1 A/A attempts, largest deltas 0.07%, unqualified rows: none.
+- log branch, 1 A/A attempts, largest deltas 0.51%, unqualified rows: none.
+
+P3b absolute ceilings remain in force. No performance ledger item closed.
+
+#### Focused foreground and renderer profiles
+
+The frozen tag and reviewed branch binaries recorded 180 Enters at each position with Samply at 2,000 Hz. The built-in `HEADLESS_NEWLINE_INTERVAL` bounds cover dispatch through the first painted current revision. The interval from that revision to settlement uses the same key’s Total timer. Separate scratch builds added the same timestamps to delimiter and scene fixtures. The app binaries’ UUIDs matched the local LLVM symbols. Samply’s symbol collection stalled after the tag capture wrote its raw profile. A branch capture overlapped the older profiler process and its log was discarded. The replacement used one recorder and offline symbol resolution.
+
+| Key | Draw-root CPU before first frame, tag → branch (sampled µs/key) | Shaping before first frame (sampled µs/key) | Uncached-shaping calls before first frame (exact counts) |
+| --- | ---: | ---: | ---: |
+| Enter middle | 374.2 → 503.2 | 33.6 → 75.9 | 1 → 6 |
+| Block close | 395.5 → 445.7 | 37.8 → 56.7 | 1 → 5 |
+| String close | 411.5 → 466.1 | 43.3 → 98.7 | 1 → 5 |
+
+All 20 counter runs per version and case built two frames before the current revision was painted. Both versions performed six uncached-shaping calls by settlement for middle Enter and string close. Block close performed eight → ten by settlement. Middle Enter display-map and layout samples were 100.3 → 99.9 µs/key before the first paint. Middle Enter CPU after first paint through settlement fell from 3.355 to 2.966 ms/key in the instrumented capture.
+
+| Middle Enter sampled cost (µs/key) | Through first paint, tag → branch | First paint through settlement, tag → branch |
+| --- | ---: | ---: |
+| Foreground edit | 11.7 → 18.9 | Below the displayed resolution |
+| Syntax/parser | 418.9 → 361.8 | 1,821.1 → 1,475.7 |
+| Prepaint/draw | 140.1 → 185.7 | 369.1 → 310.9 |
+| Primitive paint/replay | 122.9 → 162.9 | 458.0 → 503.9 |
+| Display map/layout | 100.3 → 99.9 | 193.0 → 225.6 |
+| Shaping | 33.6 → 75.9 | 71.9 → 32.3 |
+
+Allocation leaf samples were sparse and cannot establish an allocation regression. The separate scroll wheel-operation capture attributed 14.7 → 16.7 µs/operation to paint and replay, including 4.1 → 5.6 µs on layer and replay call stacks. The separate log append capture attributed 12.2 → 15.2 µs/operation to replay. These sampled costs identify where to look. They are separate from the uninstrumented P3b and five-pair verdicts.
+
+The separate scroll and log profiles found extra work in the glyph layer’s `Scene::pop_layer` and `push_to_batch` stacks. L-0202 borrows the original operation stream during pending-layer emission so the already-owned primitive supplies its typed batch and provenance. All 17 native rendering tests passed, including scroll replay. The Lab’s 141-frame independent Metal full-redraw log comparison passed.
+
+The shape-input trace identified two newly exposed source rows and three gutter labels in the first-frame portion of middle Enter. Block and string close each added two first-frame source rows and two labels. The same syntax font can have several shaping runs because the boundaries prevent cross-style ligatures. L-0202 keeps those runs and inserts the covered ASCII text into CoreText once per line. The native `ascii_source_runs_match_incremental_core_text_insertion` test compares glyph IDs, positions, byte indices and layout metrics against incremental insertion. Non-ASCII text keeps its existing insertion path. All 18 native rendering tests, all three stale-worker tests and the independent Lab log redraw test passed after both changes.
+
+#### Focused P3b ceilings
+
+The v0.6.0 gate passed. On the migration, `scripts/check.sh --perf` exited 1. Scroll qualified within its ceilings. Two qualified rows exceeded both unchanged ceilings:
+
+| Workload | Measured CPU / ceiling (ms) | Measured wall p10 / ceiling (ms) |
+| --- | ---: | ---: |
+| String close Immediate | 0.8857 / 0.8524 | 0.8151 / 0.7778 |
+| Log append | 0.5970 / 0.5880 | 0.5529 / 0.5398 |
+
+Middle Enter Immediate, Middle Enter Total and block-close Immediate had CPU A/A deltas of +4.69%, +4.96% and +4.18%. The unchanged gate returned the qualified regressions before a retry and left those rows unqualified in P3b. The separate paired comparisons qualify each arm independently.
+
+#### Focused matched headless comparisons
+
+The frozen v0.6.0 and focused branch releases used the original workloads and paired settings with G5 on, damage off and the Mac on mains power. Five alternating pairs followed the identical-binary controls. Timing is per key for typing and per operation for scroll and log.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3547 → 0.3458 | -2.91%, +1.17%, -4.43%, -4.18%, -0.47% | -2.47%, -1.71%, -2.07%, -2.39%, -1.72% | INCONCLUSIVE |
+| typing.total | 1.6668 → 1.6369 | -1.58%, -0.02%, -1.88%, -2.37%, -0.75% | -0.81%, -0.77%, -0.65%, -1.05%, -0.71% | NEUTRAL |
+| newline-end.immediate | 0.7720 → 0.7764 | -0.12%, +0.43%, -0.38%, +3.43%, +4.72% | -0.28%, -0.42%, -0.84%, +2.21%, +0.76% | INCONCLUSIVE |
+| newline-end.total | 3.2773 → 3.3413 | +2.39%, +1.95%, +0.58%, +2.76%, +2.34% | +0.43%, +1.17%, +1.62%, +2.64%, +0.80% | NEUTRAL |
+| newline-middle.immediate | 0.8044 → 0.9167 | +15.28%, +11.52%, +13.90%, +13.87%, +11.82% | +11.80%, +11.75%, +12.08%, +12.78%, +12.50% | REGRESSION |
+| newline-middle.total | 3.9994 → 3.7484 | -6.14%, -7.89%, -7.02%, -6.14%, -7.76% | -7.05%, -7.22%, -7.06%, -6.36%, -7.52% | GAIN |
+| newline-start.immediate | 0.7377 → 0.7490 | +2.28%, +1.51%, +0.71%, +0.25%, +1.66% | +0.65%, +0.86%, -0.07%, -0.38%, +1.20% | NEUTRAL |
+| newline-start.total | 3.0779 → 2.4898 | -18.14%, -19.18%, -19.61%, -20.03%, -18.44% | -18.67%, -19.10%, -19.24%, -19.09%, -18.93% | GAIN |
+| scroll | 0.1458 → 0.1488 | +1.56%, +2.86%, +0.56%, +2.18%, +2.44% | +1.72%, +3.41%, +1.17%, +2.60%, +2.31% | INCONCLUSIVE |
+| log | 0.5752 → 0.6004 | +3.50%, +4.72%, +3.18%, +4.39%, +5.00% | +3.44%, +5.02%, +4.08%, +4.20%, +4.51% | REGRESSION |
+
+- typing-warm, tag: A/A 1.29%, all rows qualified.
+- typing-warm, branch: A/A 0.89%, all rows qualified.
+- typing-newline, tag: A/A 3.44% then 1.33%, all rows qualified.
+- typing-newline, branch: A/A 3.45% then 1.59%, all rows qualified.
+- scroll, tag: A/A 0.27%, all rows qualified.
+- scroll, branch: A/A 0.37%, all rows qualified.
+- log, tag: A/A 0.52%, all rows qualified.
+- log, branch: A/A 0.47%, all rows qualified.
+
+Pending at checkpoint: `typing-edit-matrix` (3/5 pairs complete).
+
+Delimiter A/A qualified on both versions (largest deltas 1.41% on the tag and 1.49% on the branch). 3/5 matched pairs finished before the time limit. The incomplete matrix has no verdict.
+
+| Partial delimiter comparison | CPU changes | Wall p10 changes |
+| --- | --- | --- |
+| block-close.immediate | +3.78%, +1.54%, +7.09% | +3.72%, +3.74%, +5.16% |
+| block-close.total | +1.28%, +0.09%, +2.43% | +2.09%, +0.39%, +1.05% |
+| string-close.immediate | +4.87%, +4.47%, +6.46% | +7.80%, +7.27%, +8.63% |
+| string-close.total | -0.74%, -0.92%, +0.46% | -1.01%, -0.68%, +0.66% |

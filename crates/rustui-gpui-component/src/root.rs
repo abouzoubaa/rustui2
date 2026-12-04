@@ -335,11 +335,17 @@ impl WindowState {
         window: &Window,
         cx: &App,
     ) -> Option<impl IntoElement + use<>> {
-        let active_sheet_placement = root.read(cx).active_sheet.clone().map(|d| {
+        let state = root.read(cx);
+        // An empty deferred tree prevents Fast from splicing unrelated content.
+        // The list read still tracks the first toast and the last removal.
+        if state.notification.read(cx).is_empty() {
+            return None;
+        }
+        let active_sheet_placement = state.active_sheet.as_ref().map(|d| {
             crate::sheet::physical_placement(d.placement, gpui_base::LayoutDirection::global(cx))
         });
 
-        let sheet_size = root.read(cx).sheet_size;
+        let sheet_size = state.sheet_size;
         let (mt, mr, mb, ml) = match active_sheet_placement {
             Some(Placement::Top) => (sheet_size, None, None, None),
             Some(Placement::Right) => (None, sheet_size, None, None),
@@ -350,7 +356,7 @@ impl WindowState {
 
         // Base dialogs are deferred at 10 + their layer index. Defer the whole
         // notification stack after every dialog, including embedded Base forms.
-        let priority = 11 + root.read(cx).active_dialogs.len();
+        let priority = 11 + state.active_dialogs.len();
         // Keep toasts out from under the system bars and the on-screen keyboard.
         let safe_insets = window_border::window_safe_insets(window);
 
@@ -370,7 +376,7 @@ impl WindowState {
                             .when_some(mr, |this, offset| this.mr(offset))
                             .when_some(mb, |this, offset| this.mb(offset))
                             .when_some(ml, |this, offset| this.ml(offset))
-                            .child(root.read(cx).notification.clone()),
+                            .child(state.notification.clone()),
                     ),
             )
             .with_priority(priority),
@@ -1069,7 +1075,7 @@ impl gpui_base::RootPlugin for WindowState {
     fn has_open_layers(&self, cx: &App) -> bool {
         self.active_sheet.is_some()
             || !self.active_dialogs.is_empty()
-            || !self.notification.read(cx).notifications().is_empty()
+            || !self.notification.read(cx).is_empty()
     }
 }
 

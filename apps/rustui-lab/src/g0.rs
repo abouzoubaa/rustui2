@@ -824,13 +824,8 @@ mod tests {
     #[gpui::test]
     fn log_scene_pixels_match_full_redraw_through_layer_promotion() {
         use gpui::{ScrollDelta, ScrollEvent, TouchPhase};
-        use gpui_apple::metal_renderer::MetalHeadlessRenderer;
 
-        let mut cx = gpui::TestAppContext::build_with_metal_fixture(
-            gpui::TestDispatcher::new(0),
-            std::sync::Arc::new(gpui_apple::AppleTextSystem::new()),
-            Box::new(|| Ok(Some(Box::new(MetalHeadlessRenderer::new()?)))),
-        );
+        let mut cx = rustui::headless_metal_test_context();
         cx.update(|app| {
             rustui::gpui_component::init(app);
             let theme = parse_theme(include_str!("../../../themes/macos27.json")).unwrap();

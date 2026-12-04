@@ -26,8 +26,5 @@ rustui-playground = { path = "../rustui-playground" }
 [dev-dependencies]
 rustui = { workspace = true, features = ["test-support"] }
 
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-gpui_apple = { package = "gpui-fast-apple", path = "../../crates/rustui-gpui-fast-apple", features = ["test-support"] }
-
 [lints]
 workspace = true

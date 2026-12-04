@@ -13,16 +13,26 @@ use super::{EditMenuItem, TouchSelectionOverlay};
 ///
 /// Read-only text offers Copy and Select All.
 pub(crate) struct WindowTouchSelectionOverlay {
+    active: bool,
     _subscription: Subscription,
 }
 
 impl WindowTouchSelectionOverlay {
     pub(crate) fn new(window: &Window, cx: &mut Context<Self>) -> Self {
         let this = cx.weak_entity();
-        let subscription = TextSelection::observe_touch_selection(window, cx, move |cx| {
-            let _ = this.update(cx, |_, cx| cx.notify());
-        });
+        let subscription =
+            TextSelection::observe_touch_selection_activity(window, cx, move |active, cx| {
+                if let Some(entity) = this.upgrade()
+                    && (active || entity.read(cx).active)
+                {
+                    entity.update(cx, |overlay, cx| {
+                        overlay.active = active;
+                        cx.notify();
+                    });
+                }
+            });
         Self {
+            active: false,
             _subscription: subscription,
         }
     }
@@ -43,7 +53,7 @@ impl WindowTouchSelectionOverlay {
 
 impl Render for WindowTouchSelectionOverlay {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if TextSelection::touch_selection(window, cx).is_none() {
+        if !self.active {
             return div();
         }
         // The handles are painted by the text that owns them, where they

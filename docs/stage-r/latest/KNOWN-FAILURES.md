@@ -1,15 +1,13 @@
 # Foundation known failures
 
-The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The following failures remain active on the foundation branch. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
+The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The following failures remain active at the R-LATEST-6 checkpoint. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## Workspace library tests
 
-The two color-picker cases belong to R-LATEST-6. The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner decision. All four passed at v0.6.0.
+The two extreme calendar-year cases stay with R-LATEST-6a and the existing owner decision. Both passed at v0.6.0.
 
 | Failing test | Assertion location | First error | Ledger |
 | --- | --- | --- | --- |
-| `components::input::color_picker::rendered_locale_tests::hsla_keyboard_controls_and_hex_commit_update_owner` | `crates/rustui/src/components/input/color_picker.rs:1567:13` | assertion failed: (owner.read(app).component().color.unwrap().h - 0.26).abs() < 0.0001 | L-0227 |
-| `components::input::color_picker::rendered_locale_tests::open_picker_retains_color_and_mode_across_locale_switch` | `crates/rustui/src/components/input/color_picker.rs:1433:13` | assertion left == right failed (actual 1, expected 0) | L-0227 |
 | `components::input::date_picker::tests::keyboard_selects_day_after_chrono_minimum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(-262143-01-01), expected Some(-262143-01-02)) | L-0191 |
 | `components::input::date_picker::tests::keyboard_selects_day_before_chrono_maximum` | `crates/rustui/src/components/input/date_picker.rs:579:32` | assertion left == right failed (actual Some(+262142-12-31), expected Some(+262142-12-30)) | L-0191 |
 
@@ -20,7 +18,7 @@ The two color-picker cases belong to R-LATEST-6. The two extreme calendar-year c
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
-**Current status.** All six cases below pass on Fast 0.1.20 and at the v0.6.0 tag. The table preserves their earlier failure messages. The latest optional motion build also compiles. Performance acceptance remains open.
+All six cases below passed on Fast 0.1.20 and at the v0.6.0 tag in R-LATEST-3. The table preserves their earlier failure messages. R-LATEST-6 updates the draw-first source assertion for the revised highlighter adapter under the same ordering and stale-result requirements. Performance acceptance remains open.
 
 At the R-LATEST-1 checkpoint the native preflight accepted the latest package imports, the offline external consumer and all 1,000 vendor origins. Release-source passed notice freshness, 17 native behaviour checks and both inspector tests. Its Python group still has six failures. The owner independently verified that the source suite at both 22b76fb and 6340b08 passed 798 of 804 tests and failed the same six below. R-LATEST-3 must exercise pool and scope defaults, coalescing, both ordering/admission paths, frame-source handoff and capacity on live Fast 0.1.20. Keep the v0.6.0 reference checks and the API, behavior, performance and single-engine gates. All six named historical controls passed again against the tagged source during R-LATEST-2. All six equivalent live cases must pass on Fast 0.1.20 for R-LATEST-3 acceptance.
 
@@ -144,3 +142,45 @@ The same test adds preedit after a surrogate pair on the preceding line and exer
 **Typing.** At operation 194 of the 200-key workload, the edited pre-parse tree extended a single-line Rust type declaration into the next row. That added a temporary gutter fold marker. The worker’s colours were unchanged, but removing the marker invalidated the editor and built a second frame. The port trims trailing whitespace from changed nodes when deriving provisional folds. The fully parsed tree still supplies the authoritative folds. An intermediate run built 223 frames with 6,276 layout nodes. The last eight extra editor nodes came from provisional fold icons when Enter split adjacent Rust line-comment text at operations 86 and 171. The scope check now rejects a provisional multi-line Rust line comment as a fold. Both variants build 223 frames and compute 6,268 nodes, with two measured leaves and eight dirty nodes. The frame, leaf and dirty-node counts match v0.6.0. The 2,220-node difference versus the tag’s 4,048 nodes belongs to Kit Root and WindowState in R-LATEST-6. The full typing budgets remain active.
 
 Distinct open cases fell **26 → 7**. The full native `scripts/check.sh` run exited 101 with **1,914 passed, 8 failed and 7 ignored** across all test groups. The seven open cases are four workspace tests and three normal Lab workloads. The idle extra-operation control hits the same unrelated-view assertion as normal idle.
+
+## R-LATEST-6 widgets, theme, RTL and Root
+
+The original Arabic locale-switch and HSLA/hex tests pass without changing their assertions. The root's inactive toast layer no longer forces a full rebuild on each caret blink or edit. The touch overlay observes actual touch activity and reuses its empty surface while inactive. Live toasts still follow the window on resize, and a long press mounts the edit menu, whose Copy action closes the menu and preserves the selection. Those two controls pass on v0.6.0 and latest.
+
+| Lab workload | v0.6.0 | R-LATEST-6 | Gate and injected extra operation |
+| --- | --- | --- | --- |
+| Typing | 223 frames, 452 views, 4,048 nodes, 6,764 prepaints | 223 frames, 451 views, 4,045 nodes, 6,760 prepaints | Exact gate fails on the three reduced counts. Extra operation rejected at frame 224. |
+| Copy-text typing | 223 frames, 452 views, 4,048 nodes, 6,764 prepaints | 223 frames, 451 views, 4,045 nodes, 6,760 prepaints | Exact gate fails on the three reduced counts. Extra operation rejected at frame 224. |
+| Idle | 20 frames, 40 views | 20 frames, 40 views | Pass. Extra operation rejected at frame 21. |
+
+The first trial removed the empty deferred layer and mounted the touch overlay only when a snapshot existed. It still rendered WindowState once during idle (41 renders) and both typing variants produced 451 views, 4,049 nodes and 6,763 prepaints. The second trial decoupled the touch overlay from ordinary caret changes. Both typing cases stay active under L-0202. The exact budgets and their counting paths are intact.
+
+PR #8’s native release preflight at f96eb69a rejected the Lab’s direct macOS dev-dependency on `gpui-fast-apple`. The RustUI test-support context now owns the same Metal factory. The original dependency-boundary check and native preflight pass, and the restored release notice binding verifies against Cargo.lock. [Original CI run](https://github.com/abouzoubaa/rustui2/actions/runs/47237930548/job/144721699708)
+
+The final `scripts/check.sh` run exited 101 with **1,918 passed, 4 failed and 7 ignored**. The four distinct open cases are the two exact typing workloads and the two extreme-year date tests. All nine extra-operation controls rejected the extra work. The original log pixel comparison still passed all 141 frames after the RustUI test-context change, and the exact log gate passed at 3,300 rows with 3,333 rejected.
+
+The original R-LATEST-6 source run passed 23 native controls and 809 of 810 source tests. `test_draw_first_is_queued_after_local_edit_before_legacy_effects` (L-0126, L-0155) expected the old borrow spelling and failed on the foundation as well. The original test still passes at v0.6.0. The follow-up keeps the draw-before-effects ordering assertion and checks that actual revision and text comparisons reject a stale result before any syntax, cache or fold update. The adapter publishes fold state only after both checks accept the result.
+
+Warm headless typing exceeds the original baseline in all five pairs after A/A qualification. This blocks performance acceptance even though idle and log work gates pass. [Paired results](LEDGER.md#r-latest-6-warm-headless-typing)
+
+`./scripts/check.sh --perf` passed on v0.6.0 and exited 1 with REGRESSION on the migration branch. Qualified failures cover warm typing, newline middle and end, string close, block-close Total, scroll and log. Block-close Immediate was unqualified because its wall p10 A/A changed by −3.54%. Both measurements block integration under the existing performance rules.
+
+### R-LATEST-6 round 2
+
+The fold-cache-only comparison put Total typing below the tag in all five qualified pairs while Immediate still regressed. With viewport reuse and the typed scene batches, both warm typing timers then qualified as NEUTRAL in all five pairs. The final comparisons preserved neutral warm typing. [Round 2 ledger](LEDGER.md#r-latest-6-round-2-cpu-investigation)
+
+The cross-version Metal typing oracle compared the initial frame, first painted revision and settled frame for each of 200 scripted keys, in both borrowed-text and copy-text modes. Each mode matched all 401 text hashes and caret states. All 401 RGBA hashes per mode differed, including the initial frame. The owner’s pixel prerequisite is unmet and both exact-count gates stay unchanged.
+
+Qualified paired regressions remain in `newline-middle.immediate`, `block-close.immediate`, `string-close.immediate`, `scroll`, `log`. The inconclusive rows are `newline-end.immediate`, `newline-end.total`, `newline-start.immediate`. [Five-pair results and controls](LEDGER.md#final-matched-headless-comparisons)
+
+The reviewed code checkpoint’s `scripts/check.sh` finished in source CI with 1,920 passed, 4 failed and 7 ignored. Both extreme-year calendar tests and the two exact typing workloads reproduced their known failures. Both typing modes counted 223 frames, 451 views, 4,045 layout nodes and 6,760 prepaints. All nine injected-work controls rejected the extra work. Native release source verification passed. [Source CI](https://github.com/abouzoubaa/rustui2/actions/runs/47260855719)
+
+The unchanged branch P3b ceiling check exited 1 with REGRESSION. Qualified ceiling misses remain for middle-of-file Enter Immediate, end-of-file Enter Immediate and Total, block-close Total, string-close Immediate, scroll and log. Block-close Immediate exceeded the A/A control and was excluded from the ceiling verdict. Its separate five-pair comparison qualified and regressed.
+
+### R-LATEST-6 focused follow-up
+
+Before the first edited revision was painted, both versions built two frames. The migrated editor did more uncached shaping in those frames for middle Enter, block close and string close. Independent scroll and log profiles also found additional glyph-layer replay work. L-0202 removes a temporary primitive clone from that replay path. The native scroll and Lab log tests still match independent Metal redraws. Performance acceptance, both exact typing gates and the two R-LATEST-6a calendar cases remain open. [Profiles and validation](LEDGER.md#focused-foreground-and-renderer-profiles)
+
+P3b still fails string-close Immediate and log append against their original CPU and wall p10 ceilings. Five matched pairs retain the start and middle Enter Total gains, with middle Enter Immediate still regressing. Scroll stayed within its P3b ceilings and its five-pair result is inconclusive after one wall p10 pair exceeded +3%. Log append regressed in every pair (+4.39% CPU and +4.20% wall p10 at the median). [Focused comparison table](LEDGER.md#focused-matched-headless-comparisons)
+
+Exact-code source CI passed native release verification. `scripts/check.sh` finished with 1,921 passed, four failed and seven ignored across all groups. The two calendar cases and two exact typing budgets reproduced their known assertions. Idle stayed at 40 views and log stayed at 3,300 rows. Every one of the nine injected-work controls rejected the extra work, including the 3,333-row log sample. [Source CI](https://github.com/abouzoubaa/rustui2/actions/runs/47276830182)

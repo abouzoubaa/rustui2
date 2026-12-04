@@ -90,6 +90,13 @@ impl TabBar {
         }
     }
 
+    /// Keep tab activation and semantics while the enclosing control handles keyboard traversal.
+    #[doc(hidden)]
+    pub fn keyboard_managed_by_parent(mut self) -> Self {
+        self.base = self.base.keyboard_managed_by_parent();
+        self
+    }
+
     /// Set the Tab variant, all children will inherit the variant.
     pub fn with_variant(mut self, variant: TabVariant) -> Self {
         self.variant = variant;

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
+
+- Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
+
+- Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
+
 - Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
 
 - Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.

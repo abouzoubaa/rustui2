@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     cell::RefCell,
     ops::{Range, RangeInclusive},
     rc::Rc,
@@ -36,6 +37,7 @@ pub(crate) fn input_highlighter_factory() -> InputHighlighterFactory {
 const SYNC_PARSE_TIMEOUT: Duration = Duration::from_millis(2);
 const SYNC_PARSE_MAX_BYTES: usize = 256 * 1024;
 const PARSE_DEBOUNCE: Duration = Duration::from_millis(150);
+const HIGHLIGHT_VIEWPORT_PADDING: usize = 4096;
 
 struct TreeSitterInputHighlighter {
     inner: Rc<RefCell<SyntaxHighlighter>>,
@@ -54,7 +56,7 @@ impl TreeSitterInputHighlighter {
             fold_cache: Default::default(),
             pending_edits: Default::default(),
             revision: Default::default(),
-            visible: RefCell::new(0..4096),
+            visible: RefCell::new(0..HIGHLIGHT_VIEWPORT_PADDING),
         }
     }
 
@@ -191,17 +193,17 @@ impl TreeSitterInputHighlighter {
                 if revision.get() != requested {
                     return;
                 }
-                let ranges = folds
-                    .as_ref()
-                    .map(|c| c.ranges.as_ref().clone())
-                    .unwrap_or_default();
-                fold_cache.replace(folds);
-                pending.borrow_mut().clear();
                 let _ = entity.update(cx, |state, cx| {
                     let mut syntax = highlighter.borrow_mut();
                     if !syntax.text().eq(&text_for_apply) {
                         return;
                     }
+                    let ranges = folds
+                        .as_ref()
+                        .map(|c| c.ranges.as_ref().clone())
+                        .unwrap_or_default();
+                    fold_cache.replace(folds);
+                    pending.borrow_mut().clear();
                     let same = state.highlighter_visible_range().is_some_and(|visible| {
                         colors
                             .as_ref()
@@ -295,7 +297,14 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        self.visible.replace(range.clone());
+        let mut visible = self.visible.borrow_mut();
+        // Styles are requested one line at a time. Keep the surrounding lines
+        // in the worker's viewport until painting moves outside it.
+        if range.start < visible.start || range.end > visible.end {
+            *visible = range.start.saturating_sub(HIGHLIGHT_VIEWPORT_PADDING)
+                ..range.end.saturating_add(HIGHLIGHT_VIEWPORT_PADDING);
+        }
+        drop(visible);
         self.inner.borrow().styles(range, resolver)
     }
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
@@ -423,9 +432,13 @@ fn fold_range_for_node(node: tree_sitter::Node, text: &Rope) -> Option<FoldRange
 }
 
 fn fold_range_at(text: &Rope, start: usize, end: usize, end_byte: usize) -> Option<FoldRange> {
-    let start_line = text.get_line(start, LineType::LF)?.to_string();
-    let end_line = text.get_line(end, LineType::LF)?.to_string();
+    let start_line = Cow::from(text.get_line(start, LineType::LF)?);
+    if end >= text.len_lines(LineType::LF) {
+        return None;
+    }
     let line_start = text.line_to_byte_idx(end, LineType::LF);
+    let line_end = text.line_to_byte_idx(end + 1, LineType::LF);
+    let end_line = Cow::from(text.slice(line_start..line_end));
     let rest = end_line.get(end_byte.checked_sub(line_start)?..)?;
     if closes_opened_bracket(&start_line, &end_line) || has_code_after(rest) {
         (end - start >= 2).then(|| FoldRange::new(start, end))
@@ -622,12 +635,109 @@ mod fold_end_tests {
         assert_eq!(visible("select", "end; more()", 3), 2);
         assert_eq!(visible("select", "end; // done", 3), 3);
     }
+
+    #[test]
+    fn fold_end_visibility_survives_rope_chunks_and_utf8() {
+        let filler = "é".repeat(4096);
+        let source = format!("select\r\nbody\r\nend; // {filler}\r\n");
+        let text = Rope::from(source.as_str());
+        assert!(text.get_line(2, LineType::LF).unwrap().as_str().is_none());
+        let end = source.find("end;").unwrap() + "end".len();
+        assert_eq!(fold_range_at(&text, 0, 2, end).unwrap().end_line, 3);
+        assert!(fold_range_at(&text, 0, 2, source.find('é').unwrap() + 1).is_none());
+
+        let source = format!("select\r\nbody\r\nend; {filler}()");
+        let text = Rope::from(source.as_str());
+        assert_eq!(fold_range_at(&text, 0, 2, end).unwrap().end_line, 2);
+    }
 }
 
 #[cfg(all(test, feature = "tree-sitter-rust"))]
 mod worker_parity_tests {
     use super::*;
     use gpui::{AppContext as _, TestAppContext};
+
+    #[test]
+    fn visible_lines_share_a_worker_viewport_until_the_window_scrolls() {
+        let adapter = TreeSitterInputHighlighter::new("rust");
+        let theme = crate::highlighter::HighlightTheme::default_dark();
+        adapter.styles(&(0..16), theme.as_ref());
+        adapter.styles(&(20..36), theme.as_ref());
+        assert_eq!(*adapter.visible.borrow(), 0..HIGHLIGHT_VIEWPORT_PADDING);
+
+        let scroll = 10_000..10_032;
+        adapter.styles(&scroll, theme.as_ref());
+        let expected =
+            scroll.start - HIGHLIGHT_VIEWPORT_PADDING..scroll.end + HIGHLIGHT_VIEWPORT_PADDING;
+        adapter.styles(&(scroll.end + 4..scroll.end + 20), theme.as_ref());
+        assert_eq!(*adapter.visible.borrow(), expected);
+    }
+
+    #[gpui::test]
+    fn stale_worker_cannot_publish_syntax_or_folds(cx: &mut TestAppContext) {
+        assert!(gpui::fast_draw_first_enabled());
+        cx.update(crate::init);
+        let window = cx.add_empty_window();
+        let original = "fn original() {\n    let value = 1;\n}\n";
+        let replacement = "fn replacement() {\n    if true {\n        let value = 2;\n    }\n}\n";
+
+        for latest in [original, replacement] {
+            let editor = window.update(|window, app| app.new(|cx| EditorState::new(window, cx)));
+            let mut adapter = TreeSitterInputHighlighter::new("rust");
+            let latest_text = Rope::from(latest);
+            window.update(|w, app| {
+                editor.update(app, |state, cx| {
+                    state.set_value(latest, w, cx);
+                    adapter.update(None, &Rope::from(original), true, w, cx);
+                    // Let the old worker finish while the new parse is still unscheduled.
+                    // When the bytes match, an edit and undo have superseded its revision.
+                    // With different bytes, exercise the separate text check directly.
+                    if latest == original {
+                        adapter.record_edit(None);
+                        adapter
+                            .inner
+                            .borrow_mut()
+                            .edit_tree(None, &Rope::from(replacement));
+                        adapter.record_edit(None);
+                    }
+                    adapter.inner.borrow_mut().edit_tree(None, &latest_text);
+                });
+            });
+            window.run_until_parked();
+            assert!(adapter.inner.borrow().tree().is_none());
+            assert!(adapter.fold_cache.borrow().is_none());
+            window.update(|_, app| assert!(editor.read(app).fold_candidates().is_empty()));
+
+            window.update(|w, app| {
+                editor.update(app, |_, cx| {
+                    adapter.finish_update(false, &latest_text, true, w, cx)
+                })
+            });
+            window.run_until_parked();
+            let mut fresh = SyntaxHighlighter::new("rust");
+            assert!(fresh.update(None, &latest_text, None));
+            let expected_tree = fresh.tree().unwrap();
+            let expected_folds = extract_fold_ranges(expected_tree, &latest_text);
+            assert!(!expected_folds.is_empty());
+            let syntax = adapter.inner.borrow();
+            assert_eq!(syntax.text(), &latest_text);
+            assert_eq!(
+                syntax.tree().unwrap().root_node().to_sexp(),
+                expected_tree.root_node().to_sexp(),
+            );
+            assert_eq!(
+                adapter
+                    .fold_cache
+                    .borrow()
+                    .as_ref()
+                    .unwrap()
+                    .ranges
+                    .as_slice(),
+                expected_folds
+            );
+            window.update(|_, app| assert_eq!(editor.read(app).fold_candidates(), expected_folds));
+        }
+    }
 
     // L-0161–L-0165. Use the actual editor adapter, executor, injected Rust
     // ranges and viewport resolver for a replacement, undo and stale worker.

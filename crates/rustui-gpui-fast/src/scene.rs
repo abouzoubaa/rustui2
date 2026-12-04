@@ -179,14 +179,18 @@ impl Scene {
             return;
         }
         let order = self.primitive_bounds.insert(layer.bounds);
+        // Emission appends to the typed batches and records their original
+        // indices. Borrow the paint stream separately so it stays available
+        // for replay without cloning each primitive into a temporary.
+        let mut operations = std::mem::take(&mut self.paint_operations);
         for index in layer.primitives.into_iter().flatten() {
             // fast: the painted primitive keeps its draw order too (fast::layers reads it).
-            if let PaintOperation::Primitive(primitive) = &mut self.paint_operations[index] {
+            if let PaintOperation::Primitive(primitive) = &mut operations[index] {
                 crate::fast::scene::set_draw_order(primitive, order);
-                let primitive = primitive.clone();
                 self.push_primitive(primitive, order, index);
             }
         }
+        self.paint_operations = operations;
     }
 
     /// Inserts a layer that a native view was painted in.
@@ -231,14 +235,18 @@ impl Scene {
             if let PaintOperation::Primitive(painted) = &mut self.paint_operations[index] {
                 crate::fast::scene::set_draw_order(painted, order);
             }
-            self.push_primitive(primitive, order, index);
+            self.push_primitive(&primitive, order, index);
         }
     }
 
     pub fn insert_primitive(&mut self, primitive: impl Into<Primitive>) {
-        let Some(primitive) = crate::fast::scene::quad_piece(self, primitive.into()) else {
+        let primitive = primitive.into();
+        if let Some(pieces) = &mut self.fast_quad_pieces
+            && let Primitive::Quad(quad) = &primitive
+        {
+            pieces.push(*quad);
             return;
-        };
+        }
         self.try_insert_primitive(primitive);
     }
 
@@ -267,7 +275,7 @@ impl Scene {
             let order = self.primitive_bounds.insert(clipped_bounds);
             // fast: the painted primitive keeps its draw order too (fast::layers reads it).
             crate::fast::scene::set_draw_order(&mut primitive, order);
-            self.push_primitive(primitive.clone(), order, self.paint_operations.len());
+            self.push_primitive(&primitive, order, self.paint_operations.len());
         }
         #[cfg(feature = "p2-counters")]
         crate::p2_work::inserted();
@@ -287,13 +295,7 @@ impl Scene {
         crate::fast::scene::set_draw_order(&mut primitive, order);
         crate::fast::damage::replay::record_operation(self);
         crate::fast::damage::replay::emitted(self, &primitive, order, self.paint_operations.len());
-        match &primitive {
-            Primitive::Quad(quad) => self.quads.push(*quad),
-            Primitive::MonochromeSprite(sprite) => self.monochrome_sprites.push(*sprite),
-            Primitive::SubpixelSprite(sprite) => self.subpixel_sprites.push(*sprite),
-            Primitive::PolychromeSprite(sprite) => self.polychrome_sprites.push(*sprite),
-            _ => self.push_to_batch(primitive.clone(), order),
-        }
+        self.push_to_batch(&primitive, order);
         #[cfg(feature = "p2-counters")]
         crate::p2_work::inserted();
         self.paint_operations
@@ -316,37 +318,40 @@ impl Scene {
             .push(PaintOperation::Primitive(Primitive::Quad(quad)));
     }
 
-    fn push_primitive(&mut self, primitive: Primitive, order: DrawOrder, index: usize) {
-        crate::fast::damage::replay::emitted(self, &primitive, order, index);
+    fn push_primitive(&mut self, primitive: &Primitive, order: DrawOrder, index: usize) {
+        crate::fast::damage::replay::emitted(self, primitive, order, index);
         self.push_to_batch(primitive, order);
     }
-    fn push_to_batch(&mut self, primitive: Primitive, order: DrawOrder) {
+    fn push_to_batch(&mut self, primitive: &Primitive, order: DrawOrder) {
         match primitive {
-            Primitive::Shadow(shadow) => self.shadows.push(Shadow { order, ..shadow }),
-            Primitive::Quad(quad) => self.quads.push(Quad { order, ..quad }),
-            Primitive::Path(mut path) => {
+            Primitive::Shadow(shadow) => self.shadows.push(Shadow { order, ..*shadow }),
+            Primitive::Quad(quad) => self.quads.push(Quad { order, ..*quad }),
+            Primitive::Path(path) => {
+                let mut path = path.clone();
                 path.order = order;
                 self.paths.push(path);
             }
-            Primitive::Underline(underline) => {
-                self.underlines.push(Underline { order, ..underline })
-            }
+            Primitive::Underline(underline) => self.underlines.push(Underline {
+                order,
+                ..*underline
+            }),
             Primitive::MonochromeSprite(sprite) => self
                 .monochrome_sprites
-                .push(MonochromeSprite { order, ..sprite }),
+                .push(MonochromeSprite { order, ..*sprite }),
             Primitive::SubpixelSprite(sprite) => self
                 .subpixel_sprites
-                .push(SubpixelSprite { order, ..sprite }),
+                .push(SubpixelSprite { order, ..*sprite }),
             Primitive::PolychromeSprite(sprite) => self
                 .polychrome_sprites
-                .push(PolychromeSprite { order, ..sprite }),
-            Primitive::Surface(mut surface) => {
+                .push(PolychromeSprite { order, ..*sprite }),
+            Primitive::Surface(surface) => {
+                let mut surface = surface.clone();
                 surface.order = order;
                 self.surfaces.push(surface);
             }
             Primitive::NativeView(native_view) => self.native_views.push(PaintNativeView {
                 order,
-                ..native_view
+                ..*native_view
             }),
         }
     }
@@ -583,19 +588,26 @@ impl Primitive {
         }
     }
 
-    fn transformation(&self) -> TransformationMatrix {
-        match self {
-            Primitive::MonochromeSprite(sprite) => sprite.transformation,
-            Primitive::SubpixelSprite(sprite) => sprite.transformation,
-            _ => TransformationMatrix::unit(),
-        }
-    }
-
     #[inline] // fast: also read by fast::scene
     pub(crate) fn clipped_bounds(&self) -> Bounds<ScaledPixels> {
-        self.transformation()
-            .transform_bounds(*self.bounds())
-            .intersect(&self.content_mask().bounds)
+        let (bounds, mask) = match self {
+            Primitive::Shadow(shadow) => (shadow.bounds, &shadow.content_mask),
+            Primitive::Quad(quad) => (quad.bounds, &quad.content_mask),
+            Primitive::Path(path) => (path.bounds, &path.paint.content_mask),
+            Primitive::Underline(underline) => (underline.bounds, &underline.content_mask),
+            Primitive::MonochromeSprite(sprite) => (
+                sprite.transformation.transform_bounds(sprite.bounds),
+                &sprite.content_mask,
+            ),
+            Primitive::SubpixelSprite(sprite) => (
+                sprite.transformation.transform_bounds(sprite.bounds),
+                &sprite.content_mask,
+            ),
+            Primitive::PolychromeSprite(sprite) => (sprite.bounds, &sprite.content_mask),
+            Primitive::Surface(surface) => (surface.bounds, &surface.content_mask),
+            Primitive::NativeView(native_view) => (native_view.bounds, &native_view.content_mask),
+        };
+        bounds.intersect(&mask.bounds)
     }
 
     pub fn content_mask(&self) -> &ContentMask<ScaledPixels> {

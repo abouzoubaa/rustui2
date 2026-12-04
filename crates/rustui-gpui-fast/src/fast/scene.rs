@@ -551,20 +551,6 @@ pub(crate) fn end_quad_pieces(scene: &mut Scene) {
     }
 }
 
-/// Keeps `primitive` as a piece while pieces are collected, or hands it back.
-pub(crate) fn quad_piece(
-    scene: &mut Scene,
-    primitive: crate::scene::Primitive,
-) -> Option<crate::scene::Primitive> {
-    match (&mut scene.fast_quad_pieces, primitive) {
-        (Some(pieces), crate::scene::Primitive::Quad(quad)) => {
-            pieces.push(quad);
-            None
-        }
-        (_, primitive) => Some(primitive),
-    }
-}
-
 /// Inserts the pieces a quad was split into (upstream's `Window::insert_quad`
 /// splits a bordered or rounded quad into its interior and four strips).
 ///
