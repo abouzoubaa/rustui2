@@ -237,7 +237,7 @@ jobs:
           export CARGO_TARGET_DIR="$RUNNER_TEMP/rustui-v060-linux-target"
           cd "$worktree"
           status=0
-          bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" wayland --features gpui_platform/wayland,gpui_platform/x11 || status=$?
+          xvfb-run -a bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" wayland --features gpui_platform/wayland,gpui_platform/x11 || status=$?
           bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" x11 --features gpui_platform/wayland,gpui_platform/x11 || status=$?
           exit "$status"
       - name: Build the Linux workspace
@@ -249,7 +249,7 @@ jobs:
         run: xvfb-run -a cargo test --workspace --locked --offline --no-fail-fast
       - name: Draw a window on the default Wayland backend
         if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
-        run: bash scripts/run-linux-platform-window.sh wayland
+        run: xvfb-run -a bash scripts/run-linux-platform-window.sh wayland
       - name: Build and draw a window with the optional X11 backend
         if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
         run: bash scripts/run-linux-platform-window.sh x11 --features x11
@@ -290,25 +290,11 @@ jobs:
         if: ${{ !cancelled() && steps.windows-toolchain.outcome == 'success' }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $baseline = Join-Path $env:RUNNER_TEMP 'rustui-v060-windows'
           git fetch --depth 1 origin tag v0.6.0
           $commit = git rev-parse 'v0.6.0^{commit}'
           if ($commit -ne 'b9a7a5040188eb7ff44677c3e7476fdb8022e594') { throw 'v0.6.0 commit mismatch' }
-          git worktree add --no-checkout --detach $baseline $commit
-          try {
-            git lfs fetch origin $commit
-            python scripts/materialize_windows_ci_checkout.py $baseline $commit
-            Push-Location $baseline
-            try {
-              git lfs checkout
-              $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'rustui-v060-windows-target'
-              cargo test -p gpui-fast-windows --lib --locked --offline
-            } finally {
-              Pop-Location
-            }
-          } finally {
-            git worktree remove --force $baseline
-          }
+          git lfs fetch origin $commit
+          python scripts/test_windows_platform.py $commit 0.1.14
       - name: Build the Windows workspace
         if: ${{ !cancelled() && steps.windows-toolchain.outcome == 'success' }}
         id: windows-build
@@ -318,7 +304,7 @@ jobs:
         run: cargo test --workspace --locked --offline --no-fail-fast
       - name: Test Fast's Windows redraw and frame scheduling
         if: ${{ !cancelled() && steps.windows-build.outcome == 'success' }}
-        run: cargo test -p gpui-fast-windows --lib --locked --offline
+        run: python scripts/test_windows_platform.py $env:GITHUB_SHA 0.1.20
 
   # Run only after a maintainer selects a trusted revision. Never execute PR
   # code automatically on the persistent runner/toolchain cache.

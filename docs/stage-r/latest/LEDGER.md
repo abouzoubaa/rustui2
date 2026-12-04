@@ -1077,4 +1077,7 @@ P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt an
 | L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | Hosted Windows runs the upstream library controls. Interactive DirectX pixel parity remains pending. |
 | L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | Hosted Windows compares the tagged frame controls and runs the current Fast library tests. Interactive first paint after idle remains pending. |
 | L-0240 | Move five unused Zed-engine mirrors into `archive/pre-fast/crates/`. | Compare all 262 tracked paths, bytes and modes to the frozen v0.6.0 tree and run the locked platform graph guard. |
-| L-0241 | Select all with GPUI's `secondary-a` in the affected grid, color-picker and stale-rendering tests. This sends Cmd-A on macOS and Ctrl-A on Linux and Windows. | Keep the original assertions in the full hosted and local RustUI suites. |
+| L-0241 | Send GPUI's host select-all shortcut in the grid, color-picker and stale-rendering tests. The Playground document-start check sends Cmd-Up on macOS and Ctrl-Home on Linux and Windows. | The unchanged Linux RustUI library assertions pass. The Playground recheck remains pending. |
+| L-0242 | Windows Lab uses `GetProcessTimes` for process user and kernel CPU. Unix keeps `getrusage`. | Keep the same process CPU assertions. The Windows test performs enough work for the coarser platform clock. |
+
+Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows test runner uses exact copies of the two releases in temporary worktrees, supplies their missing manifest edge, and checks both locks offline. No shipping manifest or vendor file is changed.

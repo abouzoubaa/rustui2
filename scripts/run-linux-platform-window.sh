@@ -24,7 +24,7 @@ trap cleanup EXIT
 command=(cargo test -p rustui --test linux_platform --locked --offline "$@" -- --ignored)
 case "$backend" in
   wayland)
-    weston --backend=headless-backend.so --socket=rustui-wayland --idle-time=0 --log="$XDG_RUNTIME_DIR/weston.log" &
+    weston --backend=x11-backend.so --renderer=pixman --socket=rustui-wayland --idle-time=0 --log="$XDG_RUNTIME_DIR/weston.log" &
     weston_pid=$!
     for attempt in {1..50}; do
       if [[ -S "$XDG_RUNTIME_DIR/rustui-wayland" ]]; then break; fi

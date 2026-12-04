@@ -4,9 +4,11 @@ The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 an
 
 ## R-LATEST-7 native platforms
 
-The first Ubuntu workspace build succeeded. Its 15 RustUI library failures were in editable-grid selection and commit, color-picker hex editing, and stale rendering after a text edit. These fixtures sent Cmd-A to the Linux keymap. L-0241 now sends the host's select-all chord and retains their assertions. Exact-head confirmation is pending.
+The first Ubuntu build succeeded with 15 RustUI library failures. All 1,470 library tests passed once the fixtures selected all with the host keymap. The Playground test `f0_tab_switch_keeps_rows_and_editor_text_and_caret` then failed with “editor text was not retained” under the macOS document-start shortcut. The fixture now sends Ctrl-Home on Linux and Windows. Its original assertions stay in place.
 
-Git for Windows rejected 17 tracked historical HIG image paths with colons. The Windows checkout excludes exactly those images. All Rust, Cargo, fixture and vendored paths remain available. Interactive Windows pixel and first-frame evidence remains pending while hosted tests exercise the platform library.
+Tagged and current X11 window controls passed. Weston’s headless backend exposed no `wl_seat` on either revision. The Wayland control now launches Weston inside Xvfb with an input seat and starts the RustUI process with `DISPLAY` unset. Its rerun is pending.
+
+Git for Windows rejected 17 historical HIG image paths with colons. Exact-revision materialization now excludes only those images and preserves NTFS protections. The next native build exposed the Lab's `getrusage` calls on Windows. L-0242 supplies native process CPU accounting. Fast's Windows test manifests use `serde_json` without declaring it. The runner supplies that edge to scratch test copies of the tagged and current packages. Interactive Windows pixel and first-frame evidence remains pending.
 
 ## Resolved calendar library tests
 
