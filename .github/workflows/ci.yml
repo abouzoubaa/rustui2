@@ -202,6 +202,57 @@ jobs:
 
   # Run only after a maintainer selects a trusted revision. Never execute PR
   # code automatically on the persistent runner/toolchain cache.
+  linux:
+    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install Linux windowing and font libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libwayland-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev mesa-vulkan-drivers xvfb
+      - name: Install the repository toolchain
+        run: |
+          rustup toolchain install
+          rustc -vV
+      - name: Build the Linux workspace
+        run: cargo build --workspace --all-targets --locked --offline
+      - name: Test the Linux workspace
+        run: xvfb-run -a cargo test --workspace --locked --offline
+
+  windows:
+    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - name: Enable long paths for this runner's Git checkout
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install the repository toolchain
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustc -vV
+      - name: Build the Windows workspace
+        run: cargo build --workspace --all-targets --locked --offline
+      - name: Test the Windows workspace
+        run: cargo test --workspace --locked --offline
+
   macos-and-web-builds:
     if: github.event_name == 'workflow_dispatch' && !inputs.native_smoke_only
     runs-on: [self-hosted, macOS, ARM64, rustui-headstart]
