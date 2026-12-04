@@ -132,6 +132,32 @@ impl BackendWrappedRow {
 }
 
 impl LineLayout {
+    // Plain CoreText lines expose clusters in visual order. A strictly reversing
+    // sequence of distinct byte offsets has its logical end at the left edge.
+    fn reversed_cluster_edges(&self) -> Option<impl Iterator<Item = (Pixels, usize)> + '_> {
+        let glyphs = || self.runs.iter().flat_map(|run| &run.glyphs);
+        if glyphs().next()?.index == 0 || glyphs().next_back()?.index != 0 {
+            return None;
+        }
+        if !glyphs()
+            .map(|glyph| glyph.index)
+            .is_sorted_by(|a, b| a >= b)
+        {
+            return None;
+        }
+        let mut preceding = self.len;
+        let edges = glyphs().filter_map(move |glyph| {
+            if glyph.index == preceding {
+                return None;
+            }
+            Some((
+                glyph.position.x,
+                std::mem::replace(&mut preceding, glyph.index),
+            ))
+        });
+        Some(edges.chain(std::iter::once((self.width, 0))))
+    }
+
     /// The index for the character at the given x coordinate
     pub fn index_for_x(&self, x: Pixels) -> Option<usize> {
         if x >= self.width {
@@ -151,6 +177,13 @@ impl LineLayout {
     /// closest_index_for_x returns the character boundary closest to the given x coordinate
     /// (e.g. to handle aligning up/down arrow keys)
     pub fn closest_index_for_x(&self, x: Pixels) -> usize {
+        if let Some(edges) = self.reversed_cluster_edges() {
+            return edges
+                .min_by(|(a, _), (b, _)| {
+                    f32::from(*a - x).abs().total_cmp(&f32::from(*b - x).abs())
+                })
+                .map_or(0, |(_, index)| index);
+        }
         let mut prev_index = 0;
         let mut prev_x = px(0.);
 
@@ -181,6 +214,13 @@ impl LineLayout {
 
     /// The x position of the character at the given index
     pub fn x_for_index(&self, index: usize) -> Pixels {
+        if let Some(edges) = self.reversed_cluster_edges() {
+            return edges
+                .filter(|&(_, byte)| byte <= index)
+                .map(|(edge, _)| edge)
+                .next()
+                .unwrap_or(self.width);
+        }
         for run in &self.runs {
             for glyph in &run.glyphs {
                 if glyph.index >= index {
@@ -392,7 +432,6 @@ pub struct WrapBoundary {
 
 impl WrappedLineLayout {
     /// The length of the underlying text, in utf8 bytes.
-    #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> usize {
         self.unwrapped_layout.len
     }
@@ -710,6 +749,7 @@ impl LineLayoutCache {
             font_size,
             runs,
             wrap_width,
+            max_lines,
             force_width: None,
         } as &dyn AsCacheKeyRef;
 
@@ -764,6 +804,7 @@ impl LineLayoutCache {
                 font_size,
                 runs: SmallVec::from(runs),
                 wrap_width,
+                max_lines,
                 force_width: None,
             });
 
@@ -795,6 +836,7 @@ impl LineLayoutCache {
             font_size,
             runs,
             wrap_width: None,
+            max_lines: None,
             force_width,
         } as &dyn AsCacheKeyRef;
 
@@ -826,6 +868,7 @@ impl LineLayoutCache {
                 font_size,
                 runs: SmallVec::from(runs),
                 wrap_width: None,
+                max_lines: None,
                 force_width,
             });
             let layout = Arc::new(layout);
@@ -901,6 +944,7 @@ pub(crate) struct CacheKey {
     font_size: Pixels,
     runs: SmallVec<[FontRun; 1]>,
     wrap_width: Option<Pixels>,
+    max_lines: Option<usize>,
     force_width: Option<Pixels>,
 }
 
@@ -910,6 +954,7 @@ struct CacheKeyRef<'a> {
     font_size: Pixels,
     runs: &'a [FontRun],
     wrap_width: Option<Pixels>,
+    max_lines: Option<usize>,
     force_width: Option<Pixels>,
 }
 
@@ -934,6 +979,7 @@ impl AsCacheKeyRef for CacheKey {
             font_size: self.font_size,
             runs: self.runs.as_slice(),
             wrap_width: self.wrap_width,
+            max_lines: self.max_lines,
             force_width: self.force_width,
         }
     }
@@ -966,7 +1012,52 @@ impl AsCacheKeyRef for CacheKeyRef<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::GlyphId;
+    use crate::{GlyphId, NoopTextSystem, TextRun, TextSystem, WindowTextSystem, font};
+
+    #[test]
+    fn shape_line_shares_its_text_with_the_layout_cache() {
+        let text_system =
+            WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
+        // Long enough to be stored on the heap rather than inline.
+        let text = SharedString::from("let value = compute_something(argument_one, argument_two);");
+        let runs = [TextRun {
+            len: text.len(),
+            font: font(".ZedMono"),
+            ..Default::default()
+        }];
+
+        text_system.shape_line(text.clone(), px(14.), &runs, None);
+        let state = text_system.line_layout_cache.state.borrow();
+        let (key, _) = state.current_frame.lines.iter().next().unwrap();
+        assert_eq!(key.text.as_ptr(), text.as_ptr());
+    }
+
+    #[test]
+    fn layouts_held_outside_the_cache_outlive_frames_that_dont_use_them() {
+        let text_system =
+            WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
+        let shape = |text: &'static str| {
+            let runs = [TextRun {
+                len: text.len(),
+                font: font(".ZedMono"),
+                ..Default::default()
+            }];
+            text_system
+                .shape_text(text.into(), px(14.), &runs, Some(px(100.)), None)
+                .unwrap()
+                .remove(0)
+                .layout
+        };
+
+        let held = shape("held");
+        let dropped = Arc::downgrade(&shape("dropped").unwrapped_layout);
+        for _ in 0..3 {
+            text_system.finish_frame();
+        }
+
+        assert!(Arc::ptr_eq(&shape("held"), &held));
+        assert!(dropped.upgrade().is_none());
+    }
 
     fn glyph_at(x: f32, index: usize) -> ShapedGlyph {
         ShapedGlyph {
@@ -1215,5 +1306,38 @@ mod tests {
 
         let positions = glyph_x_positions(&layout);
         assert_eq!(positions, vec![0.5, 0.5]);
+    }
+
+    #[test]
+    fn test_wrap_ignores_the_sign_of_a_zero_wrap_width_in_the_cache() {
+        let runs = [FontRun {
+            len: 2,
+            font_id: FontId(1),
+        }];
+
+        let cold_cache = LineLayoutCache::new(Arc::new(NoopTextSystem::new()), Arc::default());
+        let cold = cold_cache.layout_wrapped_line("ab", px(0.), &runs, Some(px(0.)), None);
+
+        let warm_cache = LineLayoutCache::new(Arc::new(NoopTextSystem::new()), Arc::default());
+        warm_cache.layout_wrapped_line("ab", px(0.), &runs, Some(-px(0.)), None);
+        let warm = warm_cache.layout_wrapped_line("ab", px(0.), &runs, Some(px(0.)), None);
+
+        assert_eq!(warm.wrap_boundaries, cold.wrap_boundaries);
+    }
+
+    #[test]
+    fn test_wrap_cache_distinguishes_max_lines() {
+        let text = "one two three four five six";
+        let runs = [FontRun {
+            len: text.len(),
+            font_id: FontId(1),
+        }];
+        let cache = LineLayoutCache::new(Arc::new(NoopTextSystem::new()), Arc::default());
+
+        let unclamped = cache.layout_wrapped_line(text, px(14.), &runs, Some(px(50.)), None);
+        assert!(unclamped.wrap_boundaries.len() > 1);
+
+        let clamped = cache.layout_wrapped_line(text, px(14.), &runs, Some(px(50.)), Some(1));
+        assert!(clamped.wrap_boundaries.is_empty());
     }
 }

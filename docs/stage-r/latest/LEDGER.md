@@ -1,6 +1,6 @@
 # R-LATEST migration ledger, part 1
 
-Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. Groups iii and iv belong to LEDGER-2. LEDGER-3 assigns the remaining tests and verifies the baseline. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
+Each row is a proposed migration item. A dependency path overlap is a review lead. Only a diff establishing the same behaviour can earn likely-solved-upstream. No item is closed. R-LATEST-1 inventories group iii. Each migration batch inventories the group iv callers it touches and proves its baseline tests. Batch labels are routing proposals based on each patch’s own source hunks and implementation purpose. Shared-file attribution identifies coverage only. It does not confer the optimization labels of other patches in the file. Preserve each behaviour until the baseline and port tests establish its disposition.
 
 JSON lists in the CSV store duplicate paths, package-relative paths (including both rename endpoints), and overlapping upstream commits. A verified test identity is attached only when provenance names it and its exact name appeared in the green check output.
 
@@ -8,15 +8,50 @@ JSON lists in the CSV store duplicate paths, package-relative paths (including b
 
 | Group | Items | NOT FOUND purposes | likely-solved-upstream | unverified |
 | --- | ---: | ---: | ---: | ---: |
-| dep | 30 | 0 | 0 | 30 |
+| dep | 35 | 0 | 0 | 35 |
 | i | 148 | 0 | 0 | 148 |
-| ii | 0 | 0 | 0 | 0 |
+| ii | 2 | 0 | 0 | 2 |
+| iii | 39 | 0 | 0 | 39 |
+| iv | 12 | 0 | 0 | 12 |
 
-All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Group ii emits a separate row only for a file without approved-patch attribution.
+All 187 approved patch paths occur exactly once: 148 SHA-256 groups and 39 extra duplicate paths. All 314 changed Rust files are covered below. Initial group ii coverage counted files in the v0.6.0 crate map. L-0179 records a source adaptation in the newly imported macro.
 
 ## Macro replacement
 
-L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The row stays unverified until the inspector builds and reflection test run. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
+L-0178 records the DECIDED Base and Component macro swap in R-LATEST-0. The R-LATEST-1 debug fixture built Base and Component with inspector enabled. Both StyledExt invocation and reflected doc spacing passed. Full migration acceptance remains open. See [the dependency audit](FAST-KIT-ONLY.md#decided--base-and-component-macros-l-0178).
+
+The owner adopted Kit’s minimum-relative slider steps on 3 December 2026 (L-0046). With minimum 5 and step 10, SetValue(37) returned 40 at v0.6.0 and returns 35 on latest. The native test independently checks drag, keyboard and accessibility.
+
+## R-LATEST-2 and R-LATEST-3
+
+[Rendering evidence](RENDERING.md) records the tagged A/A qualification failure, native pixel proofs, shadow comparison and Stage G port status. The native Stage G proofs cover L-0119–L-0125, L-0128–L-0135 and L-0156. All 15 scroll traces and five Kit editor traces matched full redraws on both versions. L-0102 retains the plain CoreText hit-test discrepancy. L-0202 retains the 40-view idle budget. Each performance item stays unverified pending matched measurements.
+
+Round 2 separates whole-renderer results by scene from single-area interventions. Only a controlled per-area comparison and passing behavior and visual tests can close that area as a verified upstream equivalent. The tagged warmup matched all 1,873 shown drawables. Two of the foundation’s 2,390 shown drawables lacked an independent display-frame match. A/A and A/B stayed unscored. All 18 rendering-batch rows remain unverified. L-0102 belongs to R-LATEST-4. L-0118 and L-0144 also track the optional motion diagnostic’s missing coalescing query. [Display-sync qualifications](RENDERING.md#round-2-qualification) · [Open cases](KNOWN-FAILURES.md)
+
+L-0118, L-0126, L-0127, L-0138, L-0144, L-0146 and L-0155 retain six mandatory R-LATEST-3 cases. Each name below maps to its full test and ledger IDs in [the source-failure table](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance).
+
+- `test_exact_pool_and_scope_tests_and_default_off`
+- `test_candidate_surface_coalescing_state`
+- `test_cpu_admission_precedes_all_runtime_scene_builds`
+- `test_draw_first_is_queued_after_local_edit_before_legacy_effects`
+- `test_runtime_selection_and_generation_safe_handoff`
+- `test_order_source_drain_dirty_retry_and_legacy_capacity`
+
+R-LATEST-3 exercises the actual Fast 0.1.20 ordering, admission, handoff and coalescing paths alongside the immutable v0.6.0 controls. All six historical controls passed on the tag during R-LATEST-2. Their commands are in the CSV. Their live equivalents must pass on 0.1.20.
+
+### R-LATEST-3 scheduling on Fast 0.1.20
+
+| Items | Current implementation | Behavior exercised |
+|---|---|---|
+| L-0127 | Fast’s NSView CADisplayLink on macOS 14 or later with the selector available. CVDisplayLink below 14 or with the explicit legacy switch. RustUI’s optional frame-ahead gate follows the command buffer generation. | Runtime selection, stale completions and handoff |
+| L-0118, L-0146 | Per-surface scene versions, drawable capacity, dirty retry and CPU admission before ordinary and immediate scene builds | Surface coalescing, present order and CPU admission |
+| L-0138, L-0143 | Drawable release wakes queued work. The outer native event releases the scheduling callback on GPUI’s foreground executor. | Pool slots, nested scopes, native wake coalescing and default-off control |
+| L-0126, L-0155 | Kit queues the local edit before ordinary effects. Fast draws after the editor borrow ends. Component validates the edit revision and snapshot text before publishing highlights and folds. | Draw-first ordering and `stale_worker_cannot_publish_syntax_or_folds` |
+| L-0140 | On direct frames Fast prepares its native tile/instance data before taking the drawable. Retained/partial work still uses the actual acquired size. | Metal pre-acquisition output compared byte for byte with the ordinary path |
+| L-0144 | Synchronized drawable presentation timestamps feed the optional per-window phase clock. Screen changes invalidate old generations. | Refresh-slot boundary, generation and newest-input checks |
+| L-0230–L-0232 | The deterministic Lab drives the same per-surface admission calculation as the live renderer. | Nine workloads plus their injected-operation controls |
+
+The six named G5 tests run against the tag and current implementation. The optional motion diagnostic reads the live coalescing switch. These rows remain unverified until each has a controlled comparison and passing behavior evidence. Both builds qualified in warmup. Four observed timing violations on the tagged scroll A/A retry stopped measurement. The combined result and the 14.4 ms typing-to-screen gate are tracked in [Rendering](RENDERING.md#r-latest-3-combined-measurement).
 
 ## Classification examples
 
@@ -611,3 +646,425 @@ These candidate, proposed, parked and retired patch paths are recorded individua
 | `patches/retired/kit08-history/r15b-popup-menu-recovery-v1.patch` | not in v0.6.0 |
 | `patches/retired/kit08-history/t13-modal-focus-recovery-v1-kit08.patch` | not in v0.6.0 |
 | `patches/retired/kit08-history/t17-inert-focus-scope-v1-kit08.patch` | not in v0.6.0 |
+
+## R-LATEST-1 round 2
+
+- L-0046. Owner decision, 3 Dec 2026. On b9a7a504, slider_accessibility_handlers_update_bound_value_and_respect_range_step passed with SetValue(37) → 40 for minimum 5 and step 10. On Kit 0.12.0, pointer, keyboard and accessibility use the grid starting at 5, so the new result is 35.
+
+- L-0098. The v0.6.0 inert_scope_skips_tab_and_rejects_direct_focus test passed before porting traversal and direct-focus filtering.
+
+- L-0065. grid_accessibility_tree_exposes_readonly_sort_and_header_indices passed on v0.6.0 before the ordinary-source port.
+
+- L-0042. rendered_split_divider_drag_resizes_the_first_panel passed on v0.6.0 before the ordinary-source port.
+
+- L-0039. text_field_validation_lifecycle passed on v0.6.0 before the ordinary-source port.
+
+- L-0076. input_placeholder_override_survives_theme_resolution passed on v0.6.0 before the ordinary-source port.
+
+- L-0191. The public binding retains chrono. The civil conversion passed a focused test at both Kit limits, at year zero and on leap day. Unrepresentable owner values retain their display, suppress write-back and disable interaction. Extreme-year navigation is pending by owner decision. The initial fixture had a wrong relative module path. Its corrected absolute path executed the same source.
+
+- L-0053. The wrapper label reaches the Base trigger through its accessible name.
+
+- L-0104. The owner-provided accessible name reaches the actual close button. The default remains Close.
+
+- L-0066. The Base tree owns the semantic node. Component forwards its wrapper name to that node.
+
+- L-0092. Ported the approved refresh-on-render path into the latest dropdown implementation.
+
+- L-0084. Kit keeps its global default while a RustUI toolbar can set its own direction for both display and horizontal arrows.
+
+- L-0063. Measure virtualized option titles using the selected font, retain the measurement cache and align the positioned popup to the scoped trigger.
+
+- L-0105. Ported tracked identity, focus-chain repair and targeted close against Kit’s latest exit transition lifecycle. Focus recovery is still subject to the native integration suite.
+
+- L-0094. The dropdown refresh now uses the approved enabled-item wraparound algorithm and its regression test.
+
+- L-0192. Baseline prepares_diagonal_native_path_and_clipped_rect passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0193. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0194. Baseline native_owner_projection_keeps_geometry_and_observer_notifications passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0195. Baseline native_owner_projection_rebinds_latest_target_and_normalizes passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0196. Baseline local_edit_survives_draw_before_binding_effects passed on v0.6.0. Latest runtime parity remains subject to the area suite.
+
+- L-0078. The parent is re-resolved by GPUI window handle before repositioning. Baseline moving and resizing anchor tests passed.
+
+- L-0079. Ported the original child-window filter with its focused native regression.
+
+- L-0080. AppKit setFrame can synchronously re-enter GPUI. The foreground task checks that the child is still open and applies the new frame outside the state lock.
+
+- L-0051. Ported the per-calendar override while retaining the upstream global default. Baseline date picker and calendar tests passed.
+
+- L-0055. Kit’s animated positioner retains its motion and resolves the alignment from the picker direction.
+
+- L-0034. Month navigation stops at both jiff limits. Checked padding preserves weekday columns across the boundary.
+
+- L-0078. The foundation already provides the identical bounds observer. Keep one implementation.
+
+- L-0197. Clean offline consumer metadata resolved owned Fast 0.1.20 and Kit 0.12.0. Dependency boundary and four fixture tests passed. Targeted lock update used the fully qualified registry ID to disambiguate two baseline packages.
+
+- L-0198. All 1,000 package directories passed the archive and file checksum verifier, including all 32 additions.
+
+- L-0048. The matching native release control passed from a detached v0.6.0 build before this port.
+
+- L-0097. The matching native release control passed from a detached v0.6.0 build before this port.
+
+- L-0049. The four v0.6.0 calendar controls passed. Keep the historical fixture for its original Kit version. The latest counterpart exercises equivalent selection, alignment, accessibility and date-limit assertions.
+
+- L-0199. The pinned analyzer reports E0658 for std::mem::DropGuard. The prior private representation performs the same notify, end_lease and finish_update operations in the same order on Drop. Neither the public methods nor the pinned compilers change.
+
+- L-0122. The v0.6.0 scene test passes with per-viewport replacement and per-frame clearing. Uniform lists now submit their revision, device-space row height, clip and offset under the original opt-in flags. Metal damage replay and performance acceptance remain in R-LATEST-2.
+
+- L-0200. The collector observed 439 packages in a native release build. objc2-core-services 0.3.2 uses the same revision and license guidance as objc2-foundation 0.3.2. The packaged notice freshness check passed with zero unresolved collection gaps.
+
+- L-0045. The baseline rendered_slider_thumb_drag_updates_owner passes on both axes. Its first movement was lost on 0.12 before restoring track and thumb drag-start updates.
+
+- L-0047. zero_sized_track_ignores_pointer_updates passed on v0.6.0 and reproduced a jump to the maximum on 0.12.
+
+- L-0044. stepped_pointer_endpoint_stays_within_range passes on b9a7a504. The maximum competes with the nearest minimum-origin grid point for pointer, keys and accessibility.
+
+- L-0046. The native RustUI test drags to 37, steps from the home position, and dispatches SetValue(37). Each must publish 35 for minimum 5 and step 10.
+
+- L-0046. Both simulated pointer locations use the rendered track bounds.
+
+- L-0122. The default release and API analyzer need the declaration type independently of test-support. LayoutStats keeps its upstream feature gate.
+
+- L-0049. Four keyboard regressions passed on v0.6.0. The picker shares the Kit calendar navigation and selection logic, resets partial ranges on cancellation, and leaves time values and disabled-date matching with Kit.
+
+- L-0201. Replaces migrated-tree replay with exact archive, content, file mode and two-parent import verification for eight packages and the native runtime controls. Historical replay and candidate fixtures run against the pinned v0.6.0 tree. The five unchanged mirrors retain byte checks. Product and standalone-consumer graphs resolve their exact latest owned paths.
+
+- L-0042. resize_drag_finishes_when_left_button_is_no_longer_pressed passed on v0.6.0. Kit cancels a released drag during capture before the group receives the final position during bubbling.
+
+- L-0046. Negative minimum -10 and step 6 put SetValue(8.8) at 8. The retained v0.6.0 release fixture proves its historical result of 6. The bounds, range-start, accessibility advertisement and pointer assertions are preserved.
+
+- L-0191. A queued clear or ordinary Kit selection cannot overwrite an intervening owner update to chrono::NaiveDate::MIN or MAX, even before a repaint installs the disabled writer. Extreme-year interactive navigation remains pending by owner direction.
+
+- L-0201. Integrity, rollback, and untouched-source rejection tests retain their assertions. Only the patch test inputs come from the authenticated v0.6.0 tag. Popup behavior tests still read current owned source.
+
+- L-0191. The owner retained RustUI’s public chrono API and deferred interactive navigation outside jiff’s civil range. The plans distinguish this pending UI from the binding guarantee.
+
+- L-0043. The baseline test_bounce_oracle_is_opt_in_and_keeps_visual_and_logical_offsets_separate passed. The active verifier exercises the same opt-in behavior, distinguishing logical offset from elastic displacement.
+
+- L-0073. The v0.6.0 stale-rendering tests passed. The current Playground click helpers require each real AccessKit node’s bounds and the window scale factor to target the control.
+
+- L-0072. primary_mouse_down_advertises_accessibility_click_only_for_primary passed on v0.6.0. Secondary and middle button handlers do not add the Click action.
+
+- L-0201. The manually dispatched native release recipe runs the same import verifier as hosted source CI and needs its immutable parent commits.
+
+- L-0046. The native slider test now asserts Home reaches 5 and Left reaches 25 before testing keyboard steps and accessible SetValue(37) independently. The slider and date test selection passed all 75 cases.
+
+- L-0115. Restore focus memory, activation observers and owner-aware scoping alongside Kit 0.12’s initial-focus scheduling. Both sheet reactivation cases now pass. Dialog initial focus and remaining native assertions are tracked in KNOWN-FAILURES.md.
+
+- L-0063. The same rendered test checks the actual popup bounds on v0.6.0 and Kit 0.12.0. Automatic width, explicit width, font changes and updated option titles pass.
+
+- L-0198. CI run 47165578775 lost the TLS connection fetching rusty-fork. The two existing download retries now cover interrupted transfers. SHA-256 validation still precedes cache insertion. Local origin audit verified all 1,000 archives.
+
+- L-0193. The tagged draw-first hook is callable and doc-hidden. Keep that visibility while the public profile and immediate-mode queries retain their documented paths.
+
+- L-0195. Tagged latency tick and scheduler callback re-exports use doc(hidden). Their paths remain available to RustUI and instrumentation.
+
+- L-0122. FastScrollViewport and the scroll-shift policy remain callable through the internal doc-hidden re-export used on v0.6.0.
+
+- L-0191. The same two keyboard tests pass at v0.6.0 and fail on latest. At chrono MIN and MAX, moving one day inward keeps the binding unchanged because extreme-year interaction is pending. Both tests stay active.
+
+- L-0202. The v0.6.0 instrumented Lab passed all nine workloads and their negative controls. Latest instruments real full syntax queries and every kept primitive (including batched replay), tags geometry bytes by tile/curve payload and includes native view primitives. A focused native scene test passed. At this stage the full Lab fixture exposed three missing G5 clock and slot APIs. L-0230 through L-0232 below restore them and run the workload assertions. No threshold or workload changed.
+
+L-0203 through L-0226 identify the tagged Fast and Kit extension methods encountered during compilation. The source digest in each of these group iii rows is the v0.6.0 file digest. L-0227 through L-0229 track wrapper failures. L-0230 through L-0232 track the ported configuration query and virtual frame methods for the full Lab work budgets. The CSV records their historical source paths. The latest implementation is in fast/edit_present.rs, fast/budget_clock.rs and app/test_context.rs. The production scheduler remains in R-LATEST-3. All parity dispositions remain open. [Known failures](KNOWN-FAILURES.md)
+
+- L-0230. The v0.6.0 work-budget gate passes both slot configurations. The query reads the same GPUI_FAST_REFRESH_SLOT_COALESCE switch. Native frame-source hookup remains in L-0144.
+
+- L-0231. The standard callback admits one virtual scene build per configured period, preserves force-render recovery and never throttles another window. The tagged Lab used this virtual branch before its live platform branch. Native G5 scheduling remains independently gated.
+
+- L-0232. The headless driver requests presentation through TestWindow and retains the tagged one-period clock advance. It exercises the real latest draw and present callback.
+
+- L-0202. The diagnostic build initially reported zero layout work. The module path in gpui.rs selects fast/taffy.rs. Observe dirty nodes before its solver, measured leaves inside its callback, and actual uncached bounds in that module.
+
+- L-0202. The native runner retains the first failing exit code and continues through independent groups. The budget runner reports independent workloads and their negative controls after a failed sample. A regression exercises both failure paths.
+
+- L-0233. On v0.6.0 the test-window drag and physical Right/Left assertions pass. Kit 0.12.0 initially returned 40 when dragging toward 65 in an RTL app. RustUI now declares its physical track direction for Kit input. The test covers horizontal and vertical sliders in LTR and RTL, including the thumb fraction, bound value and horizontal keys. The same fixture checks that an ordinary Kit slider reads a pointer at 20% from the left as 80 in RTL.
+
+## R-LATEST-4 editor and text
+
+The baseline is v0.6.0. The branch uses Fast 0.1.20 and Kit 0.12.0. The table distinguishes an exercised implementation from a performance disposition. Every performance row stays open for its own comparison on the quiet Mac.
+
+| Item | Implementation | Deterministic evidence |
+| --- | --- | --- |
+| L-0234, borrow-text | Retained the tagged RustUI wrapper. Its default compares against the rope and converts directly to a binding string on write. | `borrowed_editor_text_matches_the_owned_path` passed on both. The two Lab typing variants also assert the resulting document; copy mode exercises the opt-out. |
+| L-0166, L-0167, cheap-first Enter | Ported the default, language-dependent fallback and thread-local syntax probe. | `typing-enter-oracle 1` exercises 19 cases. The tag and branch agreed on resulting text, caret row and column, lookup count, parse attempts and budget expirations. Start, middle and end made zero lookups. The timeout case made one lookup, one parse and one expiration. The opt-out output also matched byte-for-byte across both revisions. |
+| L-0154, L-0164, L-0165, scoped Rust injections | Adapted the pinned two-pattern query index to Kit’s injected and deferred layer builder. A different grammar, query or registry generation cannot inherit empty-match evidence. Bounded synchronous queries keep Kit’s cancellation budget. | The tagged PX3 oracles passed. The branch checks edits, undo, replacement queries, filtered matches, registry changes, stale trees and reuse of a proven empty result. `px3_scoped_captures_and_deferred_layers_match_the_full_query` also compares immediate and deferred layers above Kit’s per-update cap. The typing workloads perform zero full injection and highlight queries. |
+| L-0161–L-0163, worker colours | Ported viewport capture generation, revision checks and edit mapping to Kit’s worker. New layers with deferred injections use Kit’s live resolver. | The tagged insertion/deletion and worker oracles passed. The branch checks that input edits retain the original capture vector. The real executor queues replacements, undo and multibyte edits before giving the worker control. Its final tree, folds, visible tokens and offscreen colours match a fresh parse. |
+| L-0168, first-frame editor work | Ported cross-revision reuse of the exact longest candidate and seeking the first affected fold child. A width observed in the previous viewport cannot enlarge a new revision. | `seeking_fold_children_preserves_ranges_and_edit_boundaries` passed on both. On latest, 150 row windows agree with exhaustive traversal, including Kit’s treatment of the closing line. `unchanged_candidate_reuses_shaping_but_discards_previous_visible_width` checks revision reuse, a same-length replacement and a changed tab width. |
+| L-0169, fold boundaries | Adapted fold records to Kit’s closing-bracket and trailing-code rules. | `folds_equal_full_after_insert_delete_paste_undo_and_block_changes` compares incremental results with a full scan. The independent `last_line_visibility_uses_closing_brackets_and_trailing_code` test distinguishes a closing bracket, a trailing statement and a trailing comment. |
+| L-0170, revision cache | Ported revision-qualified fold reuse. | `unchanged_tree_and_other_functions_reuse_the_cache` asserts an unchanged revision visits zero nodes and retains the same records. |
+| L-0171, edit revision | Counted every edit in order, including batched edits. Missing edit history invalidates the proof. | The fold oracles compare changed and restored source against fresh extraction; the scoped-update test keeps a local change below one tenth of the full traversal on 500 functions. |
+| L-0172, unchanged fold rows | Retained the previous fold-range vector when an edit leaves every fold boundary unchanged. | The cache test asserts zero visited nodes and pointer identity of the range vector for the nonstructural rename. |
+| L-0173, visible-row reuse | Ported reuse to Kit’s soft-wrapped display rows. Keys include the exact shaped subrange, text, runs, indentation and shaping settings. Both paths use the same row shaper. | A cold two-row viewport shapes both rows, a repeated viewport reuses both, a changed row reuses one, and a changed shaped-wrap subrange invalidates its row. The tagged and branch Lab also compared reused rows against a fresh shape throughout 200 typing operations. |
+| L-0202, L-0235, render accounting | Kit’s custom gutter renderer now uses the same Fast render-dependency registration and per-entity work accounting as a standard view. | `styled_editor_counts_its_state_once_per_render` exercises the rendered Kit editor on the instrumented tag and the branch. The aggregate Lab budgets remain active. [Work-count results](KNOWN-FAILURES.md#r-latest-4-editor-and-text) |
+| L-0228, editor tab switch | Base registers the focus handle supplied by RustUI for the tab. Previously the editor state retained its text and caret, but keyboard navigation targeted a detached handle. | `f0_tab_switch_keeps_rows_and_editor_text_and_caret` passed on the tag and branch. The disabled-tab recovery and both keyboard traversal tests now pass. |
+| L-0102, plain Hebrew caret | Corrected hit testing and caret positions on plain lines whose glyph clusters run in reverse logical order. | The documented v0.6.0 defect returned byte 4 at the left edge of אבג. The branch returns byte 6, returns byte 0 on the right and round-trips every character boundary. Both wrapped-row direction tests still pass. |
+
+`scripts/test_px3_highlighter.sh` runs private Base and Component cases on disposable package copies using the shipped native feature set. To reproduce the historical private tests, use a disposable copy of the tag. Its unrelated registration-test call `parser(&"rust".into())` needs the type-explicit `parser("rust")` in that **fixture** to compile. The release sources under test are unmodified. The historical counter assertion uses the tag’s own staged work-budget instrumentation. To run the Enter oracle on either checkout, stage it with that checkout’s `scripts/stage_work_budget_fixture.py "$fixture"`. From the fixture run `cargo --config "source.vendored-sources.directory='$fixture/budget-vendor'" build --locked --offline -p rustui-lab --bench headless --features headless-bench,p2-counters --message-format=json-render-diagnostics` with the pinned toolchain. Run the executable named by Cargo’s `headless` artifact with `typing-enter-oracle 1`, then repeat with `RUSTUI_P4_ENTER_CHEAP_FIRST=0`. This command selects only behavior and syntax-call assertions. In either instrumented Lab fixture use `RUSTUI_P2_COUNTERS=1 GPUI_FAST_REFRESH_SLOT_COALESCE=0 RUSTUI_G5_PREPAINT_VERIFY=1 RUSTUI_P3_WORKLOAD=typing` with the Lab test executable and `--exact g0::budgets::scripted_work_counts --ignored --nocapture`.
+
+The macOS native-text group of `scripts/test_px3_highlighter.sh` runs the upstream font and truncation tests through RustUI’s Fast and Apple packages. The same three test bodies were also run against the tagged engine. Fast’s font fallback test reproduced the v0.6.0 panic when only the previously resolved UI font was available. Latest resolves that font and still panics when no font has ever resolved. The native CJK truncation test checked five box widths and passed on both. The branch retains the upstream implementations. [Font fallback](https://github.com/longbridge/gpui-fast/commit/c96e3e6f0d2820ced3db2964fdd4cc63a7256205) · [Shaped truncation](https://github.com/longbridge/gpui-fast/commit/98c2c1c827c774cfe1420e4c7ea570add2ad418a)
+
+Kit’s display-map suite passed 18 native tests, including incremental splices, full deletion, wrap-boundary carets, CJK/Latin boundaries and grapheme preservation. `render_local_foregrounds_keep_reused_leaf_geometry` passed for Markdown. In separate tag and branch fixtures, the same inline Markdown plugin test counted exactly 12 calls to the plugin renderer on each revision and delivered both clicks to the native child. The small fixture added a counter at entry to the plugin renderer in `inline_plugin_reuses_render_and_preserves_native_child_events`. This measures that path only. The private suites passed 17 Component cases and 21 Base cases. An upstream-equivalence performance disposition still requires the controlled work and speed comparison for that item.
+
+The [Fast and Kit API report](public-api/reports/R-LATEST-4.txt) is relative to v0.6.0. Compared with R-LATEST-3, Base and Component expose the explicit `Tab::track_focus` implementation for L-0228. Base’s tagged `highlighter_visible_range` and `apply_highlighter_fold_candidates_quiet` signatures return to the reference for L-0161–L-0163. L-0235 is a doc-hidden Fast helper.
+
+
+## R-LATEST-5 accessibility, input and IME
+
+| Ledger | Disposition | Native test evidence |
+| --- | --- | --- |
+| L-0064 | Ported RustUI’s disabled AX flag onto Kit’s current sidebar tree-node rendering. | NavigationSplitItem and SidebarItem expose disabled state with their existing label and selection assertions. |
+| L-0066, L-0087, L-0207 | Kept Kit’s existing tree naming API. Ported RustUI’s one-based row depth to the Base renderer. | The rendered RustUI tree has its root name and exposes levels 1 through 4 on the named rows. |
+| L-0081 | Ported selectable ListBox/ListBoxOption roles and kept plain List/ListItem semantics without selection attributes. Preserved Kit’s upstream grouping and input-list implementation. | Both selectable-list tests and Kit’s adapted `list_state_role_follows_selectability` pass. Picker, ComboBox and PropertyChoice reopen and deliver the second option to their bindings. |
+| L-0073, L-0085, L-0086, L-0091 | Reused Fast’s disabled-state projection. Ported the missing flag and disabled traversal on the Kit tree. | The disabled target is named and disabled. Enabling restores its tab stop. |
+| L-0088 | Ported the disabled-folder guard, preserving Kit’s direction-aware expand and collapse keys. | The v0.6.0 folder test rejects arrow and Enter expansion or collapse on disabled entries. The enabled control still expands and collapses. |
+| L-0097, L-0105, L-0115 | Adopted Kit’s first eligible child for initial dialog focus. Retained RustUI’s modal guard and focus memory. | Text reaches the original owner on open and reopen. Tab and Shift-Tab stay inside. Escape returns focus to the trigger. Reactivation restores the last child, falls back to the first when needed and releases the guard when the modal owner is removed. |
+| L-0229 | Restricted Base’s unbound-Tab observer to an active Base trap. RustUI continues to install initial traversal for each window it owns. | Initial Tab traversal stays within the owning window. A blurred sheet or dialog does not let Tab or Shift-Tab reach the background. |
+| L-0168, L-0202 | Suppressed invalid provisional folds when an edited tree includes a trailing newline in a single-line declaration or temporarily merges two Rust line comments across a newline. The worker still publishes fully parsed folds. | Two focused regressions compare against a fresh parse and retain a genuine function fold. Both typing variants now match the tag’s 223 frames and remove all 28 extra non-root layout nodes. The tests exercise the editor’s actual fold candidates. The full typing budgets remain open. |
+| L-0236 | Kept the retained editor input path. Tested the same UTF-16 input handler on the tag and on the branch. | Arabic and Japanese preedit, replacement by a supplied candidate, commit, cancel and candidate-anchor caret geometry pass. The bound value changes only on commit. Native input-source behavior and candidate-panel interaction remain pending. |
+
+L-0202 retains the exact 3,300-row log gate after the 141-frame Metal parity test. The injected operation increased row builds to 3,333 and was rejected. All performance ledger items remain open for the deferred measurements. [Failure inventory](KNOWN-FAILURES.md#r-latest-5-accessibility-input-and-ime)
+
+The public RustUI snapshot gate passes. The Fast/Kit API report matches the [R-LATEST-4 report](public-api/reports/R-LATEST-4.txt) byte for byte.
+
+## R-LATEST-6 widgets, theme, RTL and Root
+
+| Items | Implementation and evidence |
+| --- | --- |
+| L-0202, Kit Root and WindowState | Omit the deferred notification surface while its list is empty. Fast can then splice an unrelated dirty editor or input while reusing the surrounding retained tree. Depend on the list through the first push and final removal. The touch overlay's observer invalidates it only for actual touch activity and the transition back to idle. `first_toast_mounts_repositions_on_resize_and_last_toast_unmounts` and `touch_edit_menu_mounts_after_long_press_and_closes_after_copy` pass on both revisions. Idle matches the tag. The two typing modes still fail their exact-count budgets. [Current counts](KNOWN-FAILURES.md#r-latest-6-widgets-theme-rtl-and-root) |
+| L-0227, RustUI color picker | Retain RustUI's single keyboard stop for the trigger, mode strip and each HSLA row. Kit still paints the controls and handles their pointer and accessibility semantics. Swatch selection returns focus to the trigger before the popup disappears. Deferred popover focus skips a later explicit focus change. Both original locale-switch and HSLA/hex regressions pass on v0.6.0 and latest. |
+| L-0041–L-0042, L-0205, resize | Keep the first movement and missed-release fixes already ported in the foundation. Native controls exercise the real resize handle. |
+| L-0044–L-0047, L-0206, sliders | Keep the ported endpoint and no-track guards and the owner-approved minimum-relative snapping. The existing RustUI and native release slider tests exercise pointer, keyboard and accessibility value changes. |
+| L-0057–L-0063, L-0215–L-0216, select | Keep RustUI's committed title, disabled confirmation, trailing affordance and automatic width coverage. The native popup alignment control exercises a widened menu from the keyboard in both directions. |
+| L-0076, L-0218, placeholder | Keep the native palette and accessibility description assertions. |
+| L-0078–L-0079, L-0106, L-0108–L-0109, L-0225–L-0226, anchored popup | Keep the existing anchor movement, scrolling, owner teardown and Escape coverage. |
+| L-0084, L-0219, toolbar | Use the existing native arrow-order control on the real Kit toolbar and retain the RustUI toolbar's RTL control. |
+| L-0092–L-0094, L-0220, menus | Keep the latest menu actions, popup confirmation and focus restoration under the existing menu lifecycle tests. Verify both theme appearances with the composited menu test. |
+
+L-0227 keeps a single retained focus handle on the color-picker mode strip. A pointer selection focuses the strip before the mode change can remove the focused hex field. The HSLA/hex test clicks Palette from the hex field and confirms that Right Arrow returns to HSLA immediately. The new assertion failed at the same point on the v0.6.0 tag and on the migration branch before the focus fix. The RTL locale test uses the arrow keys immediately after clicking HSLA.
+
+The native behavior checks exercise the current Fast/Kit source. Keep the historical exact-replay fixtures on v0.6.0. The legacy select-title fixture still requests the older 0.7.3 vendor tree, and two legacy slider subtests request flat manifest paths absent at the tag. Their original failures are recorded as historical fixture gaps. The live select and slider tests exercise the corresponding behaviors directly. The earlier viewport and modal focus tests remain active.
+
+L-0197 and L-0202 keep the Lab log oracle behind RustUI’s macOS test-support feature. PR #8’s native preflight flagged a direct Lab dev-dependency on `gpui-fast-apple`. The Lab now uses the same CoreText and independent Metal renderer factory through a hidden RustUI test context. The only removed lockfile edge was the Lab’s direct reference, which restores the existing release notice binding. The unchanged dependency-boundary guard and native release preflight pass, including all 1,000 vendor origins.
+
+The locked native release controls passed on the branch (19 tests). The same 19 checks passed on the tagged baseline across the original suite and the four new or newly wired fixtures. The wider native widget and theme selection ran 166 passing cases on the tag with one manual timing case ignored. Keep L-0043’s scroll-bounce visual proof and the light/dark screen comparison open for visual validation.
+
+### R-LATEST-6 warm headless typing
+
+The frozen v0.6.0 and branch releases used the same 10,000-line document, 200-key warm batches, shipping G5 profile and disabled damage. Each arm measured 2,000 keys. Each version warmed up separately. Tagged A/A initially exceeded ±3% for Immediate CPU (−3.38%). Its one retry qualified at −0.90% Immediate CPU and −0.68% Total CPU, with both wall p10 changes below 0.5%. Branch A/A qualified on its first attempt at +1.34% Immediate CPU and +0.15% Total CPU, with both wall p10 changes below 0.5%. Five paired comparisons alternated tag/branch order.
+
+| Pair | Immediate CPU ms/key | Immediate wall p10 ms/key | Total CPU ms/key | Total wall p10 ms/key |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.3592 → 0.4115 (+14.55%) | 0.2973 → 0.3559 | 1.6661 → 1.8401 (+10.44%) | 1.0840 → 1.2118 |
+| 2 | 0.3574 → 0.4102 (+14.80%) | 0.2966 → 0.3567 | 1.6588 → 1.8349 (+10.62%) | 1.0800 → 1.2127 |
+| 3 | 0.3534 → 0.4078 (+15.40%) | 0.2972 → 0.3550 | 1.6500 → 1.8285 (+10.82%) | 1.0808 → 1.2130 |
+| 4 | 0.3534 → 0.4119 (+16.55%) | 0.2947 → 0.3546 | 1.6541 → 1.8289 (+10.57%) | 1.0793 → 1.2080 |
+| 5 | 0.3667 → 0.4027 (+9.82%) | 0.2954 → 0.3535 | 1.6845 → 1.8171 (+7.87%) | 1.0818 → 1.2053 |
+
+The median paired CPU regression was **+14.80% Immediate** and **+10.57% Total**. Each pair exceeded +3% on both timings. Keep the performance ledger items open. The comparison covers the whole migration branch. A separate isolated measurement would be needed to attribute the change to an item. The original tagged `scripts/check.sh --perf` run passed after its one permitted retry for Immediate CPU.
+
+#### P3b ceiling check
+
+The same Mac ran the tagged and migrated `scripts/check.sh --perf` sequentially. The tagged run passed after one retry. The branch exited 1. Each reported miss below passed the identical-binary ±3% control. Block-close Immediate was excluded from judgment because its p10 wall control differed by −3.54%. The script stopped on qualified regressions.
+
+| Metric | CPU measured / cap (ms) | Wall p10 measured / cap (ms) |
+| --- | ---: | ---: |
+| Typing Immediate | 0.4077 / 0.3731 | 0.3570 / 0.3029 |
+| Typing Total | 1.8345 / 1.7398 | 1.2167 / 1.1138 |
+| Newline middle Immediate | 0.9273 / 0.8505 | 0.8589 / 0.7719 |
+| Newline middle Total | 4.2936 / 4.1764 | 4.0347 / 3.8800 |
+| Newline end Immediate | — | 0.7314 / 0.7202 |
+| Newline end Total | 3.9073 / 3.3901 | 3.7230 / 3.1817 |
+| Block-close Total | 15.6199 / 15.1841 | 15.0915 / 14.6996 |
+| String-close Immediate | 0.9229 / 0.8524 | 0.8443 / 0.7778 |
+| String-close Total | — | 12.1091 / 11.9293 |
+| Scroll | 0.1535 / 0.1490 | 0.1401 / 0.1343 |
+| Log | 0.6114 / 0.5880 | 0.5658 / 0.5398 |
+
+### R-LATEST-6 round 2 CPU investigation
+
+The frozen release binaries ran the same 200-key Lab batches. `xctrace` could not connect to `DTServiceHub`. macOS `sample` stacks captured during measured keystrokes form the CPU split below. The phase values scale each exclusive sample share by the run's process CPU per key. Retired instructions and Rust allocator requests came from a separate counting build and are aggregate per key.
+
+| Diagnostic | v0.6.0 | Round 2 starting head |
+| --- | ---: | ---: |
+| Foreground edit, estimated CPU ms/key | 0.046 | 0.029 |
+| Background parser and highlighting, estimated CPU ms/key | 1.130 | 1.321 |
+| Allocator, exclusive estimated CPU ms/key | 0.133 | 0.129 |
+| Layout, estimated CPU ms/key | 0.068 | 0.060 |
+| Scene build, estimated CPU ms/key | 0.250 | 0.267 |
+| Scheduler and observer, estimated CPU ms/key | 0.040 | 0.041 |
+| Immediate retired instructions/key | 3,573,852 | 4,280,932 |
+| Total retired instructions/key | 21,174,088 | 23,124,823 |
+| Rust allocation requests/key | 1,860.72 | 1,861.62 |
+| Rust requested bytes/key | 1,989,396 | 1,887,254 |
+
+L-0170 and L-0172 retain the row with each fold endpoint. Mapping a byte through an edit also maps its row. The unchanged-fold shortcut checks the endpoint rows directly, and the rebuild uses retained rows for unaffected subtrees. The incremental/full fold and worker-parity tests cover structural changes, CRLF, multibyte text and stale work.
+
+| Fold-cache-only comparison | Median CPU ms/key v0.6.0 → branch | Five paired CPU changes | Verdict |
+| --- | ---: | --- | --- |
+| Immediate | 0.3554 → 0.3935 | +12.29%, +10.06%, +11.60%, +11.10%, +11.91% | REGRESSION |
+| Total | 1.6588 → 1.5410 | −6.91%, −7.32%, −6.26%, −7.37%, −6.80% | GAIN |
+
+Both A/A controls qualified. Total wall p10 improved by 11.15–12.04% in all five pairs. Immediate wall p10 regressed by 15.10–15.88%. The ledger stays open until the remaining gates pass.
+
+L-0202 avoids cloning a primitive enum when replay puts a typed primitive into its draw batch. It reads split-quad decisions by reference. `mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay` checks overlapping paint order and Metal output. In an isolated five-pair comparison against the fold-cache build, Immediate typing CPU fell by 2.56–4.56% and wall p10 by 2.34–2.79%. Single cold captures showed lower scroll and log CPU. The remaining comparisons stay open.
+
+L-0165 keeps the worker viewport padded across adjacent single-line paint requests. `visible_lines_share_a_worker_viewport_until_the_window_scrolls` checks viewport retention and recentering. All six focused highlighting, folding and worker checks passed.
+
+At the viewport checkpoint, both warm typing A/A controls qualified. Immediate medians were 0.3536 → 0.3492 ms/key and Total medians were 1.6545 → 1.6693 ms/key. All five pairs stayed within ±3% for CPU and wall p10 on both timers.
+
+| Warm typing timer | Five paired CPU changes | Five paired wall p10 changes | Verdict |
+| --- | --- | --- | --- |
+| Immediate | −0.19%, −0.14%, −2.20%, −0.31%, +2.97% | −1.74%, −1.35%, −1.97%, −1.70%, −0.47% | NEUTRAL |
+| Total | +0.39%, +1.53%, +0.09%, +1.20%, +2.73% | −0.80%, −0.29%, −1.40%, −1.08%, +1.00% | NEUTRAL |
+
+The sampled delimiter-close window contained 1,223 measured-key stack samples. Thirty-eight reached fold terminal-row classification, 28 reached Rope row-to-byte lookup from that work, and 10 reached conversion to an owned string. L-0170 reads the final row with one pair of boundaries and borrows contiguous Rope slices. Repeated row conversion and allocation are avoided on that path. The multi-chunk and UTF-8 test covers comment versus code suffixes and rejection of a mid-character endpoint.
+
+L-0202 also computes the mask and bounds in one primitive dispatch, applying the transform to both sprite kinds before intersection. `clipping_uses_transformed_sprite_bounds_for_overlap_and_replay` verifies culling, overlap order and scene replay. All 17 native rendering tests passed.
+
+#### Final matched headless comparisons
+
+Both versions used the pinned release build and the same P3b work, with G5 on and damage off. Five alternating pairs followed each identical-binary control. Typing and newline cases use milliseconds per key. Scroll and log use milliseconds per operation.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3555 → 0.3506 | -0.29%, -1.25%, +0.23%, -2.22%, -1.38% | -1.05%, -1.17%, -1.11%, -2.09%, -1.60% | NEUTRAL |
+| typing.total | 1.6578 → 1.6483 | +0.03%, -1.48%, -0.00%, -1.58%, -0.58% | +0.78%, -0.66%, -0.12%, -0.96%, +0.02% | NEUTRAL |
+| newline-end.immediate | 0.7728 → 0.7820 | +1.56%, +1.38%, +1.31%, +3.48%, -1.04% | +0.42%, +0.37%, +1.24%, +1.16%, -0.64% | INCONCLUSIVE |
+| newline-end.total | 3.2803 → 3.3872 | +2.81%, +2.27%, +2.25%, +3.88%, +1.31% | +2.47%, +1.64%, +2.03%, +2.43%, +1.47% | INCONCLUSIVE |
+| newline-middle.immediate | 0.8072 → 0.9198 | +12.60%, +13.03%, +12.64%, +14.07%, +14.74% | +11.71%, +11.75%, +12.04%, +12.57%, +13.23% | REGRESSION |
+| newline-middle.total | 4.0559 → 3.7917 | -6.08%, -6.96%, -7.88%, -6.51%, -4.38% | -6.20%, -6.49%, -6.59%, -6.18%, -5.90% | GAIN |
+| newline-start.immediate | 0.7380 → 0.7495 | +2.68%, +2.10%, +3.61%, -1.36%, +1.80% | +1.90%, +0.80%, +3.05%, -0.27%, +1.09% | INCONCLUSIVE |
+| newline-start.total | 3.0888 → 2.5101 | -19.10%, -19.27%, -18.17%, -20.97%, -18.41% | -17.89%, -18.14%, -18.65%, -18.33%, -18.03% | GAIN |
+| block-close.immediate | 0.8386 → 0.8931 | +9.75%, +5.96%, +6.55%, +4.56%, +5.44% | +5.38%, +5.09%, +5.83%, +6.06%, +5.28% | REGRESSION |
+| block-close.total | 15.1937 → 15.4811 | +2.22%, +1.88%, +1.58%, +1.39%, +2.23% | +2.60%, +1.53%, +0.62%, +2.28%, +1.22% | NEUTRAL |
+| string-close.immediate | 0.8560 → 0.9245 | +7.15%, +8.19%, +9.48%, +7.68%, +7.13% | +8.92%, +9.04%, +7.60%, +8.38%, +8.11% | REGRESSION |
+| string-close.total | 12.1902 → 12.2303 | +0.91%, +0.74%, +1.37%, +0.14%, +0.16% | +0.51%, +0.62%, +1.16%, +0.64%, +0.22% | NEUTRAL |
+| scroll | 0.1449 → 0.1505 | +3.08%, +3.62%, +3.65%, +4.05%, +3.90% | +4.04%, +3.68%, +4.27%, +4.47%, +3.90% | REGRESSION |
+| log | 0.5805 → 0.6055 | +3.54%, +4.25%, +3.64%, +4.72%, +6.05% | +3.81%, +3.88%, +3.83%, +4.64%, +6.06% | REGRESSION |
+
+- typing-warm tag, 1 A/A attempts, largest deltas 1.45%, unqualified rows: none.
+- typing-warm branch, 1 A/A attempts, largest deltas 0.38%, unqualified rows: none.
+- typing-newline tag, 1 A/A attempts, largest deltas 1.67%, unqualified rows: none.
+- typing-newline branch, 1 A/A attempts, largest deltas 2.78%, unqualified rows: none.
+- typing-edit-matrix tag, 1 A/A attempts, largest deltas 2.54%, unqualified rows: none.
+- typing-edit-matrix branch, 2 A/A attempts, largest deltas 3.29%, 1.98%, unqualified rows: none.
+- scroll tag, 1 A/A attempts, largest deltas 1.79%, unqualified rows: none.
+- scroll branch, 1 A/A attempts, largest deltas 1.02%, unqualified rows: none.
+- log tag, 1 A/A attempts, largest deltas 0.07%, unqualified rows: none.
+- log branch, 1 A/A attempts, largest deltas 0.51%, unqualified rows: none.
+
+P3b absolute ceilings remain in force. No performance ledger item closed.
+
+#### Focused foreground and renderer profiles
+
+The frozen tag and reviewed branch binaries recorded 180 Enters at each position with Samply at 2,000 Hz. The built-in `HEADLESS_NEWLINE_INTERVAL` bounds cover dispatch through the first painted current revision. The interval from that revision to settlement uses the same key’s Total timer. Separate scratch builds added the same timestamps to delimiter and scene fixtures. The app binaries’ UUIDs matched the local LLVM symbols. Samply’s symbol collection stalled after the tag capture wrote its raw profile. A branch capture overlapped the older profiler process and its log was discarded. The replacement used one recorder and offline symbol resolution.
+
+| Key | Draw-root CPU before first frame, tag → branch (sampled µs/key) | Shaping before first frame (sampled µs/key) | Uncached-shaping calls before first frame (exact counts) |
+| --- | ---: | ---: | ---: |
+| Enter middle | 374.2 → 503.2 | 33.6 → 75.9 | 1 → 6 |
+| Block close | 395.5 → 445.7 | 37.8 → 56.7 | 1 → 5 |
+| String close | 411.5 → 466.1 | 43.3 → 98.7 | 1 → 5 |
+
+All 20 counter runs per version and case built two frames before the current revision was painted. Both versions performed six uncached-shaping calls by settlement for middle Enter and string close. Block close performed eight → ten by settlement. Middle Enter display-map and layout samples were 100.3 → 99.9 µs/key before the first paint. Middle Enter CPU after first paint through settlement fell from 3.355 to 2.966 ms/key in the instrumented capture.
+
+| Middle Enter sampled cost (µs/key) | Through first paint, tag → branch | First paint through settlement, tag → branch |
+| --- | ---: | ---: |
+| Foreground edit | 11.7 → 18.9 | Below the displayed resolution |
+| Syntax/parser | 418.9 → 361.8 | 1,821.1 → 1,475.7 |
+| Prepaint/draw | 140.1 → 185.7 | 369.1 → 310.9 |
+| Primitive paint/replay | 122.9 → 162.9 | 458.0 → 503.9 |
+| Display map/layout | 100.3 → 99.9 | 193.0 → 225.6 |
+| Shaping | 33.6 → 75.9 | 71.9 → 32.3 |
+
+Allocation leaf samples were sparse and cannot establish an allocation regression. The separate scroll wheel-operation capture attributed 14.7 → 16.7 µs/operation to paint and replay, including 4.1 → 5.6 µs on layer and replay call stacks. The separate log append capture attributed 12.2 → 15.2 µs/operation to replay. These sampled costs identify where to look. They are separate from the uninstrumented P3b and five-pair verdicts.
+
+The separate scroll and log profiles found extra work in the glyph layer’s `Scene::pop_layer` and `push_to_batch` stacks. L-0202 borrows the original operation stream during pending-layer emission so the already-owned primitive supplies its typed batch and provenance. All 17 native rendering tests passed, including scroll replay. The Lab’s 141-frame independent Metal full-redraw log comparison passed.
+
+The shape-input trace identified two newly exposed source rows and three gutter labels in the first-frame portion of middle Enter. Block and string close each added two first-frame source rows and two labels. The same syntax font can have several shaping runs because the boundaries prevent cross-style ligatures. L-0202 keeps those runs and inserts the covered ASCII text into CoreText once per line. The native `ascii_source_runs_match_incremental_core_text_insertion` test compares glyph IDs, positions, byte indices and layout metrics against incremental insertion. Non-ASCII text keeps its existing insertion path. All 18 native rendering tests, all three stale-worker tests and the independent Lab log redraw test passed after both changes.
+
+#### Focused P3b ceilings
+
+The v0.6.0 gate passed. On the migration, `scripts/check.sh --perf` exited 1. Scroll qualified within its ceilings. Two qualified rows exceeded both unchanged ceilings:
+
+| Workload | Measured CPU / ceiling (ms) | Measured wall p10 / ceiling (ms) |
+| --- | ---: | ---: |
+| String close Immediate | 0.8857 / 0.8524 | 0.8151 / 0.7778 |
+| Log append | 0.5970 / 0.5880 | 0.5529 / 0.5398 |
+
+Middle Enter Immediate, Middle Enter Total and block-close Immediate had CPU A/A deltas of +4.69%, +4.96% and +4.18%. The unchanged gate returned the qualified regressions before a retry and left those rows unqualified in P3b. The separate paired comparisons qualify each arm independently.
+
+#### Focused matched headless comparisons
+
+The frozen v0.6.0 and focused branch releases used the original workloads and paired settings with G5 on, damage off and the Mac on mains power. Five alternating pairs followed the identical-binary controls. Timing is per key for typing and per operation for scroll and log.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3547 → 0.3458 | -2.91%, +1.17%, -4.43%, -4.18%, -0.47% | -2.47%, -1.71%, -2.07%, -2.39%, -1.72% | INCONCLUSIVE |
+| typing.total | 1.6668 → 1.6369 | -1.58%, -0.02%, -1.88%, -2.37%, -0.75% | -0.81%, -0.77%, -0.65%, -1.05%, -0.71% | NEUTRAL |
+| newline-end.immediate | 0.7720 → 0.7764 | -0.12%, +0.43%, -0.38%, +3.43%, +4.72% | -0.28%, -0.42%, -0.84%, +2.21%, +0.76% | INCONCLUSIVE |
+| newline-end.total | 3.2773 → 3.3413 | +2.39%, +1.95%, +0.58%, +2.76%, +2.34% | +0.43%, +1.17%, +1.62%, +2.64%, +0.80% | NEUTRAL |
+| newline-middle.immediate | 0.8044 → 0.9167 | +15.28%, +11.52%, +13.90%, +13.87%, +11.82% | +11.80%, +11.75%, +12.08%, +12.78%, +12.50% | REGRESSION |
+| newline-middle.total | 3.9994 → 3.7484 | -6.14%, -7.89%, -7.02%, -6.14%, -7.76% | -7.05%, -7.22%, -7.06%, -6.36%, -7.52% | GAIN |
+| newline-start.immediate | 0.7377 → 0.7490 | +2.28%, +1.51%, +0.71%, +0.25%, +1.66% | +0.65%, +0.86%, -0.07%, -0.38%, +1.20% | NEUTRAL |
+| newline-start.total | 3.0779 → 2.4898 | -18.14%, -19.18%, -19.61%, -20.03%, -18.44% | -18.67%, -19.10%, -19.24%, -19.09%, -18.93% | GAIN |
+| scroll | 0.1458 → 0.1488 | +1.56%, +2.86%, +0.56%, +2.18%, +2.44% | +1.72%, +3.41%, +1.17%, +2.60%, +2.31% | INCONCLUSIVE |
+| log | 0.5752 → 0.6004 | +3.50%, +4.72%, +3.18%, +4.39%, +5.00% | +3.44%, +5.02%, +4.08%, +4.20%, +4.51% | REGRESSION |
+
+- typing-warm, tag: A/A 1.29%, all rows qualified.
+- typing-warm, branch: A/A 0.89%, all rows qualified.
+- typing-newline, tag: A/A 3.44% then 1.33%, all rows qualified.
+- typing-newline, branch: A/A 3.45% then 1.59%, all rows qualified.
+- scroll, tag: A/A 0.27%, all rows qualified.
+- scroll, branch: A/A 0.37%, all rows qualified.
+- log, tag: A/A 0.52%, all rows qualified.
+- log, branch: A/A 0.47%, all rows qualified.
+
+Pending at checkpoint: `typing-edit-matrix` (3/5 pairs complete).
+
+Delimiter A/A qualified on both versions (largest deltas 1.41% on the tag and 1.49% on the branch). 3/5 matched pairs finished before the time limit. The incomplete matrix has no verdict.
+
+| Partial delimiter comparison | CPU changes | Wall p10 changes |
+| --- | --- | --- |
+| block-close.immediate | +3.78%, +1.54%, +7.09% | +3.72%, +3.74%, +5.16% |
+| block-close.total | +1.28%, +0.09%, +2.43% | +2.09%, +0.39%, +1.05% |
+| string-close.immediate | +4.87%, +4.47%, +6.46% | +7.80%, +7.27%, +8.63% |
+| string-close.total | -0.74%, -0.92%, +0.46% | -1.01%, -0.68%, +0.66% |
+
+## R-LATEST-6a calendar
+
+L-0191 retains the public `Binding<Option<chrono::NaiveDate>>`. Base uses jiff where a date is representable and switches to checked chrono arithmetic outside that range. The same Kit picker, grid, labels, focus and selection handlers serve both. The wide-date event carries the previous committed date so a late event cannot replace a newer owner value. No timestamp or time-zone conversion enters the date-only path.
+
+The untouched v0.6.0 date-picker group passed all 27 tests. In the detached tag worktree, the existing keyboard fixture also passed inward moves at both chrono limits and all four transitions at the equivalent jiff boundaries. The original live extreme-year tests remain in place. Branch coverage adds round trips at the jiff limits, month paging to an extended leap day, cancellation, clearing and pointer selection at the chrono maximum.
+
+| Ledger | Disposition | Evidence |
+| --- | --- | --- |
+| L-0017, L-0191 | Adapted. Kit consumes civil jiff dates where representable. Chrono supplies the rest of the same picker’s navigation. | Tagged key fixture and live inward, boundary, pointer, cancellation, clear and round-trip tests. |
+| L-0034, L-0049 | Retained on Kit 0.12. Plain Kit calendars keep their jiff date limits. The RustUI date-only bridge opts into extended navigation. | Library tests and native controls retain keyboard preview, confirmation, range cancellation and disabled-day matching. |
+| L-0050, L-0051, L-0055 | Retained. Use the existing Kit month headings, RTL grid and popup alignment. | `calendar_mirrors_week_month_and_year_positions` and both native multi-month controls. Visual sign-off remains with the owner. |
+| L-0052 | Ported the 38 French and Arabic weekday and month translations from v0.6.0 into Kit’s catalog. | The native catalog test verifies the same lookup used by Kit for all 38 entries on the tag and the branch. |
+| L-0053, L-0054 | Retained the accessible trigger and RustUI locale week rules and date formatting. | `rtl_multi_month_navigation_and_date_picker_accessibility_are_exposed`, `trigger_name_defaults_to_visible_label_and_stays_stable_for_selected_values`, and `calendar_uses_locale_week_rules_and_date_format`. |
+
+The headless Lab’s `calendar` and `calendar-wide` modes measure the same bounded RustUI picker and real text system. Each operation dispatches a navigation key and draws. The fixture verifies that navigation leaves the binding unchanged until confirmation. The same workload ran on a detached tag checkout, the branch, and a post-PR #9 foundation control. The fixture opens a fixed-size picker, warms 32 operations and samples 1,000 actions per arm. Each run uses the pinned release build, the original lockfile for that arm and the same native text system.
+
+
+### R-LATEST-6a calendar timing
+
+| Comparison | Tag or control A/A peak | Ticket A/A peak | Median CPU ms per key | CPU change in each pair | Wall p10 change in each pair | Result |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| v0.6.0 ordinary | 2.10% | 0.79% | 0.2715 → 0.4021 | +49.06%, +47.24%, +48.28%, +44.40%, +43.70% | +77.38%, +77.26%, +78.06%, +76.14%, +75.96% | REGRESSION |
+| v0.6.0 extended year | 1.31% | 1.89% | 0.3031 → 0.4607 | +51.25%, +52.78%, +51.98%, +50.84%, +52.03% | +83.46%, +84.29%, +84.52%, +82.01%, +84.18% | REGRESSION |
+| Post-PR #9 foundation ordinary | 0.98% | 0.23% | 0.3975 → 0.4007 | +1.01%, -0.69%, -1.14%, -0.55%, +1.74% | +0.07%, +0.37%, -0.72%, -0.09%, +1.31% | NEUTRAL |
+
+The ordinary regression was present in the foundation before R-LATEST-6a. The foundation’s picker disabled extended-year navigation, so the wide result compares only with v0.6.0.
+
+Separate 6,000-operation Samply captures of ordinary navigation sampled 160.5, 253.5 and 254.5 µs/key on window-layout stacks for v0.6.0, the foundation and this ticket respectively. Prepaint stacks sampled 36.4, 96.4 and 99.5 µs/key. Date arithmetic sampled 5.6, 1.2 and 1.8 µs/key. Stack categories can overlap. Both latest builds spend much more time drawing while dispatch effects flush. The profile leaves the exact cause of the additional redraw work open.
+
+### R-LATEST-6a headless acceptance
+
+P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt and failed six workload ceilings. Warm typing Total was neutral over five pairs. Warm Immediate, start Enter Immediate, end Enter Immediate and Total, and scroll remain inconclusive. Middle Enter Immediate regressed 12.39% CPU and 12.14% wall p10, while middle Enter Total gained 6.20% CPU and 6.23% wall p10. [R-PERF-1 blockers](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v)

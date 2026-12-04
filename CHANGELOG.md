@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries, and restore French and Arabic calendar labels.
+
+- Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
+
+- Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
+
+- Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
+
+- Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
+
+- Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.
+
+- Port G5 frame admission, draw-first scheduling and late drawable acquisition to the Fast 0.1.20 view display link.
+
+- Add a measurement-only Metal presentation probe for the v0.6.0 and latest renderer comparison.
+
+- Port Stage G retained drawing, scroll repair and Kit editor damage to Fast 0.1.20, with native pixel comparisons against v0.6.0.
+
+- Build all native workspace targets on GPUI Fast 0.1.20 and Kit 0.12.0, retain chrono date bindings and align slider input on Kit’s minimum-relative grid.
+
+- Begin adapting RustUI callers and inspector reflection to Fast 0.1.20 and Kit 0.12.0.
+
+- Begin the GPUI Fast 0.1.20 and Kit 0.12.0 foundation with verified package ancestry and Fast-only dependency wiring.
+
 - Record the Fast macro migration, pin the v0.6.0 public API snapshots, and inventory consumer compatibility cases.
 
 - Docs: align Stage R with the owner-approved GPUI Fast-only architecture and R-UNIFY phase.

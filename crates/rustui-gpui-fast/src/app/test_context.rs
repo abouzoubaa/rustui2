@@ -1,13 +1,14 @@
 // Modified by Longbridge for gpui-fast.
 use crate::{
     Action, AnyView, AnyWindowHandle, App, AppCell, AppContext, AsyncApp, AvailableSpace,
-    BackgroundExecutor, BorrowAppContext, Bounds, Capslock, ClipboardItem, DisplayId, DrawPhase,
-    Drawable, Element, Empty, EntityId, EventEmitter, ForegroundExecutor, Global, InputEvent,
-    Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Platform, PlatformTextSystem, Point, Render, Result, SharedString, Size,
-    SystemNotification, SystemNotificationResponse, Task, TestDispatcher, TestPlatform,
-    TestScreenCaptureSource, TestWindow, TextSystem, VisualContext, Window, WindowBounds,
-    WindowHandle, WindowOptions, WindowVisibility, app::GpuiMode, window::ElementArenaScope,
+    BackgroundExecutor, BorrowAppContext, Bounds, Capslock, ClipboardItem, Decorations, DisplayId,
+    DrawPhase, Drawable, Element, Empty, EntityId, EventEmitter, ForegroundExecutor, Global,
+    InputEvent, Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Platform, PlatformTextSystem, Point, Render, Result,
+    SharedString, Size, SystemNotification, SystemNotificationResponse, Task, TestDispatcher,
+    TestPlatform, TestScreenCaptureSource, TestWindow, TextSystem, VisualContext, Window,
+    WindowBounds, WindowHandle, WindowOptions, WindowVisibility, app::GpuiMode,
+    window::ElementArenaScope,
 };
 use anyhow::{anyhow, bail};
 use futures::{Stream, StreamExt, channel::oneshot};
@@ -15,6 +16,19 @@ use futures::{Stream, StreamExt, channel::oneshot};
 use std::{
     cell::RefCell, future::Future, ops::Deref, path::PathBuf, rc::Rc, sync::Arc, time::Duration,
 };
+
+pub(crate) fn test_window(app: &AppCell, window: AnyWindowHandle) -> TestWindow {
+    app.borrow_mut()
+        .windows
+        .get_mut(window.id)
+        .expect("window not found")
+        .as_deref_mut()
+        .expect("window is being updated")
+        .platform_window
+        .as_test()
+        .expect("window is not a TestWindow")
+        .clone()
+}
 
 /// A TestAppContext is provided to tests created with `#[gpui::test]`, it provides
 /// an implementation of `Context` with additional methods that are useful in tests.
@@ -488,14 +502,8 @@ impl TestAppContext {
     }
 
     /// Returns the last anchor rectangle sent to a test popup window.
-    pub fn anchored_popup_anchor_rect(
-        &self,
-        window_handle: AnyWindowHandle,
-    ) -> Option<Bounds<Pixels>> {
-        self.test_window(window_handle)
-            .0
-            .lock()
-            .last_anchored_popup_anchor_rect
+    pub fn anchored_popup_anchor_rect(&self, window_handle: AnyWindowHandle) -> Option<Bounds<Pixels>> {
+        self.test_window(window_handle).0.lock().last_anchored_popup_anchor_rect
     }
 
     /// Simulates a change in whether the platform is presenting the window.
@@ -506,6 +514,16 @@ impl TestAppContext {
     ) {
         self.test_window(window_handle)
             .simulate_visibility_change(visibility);
+    }
+
+    /// Simulates the platform changing how the window is decorated.
+    pub fn simulate_window_decorations_change(
+        &self,
+        window_handle: AnyWindowHandle,
+        decorations: Decorations,
+    ) {
+        self.test_window(window_handle)
+            .simulate_decorations_change(decorations);
     }
 
     /// Simulates connecting a display.
@@ -688,38 +706,26 @@ impl TestAppContext {
         .unwrap();
     }
 
-    /// Returns the `TestWindow` backing the given handle.
-    /// Begin a test-only, deterministic presentation clock for one window.
+    /// Start deterministic refresh admission for a single test window.
     #[doc(hidden)]
     pub fn p3_budget_start(&self, window: AnyWindowHandle, period: std::time::Duration) {
-        crate::fast::change_present::p3_start(window.window_id(), period);
-        self.test_platform
-            .set_active_window(Some(self.test_window(window)));
+        crate::fast::change_present::budget_clock::start(window.window_id(), period);
+        self.test_platform.set_active_window(Some(self.test_window(window)));
     }
 
-    /// Deliver a virtual refresh through the real frame-request callback.
+    /// Advance the virtual clock and deliver the platform frame request.
     #[doc(hidden)]
     pub fn p3_budget_tick(&self, window: AnyWindowHandle) {
-        crate::fast::change_present::p3_tick(window.window_id());
-        self.test_window(window)
-            .simulate_frame_request(crate::RequestFrameOptions {
-                require_presentation: true,
-                ..Default::default()
-            });
+        crate::fast::change_present::budget_clock::tick(window.window_id());
+        self.test_window(window).simulate_frame_request(crate::RequestFrameOptions {
+            require_presentation: true,
+            ..Default::default()
+        });
     }
 
+    /// Returns the `TestWindow` backing the given handle.
     pub(crate) fn test_window(&self, window: AnyWindowHandle) -> TestWindow {
-        self.app
-            .borrow_mut()
-            .windows
-            .get_mut(window.id)
-            .unwrap()
-            .as_deref_mut()
-            .unwrap()
-            .platform_window
-            .as_test()
-            .unwrap()
-            .clone()
+        test_window(&self.app, window)
     }
 
     /// Returns a stream of notifications whenever the Entity is updated.
@@ -1464,7 +1470,7 @@ mod tests {
             }]
         );
 
-        cx.update(|cx| cx.dismiss_system_notification("thread-1"));
+        cx.update(|cx| cx.dismiss_system_notification("thread-1").detach());
         assert!(cx.delivered_system_notifications().is_empty());
         assert_eq!(cx.dismissed_system_notifications(), ["thread-1"]);
     }
@@ -1539,7 +1545,7 @@ mod tests {
                 actions: Vec::new(),
             });
             cx.on_system_notification_response(|response, cx| {
-                cx.dismiss_system_notification(&response.tag);
+                cx.dismiss_system_notification(&response.tag).detach();
             });
         });
 

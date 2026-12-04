@@ -17,12 +17,13 @@ pub(crate) struct InputLine {
     pub(crate) text: SharedString,
     content: Content,
 }
-// Keep the ordinary shaped row inline: boxing it would add an allocation to
-// every existing plain-text row. Only token rows allocate fragment storage.
-#[allow(clippy::large_enum_variant)]
+// A shaped row is boxed: `ShapedLine` keeps its decoration runs inline, kilobytes
+// per row, and a long wrapped line lays out tens of thousands of unshaped rows
+// that would otherwise each be that large. Only shaped rows near the viewport
+// pay the allocation.
 #[derive(Debug)]
 enum Content {
-    Text(ShapedLine),
+    Text(Box<ShapedLine>),
     Inline(Vec<InlineFragment>),
 }
 impl From<ShapedLine> for InputLine {
@@ -31,11 +32,22 @@ impl From<ShapedLine> for InputLine {
             len: line.len,
             width: line.width,
             text: line.text.clone(),
-            content: Content::Text(line),
+            content: Content::Text(Box::new(line)),
         }
     }
 }
 impl InputLine {
+    pub(super) fn is_shaped_text(&self) -> bool {
+        matches!(self.content, Content::Text(_))
+    }
+
+    pub(super) fn same_paint_as(&self, other: &Self) -> bool {
+        match (&self.content, &other.content) {
+            (Content::Text(a), Content::Text(b)) => a.same_paint_as(b),
+            _ => false,
+        }
+    }
+
     pub(crate) fn inline(text: SharedString, fragments: Vec<InlineFragment>) -> Self {
         let width = fragments.last().map_or(px(0.), |f| f.x + f.width);
         Self {
@@ -43,6 +55,18 @@ impl InputLine {
             text,
             width,
             content: Content::Inline(fragments),
+        }
+    }
+    /// A row away from the viewport, keeping its length without being shaped.
+    ///
+    /// It has no glyphs and no width: it is never painted where it can be seen, and only its
+    /// length is needed to place the rows after it.
+    pub(crate) fn unshaped(len: usize) -> Self {
+        Self {
+            len,
+            width: px(0.),
+            text: SharedString::default(),
+            content: Content::Inline(Vec::new()),
         }
     }
     pub(crate) fn x_for_index(&self, ix: usize) -> Pixels {

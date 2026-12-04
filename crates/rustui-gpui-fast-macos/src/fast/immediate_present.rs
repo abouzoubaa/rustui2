@@ -1,5 +1,5 @@
 // RustUI G5-1: restore detached frame sources for asynchronous invalidation.
-use crate::display_link::MetalFrames;
+use gpui_apple::display_link::DisplayLinkFrames;
 use gpui::{ForegroundExecutor, WindowId};
 use std::{
     cell::Cell,
@@ -19,47 +19,23 @@ impl RestoreWake {
 
 pub(crate) fn frame_waker(
     window: WindowId,
-    frames: Weak<MetalFrames>,
+    view: Option<Weak<DisplayLinkFrames>>,
     executor: ForegroundExecutor,
-    recreate: impl Fn() + 'static,
+    restore_cv: impl Fn() + 'static,
 ) -> Rc<dyn Fn()> {
-    if !gpui::fast_immediate_enabled() {
-        return Rc::new(move || {
-            if let Some(frames) = frames.upgrade() {
-                frames.wake();
-            }
-        });
-    }
     let pending = Rc::new(RestoreWake::default());
-    let recreate = Rc::new(recreate);
+    let restore_cv = Rc::new(restore_cv);
     Rc::new(move || {
         if gpui::fast_immediate_demand(window) {
             return;
         }
-        let Some(current) = frames.upgrade() else {
-            return;
-        };
-        if current.is_attached() {
-            current.wake();
-            return;
+        if let Some(view) = &view {
+            if let Some(view) = view.upgrade() { view.wake(); }
+        } else if gpui::fast_immediate_enabled() && pending.queue() {
+            // Invalidation can hold the native window lock; restore CV on the foreground executor.
+            let (pending, restore_cv) = (pending.clone(), restore_cv.clone());
+            executor.spawn(async move { restore_cv(); pending.finished(); }).detach();
         }
-        if !pending.queue() {
-            return;
-        }
-        let (frames, pending, recreate) = (frames.clone(), pending.clone(), recreate.clone());
-        // Invalidation may run with MacWindowState already locked. Recreate on
-        // the existing foreground executor, coalescing repeated invalidations.
-        executor
-            .spawn(async move {
-                if let Some(frames) = frames.upgrade() {
-                    if !frames.is_attached() {
-                        recreate();
-                    }
-                    frames.wake();
-                }
-                pending.finished();
-            })
-            .detach();
     })
 }
 #[cfg(test)]

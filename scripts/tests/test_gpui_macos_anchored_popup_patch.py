@@ -9,6 +9,7 @@ import unittest
 import tomllib
 from pathlib import Path
 
+from scripts.tests.release_source_fixture import materialize
 from scripts.apply_gpui_macos_anchored_popup_patch import (
     PATCH,
     POSTIMAGES,
@@ -51,10 +52,7 @@ def copy_popup_sources(destination):
     manifest = ROOT / "patches/approved/v060-kit/release-kit-workspace-format.json"
     with tempfile.TemporaryDirectory() as directory:
         stage = Path(directory)
-        for relative in set(json.loads(manifest.read_bytes())["files"]) | set(PREIMAGES):
-            target = stage / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / relative, target)
+        materialize(stage, set(json.loads(manifest.read_bytes())["files"]) | set(PREIMAGES))
         run(manifest, "--reverse", stage)
         for relative in PREIMAGES:
             target = destination / relative

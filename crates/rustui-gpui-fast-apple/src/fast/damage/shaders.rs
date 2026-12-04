@@ -4,12 +4,13 @@
 // Copyright 2022 - 2025 Zed Industries, Inc.; Havunen and gpui-ce contributors.
 // RustUI modifications: objc2-metal pipelines and pixel-exact, unblended passes.
 use anyhow::{Context as _, Result};
-use gpui::{DevicePixels, Size};
+
 use objc2::{rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::NSString;
 use objc2_metal::{
-    MTLCommandBuffer, MTLCommandEncoder, MTLDevice, MTLLibrary, MTLPixelFormat, MTLPrimitiveType,
-    MTLRenderCommandEncoder, MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLScissorRect,
+    MTLCommandBuffer, MTLCommandEncoder, MTLDevice, MTLLibrary, MTLLoadAction, MTLPixelFormat,
+    MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor,
+    MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLScissorRect, MTLStoreAction,
     MTLTexture,
 };
 
@@ -17,13 +18,14 @@ use objc2_metal::{
 pub(crate) struct Pipelines {
     copy: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     clear: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
+    scene_clear: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
 }
 impl Pipelines {
     pub(crate) fn new(
         device: &ProtocolObject<dyn MTLDevice>,
         library: &ProtocolObject<dyn MTLLibrary>,
     ) -> Result<Self> {
-        let build = |fragment: &str| -> Result<_> {
+        let build = |fragment: &str, depth_format| -> Result<_> {
             let vertex = library
                 .newFunctionWithName(&NSString::from_str("damage_fullscreen_vertex"))
                 .context("locating damage fullscreen vertex")?;
@@ -32,6 +34,7 @@ impl Pipelines {
                 .context("locating damage fragment")?;
             let descriptor = MTLRenderPipelineDescriptor::new();
             descriptor.setLabel(Some(&NSString::from_str(fragment)));
+            descriptor.setDepthAttachmentPixelFormat(depth_format);
             descriptor.setVertexFunction(Some(&vertex));
             descriptor.setFragmentFunction(Some(&fragment_fn));
             // SAFETY: Every pipeline descriptor has color attachment zero.
@@ -43,8 +46,9 @@ impl Pipelines {
                 .context("creating damage pipeline")
         };
         Ok(Self {
-            copy: build("damage_copy_fragment")?,
-            clear: build("damage_clear_fragment")?,
+            copy: build("damage_copy_fragment", MTLPixelFormat::Invalid)?,
+            clear: build("damage_clear_fragment", MTLPixelFormat::Invalid)?,
+            scene_clear: build("damage_clear_fragment", MTLPixelFormat::Depth32Float)?,
         })
     }
     pub(crate) fn copy(
@@ -52,20 +56,12 @@ impl Pipelines {
         buffer: &ProtocolObject<dyn MTLCommandBuffer>,
         source: &ProtocolObject<dyn MTLTexture>,
         target: &ProtocolObject<dyn MTLTexture>,
-        size: Size<DevicePixels>,
-        sample_partial: bool,
     ) -> Result<()> {
         anyhow::ensure!(
             source.width() == target.width() && source.height() == target.height(),
             "damage copy dimensions differ"
         );
-        let encoder = crate::metal_renderer::command_encoder_for_damage_probe(
-            buffer,
-            target,
-            size,
-            None,
-            sample_partial,
-        )?;
+        let encoder = color_encoder(buffer, target, MTLLoadAction::DontCare)?;
         encoder.setRenderPipelineState(&self.copy);
         unsafe {
             encoder.setFragmentTexture_atIndex(Some(source), 0);
@@ -78,7 +74,6 @@ impl Pipelines {
         &self,
         buffer: &ProtocolObject<dyn MTLCommandBuffer>,
         target: &ProtocolObject<dyn MTLTexture>,
-        size: Size<DevicePixels>,
         rect: MTLScissorRect,
         color: [f32; 4],
     ) -> Result<()> {
@@ -95,19 +90,23 @@ impl Pipelines {
                     .is_some_and(|y| y <= target.height()),
             "invalid damage clear scissor"
         );
-        let encoder =
-            crate::metal_renderer::new_command_encoder_for_texture(buffer, target, size, None)?;
+        let encoder = color_encoder(buffer, target, MTLLoadAction::Load)?;
         encoder.setScissorRect(rect);
-        self.clear_in_encoder(&encoder, color);
+        encoder.setRenderPipelineState(&self.clear);
+        Self::draw_clear(&encoder, color);
         encoder.endEncoding();
         Ok(())
     }
-    pub(crate) fn clear_in_encoder(
+    /// Clear only color in the scissored 0.1.20 scene pass (which also has depth).
+    pub(super) fn clear_scene_region(
         &self,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         color: [f32; 4],
     ) {
-        encoder.setRenderPipelineState(&self.clear);
+        encoder.setRenderPipelineState(&self.scene_clear);
+        Self::draw_clear(encoder, color);
+    }
+    fn draw_clear(encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>, color: [f32; 4]) {
         // SAFETY: Metal copies all sixteen bytes of this live float4; three vertices cover the viewport.
         unsafe {
             encoder.setFragmentBytes_length_atIndex(
@@ -120,8 +119,26 @@ impl Pipelines {
     }
 }
 
+// These passes touch only color. The ordinary 0.1.20 scene pass attaches and clears
+// a depth buffer; adding it here would invalidate our color-only pipeline states.
+fn color_encoder(
+    buffer: &ProtocolObject<dyn MTLCommandBuffer>,
+    target: &ProtocolObject<dyn MTLTexture>,
+    load: MTLLoadAction,
+) -> Result<Retained<ProtocolObject<dyn MTLRenderCommandEncoder>>> {
+    let pass = MTLRenderPassDescriptor::new();
+    // SAFETY: every render pass descriptor has a color attachment at index zero.
+    let attachment = unsafe { pass.colorAttachments().objectAtIndexedSubscript(0) };
+    attachment.setTexture(Some(target));
+    attachment.setLoadAction(load);
+    attachment.setStoreAction(MTLStoreAction::Store);
+    buffer
+        .renderCommandEncoderWithDescriptor(&pass)
+        .context("creating damage color encoder")
+}
+
 #[cfg(any(test, feature = "test-support"))]
-mod proof {
+pub(super) mod proof {
     use super::*;
     use crate::metal_renderer::MetalRenderer;
     use objc2_metal::{
@@ -136,7 +153,8 @@ mod proof {
             objc2::rc::autoreleasepool(|_| {
                 let renderer = Self::new_headless(Default::default())?;
                 let (width, height) = (64usize, 24usize);
-                let size = gpui::size(DevicePixels(width as i32), DevicePixels(height as i32));
+                let library = MetalRenderer::shader_library(&renderer.device)?;
+                let pipelines = Pipelines::new(&renderer.device, &library)?;
                 let descriptor = MTLTextureDescriptor::new();
                 unsafe {
                     descriptor.setWidth(width);
@@ -184,9 +202,7 @@ mod proof {
                     .command_queue
                     .commandBuffer()
                     .context("copy command")?;
-                renderer
-                    .damage_pipelines
-                    .copy(&command, &source, &target, size, false)?;
+                pipelines.copy(&command, &source, &target)?;
                 let actual = read(&renderer, &command, &target)?;
                 assert_eq!(
                     actual, pixels,
@@ -202,9 +218,7 @@ mod proof {
                     width: 11,
                     height: 7,
                 };
-                renderer
-                    .damage_pipelines
-                    .clear(&command, &target, size, rect, [1., 0., 1., 0.])?;
+                pipelines.clear(&command, &target, rect, [1., 0., 1., 0.])?;
                 let actual = read(&renderer, &command, &target)?;
                 for y in 0..height {
                     for x in 0..width {
@@ -221,7 +235,7 @@ mod proof {
             })
         }
     }
-    fn read(
+    pub(in crate::fast::damage) fn read(
         renderer: &MetalRenderer,
         command: &ProtocolObject<dyn MTLCommandBuffer>,
         texture: &ProtocolObject<dyn MTLTexture>,

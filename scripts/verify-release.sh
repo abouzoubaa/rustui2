@@ -25,11 +25,9 @@ verify_web_ime_edit_plan() (
 case "${1:-}" in
   source)
     python3 scripts/check_dependency_notices_freshness.py
-    # The Kit 0.9 stack check covers native popup patches in their final stacked state.
-    python3 scripts/apply_gpui_kit_09_stack.py --check
-    python3 scripts/check_fast_patch_stack.py --verify --stack patches/approved/v060-fast/stack.json
+    python3 scripts/check_latest_gpui_sources.py
     python3 scripts/archive_unused_gpui_sources.py --check
-    python3 scripts/verify_owned_gpui_sources.py --fast-stack patches/approved/v060-fast/stack.json
+    pinned_cargo test -p rustui --locked --offline --test native_release_controls --test gpui_bidi_input_hit --test scroll_declarations
     python3 - <<'PY'
 import unittest
 

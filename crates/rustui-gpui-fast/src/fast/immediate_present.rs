@@ -467,6 +467,7 @@ pub(crate) fn try_draw(window: &mut Window, cx: &mut App) {
     } else {
         let arena = window.draw(cx);
         window.present();
+        window.advance_scene_animations(cx);
         arena.clear(cx);
     }
     if crate::fast::change_present::arm(window, cx) {

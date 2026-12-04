@@ -31,9 +31,8 @@ Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](
 | --- | --- |
 | Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
 | Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
-| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (jiff, owner decision), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-LATEST-V final validation and owner-approved merge into main |
 | Phase 1U R-UNIFY | U-0 API snapshot; U-1 runtime ownership; U-2 public boundary (owner approval); U-3 one theme; U-4…U-n component families; U-Z closing check |
-| Phase 2 Upstream pipeline | P2-01 release-sync tool, P2-02 path map, P2-03 per-release ledger, P2-04 spec per change with tests (failing test first for bug fixes), P2-05 second-agent spec check, P2-06 Chorus mission (≈10 bug fixes first), P2-07 weekly release watch, P2-08 MVP definition |
 | Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
 | Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
 | Phase 5 Measured quick wins | GX-0b, T8, E3, P5-01, P5-02, GX-8, P5-03 (port Windows occlusion culling to Metal), GX-6, GX-7, GX-9, GX-10 + E4, E5, E10, P5-04, P5-05, P5-06, P5-07, P5-08 |
@@ -42,7 +41,12 @@ Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](
 | Phase 8 Text and editor depth | P8-01, P8-02, P8-03, E7, E8, E9 (conditional), GX-11, GX-13, GX-14, GX-15, P8-04, P8-05, E6 |
 | Phase 9 Platforms and services | E11, Stage D, Stage H, Windows port, Linux port, tile-GPU ports, UI Studio, P9-UP |
 | Phase 10 MVP and rename | Owner-managed repository rename at MVP |
+| Phase 2 Upstream pipeline (after MVP) | P2-01 release-sync tool, P2-02 path map, P2-03 per-release ledger, P2-04 spec per change with tests (failing test first for bug fixes), P2-05 second-agent spec check, P2-06 Chorus mission (≈10 bug fixes first), P2-07 weekly release watch, P2-08 MVP definition |
 | Conditional (start only when measured) | T1–T7, R2 beyond its gate, E14, blur pyramid, GPU-kept shape data, one-draw binning, Metal 4, indirect draws, vello_cpu, wide gamut |
+
+The December 3 slider decision adopts Kit’s minimum-relative step grid in L-0046. With minimum 5 and step 10, pointer, keyboard and accessibility select 35 for the corresponding step. The v0.6.0 accessibility fixture retains its historical result of 40. L-0191 preserves date-only chrono bindings across the internal jiff conversion and protects representational limits from late write-back.
+
+Complete the six Phase 1M measurements in two tickets before R-LATEST-V, only when the Mac is free. Group P1M-01 through P1M-03 in the first ticket and P1M-04 through P1M-06 in the second. Until MVP, add one line per new GPUI Fast or Kit release beyond 0.1.20 or 0.12.0 to [UPSTREAM-WATCH.md](UPSTREAM-WATCH.md), with its version, date and summary. Porting starts after MVP.
 
 The A/B/C columns in the preserved inventory group historical changes. The foundation uses GPUI Fast 0.1.20 and Kit 0.12.0 directly. GPUI Fast is the sole UI engine on every platform; Zed-engine crates are not an alternative or fallback. GPUI Fast’s own non-engine helper crates remain allowed. See the [approved plan](IMPLEMENTATION-PLAN.md#gpui-fast-only-on-every-platform-owner-requirement-3-dec-2026) and [dependency audit](latest/FAST-KIT-ONLY.md).
 
@@ -57,8 +61,10 @@ Assign IDs to every active RustUI change and wrapper dependency in four groups:
 
 - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
 - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
-- **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
-- **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
+- **LEDGER-2b**: inventory group iii in R-LATEST-1. Inventory group iv in the batch that touches each wrapper file. Assign the component audit A–D and U-4…U-n family count to R-UNIFY U-0.
+- **LEDGER-3**: each R-LATEST batch adds its tests and records their passing v0.6.0 baseline before porting. R-LATEST-V adds the consumer test crate and runs the release pipeline’s existing fresh external-consumer check.
+
+Begin the pristine foundation after LEDGER-2a and complete outstanding LEDGER-2b/3 work within each relevant migration batch before accepting it. Keep the v0.6.0 baseline and run each covering test there before porting the item.
 
 For each item record the test ID, command, current v0.6.0 result, and kind (behaviour, performance, visual or platform). Mark missing coverage “NEW: <test name>”. A shared behavioural test explicitly asserts every covered behaviour and lists its item IDs in a comment. Record evidence with each disposition. Keep uncertainty visible as unverified.
 
@@ -72,7 +78,7 @@ Batches merge into r-latest. Main keeps the v0.6.0 product until final validatio
 
 ## R-LATEST-0 Foundation + R-LATEST-1 Build
 
-Use one ticket branch, r-latest-foundation. Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
+Use one ticket branch, r-latest-foundation. The native all-targets build passes. Track outstanding tests and work budgets in the [foundation checkpoint](latest/FOUNDATION.md) and [known failures](latest/KNOWN-FAILURES.md). Several two-hour tickets may push checkpoints before it compiles. Keep each modified package's current path and package name. This includes owned Fast, base, component, kit-assets, gpui, web and wgpu crates and modified vendor copies. Use the crate map and ledger to distinguish modified packages from unmodified platform dependencies. For a modified copy currently under vendor/, resolve the ordinary-source location and Cargo wiring before editing it: never hand-edit vendor/.
 
 For each modified package, make two commits:
 
@@ -101,21 +107,38 @@ Build makes the minimum source changes for all workspace targets to build and te
 
 | Batch | Area |
 | --- | --- |
-| R-LATEST-2 | Rendering + Stage G damage/scroll shift |
-| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. |
-| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series |
-| R-LATEST-5 | Accessibility (AccessKit), input and IME |
-| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs |
-| R-LATEST-6a | Calendar and date picker. The jiff transition requires an owner decision. |
+| R-LATEST-2 | Rendering + Stage G damage/scroll shift. Score each scene across renderers. An individual ledger item needs its own isolated measurement and passing behavioral and visual tests. [Native proof and measurement status](latest/RENDERING.md). |
+| R-LATEST-3 | Frame scheduling, G5 latency profile and display sync. Compare RustUI’s G5 path with upstream CADisplayLink. Exclude CAMetalDisplayLink. Prove [all six G5 source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) on Fast 0.1.20 and retain their v0.6.0 references. |
+| R-LATEST-4 | Editor/text: borrow-text, Enter cheap-first, L9 highlighter, P-series and the plain CoreText Hebrew edge hit (L-0102). [Port and tests](latest/LEDGER.md#r-latest-4-editor-and-text). Exact typing and log budgets remain open. |
+| R-LATEST-5 | Accessibility (AccessKit), input and IME. Kit opens a dialog on its first eligible child. Native Arabic and Japanese input-source and candidate-panel checks remain pending. [Ledger](latest/LEDGER.md#r-latest-5-accessibility-input-and-ime) |
+| R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs. Reuse the shared root, restore color-picker focus, and reduce editor fold and Fast scene-batch work. Both exact typing gates remain open (L-0202) because the tagged and migrated typing frames differ. Warm typing was neutral in round 2. In the focused follow-up, warm Total is neutral and Immediate is inconclusive. [P3b and paired performance](latest/LEDGER.md#focused-matched-headless-comparisons) still block acceptance. Owner visual review stays open. |
+| R-LATEST-6a | Calendar and date picker. Keep the public chrono API. Kit uses civil jiff dates where representable and checked chrono navigation elsewhere, with one picker and calendar grid. [Tests](latest/LEDGER.md#r-latest-6a-calendar). Both [calendar timing regressions](latest/KNOWN-FAILURES.md#calendar-timing-blockers-for-r-latest-v) block R-LATEST-V. |
 | R-LATEST-7 | Platform builds: Linux, Windows and wgpu; replace remaining Zed-engine edges on all supported targets, including the deferred wasm32 dependency graph. Archive retired Zed-engine folders, preserve Fast helper crates; web execution remains deferred until MVP. |
 
-Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Every previously closed optimization must measure NEUTRAL or GAIN vs v0.6.0 on its own metric. Measure and record optimizations awaiting their batch without blocking on them. Keep unrelated repairs in their own batch.
+R-LATEST-2 rendering and R-LATEST-3 frame scheduling are implementation-complete. Their performance gates remain open. Run the deterministic Lab work budgets, warm headless bench and `scripts/check.sh --perf` on every porting ticket. Use the original v0.6.0 baseline for the headless comparison, with A/A first and five matched pairs, including typing. Reserve live GPU, energy and latency measurements for the quiet-Mac baseline tickets and R-LATEST-V, on a freshly restarted Mac on mains power with no other sessions or agents. Keep display qualification, A/A, five matched pairs, the 14.4 ms typing median and the ±3% thresholds. A performance ledger item stays open until its isolated comparison passes. [Measurement evidence](latest/RENDERING.md#r-latest-3-combined-measurement)
+
+
+R-LATEST-3 retains these six acceptance tests, with tagged controls and equivalent assertions on the live Fast 0.1.20 paths.
+
+- `test_exact_pool_and_scope_tests_and_default_off`
+- `test_candidate_surface_coalescing_state`
+- `test_cpu_admission_precedes_all_runtime_scene_builds`
+- `test_draw_first_is_queued_after_local_edit_before_legacy_effects`
+- `test_runtime_selection_and_generation_safe_handoff`
+- `test_order_source_drain_dirty_retry_and_legacy_capacity`
+
+
+Each batch requires a passing full build, passing area and ledger tests, and evidence for every item it closes. Compare failing test identities to the previous r-latest commit: the list can only shrink. Record deterministic behaviour and work counts on each batch. The two baseline tickets and R-LATEST-V provide the NEUTRAL or GAIN evidence against v0.6.0 on each optimization’s own metric. Keep unrelated repairs in their own batch.
+
+## R-PERF-1 Headless regressions before final validation
+
+PR #9 entered the foundation under the owner’s integration exception. Resolve [every open P3b and paired result](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Start by tracing why middle Enter shapes six lines before the first painted revision on the migration and one on v0.6.0, with six by settlement on both. Separately profile log append. Keep the original absolute ceilings and qualify all cases with A/A and five alternating matched pairs.
 
 ## R-LATEST-V Final validation vs v0.6.0
 
 Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 
-The owner approves public API changes (including Kit's chrono → jiff transition, since RustUI directly pins chrono =0.4.45), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
+The owner approves public API changes (including any future change to the public chrono date types), toolchain changes, visuals/defaults, performance exceptions and the final real merge commit from r-latest to main. Main CI must also succeed before that merge. A performance exception cannot waive final validation or admit a regression. That merge replaces the transitional GPUI section of AGENTS.md with the ordinary-source rules for main and retires patch-only rules permanently.
 
 After final validation, complete Phase 1U before R-DOC, in the stage order above. For later upstream releases merge each next vendor-crates commit into its existing path with `-X subtree=<path>`.
 

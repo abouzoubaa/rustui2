@@ -1,18 +1,39 @@
 // RustUI G5-3d: fold results belong to a parsed tree, never to a paint.
 use super::{FoldRange, InputEdit, Range};
-use gpui_base::input::RopeExt as _;
 use ropey::Rope;
 use std::sync::Arc;
 use tree_sitter::{Node, Tree};
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
+struct Endpoint {
+    byte: usize,
+    row: usize,
+}
+
+impl Endpoint {
+    fn after_edit(self, edit: &InputEdit, is_start: bool) -> Option<Self> {
+        if self.byte < edit.start_byte || (!is_start && self.byte == edit.start_byte) {
+            Some(self)
+        } else if self.byte >= edit.old_end_byte {
+            Some(Self {
+                byte: self.byte - edit.old_end_byte + edit.new_end_byte,
+                row: self.row - edit.old_end_position.row + edit.new_end_position.row,
+            })
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 struct Record {
-    start: usize,
-    end: usize,
+    start: Endpoint,
+    end: Endpoint,
 }
 pub(crate) struct Cache {
     // Explicit edit revision; cloned Tree node addresses are not identities.
     revision: u64,
     records: Arc<Vec<Record>>,
+    text: Rope,
     pub(crate) ranges: Arc<Vec<FoldRange>>,
     pub(crate) visited: usize,
 }
@@ -27,30 +48,24 @@ fn touch(a: &Range<usize>, b: &Range<usize>) -> bool {
 }
 fn collect(node: Node<'_>, out: &mut Vec<Record>, visited: &mut usize) {
     *visited += 1;
-    if node
-        .end_position()
-        .row
-        .saturating_sub(node.start_position().row)
-        < 2
-    {
+    let start_row = node.start_position().row;
+    let end_row = node.end_position().row;
+    if end_row <= start_row {
         return;
     }
     out.push(Record {
-        start: node.start_byte(),
-        end: node.end_byte(),
+        start: Endpoint {
+            byte: node.start_byte(),
+            row: start_row,
+        },
+        end: Endpoint {
+            byte: node.end_byte(),
+            row: end_row,
+        },
     });
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         collect(child, out, visited);
-    }
-}
-fn map_point(p: usize, e: &InputEdit, start: bool) -> Option<usize> {
-    if p < e.start_byte || (!start && p == e.start_byte) {
-        Some(p)
-    } else if p >= e.old_end_byte {
-        Some(e.new_end_byte + p - e.old_end_byte)
-    } else {
-        None
     }
 }
 impl Cache {
@@ -68,6 +83,7 @@ impl Cache {
         {
             return Self {
                 revision,
+                text: text.clone(),
                 records: p.records.clone(),
                 ranges: p.ranges.clone(),
                 visited: 0,
@@ -81,19 +97,19 @@ impl Cache {
         let mut regions = Vec::new();
         let mut visited = 0;
         if incremental {
-            for r in previous.unwrap().records.iter() {
-                let mut mapped = Some(r.clone());
+            for &record in previous.unwrap().records.iter() {
+                let mut mapped = Some(record);
                 for e in edits {
-                    mapped = mapped.and_then(|r| {
+                    mapped = mapped.and_then(|record| {
                         Some(Record {
-                            start: map_point(r.start, e, true)?,
-                            end: map_point(r.end, e, false)?,
+                            start: record.start.after_edit(e, true)?,
+                            end: record.end.after_edit(e, false)?,
                         })
                     });
                 }
                 if let Some(r) = mapped
-                    && r.start <= r.end
-                    && r.end <= text.len()
+                    && r.start.byte <= r.end.byte
+                    && r.end.byte <= text.len()
                 {
                     records.push(r);
                 }
@@ -107,8 +123,8 @@ impl Cache {
             // not change (e.g. a pasted block with the same AST shape).
             let covered = previous.unwrap().records.iter().any(|r| {
                 edits.iter().any(|e| {
-                    (r.start >= e.start_byte && r.start < e.old_end_byte)
-                        || (r.end > e.start_byte && r.end < e.old_end_byte)
+                    (r.start.byte >= e.start_byte && r.start.byte < e.old_end_byte)
+                        || (r.end.byte > e.start_byte && r.end.byte < e.old_end_byte)
                 })
             });
             let row_edit = edits.iter().any(|e| {
@@ -119,12 +135,32 @@ impl Cache {
                 && !row_edit
                 && regions.is_empty()
                 && records.len() == previous.unwrap().records.len()
+                && records
+                    .iter()
+                    .zip(previous.unwrap().records.iter())
+                    .all(|(new, old)| {
+                        // Kit 0.12 looks beyond a node: text after its end and a paired
+                        // opening bracket on the first row determine the visible closer.
+                        let start = new.start.row;
+                        let end = new.end.row;
+                        !edits
+                            .iter()
+                            .any(|e| e.start_position.row == start || e.start_position.row == end)
+                            || super::fold_range_at(text, start, end, new.end.byte)
+                                == super::fold_range_at(
+                                    &previous.unwrap().text,
+                                    start,
+                                    end,
+                                    old.end.byte,
+                                )
+                    })
             {
                 // Node structure and every line coordinate are unchanged.
                 // Keep the exact fold vector; only byte anchors move for a
                 // later structural edit. No row lookups, sorting or new ranges.
                 return Self {
                     revision,
+                    text: text.clone(),
                     records: Arc::new(records),
                     ranges: previous.unwrap().ranges.clone(),
                     visited: 0,
@@ -175,27 +211,28 @@ impl Cache {
                     collect(child, &mut fresh, &mut visited);
                 }
             }
-            records.retain(|r| !expanded.iter().any(|a| touch(a, &(r.start..r.end))));
+            records.retain(|r| {
+                !expanded
+                    .iter()
+                    .any(|a| touch(a, &(r.start.byte..r.end.byte)))
+            });
             records.extend(fresh);
         }
-        records.sort_by_key(|r| {
-            (
-                text.offset_to_point(r.start).row,
-                r.start,
-                std::cmp::Reverse(r.end),
-            )
-        });
+        records.sort_by_key(|r| (r.start.row, r.start.byte, std::cmp::Reverse(r.end.byte)));
         let mut ranges = records
             .iter()
             .filter_map(|r| {
-                let start = text.offset_to_point(r.start).row;
-                let end = text.offset_to_point(r.end).row;
-                (end.saturating_sub(start) >= 2).then(|| FoldRange::new(start, end))
+                let start = r.start.row;
+                let end = r.end.row;
+                (end > start)
+                    .then(|| super::fold_range_at(text, start, end, r.end.byte))
+                    .flatten()
             })
             .collect::<Vec<_>>();
         ranges.dedup_by_key(|r| r.start_line);
         Self {
             revision,
+            text: text.clone(),
             records: Arc::new(records),
             ranges: Arc::new(ranges),
             visited,
@@ -247,6 +284,8 @@ mod tests {
         for next in [
             "// hello\nfn a() {\n let x = 1;\n}\nfn b() {\n let y = 2;\n}\n",
             "// hello\n// newline\nfn a() {\n let x = 1;\n}\nfn b() {\n let y = 2;\n}\n",
+            "// édition\r\nfn a() {\r\n let 名 = 1;\r\n}\r\nfn b() {\r\n let y = 2;\r\n}\r\n",
+            "// édition\r\n\r\nfn a() {\r\n let 名前 = 1;\r\n}\r\nfn b() {\r\n let y = 2;\r\n}\r\n",
             "// hi\nfn a() {\n if true {\n  let x = 1;\n }\n}\nfn b() {\n let y = 2;\n}\n",
             "// hi\nfn a() {\n let x = 1;\n}\nfn b() {\n let y = 2;\n}\n",
             "fn pasted() {\n loop {\n break;\n }\n}\n",
@@ -271,7 +310,7 @@ mod tests {
             );
             assert_eq!(
                 *result.ranges,
-                super::super::extract_fold_ranges(&tree),
+                super::super::extract_fold_ranges(&tree, &Rope::from(next)),
                 "{next}"
             );
             if next.starts_with("// hello\nfn") {
@@ -319,7 +358,7 @@ mod tests {
         );
         assert_eq!(
             *rename_cache.ranges,
-            super::super::extract_fold_ranges(&renamed_tree)
+            super::super::extract_fold_ranges(&renamed_tree, &Rope::from(renamed.as_str()))
         );
         assert!(
             Arc::ptr_eq(&rename_cache.ranges, &cache.ranges),
@@ -339,7 +378,10 @@ mod tests {
             &[e],
             1,
         );
-        assert_eq!(*result.ranges, super::super::extract_fold_ranges(&new));
+        assert_eq!(
+            *result.ranges,
+            super::super::extract_fold_ranges(&new, &Rope::from(next.as_str()))
+        );
         assert!(
             result.visited < cache.visited / 10,
             "only the affected function should be traversed"

@@ -122,5 +122,6 @@ primitive_max = 8
 backwards = 0
 
 [log]
-# P2-0 · exact visible-list row builds over 100 appends
-rows = 3361
+# P2-0 · exact row builds over 100 appends on the Fast 0.1.20 list layer
+# Byte-identical to fresh redraw in log_scene_pixels_match_full_redraw_through_layer_promotion.
+rows = 3300

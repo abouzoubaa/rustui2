@@ -125,6 +125,7 @@ pub(crate) fn test_atlas_hooks() -> anyhow::Result<()> {
         let renderer = crate::metal_renderer::MetalRenderer::new_headless(Default::default())?;
         let atlas = renderer.sprite_atlas();
         let size = gpui::size(gpui::DevicePixels(4), gpui::DevicePixels(4));
+        let _initial = atlas.damage_uploads(0);
         let key = gpui::AtlasKey::Svg(gpui::RenderSvgParams {
             path: "stage-g-upload-proof".into(),
             size,

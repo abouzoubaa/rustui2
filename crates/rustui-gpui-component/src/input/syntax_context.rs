@@ -111,7 +111,7 @@ impl SyntaxContextProvider for TreeSitterSyntaxContext {
             .is_none_or(|(cached_text, _)| cached_text != text)
         {
             note_syntax_context_probe(1);
-            let start = web_time::Instant::now();
+            let start = std::time::Instant::now();
             let mut progress = |_: &tree_sitter::ParseState| -> ControlFlow<()> {
                 if start.elapsed() > Self::PARSE_BUDGET {
                     ControlFlow::Break(())

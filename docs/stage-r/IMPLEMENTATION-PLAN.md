@@ -56,7 +56,7 @@ All 411 upstream commits since RustUI's pins (146 in GPUI Fast 0.1.15–0.1.20, 
 | Layout | Layout nodes and measured text kept between frames | R2 more likely deferred; Slint idea likely solved |
 | Telemetry and benches | Input-latency histograms, frame telemetry, instruction-count bench harness | P1M-02, P1M-03 and the R1 HUD reuse them |
 | Accessibility | AccessKit built in; visible-only clicks; LiveRegion; many disabled, focus and naming fixes | R5 re-scoped to audit and gaps; many RustUI patches likely solved upstream |
-| Dates | Kit calendar and Fast scheduler moved to jiff | Calendar becomes batch R-LATEST-6a; jiff is an owner decision |
+| Dates | Kit calendar and Fast scheduler moved to jiff | R-LATEST-6a retains public chrono dates and uses jiff internally |
 | gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | Zed-engine crates leave every supported graph before R-LATEST-V (macOS in R-LATEST-0, others in R-LATEST-7) |
 
 Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame scheduling (G5 patches vs CADisplayLink), the editor (fold caches, Enter cheap-first and visible-row reuse vs Kit's soft wrap, display-map versions and parse budgets), the calendar, right-to-left (Kit's global direction), and accessibility semantics. Note: the renderer redesign is tagged 0.1.18 and shipped with 0.1.19.
@@ -64,6 +64,8 @@ Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame schedu
 ## Phase details
 
 Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that closes the phase. Tickets marked (owner) stop for an owner decision before merging.
+
+Until MVP, add one line per new GPUI Fast or Kit release beyond 0.1.20 or 0.12.0 to [UPSTREAM-WATCH.md](UPSTREAM-WATCH.md), with its version, date and summary. Porting starts after MVP.
 
 ### Phase 0 — Repos and upstream data (done)
 
@@ -74,6 +76,8 @@ Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that 
 | R-PRE-2 | 37 vendor-crates branches (crates.io content), verified crate map (51 rows, 0 unexplained files), nearest-package overlap, two-merge ancestry dry run (3 and 5 conflicts vs 10 without ancestry). |
 
 ### Phase 1M — Baselines on v0.6.0 (measurement only, runs alongside Phase 1)
+
+Complete the six Phase 1M measurements in two tickets before R-LATEST-V, only when the Mac is free. Group P1M-01 through P1M-03 in the first ticket and P1M-04 through P1M-06 in the second.
 
 These give every later gate a v0.6.0 number. They change no GPUI code on main, so the patch-only rule is respected.
 
@@ -91,19 +95,25 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 
    - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
    - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
-   - **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
-   - **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
+   - **LEDGER-2b**: inventory group iii in R-LATEST-1. Inventory group iv in the batch that touches each wrapper file. Assign the component audit A–D and U-4…U-n family count to R-UNIFY U-0.
+   - **LEDGER-3**: each R-LATEST batch adds its tests and records their passing v0.6.0 baseline before porting. R-LATEST-V adds the consumer test crate and runs the release pipeline’s existing fresh external-consumer check.
+
+   Begin the pristine foundation after LEDGER-2a. Outstanding LEDGER-2b/3 work belongs in the migration PRs before the relevant areas can pass acceptance. A foundation checkpoint may contain verified imports and manifest wiring before compatibility work makes the workspace build. [Checkpoint details](latest/FOUNDATION.md).
 
 3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only, on every platform" check below and an unchanged public API snapshot (any difference needs owner approval). In the manifest-only commit, Base and Component switch `gpui_macros` to `gpui-fast-macros =0.1.20` and keep the inspector feature mapping. Build both with inspector enabled and in debug mode, and test a reflected StyledExt method through the inspector reflection API (L-0178).
-4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area.
-5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
-6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
-7. **R-LATEST-5 Accessibility, input, IME.** RustUI's accessibility patches (disabled states, focus, naming; many now fixed upstream) vs upstream accessibility focus, dead-key input, keyboard navigation and accessibility memory fixes; Arabic and Japanese IME checked.
-8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and jiff needs the owner. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
-9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
-10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. Then r-latest merges into main.
+4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area. Separate the whole-renderer result per scene from isolated per-area comparisons. An upstream equivalent needs its own qualified comparison plus behavior and visual parity. See the [native evidence and outstanding comparisons](latest/RENDERING.md).
+5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median. All [six release-source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) require equivalent live Fast 0.1.20 tests and the tagged controls.
 
-Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
+R-LATEST-2 rendering and R-LATEST-3 frame scheduling are implementation-complete. Their performance gates remain open. Run the deterministic Lab work budgets, warm headless bench and `scripts/check.sh --perf` on every porting ticket. Use the original v0.6.0 baseline for the headless comparison, with A/A first and five matched pairs, including typing. Reserve live GPU, energy and latency measurements for the quiet-Mac baseline tickets and R-LATEST-V, on a freshly restarted Mac on mains power with no other sessions or agents. Keep display qualification, A/A, five matched pairs, the 14.4 ms typing median and the ±3% thresholds. A performance ledger item stays open until its isolated comparison passes. [Measurement evidence](latest/RENDERING.md#r-latest-3-combined-measurement)
+
+6. **R-LATEST-4 Editor and text.** [Port and deterministic tests](latest/LEDGER.md#r-latest-4-editor-and-text). Exact typing and log budgets remain open. Include the plain CoreText Hebrew edge hit (L-0102), borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
+7. **R-LATEST-5 Accessibility, input, IME.** Restore RustUI’s list and tree semantics, disabled states and window-owned Tab traversal. Adopt Kit’s first eligible dialog child while retaining focus trapping, text delivery and restoration. Arabic and Japanese preedit and UTF-16 caret geometry are covered by an editor fixture. Complete the native input-source and candidate-panel check before acceptance. See the [accessibility and IME ledger](latest/LEDGER.md#r-latest-5-accessibility-input-and-ime).
+8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Reuse the shared root during idle and restore color-picker keyboard and hex editing. Round 2 retains fold endpoint rows and reduces copies during Fast scene batching. The Metal typing oracle matched text and caret state in both typing modes. The pixels differ from v0.6.0, so both exact typing gates (L-0202) and owner visual review remain open. Warm typing was neutral in round 2. The focused follow-up profiles [foreground shaping and scroll/log replay](latest/LEDGER.md#focused-foreground-and-renderer-profiles). Warm Total remains neutral and Immediate is inconclusive. The paired comparisons and P3b ceilings still gate acceptance. See the [native checks](latest/LEDGER.md#r-latest-6-widgets-theme-rtl-and-root). Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and the owner requires RustUI to keep chrono at its public boundary. The picker keeps Kit’s calendar grid and uses checked chrono navigation outside jiff’s range. Both chrono extrema and all four jiff-boundary transitions have test-window coverage. The [ordinary and extended calendar timing regressions](latest/KNOWN-FAILURES.md#calendar-timing-blockers-for-r-latest-v) block R-LATEST-V. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes. The owner must approve screen-oracle differences.
+9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
+10. **R-PERF-1 Headless regressions.** Resolve [all PR #9 performance blockers](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Begin with middle Enter’s shift from one to six shaping calls before first paint, with six by settlement on both versions, and profile log append separately. Prove all open rows with the original P3b ceilings, A/A and five alternating pairs. The owner’s foundation merge exception for PR #9 leaves these gates active.
+11. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. After main CI succeeds and the owner approves the validated migration, r-latest merges into main.
+
+Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. The owner chose the Kit minimum-relative slider step (L-0046) and a private chrono ↔ jiff boundary (L-0191). A binding containing an extreme chrono year keeps its value. The native workspace builds. The extreme-year keyboard regressions pass. The remaining [known failures](latest/KNOWN-FAILURES.md) still block final validation. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
 
 ### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
@@ -129,7 +139,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 5. Order: R-LATEST-V → R-UNIFY → R-DOC.
 6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
 
-**Component categories** (assigned per component in R-LATEST-LEDGER-2b):
+**Component categories** (assigned per component in R-UNIFY U-0):
 
 - **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
 - **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
@@ -138,7 +148,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Tickets:**
 
-- **U-0** — confirm the public API snapshot from LEDGER-2a still matches main; no code change.
+- **U-0** — complete the component audit and count the U-4…U-n families. Confirm the public API snapshot from LEDGER-2a still matches main; no code change.
 - **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
 - **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
 - **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
@@ -146,17 +156,6 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 - **U-Z** — closing check: re-run the GPUI Fast-only check on the macOS, Linux, Windows and wasm32 graphs (GPUI Fast's helper crates are allowed) and confirm the Zed-engine folders archived in R-LATEST-7 are still unused.
 
 **Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
-
-### Phase 2 — Upstream pipeline (needed before the first post-migration upstream release)
-
-1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
-2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
-3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
-4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
-5. **P2-05 Second-agent spec check** against the diff.
-6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
-7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
-8. **P2-08 MVP definition** written now (see Phase 10).
 
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
 
@@ -318,6 +317,17 @@ Also in Phase 9: **P9-UP** exposes new upstream Kit features through RustUI's pu
 2. **Rename** (owner): abouzoubaa/rustui → rustui0 first, then rustui2 → rustui (GitHub's old-name redirect ends on purpose).
 3. **Release** (owner): version and tag; crates.io only if RustUI is published there (the workspace is publish = false today).
 
+### Phase 2 — Upstream pipeline (after MVP)
+
+1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
+2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
+3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
+4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
+5. **P2-05 Second-agent spec check** against the diff.
+6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
+7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
+8. **P2-08 MVP definition** reviewed against the Phase 10 release.
+
 ## Traceability index
 
 Every item in both source files maps to a ticket here, or to the conditional or not-adopted lists with a reason. Pure background (Makepad facts, Robius maturity, decision history) is marked "reference".
@@ -429,7 +439,7 @@ Every item in both source files maps to a ticket here, or to the conditional or 
 | Fast 0.1.19: Windows partial redraw for software rendering | R-LATEST-7, reused by R6 |
 | Fast 0.1.15–16: layer caching retries, truncated text, list sizing, menu deadlocks, hover, native dragging, font smoothing, emoji fallback, OpenGL | R-LATEST-2, 4, 6, 7 |
 | Kit 0.12: editor features, spell-checking, faster DataTable, charts, Markdown caching, accessibility, keyboard navigation, popup positioning, Wry 0.57.3, Fast-only builds | R-LATEST-4/5/6; P9-UP exposes new features through RustUI's API after R-LATEST-V |
-| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; jiff is an owner decision |
+| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; the owner retained the public chrono API |
 | Kit 0.10: RTL layout, reduced motion, grapheme cursor, selection, completion menus, fewer table redraws, tab navigation | R-LATEST-5/6; B-04 uses reduced motion |
 | Kit 0.12 stable-Rust WASM builds | Web deferred; build time noted in P5-07 |
 | Upstream −1.53% instructions/frame claim | Not a RustUI result; only RustUI pairs count |
@@ -554,7 +564,7 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | # | Decision | When |
 | --- | --- | --- |
 | 1 | Batch gates on r-latest vs the final parity gate (temporary regressions allowed only on r-latest) | Before R-LATEST-0 |
-| 2 | chrono → jiff (Kit's calendar in 0.11 and GPUI Fast's scheduler), which changes RustUI's public API | R-LATEST-4 to 6 |
+| 2 | Interactive navigation of chrono dates beyond Kit’s jiff civil limits. Public chrono types are retained. | R-LATEST-4 to 6 |
 | 3 | Toolchain: rust-toolchain 1.100.1 vs workspace rust-version 1.98.0 vs upstream MSRV | R-LATEST-PLAN |
 | 4 | Every visual difference and default change found in Phase 1 | R-LATEST-6, R-LATEST-V |
 | 5 | The r-latest → main merge | R-LATEST-V |

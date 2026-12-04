@@ -4,7 +4,7 @@ use gpui::{
 };
 use smallvec::SmallVec;
 
-use gpui_base::{Toolbar as BaseToolbar, ToolbarGroup as BaseToolbarGroup};
+use gpui_base::{LogicalStyledExt as _, Toolbar as BaseToolbar, ToolbarGroup as BaseToolbarGroup};
 
 use crate::{Sizable, Size, StyleSized as _, StyledExt as _};
 
@@ -160,7 +160,7 @@ pub struct Toolbar {
     style: StyleRefinement,
     size: Size,
     disabled: bool,
-    right_to_left: bool,
+    right_to_left: Option<bool>,
     items: SmallVec<[ToolbarItem; 4]>,
 }
 
@@ -172,7 +172,7 @@ impl Toolbar {
             style: StyleRefinement::default(),
             size: Size::Small,
             disabled: false,
-            right_to_left: false,
+            right_to_left: None,
             items: SmallVec::new(),
         }
     }
@@ -184,9 +184,9 @@ impl Toolbar {
         self
     }
 
-    /// Lay out and navigate toolbar items in right-to-left order.
-    pub fn right_to_left(mut self, right_to_left: bool) -> Self {
-        self.right_to_left = right_to_left;
+    /// Override the layout direction for this toolbar.
+    pub fn right_to_left(mut self, value: bool) -> Self {
+        self.right_to_left = Some(value);
         self
     }
 
@@ -248,16 +248,22 @@ impl Sizable for Toolbar {
 }
 
 impl RenderOnce for Toolbar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let size = self.size;
         let items = self.items.into_iter().map(|item| item.into_element(size));
 
         BaseToolbar::new(self.id)
             .disabled(self.disabled)
-            .right_to_left(self.right_to_left)
-            .flex()
+            .flex_row_dir(cx)
+            .when_some(self.right_to_left, |bar, rtl| {
+                let bar = bar.right_to_left(rtl);
+                if rtl {
+                    bar.w_full().flex_row_reverse()
+                } else {
+                    bar.flex_row()
+                }
+            })
             .items_center()
-            .when(self.right_to_left, |this| this.w_full().flex_row_reverse())
             .flex_shrink_0()
             .map(|this| match size {
                 Size::XSmall => this.min_h_7().p_1().gap_1().text_xs(),

@@ -52,18 +52,26 @@ mod tracked_dialog {
     include!("../../../scripts/kit08_family_proofs/tests/tracked_dialog.rs");
 }
 
-mod slider_accessibility {
-    include!("../../../scripts/kit08_family_proofs/tests/slider_accessibility.rs");
-}
+#[path = "native_release_controls/slider_accessibility.rs"]
+mod slider_accessibility;
 
 mod resize_panel {
     include!("../../../scripts/kit08_family_proofs/tests/resize_panel.rs");
 }
 
-mod calendar_date_picker {
-    include!("../../../scripts/kit08_family_proofs/tests/calendar_date_picker.rs");
-}
+#[path = "native_release_controls/calendar_date_picker.rs"]
+mod calendar_date_picker;
 
 mod input_placeholder {
     include!("../../../scripts/kit08_family_proofs/tests/input_placeholder.rs");
+}
+
+#[path = "native_release_controls/root_overlays.rs"]
+mod root_overlays;
+
+#[path = "native_release_controls/select_rtl.rs"]
+mod select_rtl;
+
+mod toolbar_rtl {
+    include!("../../../scripts/kit08_family_proofs/tests/toolbar_rtl.rs");
 }
