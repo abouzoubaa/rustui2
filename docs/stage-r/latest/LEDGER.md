@@ -926,3 +926,37 @@ At the viewport checkpoint, both warm typing A/A controls qualified. Immediate m
 The sampled delimiter-close window contained 1,223 measured-key stack samples. Thirty-eight reached fold terminal-row classification, 28 reached Rope row-to-byte lookup from that work, and 10 reached conversion to an owned string. L-0170 reads the final row with one pair of boundaries and borrows contiguous Rope slices. Repeated row conversion and allocation are avoided on that path. The multi-chunk and UTF-8 test covers comment versus code suffixes and rejection of a mid-character endpoint.
 
 L-0202 also computes the mask and bounds in one primitive dispatch, applying the transform to both sprite kinds before intersection. `clipping_uses_transformed_sprite_bounds_for_overlap_and_replay` verifies culling, overlap order and scene replay. All 17 native rendering tests passed.
+
+#### Final matched headless comparisons
+
+Both versions used the pinned release build and the same P3b work, with G5 on and damage off. Five alternating pairs followed each identical-binary control. Typing and newline cases use milliseconds per key. Scroll and log use milliseconds per operation.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3555 → 0.3506 | -0.29%, -1.25%, +0.23%, -2.22%, -1.38% | -1.05%, -1.17%, -1.11%, -2.09%, -1.60% | NEUTRAL |
+| typing.total | 1.6578 → 1.6483 | +0.03%, -1.48%, -0.00%, -1.58%, -0.58% | +0.78%, -0.66%, -0.12%, -0.96%, +0.02% | NEUTRAL |
+| newline-end.immediate | 0.7728 → 0.7820 | +1.56%, +1.38%, +1.31%, +3.48%, -1.04% | +0.42%, +0.37%, +1.24%, +1.16%, -0.64% | INCONCLUSIVE |
+| newline-end.total | 3.2803 → 3.3872 | +2.81%, +2.27%, +2.25%, +3.88%, +1.31% | +2.47%, +1.64%, +2.03%, +2.43%, +1.47% | INCONCLUSIVE |
+| newline-middle.immediate | 0.8072 → 0.9198 | +12.60%, +13.03%, +12.64%, +14.07%, +14.74% | +11.71%, +11.75%, +12.04%, +12.57%, +13.23% | REGRESSION |
+| newline-middle.total | 4.0559 → 3.7917 | -6.08%, -6.96%, -7.88%, -6.51%, -4.38% | -6.20%, -6.49%, -6.59%, -6.18%, -5.90% | GAIN |
+| newline-start.immediate | 0.7380 → 0.7495 | +2.68%, +2.10%, +3.61%, -1.36%, +1.80% | +1.90%, +0.80%, +3.05%, -0.27%, +1.09% | INCONCLUSIVE |
+| newline-start.total | 3.0888 → 2.5101 | -19.10%, -19.27%, -18.17%, -20.97%, -18.41% | -17.89%, -18.14%, -18.65%, -18.33%, -18.03% | GAIN |
+| block-close.immediate | 0.8386 → 0.8931 | +9.75%, +5.96%, +6.55%, +4.56%, +5.44% | +5.38%, +5.09%, +5.83%, +6.06%, +5.28% | REGRESSION |
+| block-close.total | 15.1937 → 15.4811 | +2.22%, +1.88%, +1.58%, +1.39%, +2.23% | +2.60%, +1.53%, +0.62%, +2.28%, +1.22% | NEUTRAL |
+| string-close.immediate | 0.8560 → 0.9245 | +7.15%, +8.19%, +9.48%, +7.68%, +7.13% | +8.92%, +9.04%, +7.60%, +8.38%, +8.11% | REGRESSION |
+| string-close.total | 12.1902 → 12.2303 | +0.91%, +0.74%, +1.37%, +0.14%, +0.16% | +0.51%, +0.62%, +1.16%, +0.64%, +0.22% | NEUTRAL |
+| scroll | 0.1449 → 0.1505 | +3.08%, +3.62%, +3.65%, +4.05%, +3.90% | +4.04%, +3.68%, +4.27%, +4.47%, +3.90% | REGRESSION |
+| log | 0.5805 → 0.6055 | +3.54%, +4.25%, +3.64%, +4.72%, +6.05% | +3.81%, +3.88%, +3.83%, +4.64%, +6.06% | REGRESSION |
+
+- typing-warm tag, 1 A/A attempts, largest deltas 1.45%, unqualified rows: none.
+- typing-warm branch, 1 A/A attempts, largest deltas 0.38%, unqualified rows: none.
+- typing-newline tag, 1 A/A attempts, largest deltas 1.67%, unqualified rows: none.
+- typing-newline branch, 1 A/A attempts, largest deltas 2.78%, unqualified rows: none.
+- typing-edit-matrix tag, 1 A/A attempts, largest deltas 2.54%, unqualified rows: none.
+- typing-edit-matrix branch, 2 A/A attempts, largest deltas 3.29%, 1.98%, unqualified rows: none.
+- scroll tag, 1 A/A attempts, largest deltas 1.79%, unqualified rows: none.
+- scroll branch, 1 A/A attempts, largest deltas 1.02%, unqualified rows: none.
+- log tag, 1 A/A attempts, largest deltas 0.07%, unqualified rows: none.
+- log branch, 1 A/A attempts, largest deltas 0.51%, unqualified rows: none.
+
+P3b absolute ceilings remain in force. No performance ledger item closed.

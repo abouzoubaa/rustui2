@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Retain fold endpoint rows and the editor highlighting viewport during updates, and avoid cloning paint operations for Fast scene batches.
+- Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
 
 - Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
 

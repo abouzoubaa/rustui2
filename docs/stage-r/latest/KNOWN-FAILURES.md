@@ -167,6 +167,12 @@ Warm headless typing exceeds the original baseline in all five pairs after A/A q
 
 ### R-LATEST-6 round 2
 
-The fold-cache-only comparison put Total typing below the tag in all five qualified pairs while Immediate still regressed. With viewport reuse and the typed scene batches, both warm typing timers then qualified as NEUTRAL in all five pairs. The edit matrix, scroll and log still require comparison on the final source. [Round 2 ledger](LEDGER.md#r-latest-6-round-2-cpu-investigation)
+The fold-cache-only comparison put Total typing below the tag in all five qualified pairs while Immediate still regressed. With viewport reuse and the typed scene batches, both warm typing timers then qualified as NEUTRAL in all five pairs. The final comparisons preserved neutral warm typing. [Round 2 ledger](LEDGER.md#r-latest-6-round-2-cpu-investigation)
 
 The cross-version Metal typing oracle compared the initial frame, first painted revision and settled frame for each of 200 scripted keys, in both borrowed-text and copy-text modes. Each mode matched all 401 text hashes and caret states. All 401 RGBA hashes per mode differed, including the initial frame. The owner’s pixel prerequisite is unmet and both exact-count gates stay unchanged.
+
+Qualified paired regressions remain in `newline-middle.immediate`, `block-close.immediate`, `string-close.immediate`, `scroll`, `log`. The inconclusive rows are `newline-end.immediate`, `newline-end.total`, `newline-start.immediate`. [Five-pair results and controls](LEDGER.md#final-matched-headless-comparisons)
+
+The reviewed code checkpoint’s `scripts/check.sh` finished in source CI with 1,920 passed, 4 failed and 7 ignored. Both extreme-year calendar tests and the two exact typing workloads reproduced their known failures. Both typing modes counted 223 frames, 451 views, 4,045 layout nodes and 6,760 prepaints. All nine injected-work controls rejected the extra work. Native release source verification passed. [Source CI](https://github.com/abouzoubaa/rustui2/actions/runs/47260855719)
+
+The unchanged branch P3b ceiling check exited 1 with REGRESSION. Qualified ceiling misses remain for middle-of-file Enter Immediate, end-of-file Enter Immediate and Total, block-close Total, string-close Immediate, scroll and log. Block-close Immediate exceeded the A/A control and was excluded from the ceiling verdict. Its separate five-pair comparison qualified and regressed.
