@@ -2966,8 +2966,21 @@ impl TextSelection {
         cx: &mut App,
         callback: impl Fn(&mut App) + 'static,
     ) -> Subscription {
+        Self::observe_touch_selection_activity(window, cx, move |_, cx| callback(cx))
+    }
+
+    /// Observe whether the window has a touch selection without reading its
+    /// geometry or subscribing a rendered overlay to ordinary caret changes.
+    #[doc(hidden)]
+    pub fn observe_touch_selection_activity(
+        window: &Window,
+        cx: &mut App,
+        callback: impl Fn(bool, &mut App) + 'static,
+    ) -> Subscription {
         let state = WindowSelectionState::acquire(window.window_handle().window_id(), cx);
-        cx.observe(&state, move |_, cx| callback(cx))
+        cx.observe(&state, move |state, cx| {
+            callback(state.read(cx).touch.active, cx)
+        })
     }
 
     /// Returns the selection a long press made, laid out for its handles and

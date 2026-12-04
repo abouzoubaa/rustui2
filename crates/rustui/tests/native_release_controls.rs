@@ -65,3 +65,6 @@ mod calendar_date_picker;
 mod input_placeholder {
     include!("../../../scripts/kit08_family_proofs/tests/input_placeholder.rs");
 }
+
+#[path = "native_release_controls/root_overlays.rs"]
+mod root_overlays;

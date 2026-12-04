@@ -1010,6 +1010,10 @@ impl NotificationList {
         cx.notify();
     }
 
+    pub(crate) fn is_empty(&self) -> bool {
+        self.notifications.is_empty()
+    }
+
     pub fn notifications(&self) -> Vec<Entity<Notification>> {
         self.notifications
             .iter()
