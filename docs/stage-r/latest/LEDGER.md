@@ -831,3 +831,21 @@ The [Fast and Kit API report](public-api/reports/R-LATEST-4.txt) is relative to 
 L-0202 retains the exact 3,300-row log gate after the 141-frame Metal parity test. The injected operation increased row builds to 3,333 and was rejected. All performance ledger items remain open for the deferred measurements. [Failure inventory](KNOWN-FAILURES.md#r-latest-5-accessibility-input-and-ime)
 
 The public RustUI snapshot gate passes. The Fast/Kit API report matches the [R-LATEST-4 report](public-api/reports/R-LATEST-4.txt) byte for byte.
+
+## R-LATEST-6 widgets, theme, RTL and Root
+
+| Items | Implementation and evidence |
+| --- | --- |
+| L-0202, Kit Root and WindowState | Omit the deferred notification surface while its list is empty. Fast can then splice an unrelated dirty editor or input while reusing the surrounding retained tree. Depend on the list through the first push and final removal. The touch overlay's observer invalidates it only for actual touch activity and the transition back to idle. `first_toast_mounts_repositions_on_resize_and_last_toast_unmounts` and `touch_edit_menu_mounts_after_long_press_and_closes_after_copy` pass on both revisions. Idle matches the tag. The two typing modes still fail their exact-count budgets. [Current counts](KNOWN-FAILURES.md#r-latest-6-widgets-theme-rtl-and-root) |
+| L-0227, RustUI color picker | Retain RustUI's single keyboard stop for the trigger, mode strip and each HSLA row. Kit still paints the controls and handles their pointer and accessibility semantics. Swatch selection returns focus to the trigger before the popup disappears. Deferred popover focus skips a later explicit focus change. Both original locale-switch and HSLA/hex regressions pass on v0.6.0 and latest. |
+| L-0041–L-0042, L-0205, resize | Keep the first movement and missed-release fixes already ported in the foundation. Native controls exercise the real resize handle. |
+| L-0044–L-0047, L-0206, sliders | Keep the ported endpoint and no-track guards and the owner-approved minimum-relative snapping. The existing RustUI and native release slider tests exercise pointer, keyboard and accessibility value changes. |
+| L-0057–L-0063, L-0215–L-0216, select | Keep RustUI's committed title, disabled confirmation, trailing affordance and automatic width coverage. The native popup alignment control exercises a widened menu from the keyboard in both directions. |
+| L-0076, L-0218, placeholder | Keep the native palette and accessibility description assertions. |
+| L-0078–L-0079, L-0106, L-0108–L-0109, L-0225–L-0226, anchored popup | Keep the existing anchor movement, scrolling, owner teardown and Escape coverage. |
+| L-0084, L-0219, toolbar | Use the existing native arrow-order control on the real Kit toolbar and retain the RustUI toolbar's RTL control. |
+| L-0092–L-0094, L-0220, menus | Keep the latest menu actions, popup confirmation and focus restoration under the existing menu lifecycle tests. Verify both theme appearances with the composited menu test. |
+
+The native behavior checks exercise the current Fast/Kit source. Keep the historical exact-replay fixtures on v0.6.0. The legacy select-title fixture still requests the older 0.7.3 vendor tree, and two legacy slider subtests request flat manifest paths absent at the tag. Their original failures are recorded as historical fixture gaps. The live select and slider tests exercise the corresponding behaviors directly. The earlier viewport and modal focus tests remain active.
+
+L-0197 and L-0202 keep the Lab log oracle behind RustUI’s macOS test-support feature. PR #8’s native preflight flagged a direct Lab dev-dependency on `gpui-fast-apple`. The Lab now uses the same CoreText and independent Metal renderer factory through a hidden RustUI test context. The only removed lockfile edge was the Lab’s direct reference, which restores the existing release notice binding. The unchanged dependency-boundary guard and native release preflight pass, including all 1,000 vendor origins.

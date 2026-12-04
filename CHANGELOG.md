@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore locale-safe color-picker focus and editing, and reuse inactive Kit window layers during typing and idle.
+
 - Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
 
 - Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.
