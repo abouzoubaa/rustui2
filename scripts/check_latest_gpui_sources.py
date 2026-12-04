@@ -16,6 +16,10 @@ PINS = ROOT / "scripts/data/latest-owned-imports.json"
 VERSIONS = {**{f"gpui-fast{suffix}": "0.1.20" for suffix in
                ("", "-platform", "-macos", "-apple", "-macros")},
             **{name: "0.12.0" for name in ("gpui-base", "gpui-component", "gpui-kit-assets")}}
+RETIRED_MIRRORS = {
+    f"crates/rustui-gpui{suffix}" for suffix in ("", "-linux", "-web", "-wgpu", "-windows")
+}
+BASELINE = "b9a7a5040188eb7ff44677c3e7476fdb8022e594"
 
 
 def git(*args):
@@ -83,6 +87,20 @@ def check_import(row, cache):
     print(f"{name} {version}: verified ancestry, archive and {len(actual)} imported files", flush=True)
 
 
+def archive_path(path):
+    archived = f"archive/pre-fast/{path}"
+    if (ROOT / path).exists():
+        raise ValueError(f"{path}: retired GPUI mirror still exists in crates/")
+    original = git("rev-parse", f"{BASELINE}:{path}")
+    indexed = git("write-tree", f"--prefix={archived}/")
+    if original != indexed:
+        raise ValueError(f"{archived}: file names, bytes or modes differ from v0.6.0")
+    git("diff-files", "--quiet", "--", archived)
+    if git("ls-files", "--others", "--", archived):
+        raise ValueError(f"{archived}: unexpected untracked files")
+    return archived
+
+
 def main():
     rows = imports()
     with tempfile.TemporaryDirectory(prefix="rustui-gpui-origins-") as temp:
@@ -92,10 +110,11 @@ def main():
     for path, vendor in OWNED_VENDOR_COPIES.items():
         if path in migrated:
             continue
-        mismatches, count = compare_trees(ROOT / path, ROOT / vendor)
+        mirror = archive_path(path) if path in RETIRED_MIRRORS else path
+        mismatches, count = compare_trees(ROOT / mirror, ROOT / vendor)
         if mismatches:
-            raise ValueError(f"{path}: unchanged owned mirror differs from {vendor}: {mismatches}")
-        print(f"{path}: {count} files match {vendor}")
+            raise ValueError(f"{mirror}: unchanged mirror differs from {vendor}: {mismatches}")
+        print(f"{mirror}: {count} files match {vendor}")
     return 0
 
 
