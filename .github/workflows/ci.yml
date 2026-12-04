@@ -222,28 +222,37 @@ jobs:
           rustup toolchain install
           rustc -vV
       - name: Verify the locked platform dependency graphs
+        id: linux-graph
         run: python scripts/check_platform_dependency_graphs.py
+      - name: Run the same native window controls at v0.6.0
+        if: ${{ !cancelled() && steps.linux-graph.outcome == 'success' }}
+        run: |
+          git fetch --depth 1 origin tag v0.6.0
+          baseline="$(git rev-parse 'v0.6.0^{commit}')"
+          test "$baseline" = b9a7a5040188eb7ff44677c3e7476fdb8022e594
+          worktree="$RUNNER_TEMP/rustui-v060-linux"
+          git -C "$GITHUB_WORKSPACE" worktree add --detach "$worktree" "$baseline"
+          trap 'rm -f "$worktree/crates/rustui/tests/linux_platform.rs"; git -C "$GITHUB_WORKSPACE" worktree remove "$worktree"' EXIT
+          cp crates/rustui/tests/linux_platform.rs "$worktree/crates/rustui/tests/linux_platform.rs"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/rustui-v060-linux-target"
+          cd "$worktree"
+          status=0
+          bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" wayland --features gpui_platform/wayland,gpui_platform/x11 || status=$?
+          bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" x11 --features gpui_platform/wayland,gpui_platform/x11 || status=$?
+          exit "$status"
       - name: Build the Linux workspace
+        if: ${{ !cancelled() && steps.linux-graph.outcome == 'success' }}
         id: linux-build
         run: cargo build --workspace --all-targets --locked --offline
       - name: Test the Linux workspace
+        if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
         run: xvfb-run -a cargo test --workspace --locked --offline --no-fail-fast
       - name: Draw a window on the default Wayland backend
         if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
-        run: |
-          export XDG_RUNTIME_DIR="$(mktemp -d)"
-          weston --backend=headless-backend.so --socket=rustui-wayland --idle-time=0 --log="$RUNNER_TEMP/weston.log" &
-          weston_pid=$!
-          trap 'kill "$weston_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/weston.log"' EXIT
-          for attempt in {1..50}; do
-            if [[ -S "$XDG_RUNTIME_DIR/rustui-wayland" ]]; then break; fi
-            sleep 0.2
-          done
-          test -S "$XDG_RUNTIME_DIR/rustui-wayland"
-          env -u DISPLAY WAYLAND_DISPLAY=rustui-wayland timeout 300 cargo test -p rustui --test linux_platform --locked --offline -- --ignored
+        run: bash scripts/run-linux-platform-window.sh wayland
       - name: Build and draw a window with the optional X11 backend
         if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
-        run: env -u WAYLAND_DISPLAY xvfb-run -a timeout 300 cargo test -p rustui --features x11 --test linux_platform --locked --offline -- --ignored
+        run: bash scripts/run-linux-platform-window.sh x11 --features x11
 
   windows:
     if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
@@ -254,17 +263,21 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
-      - name: Enable long paths for this runner's Git checkout
-        run: git config --global core.longpaths true
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          lfs: true
-          persist-credentials: false
-          # NTFS cannot check out the colon in these historical HIG image names.
-          sparse-checkout: |
-            /*
-            !/hig/**/*:*.png
-          sparse-checkout-cone-mode: false
+      - name: Materialize the Windows-compatible paths from the exact revision
+        shell: bash
+        run: |
+          git init
+          git config --local core.longpaths true
+          git config --local core.autocrlf false
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth 1 origin "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git update-ref --no-deref HEAD "$GITHUB_SHA"
+          git lfs install --local
+          git lfs fetch origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:scripts/materialize_windows_ci_checkout.py" |
+            python - "$GITHUB_WORKSPACE" "$GITHUB_SHA"
+          git lfs checkout
       - name: Install the repository toolchain
         id: windows-toolchain
         run: |
@@ -283,16 +296,18 @@ jobs:
           if ($commit -ne 'b9a7a5040188eb7ff44677c3e7476fdb8022e594') { throw 'v0.6.0 commit mismatch' }
           git worktree add --no-checkout --detach $baseline $commit
           try {
-            @('/*', '!/hig/**/*:*.png') | git -C $baseline sparse-checkout set --no-cone --stdin
-            git -C $baseline reset --hard HEAD
+            git lfs fetch origin $commit
+            python scripts/materialize_windows_ci_checkout.py $baseline $commit
             Push-Location $baseline
             try {
+              git lfs checkout
+              $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'rustui-v060-windows-target'
               cargo test -p gpui-fast-windows --lib --locked --offline
             } finally {
               Pop-Location
             }
           } finally {
-            git worktree remove $baseline
+            git worktree remove --force $baseline
           }
       - name: Build the Windows workspace
         if: ${{ !cancelled() && steps.windows-toolchain.outcome == 'success' }}

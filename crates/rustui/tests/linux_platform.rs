@@ -1,6 +1,8 @@
 #![cfg(target_os = "linux")]
 
-use gpui::{AppContext as _, Context, IntoElement, Render, Window, WindowOptions, div};
+use gpui::{
+    AppContext as _, Context, IntoElement, ParentElement as _, Render, Window, WindowOptions, div,
+};
 use std::{cell::Cell, rc::Rc};
 
 struct WindowContents(Rc<Cell<bool>>);

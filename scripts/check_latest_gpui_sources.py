@@ -95,7 +95,7 @@ def archive_path(path):
     indexed = git("write-tree", f"--prefix={archived}/")
     if original != indexed:
         raise ValueError(f"{archived}: file names, bytes or modes differ from v0.6.0")
-    git("diff-files", "--quiet", "--", archived)
+    git("diff", "--quiet", "--", archived)
     if git("ls-files", "--others", "--", archived):
         raise ValueError(f"{archived}: unexpected untracked files")
     return archived
