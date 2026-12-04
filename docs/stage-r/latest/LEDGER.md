@@ -1081,4 +1081,4 @@ P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt an
 | L-0242 | Windows Lab uses `GetProcessTimes` for process user and kernel CPU. Unix keeps `getrusage`. | `process_cpu_counts_both_user_and_system_without_sleep_wall_time` passes on Windows. |
 | L-0243 | Windows links the Lab without macOS's `dlsym` event driver. A direct request for that diagnostic path fails explicitly. | `macos_native_input_is_rejected_on_windows` passes on Windows. |
 
-Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows test runner compiles the exact release source in temporary worktrees with that test dependency supplied separately. [Windows loader failures](KNOWN-FAILURES.md#r-latest-7-native-platforms)
+Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows runner supplies that dependency and embeds the release's application manifest for Common Controls v6 when linking the test executable in its temporary worktree. The upstream assertions run unchanged. [Windows loader failures](KNOWN-FAILURES.md#r-latest-7-native-platforms)

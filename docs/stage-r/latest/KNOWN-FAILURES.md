@@ -15,7 +15,7 @@ The Windows workspace build and tests pass on hosted Windows Server 2025. The Wi
 | Tagged Fast 0.1.14 library controls | The linked test executable exits `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) before running tests on both Server 2022 and Server 2025. | L-0238, L-0239 |
 | Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exits with the same loader error on Server 2025. Interactive DirectX pixel parity and first paint after idle remain pending. | L-0238, L-0239 |
 
-The native loader findings block PR #11’s merge. The workspace test results do not validate the two separate Fast executables.
+The prior native loader failures block PR #11 until both Fast test executables pass. Both releases import `TaskDialogIndirect`. The scratch test link now embeds each release's application manifest for Common Controls v6. [Windows API requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-taskdialogindirect)
 
 ## Resolved calendar library tests
 

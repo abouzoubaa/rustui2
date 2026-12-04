@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Fast's Windows unit tests with their missing test-only dependency."""
+"""Exercise Fast's Windows unit tests with a native application's link inputs."""
 import argparse
 import os
 from pathlib import Path
@@ -10,6 +10,24 @@ import tempfile
 import tomllib
 
 from materialize_windows_ci_checkout import git, materialize
+
+
+def configure_test_link(root, package):
+    # TaskDialogIndirect is imported from Common Controls v6. Use the manifest
+    # already shipped with the corresponding Fast release for this executable.
+    manifest = root / "crates/rustui-gpui-fast/resources/windows/gpui.manifest.xml"
+    if not manifest.is_file():
+        raise ValueError("the native Fast application manifest is required")
+    build_script = root / package / "build.rs"
+    source = build_script.read_text(encoding="utf-8")
+    start = "fn main() {\n"
+    if source.count(start) != 1:
+        raise ValueError("unexpected Windows build script structure")
+    options = (
+        '    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");\n'
+        f'    println!(r#"cargo:rustc-link-arg=/MANIFESTINPUT:{manifest}"#);\n'
+    )
+    build_script.write_text(source.replace(start, start + options, 1), encoding="utf-8")
 
 
 def prepare(root, version):
@@ -30,6 +48,7 @@ def prepare(root, version):
     upstream_manifest.write_text(
         text + f'\n[target.\'cfg(target_os = "windows")\'.dependencies.serde_json]\nversion = "={serde_json}"\n'
     )
+    configure_test_link(root, package)
 
     root_manifest = root / "Cargo.toml"
     text = root_manifest.read_text()
