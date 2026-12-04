@@ -94,9 +94,18 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
                     .count();
                 let unsplit =
                     std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() == Ok("1");
-                assert_eq!(rounded_blue, if unsplit { 1 } else { 5 });
+                let cached =
+                    std::env::var("RUSTUI_DIAGNOSTIC_CACHED_ROUNDED").as_deref() == Ok("1");
+                assert_eq!(rounded_blue, if unsplit || cached { 1 } else { 5 });
 
                 let image = metal.render_scene_to_image(scene, extent).unwrap();
+                if cached {
+                    let uploaded = metal.cached_rounded_geometry_count();
+                    assert!(uploaded > 0, "the opaque interior pass must run");
+                    let replayed = metal.render_scene_to_image(scene, extent).unwrap();
+                    assert!(replayed.as_raw() == image.as_raw(), "cached replay changed pixels");
+                    assert_eq!(metal.cached_rounded_geometry_count(), uploaded);
+                }
                 let pixel = |x: u32, y: u32| {
                     image
                         .get_pixel((x as f32 * scale) as u32, (y as f32 * scale) as u32)
@@ -152,7 +161,14 @@ fn rounded_split_and_unsplit_match_in_light_dark_and_scroll() {
         ] {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", probe])
-                .env("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED", mode)
+                .env(
+                    "RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED",
+                    if mode == "1" { "1" } else { "0" },
+                )
+                .env(
+                    "RUSTUI_DIAGNOSTIC_CACHED_ROUNDED",
+                    if mode == "cached" { "1" } else { "0" },
+                )
                 .env("RUSTUI_RENDER_PROOF_IMAGES", &dir)
                 .output()
                 .unwrap();
@@ -177,9 +193,10 @@ fn rounded_split_and_unsplit_match_in_light_dark_and_scroll() {
     };
     let split = capture("0");
     let unsplit = capture("1");
+    let cached = capture("cached");
     std::fs::remove_dir(dir).unwrap();
     assert!(
-        split == unsplit,
+        split == unsplit && split == cached,
         "rounded geometry changed the rendered pixels"
     );
 }

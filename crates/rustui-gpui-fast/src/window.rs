@@ -5450,7 +5450,14 @@ impl Window {
         static UNSPLIT_ROUNDED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
             std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() == Ok("1")
         });
-        if quad.corner_radii != Corners::default() && *UNSPLIT_ROUNDED {
+        static CACHED_ROUNDED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+            cfg!(target_os = "macos")
+                && std::env::var("RUSTUI_DIAGNOSTIC_CACHED_ROUNDED").as_deref() == Ok("1")
+        });
+        if quad.corner_radii != Corners::default()
+            && (*UNSPLIT_ROUNDED
+                || (*CACHED_ROUNDED && quad.background.as_solid().is_some_and(|c| c.is_opaque())))
+        {
             self.next_frame.scene.insert_primitive(quad);
             return;
         }
