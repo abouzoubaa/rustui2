@@ -61,5 +61,17 @@ class DrawFirstTests(unittest.TestCase):
         self.assertNotIn('window.draw(',body) # never draw while editor entity is borrowed
         adapter=(ROOT/'crates/rustui-gpui-component/src/highlighter/input_adapter.rs').read_text()
         self.assertIn('if gpui::fast_draw_first_enabled() || text.len() > SYNC_PARSE_MAX_BYTES',adapter)
-        self.assertIn('!highlighter.borrow().text().eq(&text_for_apply)',adapter)
+        worker = adapter[adapter.index('let requested = revision.get();'):
+                         adapter.index('parse_task.borrow_mut().replace(task);')]
+        revision_gate = 'if revision.get() != requested {\n                    return;\n                }'
+        text_gate = 'if !syntax.text().eq(&text_for_apply) {\n                        return;\n                    }'
+        self.assertLess(worker.index('})\n                .await;'), worker.index(revision_gate))
+        self.assertLess(worker.index(revision_gate), worker.index(text_gate))
+        for mutation in ('fold_cache.replace(folds)', 'pending.borrow_mut().clear()',
+                         'syntax.apply_background_tree', 'state.apply_highlighter_fold_candidates_quiet'):
+            self.assertLess(worker.index(text_gate), worker.index(mutation))
+        self.assertIn('self.revision.set(self.revision.get().wrapping_add(1))', adapter)
+        for method, end in (('fn update(', 'fn update_batch('), ('fn update_batch(', 'fn styles(')):
+            edit = adapter[adapter.index(method):adapter.index(end)]
+            self.assertLess(edit.index('self.record_edit('), edit.index('self.finish_update('))
 if __name__=='__main__':unittest.main()

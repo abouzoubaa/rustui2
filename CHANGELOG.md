@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Restore locale-safe color-picker focus and editing, and reuse inactive Kit window layers during typing and idle.
+- Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
 
 - Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
 

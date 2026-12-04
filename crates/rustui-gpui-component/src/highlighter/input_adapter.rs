@@ -191,17 +191,17 @@ impl TreeSitterInputHighlighter {
                 if revision.get() != requested {
                     return;
                 }
-                let ranges = folds
-                    .as_ref()
-                    .map(|c| c.ranges.as_ref().clone())
-                    .unwrap_or_default();
-                fold_cache.replace(folds);
-                pending.borrow_mut().clear();
                 let _ = entity.update(cx, |state, cx| {
                     let mut syntax = highlighter.borrow_mut();
                     if !syntax.text().eq(&text_for_apply) {
                         return;
                     }
+                    let ranges = folds
+                        .as_ref()
+                        .map(|c| c.ranges.as_ref().clone())
+                        .unwrap_or_default();
+                    fold_cache.replace(folds);
+                    pending.borrow_mut().clear();
                     let same = state.highlighter_visible_range().is_some_and(|visible| {
                         colors
                             .as_ref()
@@ -628,6 +628,72 @@ mod fold_end_tests {
 mod worker_parity_tests {
     use super::*;
     use gpui::{AppContext as _, TestAppContext};
+
+    #[gpui::test]
+    fn stale_worker_cannot_publish_syntax_or_folds(cx: &mut TestAppContext) {
+        assert!(gpui::fast_draw_first_enabled());
+        cx.update(crate::init);
+        let window = cx.add_empty_window();
+        let original = "fn original() {\n    let value = 1;\n}\n";
+        let replacement = "fn replacement() {\n    if true {\n        let value = 2;\n    }\n}\n";
+
+        for latest in [original, replacement] {
+            let editor = window.update(|window, app| app.new(|cx| EditorState::new(window, cx)));
+            let mut adapter = TreeSitterInputHighlighter::new("rust");
+            let latest_text = Rope::from(latest);
+            window.update(|w, app| {
+                editor.update(app, |state, cx| {
+                    state.set_value(latest, w, cx);
+                    adapter.update(None, &Rope::from(original), true, w, cx);
+                    // Let the old worker finish while the new parse is still unscheduled.
+                    // When the bytes match, an edit and undo have superseded its revision.
+                    // With different bytes, exercise the separate text check directly.
+                    if latest == original {
+                        adapter.record_edit(None);
+                        adapter
+                            .inner
+                            .borrow_mut()
+                            .edit_tree(None, &Rope::from(replacement));
+                        adapter.record_edit(None);
+                    }
+                    adapter.inner.borrow_mut().edit_tree(None, &latest_text);
+                });
+            });
+            window.run_until_parked();
+            assert!(adapter.inner.borrow().tree().is_none());
+            assert!(adapter.fold_cache.borrow().is_none());
+            window.update(|_, app| assert!(editor.read(app).fold_candidates().is_empty()));
+
+            window.update(|w, app| {
+                editor.update(app, |_, cx| {
+                    adapter.finish_update(false, &latest_text, true, w, cx)
+                })
+            });
+            window.run_until_parked();
+            let mut fresh = SyntaxHighlighter::new("rust");
+            assert!(fresh.update(None, &latest_text, None));
+            let expected_tree = fresh.tree().unwrap();
+            let expected_folds = extract_fold_ranges(expected_tree, &latest_text);
+            assert!(!expected_folds.is_empty());
+            let syntax = adapter.inner.borrow();
+            assert_eq!(syntax.text(), &latest_text);
+            assert_eq!(
+                syntax.tree().unwrap().root_node().to_sexp(),
+                expected_tree.root_node().to_sexp(),
+            );
+            assert_eq!(
+                adapter
+                    .fold_cache
+                    .borrow()
+                    .as_ref()
+                    .unwrap()
+                    .ranges
+                    .as_slice(),
+                expected_folds
+            );
+            window.update(|_, app| assert_eq!(editor.read(app).fold_candidates(), expected_folds));
+        }
+    }
 
     // L-0161–L-0165. Use the actual editor adapter, executor, injected Rust
     // ranges and viewport resolver for a replacement, undo and stale worker.
