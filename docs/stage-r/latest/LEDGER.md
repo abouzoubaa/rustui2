@@ -1068,3 +1068,13 @@ Separate 6,000-operation Samply captures of ordinary navigation sampled 160.5, 2
 ### R-LATEST-6a headless acceptance
 
 P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt and failed six workload ceilings. Warm typing Total was neutral over five pairs. Warm Immediate, start Enter Immediate, end Enter Immediate and Total, and scroll remain inconclusive. Middle Enter Immediate regressed 12.39% CPU and 12.14% wall p10, while middle Enter Total gained 6.20% CPU and 6.23% wall p10. [R-PERF-1 blockers](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v)
+
+### R-LATEST-7 native platforms
+
+| Ledger | Disposition | Verification |
+| --- | --- | --- |
+| L-0237 | Linux uses Fast's Wayland backend by default. Opt into Fast's X11 backend with `cargo run -p rustui-playground --features rustui/x11`. | Hosted workspace tests and compositor smoke tests open and draw a window using each backend. |
+| L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | Hosted Windows runs the upstream library controls. Interactive DirectX pixel parity remains pending. |
+| L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | Hosted Windows compares the tagged frame controls and runs the current Fast library tests. Interactive first paint after idle remains pending. |
+| L-0240 | Move five unused Zed-engine mirrors into `archive/pre-fast/crates/`. | Compare all 262 tracked paths, bytes and modes to the frozen v0.6.0 tree and run the locked platform graph guard. |
+| L-0241 | Select all with GPUI's `secondary-a` in the affected grid, color-picker and stale-rendering tests. This sends Cmd-A on macOS and Ctrl-A on Linux and Windows. | Keep the original assertions in the full hosted and local RustUI suites. |

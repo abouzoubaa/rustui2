@@ -2,6 +2,12 @@
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
+## R-LATEST-7 native platforms
+
+The first Ubuntu workspace build succeeded. Its 15 RustUI library failures were in editable-grid selection and commit, color-picker hex editing, and stale rendering after a text edit. These fixtures sent Cmd-A to the Linux keymap. L-0241 now sends the host's select-all chord and retains their assertions. Exact-head confirmation is pending.
+
+Git for Windows rejected 17 tracked historical HIG image paths with colons. The Windows checkout excludes exactly those images. All Rust, Cargo, fixture and vendored paths remain available. Interactive Windows pixel and first-frame evidence remains pending while hosted tests exercise the platform library.
+
 ## Resolved calendar library tests
 
 Both original extreme-year tests now pass. The v0.6.0 keyboard fixture also passed the inward steps and the four jiff boundary transitions in a detached test worktree. The table retains the previous failures.
