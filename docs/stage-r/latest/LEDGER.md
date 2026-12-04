@@ -1073,12 +1073,12 @@ P3b passed at v0.6.0. The branch qualified every A/A row on the first attempt an
 
 | Ledger | Disposition | Verification |
 | --- | --- | --- |
-| L-0237 | Linux uses Fast's Wayland backend by default. Opt into Fast's X11 backend with `cargo run -p rustui-playground --features rustui/x11`. | Hosted workspace tests and compositor smoke tests open and draw a window using each backend. |
-| L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | Hosted Windows runs the upstream library controls. Interactive DirectX pixel parity remains pending. |
-| L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | Hosted Windows compares the tagged frame controls and runs the current Fast library tests. Interactive first paint after idle remains pending. |
+| L-0237 | Linux uses Fast's Wayland backend by default. Opt into Fast's X11 backend with `cargo run -p rustui-playground --features rustui/x11`. | The hosted workspace suite passes. On both versions, each backend opens and draws a native window. |
+| L-0238 | Fast 0.1.20 supplies the Windows software partial-redraw planner. | PENDING. The linked Fast test executables fail at startup. Interactive DirectX pixel parity remains pending. |
+| L-0239 | Fast 0.1.20 supplies the Windows first-frame local wake. | PENDING. The linked Fast test executables fail at startup. Interactive first paint after idle remains pending. |
 | L-0240 | Move five unused Zed-engine mirrors into `archive/pre-fast/crates/`. | Compare all 262 tracked paths, bytes and modes to the frozen v0.6.0 tree and run the locked platform graph guard. |
-| L-0241 | Send GPUI's host select-all shortcut in the grid, color-picker and stale-rendering tests. The Playground document-start check sends Cmd-Up on macOS and Ctrl-Home on Linux and Windows. | The unchanged Linux RustUI library assertions pass. The Playground assertions now pass in the hosted Linux workspace. |
-| L-0242 | Windows Lab uses `GetProcessTimes` for process user and kernel CPU. Unix keeps `getrusage`. | Keep the same process CPU assertions. The Windows test performs enough work for the coarser platform clock. |
-| L-0243 | Windows links the Lab without macOS's `dlsym` event driver. A direct request for that diagnostic path fails explicitly. | Windows library tests assert that unsupported requests fail. Native process CPU accounting remains active. |
+| L-0241 | Send GPUI's host select-all shortcut in the grid, color-picker and stale-rendering tests. The Playground document-start check sends Cmd-Up on macOS and Ctrl-Home on Linux and Windows. | The original assertions pass in both hosted workspace suites. |
+| L-0242 | Windows Lab uses `GetProcessTimes` for process user and kernel CPU. Unix keeps `getrusage`. | `process_cpu_counts_both_user_and_system_without_sleep_wall_time` passes on Windows. |
+| L-0243 | Windows links the Lab without macOS's `dlsym` event driver. A direct request for that diagnostic path fails explicitly. | `macos_native_input_is_rejected_on_windows` passes on Windows. |
 
-Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows test runner uses exact copies of the two releases in temporary worktrees, supplies their missing manifest edge, and checks both locks offline. No shipping manifest or vendor file is changed.
+Fast's published Windows manifests omit the `serde_json` dependency used by their own native test modules. The Windows test runner compiles the exact release source in temporary worktrees with that test dependency supplied separately. [Windows loader failures](KNOWN-FAILURES.md#r-latest-7-native-platforms)

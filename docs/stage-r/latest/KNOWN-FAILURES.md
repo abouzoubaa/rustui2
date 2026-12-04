@@ -6,9 +6,16 @@ The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 an
 
 The first Ubuntu build succeeded with 15 RustUI library failures. All 1,470 library tests passed once the fixtures selected all with the host keymap. The Playground test `f0_tab_switch_keeps_rows_and_editor_text_and_caret` then failed with “editor text was not retained” under the macOS document-start shortcut. The fixture now sends Ctrl-Home on Linux and Windows. The next hosted Linux workspace test run passed with the original assertions.
 
-Tagged and current X11 window controls passed. Weston’s headless backend exposed no `wl_seat` on either revision. The Wayland control now launches Weston inside Xvfb with an input seat and starts the RustUI process with `DISPLAY` unset. Weston connected with an input seat. The fixture then asked for a primary display, which Wayland does not designate in either Fast version. The fixture now checks that there is at least one native output before opening and drawing a window. The updated control is pending.
+The Linux workspace build and tests pass. Both Wayland and X11 controls open and draw a native window on the tag and the R-LATEST-7 branch. The Wayland fixture runs Weston inside Xvfb for an input seat and starts RustUI with `DISPLAY` unset. It checks for a native output because neither Fast version designates a primary Wayland display.
 
-Git for Windows rejected 17 historical HIG image paths with colons. Exact-revision materialization now excludes only those images and preserves NTFS protections. The next native build exposed the Lab's `getrusage` calls on Windows. L-0242 supplies native process CPU accounting. Fast's Windows test manifests use `serde_json` without declaring it. The runner supplies that edge to scratch test copies of the tagged and current packages. The Windows Server 2022 loader then returned `STATUS_ENTRYPOINT_NOT_FOUND` for the tagged Fast test executable. The job now runs on hosted Windows Server 2025. The current Windows workspace advanced past CPU sampling and failed linking the optional macOS event driver’s `dlsym`. The driver now rejects calls on Windows without changing process CPU accounting. Interactive Windows pixel and first-frame evidence remains pending.
+The Windows workspace build and tests pass on hosted Windows Server 2025. The Windows Lab counts kernel and user CPU through `GetProcessTimes` (L-0242), and rejects requests for the macOS-only native-event driver (L-0243). These paths have passing Windows tests.
+
+| Pending Windows check | First error | Ledger |
+| --- | --- | --- |
+| Tagged Fast 0.1.14 library controls | The linked test executable exits `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) before running tests on both Server 2022 and Server 2025. | L-0238, L-0239 |
+| Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exits with the same loader error on Server 2025. Interactive DirectX pixel parity and first paint after idle remain pending. | L-0238, L-0239 |
+
+The native loader findings block PR #11’s merge. The workspace test results do not validate the two separate Fast executables.
 
 ## Resolved calendar library tests
 
