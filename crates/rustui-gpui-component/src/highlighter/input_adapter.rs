@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     cell::RefCell,
     ops::{Range, RangeInclusive},
     rc::Rc,
@@ -431,9 +432,13 @@ fn fold_range_for_node(node: tree_sitter::Node, text: &Rope) -> Option<FoldRange
 }
 
 fn fold_range_at(text: &Rope, start: usize, end: usize, end_byte: usize) -> Option<FoldRange> {
-    let start_line = text.get_line(start, LineType::LF)?.to_string();
-    let end_line = text.get_line(end, LineType::LF)?.to_string();
+    let start_line = Cow::from(text.get_line(start, LineType::LF)?);
+    if end >= text.len_lines(LineType::LF) {
+        return None;
+    }
     let line_start = text.line_to_byte_idx(end, LineType::LF);
+    let line_end = text.line_to_byte_idx(end + 1, LineType::LF);
+    let end_line = Cow::from(text.slice(line_start..line_end));
     let rest = end_line.get(end_byte.checked_sub(line_start)?..)?;
     if closes_opened_bracket(&start_line, &end_line) || has_code_after(rest) {
         (end - start >= 2).then(|| FoldRange::new(start, end))
@@ -629,6 +634,21 @@ mod fold_end_tests {
         assert_eq!(visible("f(", ") // done", 1), 2);
         assert_eq!(visible("select", "end; more()", 3), 2);
         assert_eq!(visible("select", "end; // done", 3), 3);
+    }
+
+    #[test]
+    fn fold_end_visibility_survives_rope_chunks_and_utf8() {
+        let filler = "é".repeat(4096);
+        let source = format!("select\r\nbody\r\nend; // {filler}\r\n");
+        let text = Rope::from(source.as_str());
+        assert!(text.get_line(2, LineType::LF).unwrap().as_str().is_none());
+        let end = source.find("end;").unwrap() + "end".len();
+        assert_eq!(fold_range_at(&text, 0, 2, end).unwrap().end_line, 3);
+        assert!(fold_range_at(&text, 0, 2, source.find('é').unwrap() + 1).is_none());
+
+        let source = format!("select\r\nbody\r\nend; {filler}()");
+        let text = Rope::from(source.as_str());
+        assert_eq!(fold_range_at(&text, 0, 2, end).unwrap().end_line, 2);
     }
 }
 
