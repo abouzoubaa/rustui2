@@ -400,6 +400,68 @@ fn deferred_layer_replay_preserves_each_painted_quads_owner_and_revision() {
 }
 
 #[test]
+fn mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay() {
+    use gpui::{Bounds, ContentMask, Quad, ScaledPixels, Underline};
+
+    let bounds = Bounds::new(
+        point(ScaledPixels(0.), ScaledPixels(0.)),
+        size(ScaledPixels(32.), ScaledPixels(32.)),
+    );
+    let mask = ContentMask { bounds };
+    let quad = |color| Quad {
+        bounds,
+        content_mask: mask,
+        background: rgb(color).into(),
+        ..Default::default()
+    };
+    let mut painted = Scene::default();
+    painted.insert_primitive(quad(0x123456));
+    painted.push_layer(bounds);
+    painted.insert_primitive(Underline {
+        order: 0,
+        pad: 0,
+        bounds,
+        content_mask: mask,
+        color: rgb(0xf81731).into(),
+        thickness: ScaledPixels(1.),
+        wavy: false.into(),
+    });
+    painted.pop_layer();
+    painted.insert_primitive(Quad {
+        bounds: Bounds::new(
+            point(ScaledPixels(16.), ScaledPixels(0.)),
+            size(ScaledPixels(16.), ScaledPixels(32.)),
+        ),
+        ..quad(0x328a57)
+    });
+    painted.finish();
+
+    let mut replayed = Scene::default();
+    replayed.replay(0..painted.len(), &painted);
+    replayed.finish();
+    for scene in [&painted, &replayed] {
+        assert_eq!(
+            scene
+                .batches()
+                .map(|batch| batch.label())
+                .collect::<Vec<_>>(),
+            ["quads (1)", "underlines (1)", "quads (1)"]
+        );
+    }
+
+    let viewport = size(DevicePixels(32), DevicePixels(32));
+    let render = |scene| {
+        gpui_apple::metal_renderer::MetalHeadlessRenderer::new()
+            .unwrap()
+            .render_scene_to_image(scene, viewport)
+            .unwrap()
+    };
+    let original = render(&painted);
+    assert_ne!(original.get_pixel(4, 4), original.get_pixel(20, 4));
+    assert_eq!(original, render(&replayed));
+}
+
+#[test]
 fn declared_editor_row_invalidates_on_style_only_changes() {
     use gpui::{StrikethroughStyle, TextRun, TextSystem, UnderlineStyle, WindowTextSystem, font};
     use std::sync::Arc;
