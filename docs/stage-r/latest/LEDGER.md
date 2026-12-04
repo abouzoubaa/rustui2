@@ -973,6 +973,65 @@ The frozen tag and reviewed branch binaries recorded 180 Enters at each position
 
 All 20 counter runs per version and case built two frames before the current revision was painted. Both versions performed six uncached-shaping calls by settlement for middle Enter and string close. Block close performed eight → ten by settlement. Middle Enter display-map and layout samples were 100.3 → 99.9 µs/key before the first paint. Middle Enter CPU after first paint through settlement fell from 3.355 to 2.966 ms/key in the instrumented capture.
 
+| Middle Enter sampled cost (µs/key) | Through first paint, tag → branch | First paint through settlement, tag → branch |
+| --- | ---: | ---: |
+| Foreground edit | 11.7 → 18.9 | Below the displayed resolution |
+| Syntax/parser | 418.9 → 361.8 | 1,821.1 → 1,475.7 |
+| Prepaint/draw | 140.1 → 185.7 | 369.1 → 310.9 |
+| Primitive paint/replay | 122.9 → 162.9 | 458.0 → 503.9 |
+| Display map/layout | 100.3 → 99.9 | 193.0 → 225.6 |
+| Shaping | 33.6 → 75.9 | 71.9 → 32.3 |
+
+Allocation leaf samples were sparse and cannot establish an allocation regression. The separate scroll wheel-operation capture attributed 14.7 → 16.7 µs/operation to paint and replay, including 4.1 → 5.6 µs on layer and replay call stacks. The separate log append capture attributed 12.2 → 15.2 µs/operation to replay. These sampled costs identify where to look. They are separate from the uninstrumented P3b and five-pair verdicts.
+
 The separate scroll and log profiles found extra work in the glyph layer’s `Scene::pop_layer` and `push_to_batch` stacks. L-0202 borrows the original operation stream during pending-layer emission so the already-owned primitive supplies its typed batch and provenance. All 17 native rendering tests passed, including scroll replay. The Lab’s 141-frame independent Metal full-redraw log comparison passed.
 
-The shape-input trace identified two newly exposed source rows and three gutter labels in the first-frame portion of middle Enter. Block and string close each added two first-frame source rows and two labels. The same syntax font can have several shaping runs because the boundaries prevent cross-style ligatures. L-0202 keeps those runs and inserts the covered ASCII text into CoreText once per line. The native `ascii_source_runs_match_incremental_core_text_insertion` test compares glyph IDs, positions, byte indices and layout metrics against incremental insertion. Non-ASCII text keeps its existing insertion path. The focused timing results are still pending.
+The shape-input trace identified two newly exposed source rows and three gutter labels in the first-frame portion of middle Enter. Block and string close each added two first-frame source rows and two labels. The same syntax font can have several shaping runs because the boundaries prevent cross-style ligatures. L-0202 keeps those runs and inserts the covered ASCII text into CoreText once per line. The native `ascii_source_runs_match_incremental_core_text_insertion` test compares glyph IDs, positions, byte indices and layout metrics against incremental insertion. Non-ASCII text keeps its existing insertion path. All 18 native rendering tests, all three stale-worker tests and the independent Lab log redraw test passed after both changes.
+
+#### Focused P3b ceilings
+
+The v0.6.0 gate passed. On the migration, `scripts/check.sh --perf` exited 1. Scroll qualified within its ceilings. Two qualified rows exceeded both unchanged ceilings:
+
+| Workload | Measured CPU / ceiling (ms) | Measured wall p10 / ceiling (ms) |
+| --- | ---: | ---: |
+| String close Immediate | 0.8857 / 0.8524 | 0.8151 / 0.7778 |
+| Log append | 0.5970 / 0.5880 | 0.5529 / 0.5398 |
+
+Middle Enter Immediate, Middle Enter Total and block-close Immediate had CPU A/A deltas of +4.69%, +4.96% and +4.18%. The unchanged gate returned the qualified regressions before a retry and left those rows unqualified in P3b. The separate paired comparisons qualify each arm independently.
+
+#### Focused matched headless comparisons
+
+The frozen v0.6.0 and focused branch releases used the original workloads and paired settings with G5 on, damage off and the Mac on mains power. Five alternating pairs followed the identical-binary controls. Timing is per key for typing and per operation for scroll and log.
+
+| Case | CPU ms, v0.6.0 → branch | CPU change in each pair | Wall p10 change in each pair | Verdict |
+| --- | ---: | --- | --- | --- |
+| typing.immediate | 0.3547 → 0.3458 | -2.91%, +1.17%, -4.43%, -4.18%, -0.47% | -2.47%, -1.71%, -2.07%, -2.39%, -1.72% | INCONCLUSIVE |
+| typing.total | 1.6668 → 1.6369 | -1.58%, -0.02%, -1.88%, -2.37%, -0.75% | -0.81%, -0.77%, -0.65%, -1.05%, -0.71% | NEUTRAL |
+| newline-end.immediate | 0.7720 → 0.7764 | -0.12%, +0.43%, -0.38%, +3.43%, +4.72% | -0.28%, -0.42%, -0.84%, +2.21%, +0.76% | INCONCLUSIVE |
+| newline-end.total | 3.2773 → 3.3413 | +2.39%, +1.95%, +0.58%, +2.76%, +2.34% | +0.43%, +1.17%, +1.62%, +2.64%, +0.80% | NEUTRAL |
+| newline-middle.immediate | 0.8044 → 0.9167 | +15.28%, +11.52%, +13.90%, +13.87%, +11.82% | +11.80%, +11.75%, +12.08%, +12.78%, +12.50% | REGRESSION |
+| newline-middle.total | 3.9994 → 3.7484 | -6.14%, -7.89%, -7.02%, -6.14%, -7.76% | -7.05%, -7.22%, -7.06%, -6.36%, -7.52% | GAIN |
+| newline-start.immediate | 0.7377 → 0.7490 | +2.28%, +1.51%, +0.71%, +0.25%, +1.66% | +0.65%, +0.86%, -0.07%, -0.38%, +1.20% | NEUTRAL |
+| newline-start.total | 3.0779 → 2.4898 | -18.14%, -19.18%, -19.61%, -20.03%, -18.44% | -18.67%, -19.10%, -19.24%, -19.09%, -18.93% | GAIN |
+| scroll | 0.1458 → 0.1488 | +1.56%, +2.86%, +0.56%, +2.18%, +2.44% | +1.72%, +3.41%, +1.17%, +2.60%, +2.31% | INCONCLUSIVE |
+| log | 0.5752 → 0.6004 | +3.50%, +4.72%, +3.18%, +4.39%, +5.00% | +3.44%, +5.02%, +4.08%, +4.20%, +4.51% | REGRESSION |
+
+- typing-warm, tag: A/A 1.29%, all rows qualified.
+- typing-warm, branch: A/A 0.89%, all rows qualified.
+- typing-newline, tag: A/A 3.44% then 1.33%, all rows qualified.
+- typing-newline, branch: A/A 3.45% then 1.59%, all rows qualified.
+- scroll, tag: A/A 0.27%, all rows qualified.
+- scroll, branch: A/A 0.37%, all rows qualified.
+- log, tag: A/A 0.52%, all rows qualified.
+- log, branch: A/A 0.47%, all rows qualified.
+
+Pending at checkpoint: `typing-edit-matrix` (3/5 pairs complete).
+
+Delimiter A/A qualified on both versions (largest deltas 1.41% on the tag and 1.49% on the branch). 3/5 matched pairs finished before the time limit. The incomplete matrix has no verdict.
+
+| Partial delimiter comparison | CPU changes | Wall p10 changes |
+| --- | --- | --- |
+| block-close.immediate | +3.78%, +1.54%, +7.09% | +3.72%, +3.74%, +5.16% |
+| block-close.total | +1.28%, +0.09%, +2.43% | +2.09%, +0.39%, +1.05% |
+| string-close.immediate | +4.87%, +4.47%, +6.46% | +7.80%, +7.27%, +8.63% |
+| string-close.total | -0.74%, -0.92%, +0.46% | -1.01%, -0.68%, +0.66% |
