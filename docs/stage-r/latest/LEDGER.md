@@ -1041,3 +1041,11 @@ Delimiter A/A qualified on both versions (largest deltas 1.41% on the tag and 1.
 L-0191 retains the public `Binding<Option<chrono::NaiveDate>>`. Base uses jiff where a date is representable and switches to checked chrono arithmetic outside that range. The same Kit picker, grid, labels, focus and selection handlers serve both. The wide-date event carries the previous committed date so a late event cannot replace a newer owner value. No timestamp or time-zone conversion enters the date-only path.
 
 The untouched v0.6.0 date-picker group passed all 27 tests. In the detached tag worktree, the existing keyboard fixture also passed inward moves at both chrono limits and all four transitions at the equivalent jiff boundaries. The original live extreme-year tests remain in place. Branch coverage adds round trips at the jiff limits, month paging to an extended leap day, cancellation, clearing and pointer selection at the chrono maximum.
+
+| Ledger | Disposition | Evidence |
+| --- | --- | --- |
+| L-0017, L-0191 | Adapted. Kit consumes civil jiff dates where representable. Chrono supplies the rest of the same picker’s navigation. | Tagged key fixture and live inward, boundary, pointer, cancellation, clear and round-trip tests. |
+| L-0034, L-0049 | Retained on Kit 0.12. Plain Kit calendars keep their jiff date limits. The RustUI date-only bridge opts into extended navigation. | Library tests and native controls retain keyboard preview, confirmation, range cancellation and disabled-day matching. |
+| L-0050, L-0051, L-0055 | Retained. Use the existing Kit month headings, RTL grid and popup alignment. | `calendar_mirrors_week_month_and_year_positions` and both native multi-month controls. Visual sign-off remains with the owner. |
+| L-0052 | Ported the 38 French and Arabic weekday and month translations from v0.6.0 into Kit’s catalog. | The native catalog test verifies the same lookup used by Kit for all 38 entries on the tag and the branch. |
+| L-0053, L-0054 | Retained the accessible trigger and RustUI locale week rules and date formatting. | `rtl_multi_month_navigation_and_date_picker_accessibility_are_exposed`, `trigger_name_defaults_to_visible_label_and_stays_stable_for_selected_values`, and `calendar_uses_locale_week_rules_and_date_format`. |

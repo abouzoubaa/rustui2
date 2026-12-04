@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries.
+- Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries, and restore French and Arabic calendar labels.
 
 - Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
 

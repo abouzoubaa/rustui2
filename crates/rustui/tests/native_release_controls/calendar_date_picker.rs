@@ -141,3 +141,70 @@ fn calendar_multi_month_count_stays_within_date_limits(cx: &mut TestAppContext) 
         window.draw(cx).clear(cx);
     });
 }
+
+#[test]
+fn calendar_catalog_has_french_and_arabic_months_and_weekdays() {
+    let months = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    for (locale, weekdays, expected_months) in [
+        (
+            "fr",
+            ["di", "lu", "ma", "me", "je", "ve", "sa"],
+            [
+                "janvier",
+                "février",
+                "mars",
+                "avril",
+                "mai",
+                "juin",
+                "juillet",
+                "août",
+                "septembre",
+                "octobre",
+                "novembre",
+                "décembre",
+            ],
+        ),
+        (
+            "ar",
+            ["ح", "ن", "ث", "ر", "خ", "ج", "س"],
+            [
+                "يناير",
+                "فبراير",
+                "مارس",
+                "أبريل",
+                "مايو",
+                "يونيو",
+                "يوليو",
+                "أغسطس",
+                "سبتمبر",
+                "أكتوبر",
+                "نوفمبر",
+                "ديسمبر",
+            ],
+        ),
+    ] {
+        let keys = (0..7)
+            .map(|weekday| format!("Calendar.week.{weekday}"))
+            .chain(months.map(|month| format!("Calendar.month.{month}")));
+        for (key, expected) in keys.zip(weekdays.into_iter().chain(expected_months)) {
+            assert_eq!(
+                gpui_component::_rust_i18n_try_translate(locale, &key).as_deref(),
+                Some(expected),
+                "{locale} {key}"
+            );
+        }
+    }
+}
