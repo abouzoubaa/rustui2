@@ -5988,6 +5988,7 @@ dependencies = [
  "libc",
  "rustui",
  "rustui-playground",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
