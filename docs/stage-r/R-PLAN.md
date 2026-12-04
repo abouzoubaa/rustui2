@@ -134,6 +134,8 @@ Each batch requires a passing full build, passing area and ledger tests, and evi
 
 PR #9 entered the foundation under the owner’s integration exception. Resolve [every open P3b and paired result](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Start by tracing why middle Enter shapes six lines before the first painted revision on the migration and one on v0.6.0, with six by settlement on both. Separately profile log append. Keep the original absolute ceilings and qualify all cases with A/A and five alternating matched pairs.
 
+R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ticket platform head. The two exact typing-work budgets retain their original counts until pixel, text and caret parity is demonstrated and the owner approves a change.
+
 ## R-PERF-2 Calendar navigation before final validation
 
 Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Calendar timing evidence](latest/LEDGER.md#r-latest-6a-calendar-timing)
