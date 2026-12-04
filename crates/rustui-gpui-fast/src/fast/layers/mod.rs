@@ -161,6 +161,19 @@ impl Window {
         self.fast_layers.layers.clear();
         self.refresh();
     }
+
+    /// The last frame painted or replayed a retained list.
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn painted_list_layer_for_test(&self) -> bool {
+        self.fast_layers.layers.iter().any(|(id, layer)| {
+            layer.rows.list
+                && matches!(
+                    policy::last_decision(self, id),
+                    Some(policy::Decision::Repaint | policy::Decision::Composite)
+                )
+        })
+    }
 }
 
 /// `Window::paint_layer`'s body: a layer over `bounds`, the device pixels the

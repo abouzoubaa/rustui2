@@ -5735,6 +5735,7 @@ dependencies = [
 name = "rustui-lab"
 version = "0.6.0"
 dependencies = [
+ "gpui-fast-apple",
  "gpui-pre-bench-metrics",
  "libc",
  "rustui",
