@@ -960,3 +960,17 @@ Both versions used the pinned release build and the same P3b work, with G5 on an
 - log branch, 1 A/A attempts, largest deltas 0.51%, unqualified rows: none.
 
 P3b absolute ceilings remain in force. No performance ledger item closed.
+
+#### Focused foreground and renderer profiles
+
+The frozen tag and reviewed branch binaries recorded 180 Enters at each position with Samply at 2,000 Hz. The built-in `HEADLESS_NEWLINE_INTERVAL` bounds cover dispatch through the first painted current revision. The interval from that revision to settlement uses the same key’s Total timer. Separate scratch builds added the same timestamps to delimiter and scene fixtures. The app binaries’ UUIDs matched the local LLVM symbols. Samply’s symbol collection stalled after the tag capture wrote its raw profile. A branch capture overlapped the older profiler process and its log was discarded. The replacement used one recorder and offline symbol resolution.
+
+| Key | Draw-root CPU before first frame, tag → branch (sampled µs/key) | Shaping before first frame (sampled µs/key) | Uncached-shaping calls before first frame (exact counts) |
+| --- | ---: | ---: | ---: |
+| Enter middle | 374.2 → 503.2 | 33.6 → 75.9 | 1 → 6 |
+| Block close | 395.5 → 445.7 | 37.8 → 56.7 | 1 → 5 |
+| String close | 411.5 → 466.1 | 43.3 → 98.7 | 1 → 5 |
+
+All 20 counter runs per version and case built two frames before the current revision was painted. Both versions performed six uncached-shaping calls by settlement for middle Enter and string close. Block close performed eight → ten by settlement. Middle Enter display-map and layout samples were 100.3 → 99.9 µs/key before the first paint. Middle Enter CPU after first paint through settlement fell from 3.355 to 2.966 ms/key in the instrumented capture.
+
+The separate scroll and log profiles found extra work in the glyph layer’s `Scene::pop_layer` and `push_to_batch` stacks. L-0202 borrows the original operation stream during pending-layer emission so the already-owned primitive supplies its typed batch and provenance. All 17 native rendering tests passed, including scroll replay. The Lab’s 141-frame independent Metal full-redraw log comparison passed.
