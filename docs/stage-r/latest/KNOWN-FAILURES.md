@@ -2,6 +2,21 @@
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
+## R-LATEST-7 native platforms
+
+The first Ubuntu build succeeded with 15 RustUI library failures. All 1,470 library tests passed once the fixtures selected all with the host keymap. The Playground test `f0_tab_switch_keeps_rows_and_editor_text_and_caret` then failed with “editor text was not retained” under the macOS document-start shortcut. The fixture now sends Ctrl-Home on Linux and Windows. The next hosted Linux workspace test run passed with the original assertions.
+
+The Linux workspace build and tests pass. Both Wayland and X11 controls open and draw a native window on the tag and the R-LATEST-7 branch. The Wayland fixture runs Weston inside Xvfb for an input seat and starts RustUI with `DISPLAY` unset. It checks for a native output because neither Fast version designates a primary Wayland display.
+
+The Windows workspace build and tests pass on hosted Windows Server 2025. The Windows Lab counts kernel and user CPU through `GetProcessTimes` (L-0242), and rejects requests for the macOS-only native-event driver (L-0243). These paths have passing Windows tests.
+
+| Resolved Windows check | First error | Ledger |
+| --- | --- | --- |
+| Tagged Fast 0.1.14 library controls | The linked test executable exits `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) before running tests on both Server 2022 and Server 2025. | L-0238, L-0239 |
+| Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exited with the same loader error on Server 2025. | L-0238, L-0239 |
+
+Both suites pass after the scratch test link embeds each release's application manifest for `TaskDialogIndirect` in Common Controls v6. Interactive DirectX pixel parity and first paint after idle remain PENDING. The relevant test requires an interactive desktop and was ignored in hosted CI. [Windows API requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-taskdialogindirect)
+
 ## Resolved calendar library tests
 
 Both original extreme-year tests now pass. The v0.6.0 keyboard fixture also passed the inward steps and the four jiff boundary transitions in a detached test worktree. The table retains the previous failures.

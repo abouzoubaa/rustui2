@@ -6,14 +6,9 @@ exclude = [
     "crates/rustui-gpui-fast-macos",
     "crates/rustui-gpui-fast-platform",
     "crates/rustui-gpui-fast",
-    "crates/rustui-gpui",
     "crates/rustui-gpui-base",
     "crates/rustui-gpui-component",
     "crates/rustui-gpui-kit-assets",
-    "crates/rustui-gpui-linux",
-    "crates/rustui-gpui-web",
-    "crates/rustui-gpui-wgpu",
-    "crates/rustui-gpui-windows",
 ]
 members = [
     "crates/rustui",

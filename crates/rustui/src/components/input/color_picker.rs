@@ -1608,7 +1608,7 @@ mod rendered_locale_tests {
             window.focus_next(app);
             let _ = window.draw(app);
         });
-        window.simulate_keystrokes("cmd-a");
+        window.simulate_keystrokes("secondary-a");
         window.simulate_input("#FF");
         window.simulate_keystrokes("enter");
         window.update(|window, app| {
@@ -1646,7 +1646,7 @@ mod rendered_locale_tests {
                 "#FF"
             );
         });
-        window.simulate_keystrokes("cmd-a");
+        window.simulate_keystrokes("secondary-a");
         window.simulate_input("#FF");
         window.simulate_keystrokes("escape");
         window.update(|window, app| {
@@ -1664,7 +1664,7 @@ mod rendered_locale_tests {
             window.focus(&focus, app);
             let _ = window.draw(app);
         });
-        window.simulate_keystrokes("cmd-a");
+        window.simulate_keystrokes("secondary-a");
         window.simulate_input("#00FF00");
         window.update(|window, app| {
             let _ = window.draw(app);
@@ -1674,7 +1674,7 @@ mod rendered_locale_tests {
             );
             assert_eq!(owner.read(app).component().color, Some(external));
         });
-        window.simulate_keystrokes("cmd-a");
+        window.simulate_keystrokes("secondary-a");
         window.simulate_input("#FF0000");
         window.update(|window, app| {
             let _ = window.draw(app);
