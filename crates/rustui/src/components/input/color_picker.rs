@@ -73,6 +73,7 @@ fn set_picker_open(
 
 struct RetainedColorPicker {
     state: gpui::Entity<ColorPickerState>,
+    mode_focus: gpui::FocusHandle,
     writer: ColorWriterSlot,
     disabled: bool,
 }
@@ -323,6 +324,7 @@ impl ColorPickerView {
     fn render_popup(
         &self,
         state: &gpui::Entity<ColorPickerState>,
+        mode_focus: gpui::FocusHandle,
         context: &mut RenderContext<'_>,
         selector: &ButtonStyleSelector,
     ) -> AnyElement {
@@ -407,8 +409,7 @@ impl ColorPickerView {
             .child(
                 div()
                     .id("color-picker-mode-keyboard")
-                    .focusable()
-                    .tab_stop(true)
+                    .track_focus(&mode_focus)
                     .on_key_down(move |event, _, cx| {
                         if event.prefer_character_input
                             || event.keystroke.is_ime_in_progress()
@@ -431,8 +432,10 @@ impl ColorPickerView {
                             .segmented()
                             .keyboard_managed_by_parent()
                             .selected_index(displayed_tab)
-                            .on_click(move |index: &usize, _, cx| {
+                            .on_click(move |index: &usize, window, cx| {
                                 if let Some(logical) = color_mode_index(*index, direction) {
+                                    // Keep focus in the popup if the mode change removes an input.
+                                    mode_focus.focus(window, cx);
                                     active_tab_state
                                         .update(cx, |state, cx| state.set_active_tab(logical, cx));
                                 }
@@ -899,13 +902,18 @@ impl View for ColorPickerView {
             });
             RetainedColorPicker {
                 state,
+                mode_focus: cx.focus_handle().tab_stop(true),
                 writer: Rc::new(RefCell::new(None)),
                 disabled,
             }
         });
-        let (state, writer) = {
+        let (state, mode_focus, writer) = {
             let retained = retained.read(context.app());
-            (retained.state.clone(), retained.writer.clone())
+            (
+                retained.state.clone(),
+                retained.mode_focus.clone(),
+                retained.writer.clone(),
+            )
         };
         if retained.read(context.app()).disabled != self.disabled {
             let disabled = self.disabled;
@@ -999,7 +1007,7 @@ impl View for ColorPickerView {
                     .child("⌄"),
             );
 
-        let popup = self.render_popup(&state, context, &selector);
+        let popup = self.render_popup(&state, mode_focus, context, &selector);
         let popup_change_state = popup_state;
         let popup_owner = retained.clone();
         let root_owner = retained.clone();
@@ -1427,8 +1435,6 @@ mod rendered_locale_tests {
         window.update(|window, app| {
             let _ = window.draw(app);
             assert_eq!(state.read(app).active_tab(), 1);
-            window.focus_next(app);
-            let _ = window.draw(app);
         });
         window.simulate_keystrokes("right");
         window.update(|window, app| {
@@ -1684,6 +1690,29 @@ mod rendered_locale_tests {
             let color = owner.read(app).component().color.unwrap();
             assert_eq!(color.to_rgb(), hsla(0.0, 1.0, 0.5, 1.0).to_rgb());
             assert!(!state.read(app).is_open());
+            state.update(app, |state, cx| {
+                state.set_active_tab(1, cx);
+                state.set_open(true, cx);
+            });
+            let _ = window.draw(app);
+            let hex_focus = state.read(app).hex_input().read(app).focus_handle(app);
+            window.focus(&hex_focus, app);
+            let _ = window.draw(app);
+        });
+        let palette = window.debug_bounds("color-mode-palette").unwrap();
+        window.simulate_click(palette.center(), gpui::Modifiers::default());
+        window.update(|window, app| {
+            let _ = window.draw(app);
+            assert_eq!(state.read(app).active_tab(), 0);
+        });
+        window.simulate_keystrokes("right");
+        window.update(|window, app| {
+            let _ = window.draw(app);
+            assert_eq!(
+                state.read(app).active_tab(),
+                1,
+                "mode strip must receive keyboard input after the click removes the focused hex input"
+            );
         });
     }
 }
