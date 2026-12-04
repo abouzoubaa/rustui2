@@ -49,6 +49,23 @@ The owner authorized PR #9’s merge into the foundation while performance remai
 
 The R-LATEST-6a rerun passed all 14 ceilings at v0.6.0. All 14 branch rows qualified their A/A control. Middle Enter Immediate, block-close Immediate and Total, string-close Immediate, log append and scroll exceeded an original ceiling. Five matched pairs also left start Enter Immediate and end Enter Total inconclusive. R-PERF-1 must clear those timings before final validation. The existing test and threshold files are unchanged.
 
+### R-PERF-1 absolute ceilings
+
+The frozen release passed 14/14 rows. The pre-ticket build qualified all 14 and passed 8/14. The candidate passed 7/14, exceeded the same six qualified rows and left warm typing Immediate unqualified (CPU A/A −5.12%). P3b exited 1 on its qualified regressions before a retry. Each row must pass both its original CPU and wall-p10 ceilings. Values are milliseconds per operation.
+
+| Workload | CPU ceiling | Candidate CPU | Wall p10 ceiling | Candidate wall p10 |
+| --- | ---: | ---: | ---: | ---: |
+| newline-middle.immediate | 0.8505 | 0.9022 | 0.7719 | 0.8305 |
+| block-close.immediate | 0.8609 | 0.8631 | 0.7646 | 0.7867 |
+| block-close.total | 15.1841 | 15.3524 | 14.6996 | 14.7823 |
+| string-close.immediate | 0.8524 | 0.9097 | 0.7778 | 0.8264 |
+| scroll | 0.1490 | 0.1492 | 0.1343 | 0.1337 |
+| log | 0.5880 | 0.5971 | 0.5398 | 0.5493 |
+
+### R-PERF-1 typing work and pixel parity
+
+Both typing modes still require 452 view renders, 4,048 layout nodes and 6,764 prepaints for the scripted sequence. The candidate was compared with the recorded native v0.6.0 Metal oracle at startup and at the first painted revision and settlement of each of 200 keys. For each mode, text, selection, cursor offset and caret geometry matched on 401/401 captures. Full-frame RGBA matched on 0/401, including the initial frame. L-0202 stays open. The owner’s condition for a budget change has not been met.
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)

@@ -1085,10 +1085,29 @@ Fast's published Windows manifests omit the `serde_json` dependency used by thei
 
 ## R-PERF-1 foreground editing and log append
 
-L-0202 tracks the exact typing work on both the borrowed and copied text paths. For middle Enter, Kit 0.12 resolves the cursor's scroll position before selecting the visible lines in `input/base/element.rs`. The tagged editor selects lines using its earlier scroll position and reveals the caret on the following frame. The shape-input trace identifies the five extra first-paint requests as source rows ending in `value_5004` and `value_5005` and gutter labels 5005–5007. Both versions reach six counted shapes by settlement. Restoring the old order would change what the user sees on the first frame.
+The before/after comparison uses the release tag, the exact pre-ticket commit `754acc52` and the candidate built from `2f297bf4`. Each runs the original P3b command and its identical-binary A/A. The matched runs alternate tag → candidate → pre-ticket, then pre-ticket → candidate → tag. All three use the same locked release build, native headless settings and AC power. A row with a failed A/A stays inconclusive even when all five paired observations agree.
+
+L-0202 tracks the exact typing work on both the borrowed and copied text paths. For middle Enter, Kit 0.12 resolves the cursor's scroll position before selecting the visible lines in `input/base/element.rs`. The tagged editor selects lines using its earlier scroll position and reveals the caret on the following frame. The shape-input trace identifies the five extra first-paint requests as the source rows defining `value_5004` and `value_5005` and gutter labels 5005–5007. Both versions reach six counted shapes by settlement. Restoring the old order would change what the user sees on the first frame.
 
 The earlier 180-key CPU profile measured 33.6 µs of shaping per middle Enter on the tag and 75.9 µs on the migration. The encompassing draw-root stacks took 374.2 and 503.2 µs respectively. Sprite sorting used about 14.9 µs per middle Enter and 5.3 µs per log append on the migration. These sampled stacks overlap. The measurements cover the complete stack and do not isolate font-metric lookup.
 
 Apple shaping now caches the face metrics in font units for each immutable FontId. The CoreText runs keep their original font, size and ligature boundaries. `syntax_runs_read_native_metrics_once_per_face_across_sizes` checks the ascent and descent at three sizes and counts two native reads for fifteen runs across two faces. To run the Apple library test from published sources, supply Fast 0.1.20's upstream test fonts and the sibling rounded-clip and X11 fixture modules in a disposable workspace. The test-only direct-damage policy module also needs its parent module's MetalRenderer import.
 
 Scene sorting packs the draw order, texture index, tile and original position into one 64-bit key when each fits 16 bits. Larger fields or batches use the original 128-bit comparison. `sprite_keys_use_one_word_only_when_all_four_fields_fit` compares both paths with a stable sort at each boundary and checks that a fitting batch never allocates wide keys. The original stable-order, high-bit and rotated-sprite damage tests also passed. The packaged core library's tests require Fast's upstream test-only fonts, orientation fixture and perf macro. Its hand-built interactive-text fixture exercises the legacy wrap-boundary path with `backend_rows: None`.
+
+### Work per scripted edit and append
+
+The work fixture ran each operation on both revisions with the P2 counters enabled. Each operation recorded its delta in rendered view types, computed layout-node IDs, prepainted elements, kept insertions and replay. The first tag counter fixture inherited the enclosing migration Cargo configuration and Cargo rejected its lockfile. Restaging at a canonical temporary path outside the repository ran the tagged probes with their original lockfile. The profiled and timed binaries use the ordinary release sources.
+
+| Sequence | Frames | Rendered views | Layout nodes | Prepaints | Kept insertions | Replayed | Invalidating entities |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 keys, v0.6.0, either text mode | 223 | 452 | 4,048 | 6,764 | 2,453 | 222 | 414 |
+| 200 keys, candidate, either text mode | 223 | 451 | 4,045 | 6,760 | 3,345 | 222 | 414 |
+| 100 log appends, v0.6.0 | 100 | 100 | 7,022 | 6,622 | 200 | 100 | 100 |
+| 100 log appends, candidate | 100 | 100 | 6,900 | 6,500 | 200 | 100 | 100 |
+
+The only missing view render in either typing mode was the empty NotificationList on the first key. That key accounts for all three fewer layout nodes (the list view and two divs) and all four fewer prepaints (the list view and three divs). Frame counts matched for every key, and the other 199 keys had the same render, layout and prepaint totals. For every key, the candidate’s increase in kept primitive insertions equalled four times that key’s frame count. The typed Editor and TextElement account for the same number of layouts as their tagged counterparts. Both modes notified 414 views. WindowState skips the notification layer when its tracked list is empty. The pixel mismatch already exists before the first keystroke. [Kit notification layer](../../../crates/rustui-gpui-component/src/root.rs#L334)
+
+Both log arms built one frame per append with the same number of insertions and replays. At the second append the migrated list skipped 61 offscreen rows. Each skipped row saved one stateful div and one shared-string layout and prepaint. This accounts for the entire difference of 122 in each counter.
+
+On macOS, `python3 scripts/perf/test_text_scene_work.py` runs both work assertions and the adjacent native controls. It requires the `vendor/gpui-fast` Git objects locally. It restores the upstream test-only fixtures in a temporary directory and checks that the only additional locked packages are the two upstream test tools. The release uses the repository lockfile.
