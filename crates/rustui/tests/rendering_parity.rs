@@ -103,7 +103,10 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
                     let uploaded = metal.cached_rounded_geometry_count();
                     assert!(uploaded > 0, "the opaque interior pass must run");
                     let replayed = metal.render_scene_to_image(scene, extent).unwrap();
-                    assert!(replayed.as_raw() == image.as_raw(), "cached replay changed pixels");
+                    assert!(
+                        replayed.as_raw() == image.as_raw(),
+                        "cached replay changed pixels"
+                    );
                     assert_eq!(metal.cached_rounded_geometry_count(), uploaded);
                 }
                 let pixel = |x: u32, y: u32| {
