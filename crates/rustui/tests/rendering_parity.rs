@@ -881,3 +881,115 @@ fn ascii_source_runs_match_incremental_core_text_insertion() {
     assert_eq!(fully_covered.width, actual.width);
     assert_eq!(glyphs(&fully_covered), glyphs(&actual));
 }
+
+#[test]
+fn gutter_digit_pair_probes_keep_native_positions_and_fallback_fonts() {
+    use gpui::{FontRun, PlatformTextSystem as _};
+    use std::sync::Arc;
+
+    let native = Arc::new(gpui_apple::AppleTextSystem::new());
+    let window = gpui::WindowTextSystem::new(Arc::new(gpui::TextSystem::new(native.clone())));
+    let mut fallback = gpui::font("Zapf Dingbats");
+    fallback.fallbacks = Some(gpui::FontFallbacks::from_fonts(vec!["Menlo".into()]));
+    let requests = [
+        gpui::font("Menlo"),
+        gpui::font("Hoefler Text"),
+        gpui::font("Times").italic(),
+        fallback,
+    ];
+    fn assert_layout_eq(actual: &gpui::LineLayout, reference: &gpui::LineLayout, label: &str) {
+        assert_eq!(actual.font_size, reference.font_size, "{label}");
+        assert_eq!(actual.width, reference.width, "{label}");
+        assert_eq!(
+            (actual.ascent, actual.descent, actual.len),
+            (reference.ascent, reference.descent, reference.len),
+            "{label}"
+        );
+        assert_eq!(actual.runs.len(), reference.runs.len(), "{label}");
+        for (a, b) in actual.runs.iter().zip(&reference.runs) {
+            assert_eq!(
+                (a.font_id, a.glyphs.len()),
+                (b.font_id, b.glyphs.len()),
+                "{label}"
+            );
+            for (a, b) in a.glyphs.iter().zip(&b.glyphs) {
+                assert_eq!(
+                    (a.id, a.index, a.position, a.is_emoji),
+                    (b.id, b.index, b.position, b.is_emoji),
+                    "{label}"
+                );
+            }
+        }
+    }
+    for (index, font) in requests.into_iter().enumerate() {
+        let id = native.font_id(&font).unwrap();
+        if index == 3 {
+            assert!(
+                native.glyph_for_char(id, '5').is_none(),
+                "fixture needs a native fallback"
+            );
+        }
+        for size in [13., 16.] {
+            for text in ["5", "05", "06", "07", "5005", "5006", "5007"] {
+                let run = gpui::TextRun {
+                    len: text.len(),
+                    font: font.clone(),
+                    ..Default::default()
+                };
+                let actual = window.layout_line(text, gpui::px(size), &[run], None);
+                // A zero-byte trailing run selects the generic native path without
+                // moving any glyph or changing the configured point size.
+                let generic = |s: &str| {
+                    native.layout_line(
+                        s,
+                        gpui::px(size),
+                        &[
+                            FontRun {
+                                len: s.len(),
+                                font_id: id,
+                            },
+                            FontRun {
+                                len: 0,
+                                font_id: id,
+                            },
+                        ],
+                    )
+                };
+                let mut reference = generic(text);
+                let probe = native.layout_line(
+                    text,
+                    gpui::px(size),
+                    &[FontRun {
+                        len: text.len(),
+                        font_id: id,
+                    }],
+                );
+                let label = format!("{text} at {size} in {font:?}");
+                assert_layout_eq(&probe, &reference, &label);
+                if index == 3 {
+                    assert!(reference.runs.iter().all(|run| run.font_id != id));
+                } else if text.len() > 2 {
+                    // The predecessor accumulates measured glyph advances and pair
+                    // adjustments in f32. CoreText sums the full line in f64.
+                    // Reconstruct the original x positions from independent native
+                    // measurements. The native IDs, fonts and other metrics stay exact.
+                    assert_eq!(reference.runs.len(), 1);
+                    let glyphs = &mut reference.runs[0].glyphs;
+                    assert_eq!(glyphs.len(), text.len());
+                    let mut x = 0.0_f32;
+                    for right in 1..text.len() {
+                        let left_advance = f32::from(generic(&text[right - 1..right]).width);
+                        let pair = generic(&text[right - 1..=right]);
+                        let native_x = f32::from(pair.runs[0].glyphs[1].position.x);
+                        let kern = native_x - left_advance;
+                        x += left_advance + kern;
+                        glyphs[right].position.x = gpui::px(x);
+                    }
+                    reference.width =
+                        gpui::px(x + f32::from(generic(&text[text.len() - 1..]).width));
+                }
+                assert_layout_eq(&actual, &reference, &label);
+            }
+        }
+    }
+}
