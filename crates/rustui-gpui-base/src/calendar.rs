@@ -343,8 +343,11 @@ impl CalendarState {
         self.date
     }
     pub fn set_number_of_months(&mut self, n: usize, _: &mut Window, cx: &mut Context<Self>) {
-        self.number_of_months = n.max(1).min(self.months_available());
-        cx.notify();
+        let count = n.max(1).min(self.months_available());
+        if self.number_of_months != count {
+            self.number_of_months = count;
+            cx.notify();
+        }
     }
     pub fn number_of_months(&self) -> usize {
         self.number_of_months
@@ -846,8 +849,10 @@ impl RenderOnce for Calendar {
         let count = self
             .number_of_months
             .min(self.state.read(cx).months_available());
-        self.state
-            .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
+        if self.state.read(cx).number_of_months() != count {
+            self.state
+                .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
+        }
         let view = self.state.read(cx).view();
         let rtl = self.state.read(cx).right_to_left(cx);
         let mut header = h_flex()

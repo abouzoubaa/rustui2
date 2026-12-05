@@ -1,0 +1,7 @@
+# Calendar navigation on GPUI Fast 0.1.20 and Kit 0.12.0
+
+The release fixture cycles through Page Down, Right, Page Up and Left on an open RustUI date picker. It starts on January 15 in 2026 or 10000, warms 32 keystrokes, and draws after each key. It asserts that the binding changes only on confirmation. The final binding check succeeds even if both page keys were ignored.
+
+The v0.6.0 picker handles the four arrow keys and returns for the other keys. On that release, Page Down and Page Up leave the month at January. Kit 0.12.0 also handles the page keys, so the same inputs alternate between February and January. The tagged picker draws once on each page key and twice on each horizontal arrow. The foundation draws twice on all four keys. The original two workload gates still apply. [Tagged picker](https://github.com/abouzoubaa/rustui2/blob/b9a7a5040188eb7ff44677c3e7476fdb8022e594/crates/rustui-gpui-component/src/time/date_picker.rs#L470) · [Foundation picker](https://github.com/abouzoubaa/rustui2/blob/9898328247c3143eff53c47fcacb983b7e0760c0/crates/rustui-gpui-component/src/time/date_picker.rs#L536)
+
+The diagnostic control starts on January 31 and alternates Right and Left. It observes the month during the actual calendar render and checks that both releases reach February and return to January. This control isolates month-changing navigation shared by both releases. It supplements the original fixtures.

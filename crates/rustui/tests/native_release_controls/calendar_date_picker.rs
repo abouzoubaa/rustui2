@@ -142,6 +142,46 @@ fn calendar_multi_month_count_stays_within_date_limits(cx: &mut TestAppContext) 
     });
 }
 
+#[gpui::test]
+fn calendar_only_notifies_when_the_visible_month_count_changes(cx: &mut TestAppContext) {
+    let (calendar, window) = cx.add_window_view(CalendarState::new);
+    let notifications = Rc::new(std::cell::Cell::new(0));
+    let _observer = window.update(|_, cx| {
+        let notifications = notifications.clone();
+        cx.observe(&calendar, move |_, _| {
+            notifications.set(notifications.get() + 1)
+        })
+    });
+
+    let set_months = |n, window: &mut VisualTestContext| {
+        window.update(|window, cx| {
+            calendar.update(cx, |calendar, cx| {
+                calendar.set_number_of_months(n, window, cx);
+            });
+        });
+    };
+    set_months(2, window);
+    assert_eq!(notifications.get(), 1);
+    set_months(2, window);
+    assert_eq!(notifications.get(), 1);
+
+    // At the civil upper limit, every positive request resolves to one month.
+    window.update(|window, cx| {
+        calendar.update(cx, |calendar, cx| {
+            calendar.set_date(Date::Single(Some(CivilDate::MAX)), window, cx);
+        });
+    });
+    set_months(2, window);
+    let at_limit = notifications.get();
+    set_months(usize::MAX, window);
+    set_months(0, window);
+    assert_eq!(notifications.get(), at_limit);
+    assert_eq!(
+        calendar.read_with(window, |state, _| state.number_of_months()),
+        1
+    );
+}
+
 #[test]
 fn calendar_catalog_has_french_and_arabic_months_and_weekdays() {
     let months = [
