@@ -228,6 +228,76 @@ fn a_second_draw_reuses_the_calendar_grid_after_paging(cx: &mut TestAppContext) 
     );
 }
 
+#[gpui::test]
+fn calendar_reuses_day_ids_and_recomputes_selection(cx: &mut TestAppContext) {
+    struct Grid {
+        state: Entity<CalendarState>,
+        observed: Rc<RefCell<Option<(gpui::SharedString, bool)>>>,
+    }
+    impl Render for Grid {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let observed = self.observed.clone();
+            *observed.borrow_mut() = None;
+            gpui_base::Calendar::new("identity-grid", &self.state).item(
+                move |mut item, state, _, _| {
+                    if let Some(gpui::ElementId::Name(id)) = &item.interactivity().element_id
+                        && id.starts_with("calendar-+10000-01-15-0-")
+                    {
+                        *observed.borrow_mut() = Some((id.clone(), state.is_active()));
+                    }
+                    item.into_any_element()
+                },
+            )
+        }
+    }
+    let observed = Rc::new(RefCell::new(None));
+    let (grid, window) = cx.add_window_view(|window, cx| Grid {
+        state: cx.new(|cx| {
+            let mut state = CalendarState::new(window, cx);
+            state.enable_wide_dates();
+            state
+        }),
+        observed: observed.clone(),
+    });
+    let show = |month, day, window: &mut VisualTestContext| {
+        window.update(|_, cx| {
+            let calendar = grid.read(cx).state.clone();
+            calendar.update(cx, |state, cx| {
+                state.set_wide_date(
+                    chrono::NaiveDate::from_ymd_opt(10000, month, day).unwrap(),
+                    cx,
+                );
+            });
+        });
+        window.update(|window, cx| window.draw(cx).clear(cx));
+        observed.borrow().clone()
+    };
+    let (january, active) = show(1, 15, window).unwrap();
+    assert!(active);
+    let (same_month, active) = show(1, 16, window).unwrap();
+    assert!(!active, "selection must follow the new date");
+    // This extended-year ID exceeds the inline capacity of GPUI's SharedString.
+    // Retaining both handles makes a fresh formatting allocation distinguishable.
+    assert_eq!(
+        january.as_ptr(),
+        same_month.as_ptr(),
+        "unchanged day ID was rebuilt"
+    );
+    assert!(show(2, 15, window).is_none());
+    let (returned, active) = show(1, 15, window).unwrap();
+    assert!(active);
+    assert_eq!(
+        january.as_ptr(),
+        returned.as_ptr(),
+        "adjacent month was rebuilt"
+    );
+    assert!(show(3, 15, window).is_none());
+    assert!(show(4, 15, window).is_none());
+    let (evicted, _) = show(1, 15, window).unwrap();
+    assert_eq!(january, evicted);
+    assert_ne!(january.as_ptr(), evicted.as_ptr(), "old grid was retained");
+}
+
 #[test]
 fn calendar_catalog_has_french_and_arabic_months_and_weekdays() {
     let months = [

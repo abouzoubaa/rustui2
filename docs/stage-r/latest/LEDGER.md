@@ -1393,3 +1393,5 @@ The unfiltered final P3b gate qualified all 14 rows on the first A/A and passed 
 ## R-PERF-2 calendar navigation
 
 L-0034 and L-0049 retain date limits and keyboard selection. The picker was notifying observers whenever a render copied the same month count back into its state. The native window guard checks a real change, a repeated value and requests that clamp to the same value at the civil upper limit. The original CPU gates and the separate control for month-changing keys are described in the [calendar measurements](calendar-perf/MEASUREMENTS.md).
+
+The day-cell trace found 63 ordinary and 77 extended-year date formatting calls per key. The day element ID and ISO accessibility name repeated the same conversion. The calendar now retains the immutable date slots and identifiers for two visited grids. Its label callback, selection, disabled state, focus handling and styling still run on the current state. [Calendar profile and test evidence](calendar-perf/MEASUREMENTS.md)

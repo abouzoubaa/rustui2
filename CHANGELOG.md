@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep an unchanged visible month count from invalidating the open calendar during keyboard navigation.
+- Reuse the open calendar grid when its month count is unchanged and retain day identifiers and accessibility names during adjacent-month navigation.
 
 - Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.
 
