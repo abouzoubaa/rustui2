@@ -31,7 +31,7 @@ Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](
 | --- | --- |
 | Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
 | Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
-| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-PERF-2 calendar navigation, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-PERF-2 calendar navigation, R-PERF-1f middle Enter editor redesign, R-LATEST-V final validation and owner-approved merge into main |
 | Phase 1U R-UNIFY | U-0 API snapshot; U-1 runtime ownership; U-2 public boundary (owner approval); U-3 one theme; U-4…U-n component families; U-Z closing check |
 | Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
 | Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
@@ -138,9 +138,15 @@ R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ti
 
 ## R-PERF-2 Calendar navigation before final validation
 
-Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Calendar timing evidence](latest/LEDGER.md#r-latest-6a-calendar-timing)
+Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Original calendar timing](latest/LEDGER.md#r-latest-6a-calendar-timing) · [R-PERF-2 paired results](latest/calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
+
+## R-PERF-1f Middle Enter editor redesign
+
+Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. Log append remains an independent blocker.
 
 ## R-LATEST-V Final validation vs v0.6.0
+
+Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)
 
 Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 

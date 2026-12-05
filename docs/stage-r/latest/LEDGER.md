@@ -1389,3 +1389,15 @@ Across first-paint preparation for middle Enter, the tag reused 73 of 74 source 
 All three final middle Enter Immediate A/A controls qualified. Across five pairs its candidate CPU median was 0.8715 ms/key versus 0.8093 on v0.6.0. The median paired change was +8.19% CPU and +7.72% wall p10, a REGRESSION. Against the preceding source change it was NEUTRAL. String-close Immediate also regressed against v0.6.0. Block-close Immediate and warm typing Total were inconclusive against the tag. Middle Enter Total and warm typing Immediate gained. Neither cause closes a performance item. [Controls, per-pair readings and scope-specific verdicts](editor-1e/MEASUREMENTS.md)
 
 The unfiltered final P3b gate qualified all 14 rows on the first A/A and passed 10. Middle Enter Immediate, block-close Total, string-close Immediate and log append exceeded their original ceilings. [Final P3b readings and limits](editor-1e/gutter-p3b.json)
+
+## R-PERF-2 calendar navigation
+
+L-0034 and L-0049 retain date limits and keyboard selection. The picker was notifying observers whenever a render copied the same month count back into its state. The native window guard checks a real change, a repeated value and requests that clamp to the same value at the civil upper limit. The original CPU gates and the separate control for month-changing keys are described in the [calendar measurements](calendar-perf/MEASUREMENTS.md).
+
+The day-cell trace found 63 ordinary and 77 extended-year date formatting calls per key. The day element ID and ISO accessibility name repeated the same conversion. The calendar now retains the immutable date slots and identifiers for two visited grids. Its label callback, selection, disabled state, focus handling and styling still run on the current state. [Calendar profile and test evidence](calendar-perf/MEASUREMENTS.md)
+
+The final calendar CPU medians improved versus v0.6.0 in both ranges. The five-pair verdicts are INCONCLUSIVE because one ordinary and three extended wall p10 readings fell short of 3% improvement. The original calendar gates remain open. The subsequent P3b run switched from mains to battery and left all 14 ceilings pending. [Five pairs, original limits and key attribution](calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities) · [Functional, API and CI verification](https://github.com/abouzoubaa/rustui2/pull/13#issuecomment-7439581937)
+
+The authorized full P3b repeat ran on the same binary under continuous AC power. Eleven rows passed, string-close Immediate and log append exceeded both ceilings, and middle Enter Immediate failed its CPU A/A. The gate exited 1. Both calendar verdicts remain INCONCLUSIVE. [Every row and its original limits](calendar-perf/cell-p3b-ac.json)
+
+The public rustui gate passed. The month-grid storage changes the Kit reference auto trait for `gpui_base::CalendarState` from `Freeze` to `!Freeze` (L-0034/L-0049). [API report and explanation](calendar-perf/MEASUREMENTS.md#calendar-controls-and-release-checks)

@@ -1,0 +1,228 @@
+{
+  "command": "scripts/check.sh --perf",
+  "limits_path": "perf/timing-budgets.toml",
+  "limits_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c",
+  "qualification": {
+    "owner_authorization": "Adil authorized one original full P3b run after AC was restored. Only the exit-2 power-invalidated run is repeated.",
+    "head": "268ae0199e42adb91a58de73180f1ddfb2209d60",
+    "product": "ee7fe87757966f8af6b5c1f2c254ba19de6ace61",
+    "original_invalid_exit": 2,
+    "binary_sha256": "00b11722ce2a8487c4195ce094f3b386d773a3e8f3848f876c86c7b6b5a2b225",
+    "plain_build_identity_verified_utc": "2026-12-05T14:48:45+00:00",
+    "before": {
+      "time_utc": "2026-12-05T14:49:10+00:00",
+      "machine": {
+        "system": "Darwin",
+        "model": "MacBookPro18,2",
+        "chip": "Apple M1 Max",
+        "macos": "27.3",
+        "os_build": "26C5047e",
+        "toolchain": "1.100.1",
+        "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "power_source": "AC Power",
+        "power_mode": "0"
+      },
+      "differences_from_reference": [],
+      "power": "Now drawing from 'AC Power'",
+      "thermal": [
+        "Note: No thermal warning level has been recorded",
+        "Note: No performance warning level has been recorded",
+        "Note: No CPU power status has been recorded"
+      ],
+      "other_build_or_profiling_tools": [],
+      "cpu_samples": [
+        "CPU usage: 4.87% user, 12.29% sys, 82.83% idle",
+        "CPU usage: 4.91% user, 3.87% sys, 91.21% idle",
+        "CPU usage: 5.3% user, 3.93% sys, 91.3% idle"
+      ]
+    },
+    "start_utc": "2026-12-05T14:50:39+00:00",
+    "end_utc": "2026-12-05T14:56:13+00:00",
+    "exit_code": 1,
+    "after": {
+      "time_utc": "2026-12-05T14:56:18+00:00",
+      "machine": {
+        "system": "Darwin",
+        "model": "MacBookPro18,2",
+        "chip": "Apple M1 Max",
+        "macos": "27.3",
+        "os_build": "26C5047e",
+        "toolchain": "1.100.1",
+        "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "power_source": "AC Power",
+        "power_mode": "0"
+      },
+      "differences_from_reference": [],
+      "power": "Now drawing from 'AC Power'",
+      "thermal": [
+        "Note: No thermal warning level has been recorded",
+        "Note: No performance warning level has been recorded",
+        "Note: No CPU power status has been recorded"
+      ],
+      "other_build_or_profiling_tools": [],
+      "cpu_samples": [
+        "CPU usage: 3.15% user, 11.40% sys, 85.43% idle",
+        "CPU usage: 4.43% user, 3.83% sys, 91.72% idle",
+        "CPU usage: 2.92% user, 2.87% sys, 94.19% idle"
+      ]
+    }
+  },
+  "power_source_changes_recorded_during_observation": 0,
+  "aa_attempts": 1,
+  "ceiling_results": {
+    "typing.immediate": {
+      "cpu_ms": 0.3371,
+      "wall_p10_ms": 0.2749,
+      "aa_cpu_percent": 1.15,
+      "aa_wall_percent": 0.32,
+      "limits": {
+        "cpu_ms": 0.3730725,
+        "wall_p10_ms": 0.302938
+      },
+      "verdict": "PASS"
+    },
+    "typing.total": {
+      "cpu_ms": 1.6264,
+      "wall_p10_ms": 1.0483,
+      "aa_cpu_percent": 0.53,
+      "aa_wall_percent": 0.26,
+      "limits": {
+        "cpu_ms": 1.7398425,
+        "wall_p10_ms": 1.1137715
+      },
+      "verdict": "PASS"
+    },
+    "newline-start.immediate": {
+      "cpu_ms": 0.6953,
+      "wall_p10_ms": 0.6373,
+      "aa_cpu_percent": -1.78,
+      "aa_wall_percent": -0.4,
+      "limits": {
+        "cpu_ms": 0.785775,
+        "wall_p10_ms": 0.703854
+      },
+      "verdict": "PASS"
+    },
+    "newline-start.total": {
+      "cpu_ms": 2.4217,
+      "wall_p10_ms": 2.2682,
+      "aa_cpu_percent": -0.26,
+      "aa_wall_percent": 0.1,
+      "limits": {
+        "cpu_ms": 3.16425,
+        "wall_p10_ms": 2.9773955
+      },
+      "verdict": "PASS"
+    },
+    "newline-middle.immediate": {
+      "cpu_ms": 0.8736,
+      "wall_p10_ms": 0.7956,
+      "aa_cpu_percent": 3.02,
+      "aa_wall_percent": 0.09,
+      "limits": {
+        "cpu_ms": 0.8505,
+        "wall_p10_ms": 0.7718545
+      },
+      "verdict": "PENDING"
+    },
+    "newline-middle.total": {
+      "cpu_ms": 3.6563,
+      "wall_p10_ms": 3.3924,
+      "aa_cpu_percent": 2.05,
+      "aa_wall_percent": -0.05,
+      "limits": {
+        "cpu_ms": 4.176375,
+        "wall_p10_ms": 3.8800415
+      },
+      "verdict": "PASS"
+    },
+    "newline-end.immediate": {
+      "cpu_ms": 0.7376,
+      "wall_p10_ms": 0.6749,
+      "aa_cpu_percent": 0.02,
+      "aa_wall_percent": -0.27,
+      "limits": {
+        "cpu_ms": 0.791025,
+        "wall_p10_ms": 0.7202085
+      },
+      "verdict": "PASS"
+    },
+    "newline-end.total": {
+      "cpu_ms": 3.246,
+      "wall_p10_ms": 3.0133,
+      "aa_cpu_percent": 0.15,
+      "aa_wall_percent": 0.28,
+      "limits": {
+        "cpu_ms": 3.390075,
+        "wall_p10_ms": 3.1817495
+      },
+      "verdict": "PASS"
+    },
+    "block-close.immediate": {
+      "cpu_ms": 0.8377,
+      "wall_p10_ms": 0.7574,
+      "aa_cpu_percent": 2.16,
+      "aa_wall_percent": 1.34,
+      "limits": {
+        "cpu_ms": 0.86095,
+        "wall_p10_ms": 0.764583
+      },
+      "verdict": "PASS"
+    },
+    "block-close.total": {
+      "cpu_ms": 15.1013,
+      "wall_p10_ms": 14.5713,
+      "aa_cpu_percent": 0.24,
+      "aa_wall_percent": -1.42,
+      "limits": {
+        "cpu_ms": 15.1841,
+        "wall_p10_ms": 14.699625
+      },
+      "verdict": "PASS"
+    },
+    "string-close.immediate": {
+      "cpu_ms": 0.8672,
+      "wall_p10_ms": 0.7957,
+      "aa_cpu_percent": 1.46,
+      "aa_wall_percent": 1.06,
+      "limits": {
+        "cpu_ms": 0.85235,
+        "wall_p10_ms": 0.77783375
+      },
+      "verdict": "REGRESSION"
+    },
+    "string-close.total": {
+      "cpu_ms": 11.9693,
+      "wall_p10_ms": 11.4374,
+      "aa_cpu_percent": 0.32,
+      "aa_wall_percent": 0.13,
+      "limits": {
+        "cpu_ms": 12.654475,
+        "wall_p10_ms": 11.9293335
+      },
+      "verdict": "PASS"
+    },
+    "scroll": {
+      "cpu_ms": 0.1467,
+      "wall_p10_ms": 0.1319,
+      "aa_cpu_percent": -0.81,
+      "aa_wall_percent": -0.57,
+      "limits": {
+        "cpu_ms": 0.1489925,
+        "wall_p10_ms": 0.1343125
+      },
+      "verdict": "PASS"
+    },
+    "log": {
+      "cpu_ms": 0.5896,
+      "wall_p10_ms": 0.5468,
+      "aa_cpu_percent": -0.22,
+      "aa_wall_percent": -0.57,
+      "limits": {
+        "cpu_ms": 0.5879775,
+        "wall_p10_ms": 0.5398225
+      },
+      "verdict": "REGRESSION"
+    }
+  }
+}

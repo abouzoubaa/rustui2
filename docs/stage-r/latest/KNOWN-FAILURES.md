@@ -122,6 +122,14 @@ Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs
 | Ordinary picker navigation | +47.24% / +77.26% | Predates R-LATEST-6a. Window layout and prepaint dominate the profile. |
 | Extended-year picker navigation | +51.98% / +84.18% | The foundation had no active extended-year navigation to compare. The v0.6.0 regression remains open. |
 
+On R-PERF-2, removing the unchanged month-count notification reduced calendar grid builds from two to one per key. All five pairs improved against the preceding head. Against v0.6.0, the ordinary and extended comparisons both remain INCONCLUSIVE on the combined CPU and wall criteria. The historical page keys leave the month unchanged on v0.6.0 and change it on Kit 0.12.0. The original workload gates remain in force. [Per-key costs, work counts and all five pairs](calendar-perf/MEASUREMENTS.md)
+
+The bounded day-grid change removed all repeated date formatting from both warmed workloads. In its five qualified pairs against v0.6.0, ordinary median CPU / wall p10 changed by −11.73% / −4.33% and extended by −9.13% / −2.98%. Both remain **INCONCLUSIVE**. One ordinary and three extended wall readings missed the −3% gain threshold. The extended workload gained against the unchanged-count fix. Every original ceiling and both calendar gates remain in force. [Five pairs and control readings](calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
+
+The final candidate’s separate P3b run exited 2 after the Mac switched to battery during measurement. Zero of 14 ceilings qualified on that run. The switch followed completion of the paired calendar measurements. [Original ceiling readings and disqualification](calendar-perf/cell-p3b.json)
+
+On the authorized AC repeat, 11 of 14 ceilings passed. String-close Immediate exceeded CPU (0.8672 ms against 0.85235) and wall p10 (0.7957 against 0.77783375). Log append exceeded CPU (0.5896 against 0.5879775) and wall p10 (0.5468 against 0.5398225). Middle Enter Immediate remains PENDING at +3.02% CPU A/A. Both qualified overruns and the unqualified middle Enter remain blockers for R-LATEST-V. [Per-row controls and limits](calendar-perf/cell-p3b-ac.json)
+
 ## Mandatory R-LATEST-3 release-source acceptance
 
 All six cases below passed on Fast 0.1.20 and at the v0.6.0 tag in R-LATEST-3. The table preserves their earlier failure messages. R-LATEST-6 updates the draw-first source assertion for the revised highlighter adapter under the same ordering and stale-result requirements. Performance acceptance remains open.

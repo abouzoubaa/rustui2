@@ -1,5 +1,5 @@
 use crate::TestSupportExt as _;
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use crate::{h_flex, styled::StyledExt as _, v_flex};
 use chrono::Datelike as _;
@@ -192,6 +192,49 @@ pub enum CalendarEvent {
     Selected(Date),
 }
 
+#[derive(Clone, Copy, PartialEq)]
+struct MonthGridKey {
+    year: i32,
+    month: u32,
+    first_day: Weekday,
+    extended: bool,
+    panel: usize,
+}
+
+struct DayCell {
+    date: CalendarDay,
+    id: SharedString,
+    iso_name: SharedString,
+}
+
+struct MonthGrid {
+    key: MonthGridKey,
+    weeks: Vec<Vec<Option<DayCell>>>,
+}
+
+impl MonthGrid {
+    fn new(key: MonthGridKey) -> Self {
+        let mut weeks = Vec::new();
+        for (week_index, week) in calendar_slots(key.year, key.month, key.first_day, key.extended)
+            .into_iter()
+            .enumerate()
+        {
+            let cells = week
+                .into_iter()
+                .map(|slot| {
+                    slot.map(|date| {
+                        let iso_name = SharedString::from(date.to_string());
+                        let id = format!("calendar-{iso_name}-{}-{week_index}", key.panel).into();
+                        DayCell { date, id, iso_name }
+                    })
+                })
+                .collect();
+            weeks.push(cells);
+        }
+        Self { key, weeks }
+    }
+}
+
 pub struct CalendarState {
     pub focus_handle: FocusHandle,
     rtl_override: Option<bool>,
@@ -203,6 +246,8 @@ pub struct CalendarState {
     year_page: i32,
     number_of_months: usize,
     disabled_matcher: Option<Rc<Matcher>>,
+    // Adjacent-month navigation can reuse both grids. Only date identities are retained.
+    month_grids: RefCell<[Option<Rc<MonthGrid>>; 2]>,
     wide_dates_enabled: bool,
     wide_date: Option<WideCalendarDate>,
     /// Day the keyboard cursor sits on (single tab stop, ARIA grid style).
@@ -223,6 +268,7 @@ impl CalendarState {
             year_page: 0,
             number_of_months: 1,
             disabled_matcher: None,
+            month_grids: RefCell::default(),
             wide_dates_enabled: false,
             wide_date: None,
             focused_day: None,
@@ -343,8 +389,11 @@ impl CalendarState {
         self.date
     }
     pub fn set_number_of_months(&mut self, n: usize, _: &mut Window, cx: &mut Context<Self>) {
-        self.number_of_months = n.max(1).min(self.months_available());
-        cx.notify();
+        let count = n.max(1).min(self.months_available());
+        if self.number_of_months != count {
+            self.number_of_months = count;
+            cx.notify();
+        }
     }
     pub fn number_of_months(&self) -> usize {
         self.number_of_months
@@ -396,6 +445,24 @@ impl CalendarState {
         let maximum = self.max_year() as i128 * 12 + 11;
         let total = total.min(maximum);
         (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1)
+    }
+    fn month_grid(&self, panel: usize, first_day: Weekday) -> Rc<MonthGrid> {
+        let (year, month) = self.offset_year_month(panel);
+        let key = MonthGridKey {
+            year,
+            month,
+            first_day,
+            extended: self.wide_dates_enabled,
+            panel,
+        };
+        let mut grids = self.month_grids.borrow_mut();
+        if let Some(grid) = grids.iter().flatten().find(|grid| grid.key == key) {
+            return Rc::clone(grid);
+        }
+        let grid = Rc::new(MonthGrid::new(key));
+        grids[1] = grids[0].take();
+        grids[0] = Some(Rc::clone(&grid));
+        grid
     }
     pub fn days(&self) -> Vec<Vec<civil::Date>> {
         self.month_days().into_iter().flatten().collect()
@@ -846,8 +913,10 @@ impl RenderOnce for Calendar {
         let count = self
             .number_of_months
             .min(self.state.read(cx).months_available());
-        self.state
-            .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
+        if self.state.read(cx).number_of_months() != count {
+            self.state
+                .update(cx, |s, cx| s.set_number_of_months(count, window, cx));
+        }
         let view = self.state.read(cx).view();
         let rtl = self.state.read(cx).right_to_left(cx);
         let mut header = h_flex()
@@ -967,13 +1036,10 @@ impl RenderOnce for Calendar {
         };
         if view.is_day() {
             for offset in 0..count {
-                let (year, month_number) = self.state.read(cx).offset_year_month(offset);
-                let weeks = calendar_slots(
-                    year,
-                    month_number,
-                    self.first_day_of_week,
-                    self.state.read(cx).wide_dates_enabled,
-                );
+                let grid = self
+                    .state
+                    .read(cx)
+                    .month_grid(offset, self.first_day_of_week);
                 let mut month = v_flex();
                 let mut header_row = h_flex().when(rtl, |row| row.flex_row_reverse());
                 for weekday in 0..7 {
@@ -990,10 +1056,10 @@ impl RenderOnce for Calendar {
                 }
                 month = month.child(header_row);
                 let today = CalendarDay::Kit(self.state.read(cx).today());
-                for (week_index, week) in weeks.iter().enumerate() {
+                for (week_index, week) in grid.weeks.iter().enumerate() {
                     let mut week_row = h_flex().when(rtl, |row| row.flex_row_reverse());
-                    for (column, date) in week.iter().enumerate() {
-                        let Some(date) = *date else {
+                    for (column, cell) in week.iter().enumerate() {
+                        let Some(cell) = cell else {
                             let st = CalendarItemState::new(CalendarItemKind::Weekday)
                                 .disabled(true)
                                 .muted(true);
@@ -1005,9 +1071,9 @@ impl RenderOnce for Calendar {
                             continue;
                         };
 
+                        let date = cell.date;
                         let st = {
                             let s = self.state.read(cx);
-                            let (_, m) = s.offset_year_month(offset);
                             let (active, in_range, disabled) = match date {
                                 CalendarDay::Kit(day) => (
                                     s.date().is_active(&day),
@@ -1019,15 +1085,14 @@ impl RenderOnce for Calendar {
                             CalendarItemState::new(CalendarItemKind::Day)
                                 .active(active)
                                 .in_range(in_range)
-                                .muted(date.month() != m || disabled)
+                                .muted(date.month() != grid.key.month || disabled)
                                 .disabled(disabled)
                                 .today(date == today)
                         };
-                        let mut item =
-                            CalendarItem::new(format!("calendar-{date}-{offset}-{week_index}"), st)
-                                .with_label((self.label)(st.kind(), date.day() as i32))
-                                .aria_label(date.to_string())
-                                .debug_selector(|| format!("calendar-day-{offset}-{date}"));
+                        let mut item = CalendarItem::new(cell.id.clone(), st)
+                            .child((self.label)(st.kind(), date.day() as i32))
+                            .aria_label(cell.iso_name.clone())
+                            .debug_selector(|| format!("calendar-day-{offset}-{date}"));
                         if !st.is_disabled() {
                             let entity = self.state.clone();
                             item = item.on_click(move |_, _, cx| {
