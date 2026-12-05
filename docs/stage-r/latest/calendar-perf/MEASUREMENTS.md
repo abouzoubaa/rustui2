@@ -12,6 +12,16 @@ A scratch build on each source tree used the macOS foreground thread CPU clock. 
 
 Each diagnostic workload sampled 1,000 operations. The controls in the paired comparison use uninstrumented release binaries with the shipping G5 profile, damage disabled and display sync enabled. Each arm warms 32 navigation keys in the fixture. A separate warm-up run precedes the identical-binary A/A controls. The scored arms use 2,000 keys in batches of 100, process CPU per key and wall p10. Both metrics must qualify within ±3% on both arms before five alternating pairs are scored. The tag uses its own lockfile and the common RustUI calendar workload added to the benchmark harness.
 
+| Diagnostic phase or counter | Probe location in the scratch build |
+| --- | --- |
+| Wall samples and outer CPU interval | Lab `headless_calendar::run`, around one dispatch, explicit draw and clear |
+| Draw, layout, prepaint and paint | Fast `Window::draw`, at root layout and at root/deferred prepaint and paint |
+| Taffy solve and dirty nodes | `compute_layout` in the active Taffy module, `src/taffy.rs` on the tag and `src/fast/taffy.rs` on the branch |
+| Layout requests, allocations of new layout nodes and child-list updates | Fast `fast/layout.rs`, at `claim` and the retained engine’s node-created and children-write counters |
+| Notifications, renders and prepaints | Fast `App::notify`, entity render after `dependencies::render_next` and element prepaint |
+| Calendar work | Base `Calendar::render`, `calendar_slots` and the Kit calendar item styling callback |
+| Text shaping | The current/previous frame lookup and miss in `text_system/line_layout.rs`, and Apple `CTLine::new_with_attributed_string` |
+
 ## Unchanged month count
 
 Both measured months had the same configured count on every render. On the foundation each key generated one navigation notification and two unchanged-count notifications. On the first draw the grid was built for the navigated state. On the second draw the same grid was built again. The fix reads the effective month count before taking a mutable lease in `Calendar::render`. The public setter also compares the clamped count before it notifies. Actual changes, including changes at a date limit, still reach observers. The focused observer control failed on the preceding code with two notifications where one was expected.
@@ -75,3 +85,69 @@ Percentages are CPU / wall p10. A missing pair means that at least one required 
 [Release build identities](builds.json) · [Exclusive phases and counts per key](exclusive.json) · [Raw A/A arms and paired CPU and wall readings](paired.json) · [Batch CPU, minimum, p10, median and p95 wall times](arm-summaries.json)
 
 The native second-draw guard rendered 42 additional day cells on the preceding source after paging, from 189 to 231. It passed on the corrected source. The count-change guard and the keyboard, date-limit, RTL, French and Arabic controls passed in the same native test target. The original P3b gate reported nine passed rows, two qualified overruns (middle Enter Immediate and log append), and three noisy A/A controls (block-close Immediate and string-close Immediate and Total). [All 14 P3b rows and limits](month-count-p3b.json)
+
+## Reusing immutable day identities
+
+Each day element used the same formatted date twice, once in its element ID and once in its ISO accessibility name. The extra foreground probe around `CalendarDay::fmt` counted 63 conversions on each ordinary key and 77 on each extended key. They took 10.25 and 14.65 µs/key. Building the day element, attaching its visible and accessible labels, and a small existing line-cache scope took a separate 25.49 and 31.39 µs/key. Applying item children and style took 7.61 and 8.81 µs/key in its own scope. These values include observer overhead. [Day-cell phases and calls per key](day-identity-profile.json)
+
+[Month-count fix and observer guard](https://github.com/abouzoubaa/rustui2/commit/4d5362f5e8ca29754e60dc8e6b7571000dac9bf7) · [Day-identity fix and allocation guard](https://github.com/abouzoubaa/rustui2/commit/ee7fe87757966f8af6b5c1f2c254ba19de6ace61)
+
+The second change retains two immutable grids per calendar state, each keyed by year, month, first weekday, civil range and panel offset. The element ID and ISO name are produced once when each grid is built. The label callback still runs for the current locale. Selection, range, disabled days, today, focus, styling and activation are computed from the live state. The work guard keeps the original day ID alive, tracks its backing allocation through selection and adjacent-month navigation, and proves that a third new month evicts the old grid.
+
+The order below is v0.6.0, pre-ticket, unchanged-count fix, day-identity fix. The original page-key difference applies to all rows. Each diagnostic arm used 1,000 keys.
+
+| Exclusive phase (µs/key) or count | Ordinary | Extended |
+| --- | ---: | ---: |
+| Layout requests and view construction | 88.25 / 120.63 / 68.15 / 67.19 | 93.82 / 132.4 / 76.6 / 75.49 |
+| Taffy solver | 0.67 / 44.55 / 43.34 / 43.19 | 0.66 / 51.38 / 50.84 / 50.25 |
+| Prepaint | 40.56 / 53.12 / 29.37 / 28.95 | 43.04 / 58.64 / 32.68 / 32.29 |
+| Paint | 56.84 / 80.93 / 46.11 / 45.63 | 61.3 / 91.83 / 52.94 / 52.29 |
+| Calendar construction | 55 / 60.58 / 30 / 23.09 | 63.77 / 75.71 / 38.05 / 26.31 |
+| Kit cell styling | 35.86 / 36.27 / 18.43 / 17.99 | 41.71 / 42.45 / 21.18 / 21.26 |
+| Date-grid arithmetic | 0.71 / 1.32 / 0.66 / 0 | 0.72 / 3.22 / 1.65 / 0 |
+| Entity renders | 1.5 / 2 / 1 / 1 | 1.5 / 2 / 1 / 1 |
+| Layout nodes | 177 / 221 / 110.5 / 110.5 | 199.5 / 251 / 125.5 / 125.5 |
+| Element prepaints | 267 / 334 / 168 / 168 | 300 / 378 / 190 / 190 |
+| Frame line-cache misses | 0 / 1.25 / 1.25 / 1.25 | 0 / 0.5 / 0.5 / 0.5 |
+| Native CoreText calls | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| Total excluding the observer walk | 309.35 / 446.66 / 274.25 / 263.21 | 338.82 / 509.48 / 316.56 / 299.43 |
+
+On adjacent-month arrow navigation where all releases actually change month on every key, exclusive CPU (µs/key) was 501.72 / 499.62 / 327.50 / 314.24 for ordinary years and 576.05 / 575.06 / 379.31 / 364.79 for extended years. [Complete exclusive phases, shape counters and observed months per key](cell-exclusive.json)
+
+| Original workload | Tag A/A | Previous A/A | Candidate A/A |
+| --- | ---: | ---: | ---: |
+| calendar | -0.45% / +0.31% | +0.64% / +0.40% | +1.60% / +0.79% |
+| calendar-wide | -1.42% / -0.61% | +1.69% / +1.02% | +1.62% / -0.78% |
+
+| Workload and reference | Pair 1 | Pair 2 | Pair 3 | Pair 4 | Pair 5 | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| calendar vs unchanged-count fix | -1.89% / -3.52% | -3.59% / -4.36% | +0.08% / -2.62% | -3.73% / -4.78% | -6.51% / -4.92% | INCONCLUSIVE |
+| calendar vs v0.6.0 | -9.38% / -2.55% | -11.73% / -3.87% | -10.74% / -4.33% | -12.90% / -5.00% | -12.43% / -4.71% | INCONCLUSIVE |
+| calendar-wide vs unchanged-count fix | -7.47% / -6.87% | -5.18% / -6.09% | -3.25% / -5.40% | -6.08% / -7.02% | -5.52% / -6.45% | GAIN |
+| calendar-wide vs v0.6.0 | -11.48% / -3.26% | -9.98% / -2.98% | -8.81% / -2.69% | -9.13% / -3.19% | -8.31% / -2.72% | INCONCLUSIVE |
+
+[Build identities](cell-builds.json) · [A/A and alternating matched pairs](cell-paired.json) · [Batch CPU and wall summaries](cell-arms.json)
+
+Across all five tag comparisons, every sample at or below the tag’s wall p10 came from Page Down or Page Up. Every such candidate sample came from Right. Ties at the percentile are included. For ordinary Right the median of the five within-key p10 values was 353.625 µs on the tag and 167.584 µs on the candidate. For extended Right it was 395.000 and 189.333 µs. These are diagnostics. The scored verdict still uses each original complete four-key workload. [Pair-by-pair key distribution](p10-by-key.json)
+
+The original layout and prepaint excess came from rebuilding the grid twice. The second fix eliminated repeated formatting. With both changes, the extended layout solver still sees an average of 88 dirty nodes on Page Down and 103 on Page Up. The tag sees zero on those keys, which leave the month unchanged there. Right also claims 103 ordinary or 118 extended layout nodes per key while its Taffy dirty-node count is zero. These are the keys in the candidate’s fastest decile. A further redesign should isolate the layout requests for stable day content on cursor-only navigation. It must preserve every custom item callback’s dependencies, accessible dates, disabled and selected states, focus and the first changed frame. Measure page transitions separately because they genuinely change the grid. Both calendar timing gates stay open.
+
+## Original P3b ceilings on the final product commit
+
+The scored calendar pairs finished at 14:11:11 UTC on mains power. The macOS power service recorded the switch to battery at 14:17:22.873 UTC, during the separate final P3b run. Its power mode changed from 0 to 1. The unmodified P3b gate exited 2 on its post-run machine check. All 14 ceilings are PENDING for this candidate. The preceding product commit qualified nine ceilings, exceeded two and left three unqualified. [Final readings, original limits and machine-qualification result](cell-p3b.json)
+
+## Calendar controls and release checks
+
+On v0.6.0, 27 date-picker library tests and four native calendar controls passed. On the final product commit, 32 date-picker library tests and eight native controls passed. These cover keyboard selection and cancellation, both chrono extremes, both jiff boundaries, date limits, RTL, French and Arabic. The native unchanged-count, second-draw and day-ID reuse guards each failed on their preceding source and passed with its fix. The day-ID guard also checks live selection and eviction.
+
+The paired results above use uninstrumented release binaries. The native pixel checks use a separate Metal surface. Workspace totals, the nine injected-work controls, API gate and report, full-surface comparison and exact-head CI are tracked together in [PR verification](https://github.com/abouzoubaa/rustui2/pull/13#issuecomment-7439581937).
+
+The full workspace check reported 1,933 passed, two failed and seven ignored. Both failures are the existing L-0202 typing scenes. Each rendered 451 views, claimed 4,045 layout nodes and performed 6,760 prepaints, against the original 452, 4,048 and 6,764. All nine injected-work controls rejected extra work. [Totals, per-scene assertions and all nine negative controls](work-tests.json)
+
+The rustui public API gate exited 0. The Fast/Kit report exited 0. Its sole difference from the preceding migration report is the auto trait `core::marker::Freeze` for `gpui_base::CalendarState`. The two-slot month-grid field is a `RefCell`, so the report removes the positive implementation and adds a negative implementation. This is the Kit reference change for L-0034/L-0049. The script generated the rustdoc JSON with the pinned compiler and rustdoc. The cargo-public-api reader printed its nightly alias fallback when consuming that JSON. [Complete Fast/Kit report, gzip](fast-kit-api.txt.gz) · [Previous migration report](../public-api/reports/R-LATEST-4.txt)
+
+### Reproducing the calendar surface check
+
+The timing fixture keeps its deterministic clock fixed. A separate Metal capture at that same clock matched all 28 pre-ticket and candidate images, but the six open frames for the ordinary light picker only showed the input. The visibility check therefore failed. Kit animates the dropdown opacity from zero over 150 ms. The scored release workload above remains the original fixture.
+
+The [surface fixture](capture-calendar.rs) draws the popup, advances its test clock by 600 ms and captures the settled frame after each key. In disposable pre-ticket and candidate checkouts, place the fixture at `crates/rustui/tests/calendar_pixel_comparison.rs`. For each checkout, create a distinct empty directory, set `CALENDAR_RGBA_OUTPUT` to its absolute path and run `scripts/with-pinned-toolchain cargo test --locked --offline -p rustui --features test-support --test calendar_pixel_comparison`. Compare all 28 full RGBA buffers byte-for-byte across checkouts. Require at least three distinct surfaces in each seven-key sequence for each appearance and year. The bindings must also select the next day on the final Enter. [Frame results and verification](https://github.com/abouzoubaa/rustui2/pull/13#issuecomment-7439581937)

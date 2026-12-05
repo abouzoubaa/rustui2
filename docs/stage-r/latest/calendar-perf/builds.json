@@ -13,7 +13,6 @@
     "calendar_fixture": "f0cebd5e28724d9f51396465538b8afaf6b7f9ff"
   },
   "build": "cargo bench --no-run -p rustui-lab --bench headless --features headless-bench --locked --offline",
-  "unchanged_product_paths": "",
   "candidate": "4d5362f5e8ca29754e60dc8e6b7571000dac9bf7",
   "binaries": {
     "tag": "63aaba79f0f1e1b51f5f4dab920b726143b31c36c7df44bfc22bb78e23aa58f6",
@@ -32,5 +31,10 @@
     "pre_ticket": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa",
     "candidate": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa"
   },
-  "timing_budgets_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c"
+  "timing_budgets_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c",
+  "pre_ticket_to_plan_only_commit": {
+    "command": "git diff --exit-code 9898328247c3143eff53c47fcacb983b7e0760c0 91787e35d232af5f1bda0a54ca3e529064a7f16e -- Cargo.lock Cargo.toml crates apps",
+    "exit": 0,
+    "stdout": ""
+  }
 }

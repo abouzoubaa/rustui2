@@ -138,7 +138,7 @@ R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ti
 
 ## R-PERF-2 Calendar navigation before final validation
 
-Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Calendar timing evidence](latest/LEDGER.md#r-latest-6a-calendar-timing)
+Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Original calendar timing](latest/LEDGER.md#r-latest-6a-calendar-timing) · [R-PERF-2 paired results](latest/calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
 
 ## R-PERF-1f Middle Enter editor redesign
 
@@ -146,7 +146,7 @@ Keep the earlier caret reveal on middle Enter. For the two cold visible source r
 
 ## R-LATEST-V Final validation vs v0.6.0
 
-Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 [presentation handler](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs). Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates.
+Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)
 
 Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 

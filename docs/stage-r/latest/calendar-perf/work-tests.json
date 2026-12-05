@@ -1,0 +1,237 @@
+{
+  "exit_code": 1,
+  "rust_groups": [
+    [
+      1470,
+      0,
+      7
+    ],
+    [
+      11,
+      0,
+      0
+    ],
+    [
+      86,
+      0,
+      0
+    ],
+    [
+      8,
+      0,
+      0
+    ],
+    [
+      40,
+      0,
+      0
+    ],
+    [
+      272,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      3,
+      0,
+      0
+    ],
+    [
+      21,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0
+    ]
+  ],
+  "work_scenes": [
+    "typing",
+    "typing_copy_text",
+    "idle",
+    "hover",
+    "scroll_off",
+    "scroll_on",
+    "drag_off",
+    "drag_on",
+    "log"
+  ],
+  "work_errors": [
+    [
+      "typing",
+      "views",
+      "452",
+      "451"
+    ],
+    [
+      "typing",
+      "layout_nodes",
+      "4048",
+      "4045"
+    ],
+    [
+      "typing",
+      "prepaints",
+      "6764",
+      "6760"
+    ],
+    [
+      "typing_copy_text",
+      "views",
+      "452",
+      "451"
+    ],
+    [
+      "typing_copy_text",
+      "layout_nodes",
+      "4048",
+      "4045"
+    ],
+    [
+      "typing_copy_text",
+      "prepaints",
+      "6764",
+      "6760"
+    ]
+  ],
+  "negative_controls": [
+    "typing: frames, budget 223, measured 224",
+    "typing_copy_text: frames, budget 223, measured 224",
+    "idle: frames, budget 20, measured 21",
+    "hover: rows, budget 2700, measured 2727",
+    "scroll_off: frames, budget 200, measured 201",
+    "scroll_on: frames, budget 200, measured 201",
+    "drag_off: frames, budget 300, measured 301",
+    "drag_on: frames, budget 300, measured 301",
+    "log: rows, budget 3300, measured 3333"
+  ],
+  "total": {
+    "passed": 1933,
+    "failed": 2,
+    "ignored": 7
+  },
+  "locked_dependency_graphs": {
+    "aarch64-apple-darwin": {
+      "packages": 476,
+      "zed_engines": 0,
+      "owned_gpui_fast_0.1.20": 1
+    },
+    "x86_64-unknown-linux-gnu": {
+      "packages": 555,
+      "zed_engines": 0,
+      "owned_gpui_fast_0.1.20": 1
+    },
+    "x86_64-pc-windows-msvc": {
+      "packages": 447,
+      "zed_engines": 0,
+      "owned_gpui_fast_0.1.20": 1
+    },
+    "wasm32-unknown-unknown": {
+      "packages": 428,
+      "zed_engines": 0,
+      "owned_gpui_fast_0.1.20": 1
+    }
+  },
+  "product_commit": "ee7fe87757966f8af6b5c1f2c254ba19de6ace61",
+  "tag_library_controls": {
+    "passed": 27,
+    "failed": 0,
+    "ignored": 0
+  },
+  "tag_native_controls": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+  },
+  "candidate_library_controls": {
+    "passed": 32,
+    "failed": 0,
+    "ignored": 0
+  },
+  "candidate_native_controls": {
+    "passed": 8,
+    "failed": 0,
+    "ignored": 0
+  },
+  "focused_controls": {
+    "cells-native": {
+      "exit": 0,
+      "result": "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.24s"
+    },
+    "red-cell-guard": {
+      "exit": 101,
+      "result": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.03s",
+      "assertions": [
+        {
+          "location": "crates/rustui/tests/native_release_controls/calendar_date_picker.rs:281:5",
+          "reason": "assertion `left == right` failed: unchanged day ID was rebuilt"
+        }
+      ]
+    },
+    "guard-before": {
+      "exit": 101,
+      "result": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s",
+      "assertions": [
+        {
+          "location": "crates/rustui/tests/native_release_controls/calendar_date_picker.rs:166:5",
+          "reason": "assertion `left == right` failed"
+        }
+      ]
+    },
+    "guard-after": {
+      "exit": 0,
+      "result": "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.12s"
+    },
+    "redraw-control-before": {
+      "exit": 101,
+      "result": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s",
+      "assertions": [
+        {
+          "location": "crates/rustui/tests/native_release_controls/calendar_date_picker.rs:224:5",
+          "reason": "assertion `left == right` failed: an unchanged draw rebuilt the day grid"
+        }
+      ]
+    },
+    "redraw-guard": {
+      "exit": 0,
+      "result": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s"
+    }
+  },
+  "native_pixel_tests_in_check": [
+    "test components::navigation::navigation_split::tests::narrow_breakpoint_is_strict_and_uses_logical_pixels ... ok",
+    "test g0::tests::log_scene_pixels_match_full_redraw_through_layer_promotion has been running for over 60 seconds",
+    "test g0::tests::log_scene_pixels_match_full_redraw_through_layer_promotion ... ok",
+    "test metal_distinguishes_srgb_and_oklab_gradient_pixels ... ok",
+    "test mixed_primitive_batches_keep_the_same_order_and_pixels_after_replay ... ok",
+    "test metal_texture_upload_updates_retained_scene_pixels ... ok",
+    "test metal_clip_overdraw_order_shadow_and_replay ... ok",
+    "test stage_g_planned_partial_frames_preserve_pixels ... ok",
+    "test stage_g_retained_frame_modes_preserve_pixels_and_skip_acquisition ... ok",
+    "test g0::headless::warm::edits::first_paint_tests::wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels ... ok"
+  ],
+  "exit": {
+    "check": 1,
+    "graphs": 0,
+    "gate": 0,
+    "report": 0,
+    "report-compare": 1,
+    "calendar-library": 0,
+    "calendar-native": 0,
+    "perf-cells": 2
+  },
+  "fast_kit_report_bytes": 703427,
+  "fast_kit_report_sha256": "ee9c79f64ce4d96e50ede6cca4e42517bd97d1cb19b088a7c85f3df953844949",
+  "compare_to": "docs/stage-r/latest/public-api/reports/R-LATEST-4.txt"
+}
