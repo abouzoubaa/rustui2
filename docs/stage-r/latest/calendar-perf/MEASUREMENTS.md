@@ -174,3 +174,18 @@ The rustui public API gate exited 0. The Fast/Kit report exited 0. Its sole diff
 The timing fixture keeps its deterministic clock fixed. A separate Metal capture at that same clock matched all 28 pre-ticket and candidate images, but the six open frames for the ordinary light picker only showed the input. The visibility check therefore failed. Kit animates the dropdown opacity from zero over 150 ms. The scored release workload above remains the original fixture.
 
 The [surface fixture](capture-calendar.rs) draws the popup, advances its test clock by 600 ms and captures the settled frame after each key. In disposable pre-ticket and candidate checkouts, place the fixture at `crates/rustui/tests/calendar_pixel_comparison.rs`. For each checkout, create a distinct empty directory, set `CALENDAR_RGBA_OUTPUT` to its absolute path and run `scripts/with-pinned-toolchain cargo test --locked --offline -p rustui --features test-support --test calendar_pixel_comparison`. Compare all 28 full RGBA buffers byte-for-byte across checkouts. Require at least three distinct surfaces in each seven-key sequence for each appearance and year. The bindings must also select the next day on the final Enter. [Frame results and verification](https://github.com/abouzoubaa/rustui2/pull/13#issuecomment-7439581937)
+
+## R-PERF-1f acceptance of the existing calendar pairs
+
+The five-pair acceptance rule applies to the original readings below. The largest change is the worst of the ten unrounded CPU and wall changes. Both arms qualified A/A on every comparison. [Measurement rule](../../../perf/MEASUREMENT_RULES.md#neutral-or-better-acceptance-for-five-matched-pairs)
+
+| Calendar change | Workload | Reference | Original verdict | Largest change | Additional acceptance |
+| --- | --- | --- | --- | ---: | --- |
+| Month count | calendar | Previous change | GAIN | -37.356% | NEUTRAL-OR-BETTER |
+| Month count | calendar | v0.6.0 | INCONCLUSIVE | +0.832% | NEUTRAL-OR-BETTER |
+| Month count | calendar-wide | Previous change | GAIN | -36.874% | NEUTRAL-OR-BETTER |
+| Month count | calendar-wide | v0.6.0 | INCONCLUSIVE | +3.956% | Does not qualify |
+| Day identities | calendar | Previous change | INCONCLUSIVE | +0.083% | NEUTRAL-OR-BETTER |
+| Day identities | calendar | v0.6.0 | INCONCLUSIVE | -2.553% | NEUTRAL-OR-BETTER |
+| Day identities | calendar-wide | Previous change | GAIN | -3.253% | NEUTRAL-OR-BETTER |
+| Day identities | calendar-wide | v0.6.0 | INCONCLUSIVE | -2.690% | NEUTRAL-OR-BETTER |
