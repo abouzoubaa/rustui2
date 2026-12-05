@@ -34,6 +34,10 @@ Report two measurements per key. Immediate covers input dispatch through the fir
 
 Run the allocation and P3a validity check on the separate counting build. Require per-key work-count parity, correct final text and scene for each batch, stable allocator-request counts and bytes across batches, and no more than 2 MB live Rust heap growth over ten batches. Compare full process runtime with fresh-context typing for the same number of measured keys. The warm harness target is at least 3×. See [the warm-batch guide](P4-3a-warm-bench.md) for commands.
 
+### NEUTRAL-OR-BETTER acceptance for five matched pairs
+
+Keep the original verdict and every raw arm. Add **NEUTRAL-OR-BETTER** alongside the verdict only when both binaries qualify their identical-binary A/A controls and every one of the five matched pairs is at or below +3% on both CPU and wall p10. Evaluate the unrounded changes. A missing pair, failed control, qualified REGRESSION or any reading above +3% precludes this label. A median cannot qualify a workload. Absolute P3b limits, work budgets and input-to-present gates still apply independently.
+
 ### Local P3b timing budgets
 
 Run `scripts/check.sh --perf` for the timing gate. The normal check and source CI retain the deterministic [P3a work-count budgets](P3a-budgets.md). P3b is local because shared CI machines have variable timing. It measures application CPU work and wall time in a headless fixture.

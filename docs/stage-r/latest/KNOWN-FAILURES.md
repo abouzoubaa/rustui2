@@ -2,6 +2,12 @@
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
+## R-PERF-1f cold editor rows
+
+First-paint Immediate comparisons against v0.6.0 on the grouped-span build were PENDING (A/A) for middle Enter, INCONCLUSIVE for block close and INCONCLUSIVE for string close. Thirteen of fourteen original P3b rows passed. On middle Enter, 0.8266 ms CPU/key met the ticket target and 0.7798 ms wall p10 exceeded the original 0.7718545 ms ceiling. The qualified wall regression blocks acceptance. The two L-0202 work budgets, log append and the text-plus-caret presentation gate retain their separate acceptance requirements. All nine injected-work controls still reject extra work.
+
+The original final ordinary and extended calendar rows retain their INCONCLUSIVE classifications and both meet NEUTRAL-OR-BETTER. The independent equal-action comparisons both earned GAIN. [Five-pair evidence and individual controls](editor-1f/MEASUREMENTS.md#results-from-the-frozen-builds)
+
 ## R-LATEST-7 native platforms
 
 The first Ubuntu build succeeded with 15 RustUI library failures. All 1,470 library tests passed once the fixtures selected all with the host keymap. The Playground test `f0_tab_switch_keeps_rows_and_editor_text_and_caret` then failed with “editor text was not retained” under the macOS document-start shortcut. The fixture now sends Ctrl-Home on Linux and Windows. The next hosted Linux workspace test run passed with the original assertions.
@@ -129,6 +135,8 @@ The bounded day-grid change removed all repeated date formatting from both warme
 The final candidate’s separate P3b run exited 2 after the Mac switched to battery during measurement. Zero of 14 ceilings qualified on that run. The switch followed completion of the paired calendar measurements. [Original ceiling readings and disqualification](calendar-perf/cell-p3b.json)
 
 On the authorized AC repeat, 11 of 14 ceilings passed. String-close Immediate exceeded CPU (0.8672 ms against 0.85235) and wall p10 (0.7957 against 0.77783375). Log append exceeded CPU (0.5896 against 0.5879775) and wall p10 (0.5468 against 0.5398225). Middle Enter Immediate remains PENDING at +3.02% CPU A/A. Both qualified overruns and the unqualified middle Enter remain blockers for R-LATEST-V. [Per-row controls and limits](calendar-perf/cell-p3b-ac.json)
+
+The final R-PERF-2 calendar workloads each meet the owner’s additional NEUTRAL-OR-BETTER rule. Their historical five-pair classifications remain INCONCLUSIVE. The largest unrounded changes across the ten scored values were −2.553% ordinary and −2.690% extended. The earlier extended month-count fix had a +3.956% reading and does not qualify against the tag. [All eight comparisons](calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
 
 ## Mandatory R-LATEST-3 release-source acceptance
 

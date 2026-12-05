@@ -142,7 +142,9 @@ Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52
 
 ## R-PERF-1f Middle Enter editor redesign
 
-Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. Log append remains an independent blocker.
+The immutable-font and adjacent-span changes preserve the earlier reveal on all eleven compared frames. Both equal-action calendar workloads earned GAIN. Editor timing and the original ceilings remain separate gates. [R-PERF-1f results](latest/editor-1f/MEASUREMENTS.md#final-editor-gates)
+
+Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. Log append remains an independent blocker. Apply the five-pair NEUTRAL-OR-BETTER rule separately to each row. Both final calendar workloads qualify on their original inputs. Test shared calendar actions independently. All 14 P3b limits, every outstanding relative timing row and the text-plus-caret live gate must pass before the main merge. [Original calendar classifications and additional acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
 
 ## R-LATEST-V Final validation vs v0.6.0
 

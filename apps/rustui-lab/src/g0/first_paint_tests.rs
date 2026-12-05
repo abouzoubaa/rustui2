@@ -10,17 +10,17 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-struct CountSpaces {
-    inner: gpui::NoopTextSystem,
-    spaces: AtomicUsize,
+type ObserveLayout =
+    dyn Fn(&dyn PlatformTextSystem, &str, Pixels, &[FontRun]) -> LineLayout + Send + Sync;
+
+struct ObservedTextSystem {
+    inner: Arc<dyn PlatformTextSystem>,
+    observe: Box<ObserveLayout>,
 }
 
-impl PlatformTextSystem for CountSpaces {
+impl PlatformTextSystem for ObservedTextSystem {
     fn layout_line(&self, text: &str, size: Pixels, runs: &[FontRun]) -> LineLayout {
-        if text == " " {
-            self.spaces.fetch_add(1, Ordering::Relaxed);
-        }
-        self.inner.layout_line(text, size, runs)
+        (self.observe)(self.inner.as_ref(), text, size, runs)
     }
 
     fn layout_line_wrapped(
@@ -124,28 +124,102 @@ fn observe_edit(
 #[test]
 fn first_paint_of_tab_free_delimiters_does_not_shape_an_unused_space() {
     for edit in edits() {
-        let counter = Arc::new(CountSpaces {
-            inner: gpui::NoopTextSystem::new(),
-            spaces: AtomicUsize::new(0),
-        });
+        let spaces = Arc::new(AtomicUsize::new(0));
+        let count = spaces.clone();
+        let counter = ObservedTextSystem {
+            inner: Arc::new(gpui::NoopTextSystem::new()),
+            observe: Box::new(move |inner, text, size, runs| {
+                if text == " " {
+                    count.fetch_add(1, Ordering::Relaxed);
+                }
+                inner.layout_line(text, size, runs)
+            }),
+        };
         let mut cx = gpui::TestAppContext::build_with_text_system(
             gpui::TestDispatcher::new(0),
             None,
-            counter.clone(),
+            Arc::new(counter),
         );
         let mut fixture = prepare(&edit, &mut cx);
         assert!(
-            counter.spaces.swap(0, Ordering::Relaxed) > 0,
+            spaces.swap(0, Ordering::Relaxed) > 0,
             "fixture must exercise the space shaper"
         );
         observe_edit(&edit, &mut fixture, |stage, _| {
-            assert_eq!(
-                counter.spaces.load(Ordering::Relaxed),
-                0,
-                "{} {stage}",
-                edit.name
-            );
+            assert_eq!(spaces.load(Ordering::Relaxed), 0, "{} {stage}", edit.name);
         });
+        close(cx, fixture);
+    }
+}
+
+#[test]
+fn cold_visible_source_rows_reach_the_native_shaper_before_first_paint() {
+    use std::sync::{Mutex, atomic::AtomicBool};
+
+    fn thread_cpu_ns() -> u64 {
+        unsafe extern "C" {
+            fn clock_gettime_nsec_np(clock: libc::clockid_t) -> u64;
+        }
+        // Darwin reads the foreground thread clock without sampling other threads.
+        unsafe { clock_gettime_nsec_np(libc::CLOCK_THREAD_CPUTIME_ID) }
+    }
+
+    let profiling = std::env::var_os("RUSTUI_EDITOR_NATIVE_ROW_PROFILE").is_some();
+    for edit in edits() {
+        let active = Arc::new(AtomicBool::new(false));
+        let capture = active.clone();
+        let rows = Arc::new(Mutex::new(Vec::new()));
+        let captured = rows.clone();
+        let system = ObservedTextSystem {
+            inner: rustui::headless_text_system(),
+            observe: Box::new(move |inner, text, size, runs| {
+                if !capture.load(Ordering::Relaxed) {
+                    return inner.layout_line(text, size, runs);
+                }
+                let start = if profiling { thread_cpu_ns() } else { 0 };
+                let line = inner.layout_line(text, size, runs);
+                let elapsed = if profiling {
+                    thread_cpu_ns() - start
+                } else {
+                    0
+                };
+                captured
+                    .lock()
+                    .unwrap()
+                    .push((text.to_owned(), runs.len(), elapsed));
+                line
+            }),
+        };
+        let mut cx = gpui::TestAppContext::build_with_text_system(
+            gpui::TestDispatcher::new(0),
+            None,
+            Arc::new(system),
+        );
+        let mut fixture = prepare(&edit, &mut cx);
+        active.store(true, Ordering::Relaxed);
+        observe_edit(&edit, &mut fixture, |stage, _| {
+            if stage == "first" {
+                active.store(false, Ordering::Relaxed);
+            }
+        });
+        let rows = rows.lock().unwrap();
+        let first_id = if edit.name == "newline-middle" {
+            5004
+        } else {
+            5005
+        };
+        let expected_runs = if edit.name == "block-close" { 1 } else { 5 };
+        for id in [first_id, first_id + 1] {
+            let source = format!("    let value_{id} = {id};");
+            let calls: Vec<_> = rows.iter().filter(|(text, _, _)| text == &source).collect();
+            assert_eq!(calls.len(), 1, "{} {source}", edit.name);
+            assert_eq!(calls[0].1, expected_runs, "{} {source}", edit.name);
+        }
+        if profiling {
+            for (text, runs, cpu_ns) in rows.iter() {
+                println!("NATIVE_ROW {} {runs} {cpu_ns} {text:?}", edit.name);
+            }
+        }
         close(cx, fixture);
     }
 }

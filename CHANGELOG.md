@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse native font styling across cold editor rows and sized fonts across adjacent syntax spans. Refresh the cached inputs when app fonts are registered.
+
 - Reuse the open calendar grid when its month count is unchanged and retain day identifiers and accessibility names during adjacent-month navigation.
 
 - Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.

@@ -1,0 +1,382 @@
+{
+  "start_utc": "2026-12-05T16:31:52+00:00",
+  "binaries": {
+    "tag": "d9baf5532d2fa3b78ebb8b744ca1e96f2b47609a0ab51a1bfe2b8d486cf6592a",
+    "candidate": "dd7882e647ab09ccb70f167d9c2f891168b95e31402069b8211c830035383689"
+  },
+  "before": {
+    "system": "Darwin",
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+    "macos": "27.3",
+    "os_build": "26C5047e",
+    "toolchain": "1.100.1",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "power_source": "AC Power",
+    "power_mode": "0"
+  },
+  "flags": {
+    "RUSTUI_G5_PROFILE": "1",
+    "RUSTUI_DAMAGE": "0",
+    "GPUI_FAST_NO_DISPLAY_SYNC": "0"
+  },
+  "flags_sha256": "a2717d72b246b15ef58ccc8a093fe7df629014d4e1c002cd78404f3e6e9d4a2a",
+  "jobs": {
+    "calendar-equal": {
+      "controls": {
+        "tag": {
+          "arms": [
+            {
+              "calendar-equal": {
+                "cpu_ms": 0.46066,
+                "wall_p10_ms": 0.41875
+              }
+            },
+            {
+              "calendar-equal": {
+                "cpu_ms": 0.46122,
+                "wall_p10_ms": 0.419833
+              }
+            }
+          ],
+          "change": {
+            "calendar-equal": {
+              "cpu_ms": 0.12156471150089108,
+              "wall_p10_ms": 0.2586268656716419
+            }
+          },
+          "qualified": [
+            "calendar-equal"
+          ]
+        },
+        "candidate": {
+          "arms": [
+            {
+              "calendar-equal": {
+                "cpu_ms": 0.290985,
+                "wall_p10_ms": 0.266417
+              }
+            },
+            {
+              "calendar-equal": {
+                "cpu_ms": 0.29244,
+                "wall_p10_ms": 0.266959
+              }
+            }
+          ],
+          "change": {
+            "calendar-equal": {
+              "cpu_ms": 0.5000257745244546,
+              "wall_p10_ms": 0.20344047114110095
+            }
+          },
+          "qualified": [
+            "calendar-equal"
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "tag": {
+            "calendar-equal": {
+              "cpu_ms": 0.45881500000000003,
+              "wall_p10_ms": 0.417666
+            }
+          },
+          "candidate": {
+            "calendar-equal": {
+              "cpu_ms": 0.29213500000000003,
+              "wall_p10_ms": 0.26625
+            }
+          }
+        },
+        {
+          "candidate": {
+            "calendar-equal": {
+              "cpu_ms": 0.29672499999999996,
+              "wall_p10_ms": 0.268959
+            }
+          },
+          "tag": {
+            "calendar-equal": {
+              "cpu_ms": 0.45953,
+              "wall_p10_ms": 0.418042
+            }
+          }
+        },
+        {
+          "tag": {
+            "calendar-equal": {
+              "cpu_ms": 0.45587500000000003,
+              "wall_p10_ms": 0.417666
+            }
+          },
+          "candidate": {
+            "calendar-equal": {
+              "cpu_ms": 0.29360499999999995,
+              "wall_p10_ms": 0.266792
+            }
+          }
+        },
+        {
+          "candidate": {
+            "calendar-equal": {
+              "cpu_ms": 0.29577,
+              "wall_p10_ms": 0.266833
+            }
+          },
+          "tag": {
+            "calendar-equal": {
+              "cpu_ms": 0.46188,
+              "wall_p10_ms": 0.419084
+            }
+          }
+        },
+        {
+          "tag": {
+            "calendar-equal": {
+              "cpu_ms": 0.47006499999999996,
+              "wall_p10_ms": 0.420292
+            }
+          },
+          "candidate": {
+            "calendar-equal": {
+              "cpu_ms": 0.29176,
+              "wall_p10_ms": 0.266667
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "tag": {
+          "calendar-equal": {
+            "pairs_percent": [
+              {
+                "cpu_ms": -36.32836764273182,
+                "wall_p10_ms": -36.25289106606714
+              },
+              {
+                "cpu_ms": -35.4285900811699,
+                "wall_p10_ms": -35.66220618980868
+              },
+              {
+                "cpu_ms": -35.595283794899935,
+                "wall_p10_ms": -36.12312230346737
+              },
+              {
+                "cpu_ms": -35.96388672382438,
+                "wall_p10_ms": -36.329470941386454
+              },
+              {
+                "cpu_ms": -37.93198812930126,
+                "wall_p10_ms": -36.55196863133251
+              }
+            ],
+            "medians_percent": {
+              "cpu_ms": -35.96388672382438,
+              "wall_p10_ms": -36.25289106606714
+            },
+            "median_cpu_ms": {
+              "tag": 0.45953,
+              "candidate": 0.29360499999999995
+            },
+            "verdict": "GAIN",
+            "neutral_or_better": true
+          }
+        }
+      },
+      "after": {
+        "system": "Darwin",
+        "model": "MacBookPro18,2",
+        "chip": "Apple M1 Max",
+        "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+        "macos": "27.3",
+        "os_build": "26C5047e",
+        "toolchain": "1.100.1",
+        "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "power_source": "AC Power",
+        "power_mode": "0"
+      },
+      "machine_differences": []
+    },
+    "calendar-wide-equal": {
+      "controls": {
+        "tag": {
+          "arms": [
+            {
+              "calendar-wide-equal": {
+                "cpu_ms": 0.5295700000000001,
+                "wall_p10_ms": 0.485708
+              }
+            },
+            {
+              "calendar-wide-equal": {
+                "cpu_ms": 0.5268499999999999,
+                "wall_p10_ms": 0.4845
+              }
+            }
+          ],
+          "change": {
+            "calendar-wide-equal": {
+              "cpu_ms": -0.5136242611930748,
+              "wall_p10_ms": -0.2487091009413036
+            }
+          },
+          "qualified": [
+            "calendar-wide-equal"
+          ]
+        },
+        "candidate": {
+          "arms": [
+            {
+              "calendar-wide-equal": {
+                "cpu_ms": 0.33774,
+                "wall_p10_ms": 0.309042
+              }
+            },
+            {
+              "calendar-wide-equal": {
+                "cpu_ms": 0.33731,
+                "wall_p10_ms": 0.308666
+              }
+            }
+          ],
+          "change": {
+            "calendar-wide-equal": {
+              "cpu_ms": -0.12731687096582756,
+              "wall_p10_ms": -0.12166631072798761
+            }
+          },
+          "qualified": [
+            "calendar-wide-equal"
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "tag": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.53801,
+              "wall_p10_ms": 0.48775
+            }
+          },
+          "candidate": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.33601000000000003,
+              "wall_p10_ms": 0.308875
+            }
+          }
+        },
+        {
+          "candidate": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.338205,
+              "wall_p10_ms": 0.3085
+            }
+          },
+          "tag": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.5511649999999999,
+              "wall_p10_ms": 0.491375
+            }
+          }
+        },
+        {
+          "tag": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.5406099999999999,
+              "wall_p10_ms": 0.486625
+            }
+          },
+          "candidate": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.33348999999999995,
+              "wall_p10_ms": 0.308667
+            }
+          }
+        },
+        {
+          "candidate": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.33801000000000003,
+              "wall_p10_ms": 0.308459
+            }
+          },
+          "tag": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.5306500000000001,
+              "wall_p10_ms": 0.484875
+            }
+          }
+        },
+        {
+          "tag": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.52622,
+              "wall_p10_ms": 0.484542
+            }
+          },
+          "candidate": {
+            "calendar-wide-equal": {
+              "cpu_ms": 0.33433,
+              "wall_p10_ms": 0.3075
+            }
+          }
+        }
+      ],
+      "comparisons": {
+        "tag": {
+          "calendar-wide-equal": {
+            "pairs_percent": [
+              {
+                "cpu_ms": -37.54577052471143,
+                "wall_p10_ms": -36.67350076883649
+              },
+              {
+                "cpu_ms": -38.63815735759708,
+                "wall_p10_ms": -37.2169931315187
+              },
+              {
+                "cpu_ms": -38.3122768724219,
+                "wall_p10_ms": -36.56984330850243
+              },
+              {
+                "cpu_ms": -36.30264769622162,
+                "wall_p10_ms": -36.383810260376386
+              },
+              {
+                "cpu_ms": -36.46573676409107,
+                "wall_p10_ms": -36.53800908899537
+              }
+            ],
+            "medians_percent": {
+              "cpu_ms": -37.54577052471143,
+              "wall_p10_ms": -36.56984330850243
+            },
+            "median_cpu_ms": {
+              "tag": 0.53801,
+              "candidate": 0.33601000000000003
+            },
+            "verdict": "GAIN",
+            "neutral_or_better": true
+          }
+        }
+      },
+      "after": {
+        "system": "Darwin",
+        "model": "MacBookPro18,2",
+        "chip": "Apple M1 Max",
+        "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+        "macos": "27.3",
+        "os_build": "26C5047e",
+        "toolchain": "1.100.1",
+        "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "power_source": "AC Power",
+        "power_mode": "0"
+      },
+      "machine_differences": []
+    }
+  },
+  "end_utc": "2026-12-05T16:32:23+00:00"
+}
