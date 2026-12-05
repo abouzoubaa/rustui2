@@ -130,6 +130,8 @@ The final candidate’s separate P3b run exited 2 after the Mac switched to batt
 
 On the authorized AC repeat, 11 of 14 ceilings passed. String-close Immediate exceeded CPU (0.8672 ms against 0.85235) and wall p10 (0.7957 against 0.77783375). Log append exceeded CPU (0.5896 against 0.5879775) and wall p10 (0.5468 against 0.5398225). Middle Enter Immediate remains PENDING at +3.02% CPU A/A. Both qualified overruns and the unqualified middle Enter remain blockers for R-LATEST-V. [Per-row controls and limits](calendar-perf/cell-p3b-ac.json)
 
+The final R-PERF-2 calendar workloads each meet the owner’s additional NEUTRAL-OR-BETTER rule. Their historical five-pair classifications remain INCONCLUSIVE. The largest unrounded changes across the ten scored values were −2.553% ordinary and −2.690% extended. The earlier extended month-count fix had a +3.956% reading and does not qualify against the tag. [All eight comparisons](calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
+
 ## Mandatory R-LATEST-3 release-source acceptance
 
 All six cases below passed on Fast 0.1.20 and at the v0.6.0 tag in R-LATEST-3. The table preserves their earlier failure messages. R-LATEST-6 updates the draw-first source assertion for the revised highlighter adapter under the same ordering and stale-result requirements. Performance acceptance remains open.

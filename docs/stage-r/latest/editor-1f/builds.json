@@ -1,0 +1,17 @@
+{
+  "v0.6.0": "b9a7a5040188eb7ff44677c3e7476fdb8022e594",
+  "pre_ticket": "e7ded2022bbeeb269d16e2693b08592dd46dda77",
+  "product_commit": "e88ab803e0435103c0044e1a7303d4360acff7b2",
+  "plain_release_sha256": {
+    "tag": "63aaba79f0f1e1b51f5f4dab920b726143b31c36c7df44bfc22bb78e23aa58f6",
+    "pre": "00b11722ce2a8487c4195ce094f3b386d773a3e8f3848f876c86c7b6b5a2b225",
+    "style": "198c360ad01680e0f1acb21b2f2aba9c45371eea36983d4560aa75d1a5aa4673"
+  },
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "limits_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c",
+  "editor_1e_source_profile_sha256": {
+    "tag-rows.csv": "9772b2eb39660a6686d13f485afb6b8ad7432c893b5c89d31a9a29960fd0ebc5",
+    "after-rows.csv": "6899d29692c49cd1cb161d97fc3325ee405249cd13141ac9c4ebcf410abaab49",
+    "after-misses.csv": "4f526d92a801298358bad3c849a5e44f4a3faed68d2b7d3016f75a8ca81e4eb0"
+  }
+}

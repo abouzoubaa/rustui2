@@ -1401,3 +1401,7 @@ The final calendar CPU medians improved versus v0.6.0 in both ranges. The five-p
 The authorized full P3b repeat ran on the same binary under continuous AC power. Eleven rows passed, string-close Immediate and log append exceeded both ceilings, and middle Enter Immediate failed its CPU A/A. The gate exited 1. Both calendar verdicts remain INCONCLUSIVE. [Every row and its original limits](calendar-perf/cell-p3b-ac.json)
 
 The public rustui gate passed. The month-grid storage changes the Kit reference auto trait for `gpui_base::CalendarState` from `Freeze` to `!Freeze` (L-0034/L-0049). [API report and explanation](calendar-perf/MEASUREMENTS.md#calendar-controls-and-release-checks)
+
+### R-PERF-1f · L-0202 and editor first paint
+
+Two previously unseen source rows reach the native shaper before the earlier caret reveal. The Apple backend now reads the immutable native fallback style once for ten syntax spans on the two five-span rows. The focused guard checks a distinct italic face and a fresh lookup after application-font registration. Eleven full-frame comparisons preserve the pre-ticket text, caret and rendering. L-0202 stays pending for the separate tagged visual difference and the two exact work budgets. [Measurements, controls and build identities](editor-1f/MEASUREMENTS.md)

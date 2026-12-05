@@ -89,6 +89,12 @@ pub use components::data::collection::{Collection, CollectionItem};
 #[cfg(feature = "test-support")]
 #[doc(hidden)]
 pub fn headless_text_system() -> std::sync::Arc<dyn gpui::PlatformTextSystem> {
+    // A libtest worker cannot start AppKit. It can use the same CoreText
+    // backend directly. Main-thread benchmarks keep their normal platform.
+    #[cfg(target_os = "macos")]
+    if gpui_apple::main_thread_marker().is_none() {
+        return std::sync::Arc::new(gpui_apple::AppleTextSystem::new());
+    }
     gpui_platform::current_platform(true).text_system()
 }
 
