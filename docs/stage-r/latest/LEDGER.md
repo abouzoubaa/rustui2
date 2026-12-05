@@ -1430,3 +1430,55 @@ The owner accepted the indent-guide difference versus v0.6.0. Both typing modes 
 ### R-PERF-3 · Log append
 
 All five log-append pairs qualified against v0.6.0. The median changes were +0.45% CPU and +0.26% wall p10 (NEUTRAL). The independent log ceiling returned PASS at 0.5570 ms CPU/append and 0.5165 ms wall p10. The retained-layer Metal oracle matched a full redraw on 141/141 frames. Both L-0202 typing modes met their approved exact counts and all nine injected operations were rejected. These results satisfy the log-specific gate without a source change. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. [Five pairs, build identities and verification](log-perf/MEASUREMENTS.md)
+
+### R-TOOLS-2 Build acceleration
+
+`scripts/rustui-build-loop --screen` opts into the pinned screening profile for the five Lab first-paint tests. The existing `scripts/rustui-tools test --fast` remains the fallback. For a type-check-only loop, source `scripts/pinned-toolchain.sh` at the repository root and run `pinned_cargo check --profile test -p rustui-lab --lib --features headless-bench --locked --offline`. The original Cargo acceptance commands and optimized scoring profiles still apply.
+
+```sh
+scripts/rustui-build-loop --link-probe 0ea0f9d5fef72dfc8b90239820a9748d42907c99 wal-pinned baseline screening check
+scripts/rustui-build-loop --nightly-rustup-home target/rustui-build-loop/isolated-rustup 0ea0f9d5fef72dfc8b90239820a9748d42907c99 wal-nightly nightly frontend cranelift
+```
+
+The 5 December trials used a MacBookPro18,2 (10 CPUs, 64 GiB), macOS 27.3 (26C5047e), Xcode clang 17.0.0 (clang-1700.4.4.1), Apple ld-1230.1 and SDK 26.1. The pinned lane used Rust 1.100.1 (20ddd0171) and Cargo 1.100.1 (3acc79c0c). The isolated nightly lane used nightly-2026-09-01, Rust 1.100.0-nightly (0dfb098f3) and Cargo 1.100.0-nightly (e8cb624d5).
+
+The tool exports the same Git tree once per run and uses fresh Cargo targets per variant. Cold means an empty Cargo target with normal OS file caches. Warm repeats the command. The edit changes one assertion diagnostic string in the Lab first-paint test module and forces that test crate to rebuild. Each test command uses `RUSTUI_G5_PROFILE=1`, locked offline dependencies, `headless-bench`, and one test thread. The screening profile inherits dev with 16 codegen units, no LTO, line-tables-only debug info and incremental compilation. The existing Headstart profile inherits dev, uses debug level 1, and disables incrementality specifically for `rustui-macros` because of its alternate compiler's metadata mismatch. Headstart was inspected and excluded from the pinned comparison.
+
+The following are the `/usr/bin/time -l` wall, user and system seconds and maximum resident set size in bytes. Target files count all file entries under each fresh Cargo target, including Cargo bookkeeping. The ignored `target/rustui-build-loop` run directories retain the exact commands, identities, compiler and test output, raw timing and Cargo timing reports.
+
+| Variant | Phase | Wall s | User s | Sys s | Max RSS bytes | Target files | Passed tests |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pinned Cargo | Cold | 87.96 | 399.59 | 40.68 | 2171568128 | 11126 | 5 |
+| Pinned Cargo | Warm | 7.85 | 7.47 | 0.31 | 175833088 | 11127 | 5 |
+| Pinned Cargo | Edit | 10.82 | 10.45 | 1.27 | 1564229632 | 11384 | 5 |
+| Pinned screening | Cold | 80.18 | 338.10 | 39.39 | 2035482624 | 10024 | 5 |
+| Pinned screening | Warm | 7.12 | 6.74 | 0.32 | 176898048 | 10025 | 5 |
+| Pinned screening | Edit | 9.82 | 9.64 | 0.81 | 1445838848 | 10042 | 5 |
+| Pinned check | Cold | 47.41 | 194.60 | 30.33 | 1830993920 | 5210 | — |
+| Pinned check | Warm | 0.60 | 0.33 | 0.23 | 176439296 | 5211 | — |
+| Pinned check | Edit | 0.85 | 0.51 | 0.30 | 222478336 | 5212 | — |
+| Nightly LLVM | Cold | 86.91 | 358.09 | 38.02 | 2166177792 | 9441 | 5 |
+| Nightly LLVM | Warm | 7.04 | 6.73 | 0.27 | 175882240 | 9442 | 5 |
+| Nightly LLVM | Edit | 9.82 | 9.68 | 0.74 | 1445904384 | 9479 | 5 |
+| Nightly LLVM, four frontend threads | Cold | 71.80 | 397.44 | 40.70 | 2480472064 | 9441 | 5 |
+| Nightly LLVM, four frontend threads | Warm | 7.04 | 6.74 | 0.27 | 175308800 | 9442 | 5 |
+| Nightly LLVM, four frontend threads | Edit | 9.76 | 9.75 | 0.75 | 1445167104 | 9479 | 5 |
+| Nightly Cranelift | Cold, exit 101 | 37.43 | 202.64 | 29.29 | 1898545152 | 7766 | — |
+
+The pinned baseline and screening runs selected the same five fully qualified test names, with eight filtered out and zero failures in each phase. Screening reduced wall time by 8.8% cold and 9.2% after the assertion edit. A preliminary comment edit also reduced cold time from 88.95 to 81.29 seconds and edit time from 10.76 to 9.72 seconds. The assertions cover tab-free delimiter shaping, cold source shaping, first and settled frames, wrapped mixed-script preedit, and reversed selection and caret after scrolling. The warm test runs include normal Metal test-time variation. Cargo check type-checked the same Lab test harness, recorded as `(check-test)`, without linking or executing it.
+
+The baseline cold Cargo report's longest units were `gpui-component` (22.01 s), `gpui-fast` (21.17 s) and `gpui-base` (17.33 s). Only the Lab test unit rebuilt after the edit (1.47 s baseline, 1.29 s screening). The separate Apple linker probe for that harness returned 0.62 s wall, 2.40 s user and 0.36 s system, with 1566048256 bytes reported maximum RSS. Its wall time was less than 6% of the end-to-end edited test loop. Alternate linker evaluation stays deferred.
+
+The initial frontend invocation exited 101 because `--jobs-frontend` requires `-Zunstable-options`. With that flag, four frontend threads reduced nightly cold wall time by 17.4%, used 42.03 more CPU seconds (user plus system) and reported about 300 MiB more peak RSS. Its warm and edited measurements were essentially even with nightly LLVM, with the same five tests passing. The isolated Cranelift component was installed successfully. With `-Zcodegen-backend=cranelift`, the `gpui-fast-apple` build script received SIGSEGV and the compiler rejected the Mach-O `__mod_init_func` link section.
+
+| WAL item | Status |
+| --- | --- |
+| Official Cargo and cache layout | Measured. The shared `~/.cache/rustui-target` keeps routine acceptance and scoring artifacts. The content-keyed R-TOOLS-1 fixture and frozen references keep their existing `target/rustui-tools` paths. |
+| Screening profile | Opt-in for the focused Lab group, with repeatable wall-time improvement and equal test selection. |
+| Cargo check | Measured for type-check feedback. Keep the original test gate. |
+| Apple linker | Measured. The alternate linker trial was deferred based on the measured share of the edit loop. |
+| Nightly frontend threads | Measured in the isolated toolchain. Cold-only improvement with higher CPU and peak RSS. Keep pinned Cargo for routine screening. |
+| Nightly Cranelift | Blocked by the native build-script crash and unsupported Mach-O section. Test parity remains unverified. |
+| sccache | Deferred. The tool was absent from PATH, and the primary loop relies on incremental artifacts and a linked test executable. [sccache Rust limitations](https://github.com/mozilla/sccache/blob/main/docs/Rust.md) |
+| Blaze | Blocked. The checksum-verified v0.20261203.1 arm64 binary exited 132 (SIGILL) on the M1. The upstream release page listed that build as latest and did not document an M1/CSSC-compatible replacement. [Blaze releases](https://github.com/indexable-inc/blaze/releases) |
+| Ultrafast model | PENDING. No matched same-task trial was available in this session. |

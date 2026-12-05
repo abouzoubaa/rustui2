@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Measure a focused native Cargo edit loop in a disposable Git snapshot."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "target/rustui-build-loop"
+NATIVE_LOCK = Path.home() / ".cache/rustui-target/.rustui-tools-native.lock"
+NIGHTLY = "nightly-2026-09-01"
+EDIT = Path("apps/rustui-lab/src/g0/first_paint_tests.rs")
+EDIT_BEFORE = b"fixture must exercise the space shaper"
+EDIT_AFTER = b"fixture must call the space shaper before the edit"
+FILTER = "first_paint_tests"
+LAB = ["-p", "rustui-lab", "--lib", "--features", "headless-bench", "--locked", "--offline"]
+PINNED = ("/bin/bash", "-ec", '. scripts/pinned-toolchain.sh; pinned_cargo "$@"', "build-loop")
+TEST_FILTER = (FILTER, "--", "--test-threads=1")
+SCREEN = (
+    'profile.screening.inherits="dev"',
+    'profile.screening.debug="line-tables-only"',
+    "profile.screening.codegen-units=16",
+    "profile.screening.lto=false",
+    "profile.screening.incremental=true",
+)
+VARIANTS = ("baseline", "screening", "check", "nightly", "frontend", "cranelift")
+
+
+def screening_flags():
+    return [arg for setting in SCREEN for arg in ("--config", setting)] + ["--profile", "screening"]
+
+
+def capture(command, **options):
+    return subprocess.check_output(command, text=True, **options).strip()
+
+
+def snapshot(revision, destination):
+    destination.mkdir()
+    with subprocess.Popen(["git", "-C", ROOT, "archive", revision], stdout=subprocess.PIPE) as archive:
+        unpack = subprocess.run(["/usr/bin/tar", "-xf", "-", "-C", destination], stdin=archive.stdout)
+        archive.stdout.close()
+        archive_status = archive.wait()
+    if unpack.returncode or archive_status:
+        raise ValueError(f"snapshot failed (git={archive_status}, tar={unpack.returncode})")
+
+
+def measured(command, source, env, target, output):
+    timing = output.with_suffix(".time")
+    start = time.monotonic()
+    with output.open("w") as log:
+        process = subprocess.run(
+            ["/usr/bin/time", "-l", "-o", timing, *command],
+            cwd=source, env=env, stdout=log, stderr=subprocess.STDOUT,
+        )
+    elapsed = time.monotonic() - start
+    log_text = output.read_text()
+    receipt = {
+        "command": command, "exit": process.returncode, "elapsed_seconds": elapsed,
+        "time": timing.read_text(),
+        "target_files": sum(len(files) for _, _, files in os.walk(target)),
+        "tests_passed": sorted(re.findall(r"^test (\S+) \.\.\. ok$", log_text, re.M)),
+    }
+    report = target / "cargo-timings/cargo-timing.html"
+    if report.exists():
+        shutil.copyfile(report, output.with_suffix(".html"))
+    output.with_suffix(".json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print(f"{output.stem} exit={process.returncode} elapsed={elapsed:.2f}s", flush=True)
+    process.check_returncode()
+    return receipt["tests_passed"]
+
+
+def trial(variant, source, run_dir, original, nightly_home, link_probe):
+    target = run_dir / variant / "target"
+    target.parent.mkdir()
+    cargo_home = run_dir / "cargo-home"
+    cargo_home.mkdir(exist_ok=True)
+    env = {
+        name: os.environ[name] for name in ("HOME", "LOGNAME", "USER", "PATH", "RUSTUP_HOME", "TMPDIR")
+        if name in os.environ
+    }
+    env.update(CARGO_HOME=str(cargo_home), CARGO_TARGET_DIR=str(target),
+               LC_ALL="C", RUSTUI_G5_PROFILE="1")
+    if variant in ("nightly", "frontend", "cranelift"):
+        if nightly_home is not None:
+            env["RUSTUP_HOME"] = str(nightly_home)
+        for tool, variable in (("cargo", "CARGO"), ("rustc", "RUSTC"), ("rustdoc", "RUSTDOC")):
+            env[variable] = capture(["rustup", "which", tool, "--toolchain", NIGHTLY], env=env)
+        env.update(RUSTUP_TOOLCHAIN=NIGHTLY, PATH=f"{Path(env['RUSTC']).parent}:{env['PATH']}")
+        prefix = [env["CARGO"]]
+    else:
+        prefix = PINNED
+
+    config = screening_flags() if variant in ("screening", "nightly", "frontend", "cranelift") else []
+    if variant == "frontend":
+        env["CARGO_ENCODED_RUSTFLAGS"] = "-Zunstable-options\x1f--jobs-frontend=4"
+    elif variant == "cranelift":
+        env["CARGO_ENCODED_RUSTFLAGS"] = "-Zcodegen-backend=cranelift"
+    operation = ["check", "--profile", "test"] if variant == "check" else ["test"]
+    command = [*prefix, *operation, *LAB, *config, "--timings"]
+    if variant != "check":
+        command.extend(TEST_FILTER)
+
+    identity_prefix = [env["RUSTC"]] if "RUSTC" in env else ["./scripts/with-pinned-toolchain", "rustc"]
+    (target.parent / "identity.json").write_text(json.dumps({
+        "rustc": capture([*identity_prefix, "-vV"], cwd=source, env=env),
+        "cargo": capture([*prefix, "--version"], cwd=source, env=env),
+        "cargo_settings": {name: value for name, value in env.items()
+                           if name.startswith(("CARGO_", "RUSTUI_"))},
+    }, indent=2) + "\n")
+    edit = source / EDIT
+    phases = {}
+    try:
+        for phase in ("cold", "warm", "edit"):
+            if phase == "edit":
+                edit.write_bytes(original.replace(EDIT_BEFORE, EDIT_AFTER))
+            phases[phase] = measured(command, source, env, target, target.parent / f"{phase}.out")
+        if link_probe and variant == "baseline":
+            linker = target.parent / "timed-linker"
+            linker.write_text('#!/bin/sh\nexec /usr/bin/time -l -o "$RUSTUI_WAL_LINK_TIME" /usr/bin/cc "$@"\n')
+            linker.chmod(0o700)
+            linker_time = target.parent / "linker.time"
+            measured([*prefix, "rustc", *LAB, "--profile", "test", "--timings", "--",
+                      f"-Clinker={linker}"], source,
+                     dict(env, RUSTUI_WAL_LINK_TIME=str(linker_time)),
+                     target, target.parent / "link.out")
+            if not linker_time.is_file():
+                raise ValueError("baseline linker probe did not invoke the timed linker")
+    finally:
+        if edit.read_bytes() != original:
+            edit.write_bytes(original)
+    if variant != "check" and (not phases["cold"] or any(names != phases["cold"] for names in phases.values())):
+        raise ValueError(f"unequal or empty test selection for {variant}: {phases}")
+    return phases["cold"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision", nargs="?", help="Git revision to measure")
+    parser.add_argument("run_name", nargs="?", help="name for a fresh run under target/rustui-build-loop")
+    parser.add_argument("variants", nargs="*", metavar="VARIANT", help=", ".join(VARIANTS))
+    parser.add_argument("--screen", action="store_true", help="run the opted-in pinned screening tests")
+    parser.add_argument("--nightly-rustup-home", type=Path,
+                        help="optional isolated rustup installation for nightly variants")
+    parser.add_argument("--link-probe", action="store_true",
+                        help="time Apple's linker when rebuilding the baseline test harness")
+    args = parser.parse_args()
+    if sys.platform != "darwin":
+        parser.error("this workflow uses native macOS tests and timing")
+    if args.screen:
+        if args.revision or args.run_name or args.variants or args.link_probe or args.nightly_rustup_home:
+            parser.error("--screen runs on the current checkout and takes no measurement arguments")
+        NATIVE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+        with NATIVE_LOCK.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            subprocess.run([*PINNED, "test", *LAB, *screening_flags(), *TEST_FILTER], cwd=ROOT,
+                           env=dict(os.environ, CARGO_TARGET_DIR=str(NATIVE_LOCK.parent),
+                                    RUSTUI_G5_PROFILE="1"), check=True)
+        return
+    if not args.revision or not args.run_name or not args.variants:
+        parser.error("measurement requires a revision, run name and at least one variant")
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.run_name):
+        parser.error("run_name must contain only letters, numbers, hyphens or underscores")
+    if any(variant not in VARIANTS for variant in args.variants):
+        parser.error(f"variants must be one of {', '.join(VARIANTS)}")
+    if len(args.variants) != len(set(args.variants)):
+        parser.error("variants must be unique")
+    if args.link_probe and "baseline" not in args.variants:
+        parser.error("--link-probe requires the baseline variant")
+    revision = capture(["git", "-C", ROOT, "rev-parse", "--verify", f"{args.revision}^{{commit}}"])
+    nightly_home = args.nightly_rustup_home.resolve() if args.nightly_rustup_home else None
+    run_dir = RESULTS / args.run_name
+    run_dir.mkdir(parents=True)
+    NATIVE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with NATIVE_LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        source = run_dir / "source"
+        snapshot(revision, source)
+        original = (source / EDIT).read_bytes()
+        if original.count(EDIT_BEFORE) != 1:
+            raise ValueError(f"{EDIT} must contain the edit anchor exactly once")
+        (run_dir / "identity.json").write_text(json.dumps({
+            "revision": revision, "variants": args.variants, "source": str(source),
+            "edit_path": str(EDIT), "original_sha256": hashlib.sha256(original).hexdigest(),
+            "edited_sha256": hashlib.sha256(original.replace(EDIT_BEFORE, EDIT_AFTER)).hexdigest(),
+            "tool_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "os": capture(["sw_vers"]), "cpu": capture(["sysctl", "-n", "hw.model", "hw.ncpu", "hw.memsize"]),
+            "clang": capture(["xcrun", "clang", "--version"]),
+            "linker": capture(["xcrun", "ld", "-v"], stderr=subprocess.STDOUT),
+            "sdk": capture(["xcrun", "--show-sdk-version"]),
+        }, indent=2) + "\n")
+        expected = None
+        for variant in args.variants:
+            tests = trial(variant, source, run_dir, original, nightly_home, args.link_probe)
+            if tests:
+                if expected is not None and tests != expected:
+                    raise ValueError(f"{variant} differs from previous test selection: {tests} vs {expected}")
+                expected = tests
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"rustui-build-loop: {error}")
