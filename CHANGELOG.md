@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.
+
 - Measure the editor’s tab stop on demand during wrapping so tab-free edits keep their first painted caret without shaping an unused space.
 
 - Add opt-in diagnostics for unsplit rounded quads and cached Metal interiors, with native pixel and work-count tests for clipping, overdraw and scrolling.

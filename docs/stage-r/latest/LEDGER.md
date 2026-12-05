@@ -1371,3 +1371,21 @@ The public RustUI API gate exited 0. The Fast/Kit report exited 0 and its 703,31
 Nine original P3b rows passed. Middle Enter Immediate exceeded CPU and wall limits. Block-close Immediate exceeded its wall limit, block-close Total exceeded both, string-close Immediate exceeded both, and log append exceeded its wall limit. These five remain blocking. The prior R-PERF-1c run had nine passes, four qualified failures and one unqualified row. Both original typing work gates remain open. The source suite including the new native guard group reported 1,931 passed, two failed and seven ignored. All nine injected-work controls rejected the extra operation, including frame 224 in both typing modes. No performance ledger item closed. Calendar remains a separate R-PERF-2 blocker.
 
 [Original ceilings, absolute readings and controls](editor-1d/p3b.json) · [All A/A and five-pair values](editor-1d/matched.json)
+
+## R-PERF-1e source rows and gutter probes
+
+L-0202 remains open. Both source revisions reveal the new caret on Kit's first changed frame. The first change compares the current rope slice with the previous shaped row by exact text, borrowing contiguous bytes when available and comparing the entire segmented slice otherwise. It keeps the existing syntax, shaping and wrap checks. The native editor fixture also checks the selection direction and caret after scrolling the selected row away and back. [Source-row attribution](editor-1e/source/README.md) · [Eleven source-change frame comparisons](editor-1e/source-frames.json)
+
+The second change retains each new gutter pair's native kerning probe and reuses the adjacent glyphs and immutable italic decision for that face. The native guard compares glyph IDs, indices, positions, fallback font, line metrics and extent. [Gutter evidence](editor-1e/gutter/README.md)
+
+[Paired results and all 14 absolute ceilings](editor-1e/MEASUREMENTS.md) · [Known failures and acceptance blockers](KNOWN-FAILURES.md#r-perf-1e-source-rows-and-gutter-probes)
+
+Both isolated changes matched all eleven pre-ticket 2400 × 1600 RGBA surfaces. Both implementations also produced identical full layout records for all 56 tested gutter inputs. The workspace suite reported 1,933 passed, 2 failed and 7 ignored, including nine injected-work rejections. The failed normal and copy-text typing scenes each rendered 451 views, visited 4,045 layout nodes and performed 6,760 prepaints. Their original budgets are 452, 4,048 and 6,764. The four locked graphs each resolved one owned GPUI Fast 0.1.20 engine and zero Zed engines. [Final pixel hashes](editor-1e/gutter-frames.json) · [Native glyph comparisons](editor-1e/gutter/native-layouts.json) · [Test groups, budgets, controls and graph counts](editor-1e/checks.json)
+
+The rustui public API gate exited 0. The Fast/Kit report exited 0 and matched all 703,316 bytes of the [existing report](public-api/reports/R-LATEST-4.txt). The pinned `nightly-2026-09-01` rustdoc generated the JSON consumed by cargo-public-api.
+
+Across first-paint preparation for middle Enter, the tag reused 73 of 74 source rows and the branch reused 71. Kit prepared two additional newly visible rows. The source change reduced the exact candidate search from 39.70 to 27.79 µs per key and its allocations from 194 to 2, saving 24,576 requested bytes. The gutter change reduced the 74-label bracket from 142.21 to 134.46 µs while performing the same three cold native pair probes.
+
+All three final middle Enter Immediate A/A controls qualified. Across five pairs its candidate CPU median was 0.8715 ms/key versus 0.8093 on v0.6.0. The median paired change was +8.19% CPU and +7.72% wall p10, a REGRESSION. Against the preceding source change it was NEUTRAL. String-close Immediate also regressed against v0.6.0. Block-close Immediate and warm typing Total were inconclusive against the tag. Middle Enter Total and warm typing Immediate gained. Neither cause closes a performance item. [Controls, per-pair readings and scope-specific verdicts](editor-1e/MEASUREMENTS.md)
+
+The unfiltered final P3b gate qualified all 14 rows on the first A/A and passed 10. Middle Enter Immediate, block-close Total, string-close Immediate and log append exceeded their original ceilings. [Final P3b readings and limits](editor-1e/gutter-p3b.json)

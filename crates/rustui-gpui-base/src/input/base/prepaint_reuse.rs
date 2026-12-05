@@ -315,7 +315,7 @@ mod tests {
     use ropey::Rope;
 
     #[gpui::test]
-    fn exact_row_reuse_borrows_contiguous_bytes_and_checks_segmented_tails(
+    fn visible_row_reuse_borrows_contiguous_bytes_and_checks_segmented_tails(
         cx: &mut gpui::TestAppContext,
     ) {
         let window = cx

@@ -101,6 +101,18 @@ On the implementation head `ea8d92966`, hosted Linux and Windows passed. Source 
 
 [Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [All frames and paint inputs](editor-1d/README.md) · [Timing disposition](LEDGER.md#r-perf-1d-editor-first-paint)
 
+### R-PERF-1e source rows and gutter probes
+
+The isolated source-row change passed 10 of the 14 original P3b ceilings. Middle Enter Immediate measured 0.8957 ms CPU/key against the owner’s 0.831 ms target. Block-close Total, string-close Immediate and log append also exceeded their original limits. No performance item closed on this result. [Source-change absolute readings](editor-1e/source-p3b.json)
+
+The final unfiltered binary qualified all 14 P3b rows on its first A/A. Ten passed. CPU results for the four misses were 0.8695 ms/key for middle Enter Immediate, 15.2172 ms/key for block-close Total, 0.8738 ms/key for string-close Immediate and 0.5902 ms/append for log. Block-close Immediate passed at 0.8337 ms/key. In the independent five-pair run, middle Enter Immediate was 0.8715 ms/key; the 0.831 target remains open. [Original limits and all final readings](editor-1e/gutter-p3b.json)
+
+The editor’s previous-row settings key records the font descriptor without a font-registration epoch. Fast’s lower exact and recent shape caches do invalidate on font registration. The edit fixtures held both epochs at zero. Reusing an otherwise identical row across a font installation remains unverified. [Cache keys and observed misses](editor-1e/source/README.md)
+
+L-0202 still requires the owner's indent-guide visual decision. Its normal and copy-text typing counts use their original budgets. Log append and both calendar navigation workloads retain their independent acceptance gates. [Isolated comparisons and P3b ceilings](editor-1e/MEASUREMENTS.md) · [Native first-paint and selection fixtures](editor-1e/README.md)
+
+On implementation commit `69adc672b`, hosted Linux and Windows passed. The source job’s first failing assertion was the L-0202 typing budget, 451 views against 452, followed by the previously recorded layout and prepaint mismatches. All nine injected controls rejected the extra work. Both conditional jobs were skipped. The code review completed on that commit with zero findings. [Source job and full log](https://github.com/abouzoubaa/rustui2/actions/runs/47457225674/job/145473780114) · [Failing assertion](https://github.com/abouzoubaa/rustui2/blob/69adc672b37c6dc92c085c86ee72dffe90e52a8a/scripts/check_work_budgets.py#L39)
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)
