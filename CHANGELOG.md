@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a reproducible native Cargo build-loop comparison for Stage R screening.
+
 - Verified headless log append against v0.6.0 and Metal output across 141 append and scroll frames.
 
 - Add opt-in Stage R workflow commands for cached reference builds, stable work-budget fixtures, and existing native evidence tools.
