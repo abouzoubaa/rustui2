@@ -3,6 +3,9 @@ set -euo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
+if [[ "$(uname -s)" == Darwin ]] && ! python3 scripts/rustui_native.py --held; then
+  exec python3 scripts/rustui_native.py -- /bin/bash "$repository_root/scripts/check.sh" "$@"
+fi
 . "$repository_root/scripts/pinned-toolchain.sh"
 if [[ $# -eq 1 && "$1" == "--perf" ]]; then
   exec python3 scripts/perf/timing_budgets.py

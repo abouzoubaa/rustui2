@@ -1482,3 +1482,51 @@ The initial frontend invocation exited 101 because `--jobs-frontend` requires `-
 | sccache | Deferred. The tool was absent from PATH, and the primary loop relies on incremental artifacts and a linked test executable. [sccache Rust limitations](https://github.com/mozilla/sccache/blob/main/docs/Rust.md) |
 | Blaze | Blocked. The checksum-verified v0.20261203.1 arm64 binary exited 132 (SIGILL) on the M1. The upstream release page listed that build as latest and did not document an M1/CSSC-compatible replacement. [Blaze releases](https://github.com/indexable-inc/blaze/releases) |
 | Ultrafast model | PENDING. No matched same-task trial was available in this session. |
+
+### R-TOOLS-3 Verification tooling
+
+```sh
+scripts/rustui-tools test --fast
+scripts/rustui-tools test --fast --work-budgets
+scripts/rustui-build-loop --screen
+scripts/rustui-tools ref /absolute/path/to/clean-reference
+scripts/rustui-tools pixels target/r-tools-3/frames --reference /absolute/path/to/frames.json
+scripts/rustui-tools ci-register PR --head FULL_SHA --output target/r-tools-3/ci.json
+```
+
+Both focused test commands print the complete libtest selection and fail if nothing executes. Run the negative control with `test --fast r_tools_3_nonexistent_filter` or `--screen --filter r_tools_3_nonexistent_filter`. The work-budget command retains the original nine-scene harness and its injected-operation controls. The pinned Cargo groups in `scripts/check.sh` remain the final local gate.
+
+The shared frozen reference cache is under `~/.cache/rustui-target/rustui-tools-references`. It keys a clean Git revision and tree, verified LFS payloads, the lockfile and freezer, the pinned compiler/Cargo tool identities, the host SDK/linker and normalized environment. First use materializes a canonical checkout from local Git objects and verified local LFS data. Fresh chats and independent clean checkouts on that host reuse the same frozen binaries. Each hit verifies the receipt and all file hashes, including raw build artifacts. Entries are published atomically and made read-only. Quarantine and investigation of invalid entries require an explicit decision. Preserve the original checkout-local reference directories as historical evidence.
+
+Tool builds, references, tests, relative/absolute runners and frame captures serialize on `~/.cache/rustui-target/.rustui-tools-native.lock`, as does direct `scripts/check.sh` on macOS. The descriptor lets nested native commands retain the same lock. For direct pinned Cargo, release source, API, or standalone native evidence commands use `python3 scripts/rustui_native.py -- COMMAND …` from the repository root, with the ordinary Cargo target configuration for that command. The lock coordinates participating commands across worktrees. A quiet host, existing A/A and matched-pair rules, original pinned build profiles and the corresponding product gates still qualify scored evidence.
+
+The CI receipt records the PR, base and exact head SHA, the associated workflow run and attempt IDs, exact-head jobs and other checks, review commits, thread resolution, and separate optional local acceptance and performance JSON keyed by the same `head_sha`. Jobs inherited after a partial retry retain their actual attempt ID. A trigger-time base change, a skipped job, an absent job, a cancellation, pending work and a read error remain visible as different states. Historical workflow runs remain available by ID. `ci-register` is a one-shot collection for draft PRs and handoffs. Use `ci-wait PR --head FULL_SHA --merge-dependent --timeout 300` once only when this PR’s merge is required. With drafts, missing runs or no active matching workflow the watch returns after one snapshot. Automated review approval and merge authorization still follow AGENTS.md.
+
+Every frame keeps its original lossless PNG. The capture manifest records the file hash, dimensions and SHA-256 of the decoded RGBA bytes for each frame. It accepts the existing RGBA reference manifests. Failed comparisons write `comparison.json` and keep every differing frame. Compare decoded RGBA hashes even when lossless encodings have different file hashes.
+
+#### Historical CI coverage audit
+
+The checkout used the historical source job at the R-TOOLS-2 base. The table maps its tagged phases to live coverage. Historical content and fixture invariants stay under their original checks. Coverage marked partial or historical-only remains open as a replacement candidate. [Exact workflow at the base](https://github.com/abouzoubaa/rustui2/blob/d5a68ed2227fb0505d461acb5477b1152f6742c3/.github/workflows/ci.yml#L112-L198)
+
+| Historical phase | Live coverage and limits |
+| --- | --- |
+| Verify the tagged revision and unchanged patch inventory | The current native release preflight authenticates live inputs and `check_latest_gpui_sources.py` checks current provenance. The fixed tag SHA and unchanged historical patch inventory stay in their existing CI steps. |
+| Verify approved Kit and Fast reverse/replay and owned images | Live latest sources are authenticated by the native preflight, vendor-origin checks and the migration ancestry ledger. Exact old patch replay and byte-identical vendor transitions are historical-only. |
+| Six tagged G5 scheduling cases | The same six test IDs execute on live Fast via `verify-release.sh source`, with the migrated source paths and highlighter adapter assertion. This covers exact pool/scope and default-off, coalescing, CPU admission, draw-first ordering, runtime handoff, and ordered presentation/drain/retry/capacity. [Case crosswalk](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) |
+| Isolated GPUI fixture build targets | Live work-budget staging isolates allocator dependencies and verifies target artifacts; the Kit 0.8/0.9 disjoint-target and overlap rejection assertions remain historical fixture controls. |
+| Kit 0.9.1 fixture harness and pinned source extraction | Current vendoring checks pin origins and checksums, and the vendor-origin rejection controls run in the source job. Archive extraction, path traversal rejection, and the old archive checksum and expected-file list remain the historical harness’s responsibility. |
+| Kit 0.9 core candidate order and compiled proof | Current locked workspace checks, library tests, native release controls and API snapshot exercise the integrated crate graph and exported API. Exact historical provider order and its compiled candidate proof stay in the tagged fixture. |
+| Kit 0.9 cumulative family candidate order and compiled proofs | Live controls cover menu/select keyboard and focus, list/tree/grid structure and accessibility, slider and resize, calendar/date, input validation, toolbar RTL, editor syntax/diff, and popup lifecycle. The exact per-family proof selection, locked resolution and historical provider ordering remain tagged. [Family ledger](LEDGER.md#r-latest-6-widgets-theme-rtl-and-root) |
+| Fast candidate core and copied families | The same live family checks run against the integrated Fast sources, with independent native editor first-paint and accessibility controls and extended date-picker fixtures. Historical byte-identical Kit copies, promoted inventory, and reversible patch replay remain historical-only. [Extended date coverage](LEDGER.md#r-latest-6a-calendar) |
+| Historical worktree and fixture cache retirement after verification | These are runner housekeeping steps. Current hosted gates still own their caches. The WAL inventory preserves prior raw runs and flags archive candidates without deleting or relocating active references. |
+
+#### Scratch and remaining WAL
+
+| Location | Disposition |
+| --- | --- |
+| `target/headstart/r-tools-1` | Preserve original Cargo and budget results, the frozen reference, eleven-frame capture and CI/API receipts. |
+| `target/rustui-tools/fixtures`, `target/rustui-tools/references` | Keep existing checkout-local fixtures and frozen reference evidence in place. |
+| `target/rustui-build-loop` | Preserve pinned runs, isolated nightly runs (including the Cranelift crash), Linux-label evidence and pinned acceptance. Large experimental Cargo targets are archive candidates only after accounting for their raw receipts. |
+| `target/r-tools-3`, shared canonical cache | Keep this ticket’s raw timing, hashes, CI and acceptance receipts, capture files and diagnostic attempts. |
+
+Blaze remains blocked by the prior M1 SIGILL and Cranelift by the native build-script crash/Mach-O section. Ultrafast still lacks a matched same-task trial and sccache lacks measured evidence on the linked edit loop. Keep every original product acceptance gate, including all 14 P3b limits, unresolved relative rows, the presented text-plus-caret latency gate and GPU/energy parity. See [outstanding product results](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) and [the historical WAL trials](#r-tools-2-build-acceleration).

@@ -14,11 +14,13 @@ import sys
 import tempfile
 import tomllib
 
+from rustui_ci import register
+from rustui_native import SHARED_TARGET, native_lock, native_run, screen
 from stage_work_budget_fixture import stage
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARED_TARGET = Path.home() / ".cache/rustui-target"
 CACHE = ROOT / "target/rustui-tools"
+REFERENCES = SHARED_TARGET / "rustui-tools-references"
 BUDGET_ARGS = ("test", "-p", "rustui-lab", "--lib", "--features", "p2-counters",
                "--no-run", "--locked", "--offline", "--message-format=json-render-diagnostics")
 FREEZE = "scripts/perf/freeze_relative.sh"
@@ -54,9 +56,13 @@ def target_environment():
     return dict(os.environ, CARGO_TARGET_DIR=str(SHARED_TARGET))
 
 
+def pinned_command(args):
+    return ["/bin/bash", "-ec", '. "$1/scripts/pinned-toolchain.sh"; shift; pinned_cargo "$@"',
+            "rustui-tools", ROOT, *args]
+
+
 def pinned(args, cwd=ROOT, stdout=None):
-    run(["/bin/bash", "-ec", '. "$1/scripts/pinned-toolchain.sh"; shift; pinned_cargo "$@"',
-         "rustui-tools", ROOT, *args], cwd, env=dict(target_environment(), repo_root=str(ROOT)),
+    run(pinned_command(args), cwd, env=dict(target_environment(), repo_root=str(ROOT)),
         stdout=stdout)
 
 
@@ -137,7 +143,7 @@ def build_budgets(stdout):
     pinned(("--config", config, *BUDGET_ARGS), cwd=fixture, stdout=stdout)
 
 
-def fast_tests(args):
+def fast_tests(args, fd):
     if args.work_budgets:
         with tempfile.TemporaryFile() as artifacts:
             build_budgets(artifacts)
@@ -145,8 +151,9 @@ def fast_tests(args):
             run([sys.executable, "scripts/check_work_budgets.py", "--cargo-artifacts"],
                 stdin=artifacts)
     else:
-        pinned(("test", "-p", "rustui-lab", "--lib", "--features", "headless-bench",
-                "--locked", "--offline", args.filter, "--", "--test-threads=1"))
+        screen(fd, pinned_command(("test", "-p", "rustui-lab", "--lib", "--features", "headless-bench",
+                                   "--locked", "--offline", "--", "--test-threads=1", "--", args.filter)),
+               cwd=ROOT, env=dict(target_environment(), repo_root=str(ROOT)))
 
 
 def reference_environment(cache):
@@ -162,29 +169,21 @@ def reference_environment(cache):
     env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", CARGO_HOME=str(cargo_home),
                LC_ALL="C", CARGO_TARGET_DIR=str(SHARED_TARGET),
                CARGO_PROFILE_RELEASE_DEBUG="line-tables-only", CARGO_PROFILE_RELEASE_STRIP="none")
-    rustup = shutil.which("rustup")
-    if rustup is None:
-        raise ValueError("rustup is required")
-    # The pinned script resolves tools through rustup. Avoid adding all tools
-    # from the caller's PATH, where wrappers and alternate linkers can live.
+    # Allow only these caller tools in the normalized PATH.
     tool_dir = cache / "bin"
     tool_dir.mkdir(exist_ok=True)
-    link = tool_dir / "rustup"
-    rustup_path = Path(rustup).resolve()
-    try:
-        link.symlink_to(rustup_path)
-    except FileExistsError:
-        if not link.is_symlink() or link.resolve() != rustup_path:
-            raise ValueError(f"reference rustup changed: {link}") from None
+    for name, executable in (("rustup", shutil.which("rustup")), ("git-lfs", shutil.which("git-lfs")),
+                             ("python3", sys.executable)):
+        if executable is None:
+            raise ValueError(f"{name} is required")
+        link = tool_dir / name
+        executable = Path(executable).resolve()
+        try:
+            link.symlink_to(executable)
+        except FileExistsError:
+            if not link.is_symlink() or link.resolve() != executable:
+                raise ValueError(f"reference tool changed: {link}") from None
     env["PATH"] = f"{tool_dir}:{env['PATH']}"
-    # Both existing scripts use Python. Reuse this interpreter explicitly.
-    python = tool_dir / "python3"
-    python_path = Path(sys.executable).resolve()
-    try:
-        python.symlink_to(python_path)
-    except FileExistsError:
-        if not python.is_symlink() or python.resolve() != python_path:
-            raise ValueError(f"reference Python changed: {python}") from None
     return env
 
 
@@ -202,12 +201,14 @@ def reference_inputs(source, env):
                       "--untracked-files=all", "--", *build_roots], env=env)
     if ignored:
         raise ValueError(f"reference checkout has ignored build inputs:\n{ignored}")
-    for parent in source.parents:
-        for name in ("config", "config.toml"):
-            config = parent / ".cargo" / name
-            if config.exists():
-                raise ValueError(f"reference checkout inherits Cargo config: {config}")
     channel = tomllib.loads((source / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+    lfs_objects = {}
+    for item in json.loads(output([*git, "lfs", "ls-files", "--json"], env=env))["files"]:
+        path = source / item["name"]
+        if (item["oid_type"] != "sha256" or not path.is_file()
+                or path.stat().st_size != item["size"] or digest(path) != item["oid"]):
+            raise ValueError(f"reference LFS payload differs from its Git pointer: {path}")
+        lfs_objects[item["name"]] = item["oid"]
     tools = {}
     for name in ("rustc", "rustdoc", "cargo"):
         tool = Path(output(["rustup", "which", name, "--toolchain", channel], source, env))
@@ -220,11 +221,10 @@ def reference_inputs(source, env):
         "linker": output(["xcrun", "clang", "--version"], source, env),
     }
     return {
-        "source": str(source), "revision": output([*git, "rev-parse", "HEAD"], env=env),
+        "schema": 2, "lfs_objects": lfs_objects, "revision": output([*git, "rev-parse", "HEAD"], env=env),
         "tree": output([*git, "rev-parse", "HEAD^{tree}"], env=env),
         "lock": digest(source / "Cargo.lock"), "builder": digest(source / FREEZE),
-        "wrapper": digest(ROOT / "scripts/rustui-tools"),
-        "command": [FREEZE, str(source), "<output>"], "environment": env,
+        "command": ["/bin/bash", FREEZE, "<canonical-checkout>", "<output>"], "environment": env,
         "tools": tools, "system": system,
     }
 
@@ -234,39 +234,94 @@ def validate_reference(bucket, inputs):
     if len(entries) != 1 or not entries[0].is_dir() or entries[0].is_symlink():
         raise ValueError(f"invalid frozen reference directory: {bucket}")
     frozen = entries[0]
+    entries = list(frozen.iterdir())
+    if any(item.is_symlink() or not item.is_file() or item.stat().st_mode & 0o222
+           for item in entries) or frozen.stat().st_mode & 0o222:
+        raise ValueError(f"frozen reference is mutable: {frozen}")
     identity = json.loads((frozen / "identity.json").read_text())
     if identity["inputs"] != inputs or key(identity) != frozen.name:
         raise ValueError(f"frozen reference identity changed: {frozen}")
-    if identity["outputs"] != {name: digest(frozen / name) for name in FROZEN}:
+    artifacts = {item.name: digest(item) for item in entries if item.name != "identity.json"}
+    if not set(FROZEN) <= artifacts.keys() or identity["outputs"] != artifacts:
         raise ValueError(f"frozen reference contents changed: {frozen}")
     return frozen
 
 
+def canonical_checkout(source, destination, revision, env):
+    # Independent Git metadata, with local immutable objects hard-linked by Git.
+    # The source's working files and per-checkout Cargo configuration are unused.
+    git = ["git", "-C", source]
+    common = output([*git, "rev-parse", "--path-format=absolute", "--git-common-dir"], env=env)
+    run(["git", "clone", "--local", "--no-checkout", "--template=", common, destination],
+        env=env, stdout=sys.stderr)
+    canonical = ["git", "-C", destination]
+    run([*canonical, "checkout", "--detach", revision], env=dict(env, GIT_LFS_SKIP_SMUDGE="1"),
+        stdout=sys.stderr)
+    # Local-only LFS checkout. reference_inputs verifies every payload hash
+    # against the committed pointer before the builder sees the source.
+    media = next(line.removeprefix("LocalMediaDir=") for line in
+                 output([*git, "lfs", "env"], env=env).splitlines() if line.startswith("LocalMediaDir="))
+    run([*canonical, "-c", f"lfs.storage={Path(media).parent}", "lfs", "checkout"],
+        env=env, stdout=sys.stderr)
+
+
+def completed_reference_attempt(attempts, inputs):
+    for staging in sorted(attempts.glob("attempt-*/publish")):
+        entries = list(staging.iterdir())
+        if len(entries) == 1 and entries[0].name != "build" and (entries[0] / "identity.json").is_file():
+            validate_reference(staging, inputs)
+            return staging
+    return None
+
+
 def freeze_reference(source):
-    cache = CACHE / "references"
+    cache = REFERENCES
     with lock(cache / ".lock"):
         env = reference_environment(cache)
         inputs = reference_inputs(source, env)
         bucket = cache / key(inputs)
         if not bucket.exists():
-            with tempfile.TemporaryDirectory(dir=cache) as pending:
-                staging = Path(pending) / "publish"
+            # Keep each build at a stable path. Keep failed attempts for diagnosis.
+            # A retry gets its own attempt directory and cannot overwrite evidence.
+            attempts = cache / "attempts" / key(inputs)
+            attempts.mkdir(parents=True, exist_ok=True)
+            staging = completed_reference_attempt(attempts, inputs)
+            if staging is None:
+                pending = Path(tempfile.mkdtemp(prefix="attempt-", dir=attempts))
+                staging = pending / "publish"
+                checkout = attempts / "source"
+                if not checkout.exists():
+                    canonical_checkout(source, pending / "source", inputs["revision"], env)
+                    (pending / "source").rename(checkout)
+                for parent in checkout.parents:
+                    for name in ("config", "config.toml"):
+                        config = parent / ".cargo" / name
+                        if config.exists():
+                            raise ValueError(f"canonical checkout inherits Cargo config: {config}")
+                if inputs != reference_inputs(checkout, env):
+                    raise ValueError("canonical reference checkout does not match requested inputs")
                 staging.mkdir()
                 build = staging / "build"
-                run(["/bin/bash", source / FREEZE, source, build], source, env=env,
+                run(["/bin/bash", checkout / FREEZE, checkout, build], checkout, env=env,
                     stdout=sys.stderr)
-                if inputs != reference_inputs(source, env):
+                if inputs != reference_inputs(checkout, env):
                     raise ValueError("reference inputs changed during the build")
+                if (build / "revision").read_text().strip() != inputs["revision"]:
+                    raise ValueError("frozen revision does not match reference inputs")
                 run(["shasum", "-a", "256", "-c", "binaries.sha256"], build, stdout=sys.stderr)
-                identity = {"inputs": inputs, "outputs": {name: digest(build / name) for name in FROZEN}}
+                identity = {"inputs": inputs, "outputs": {item.name: digest(item) for item in build.iterdir()}}
                 (build / "identity.json").write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
                 for item in build.iterdir():
                     item.chmod(0o555 if item.name in ("lab", "f0") else 0o444)
                 frozen = build.rename(staging / key(identity))
                 frozen.chmod(0o555)
-                staging.rename(bucket)
-                bucket.chmod(0o555)
-        return validate_reference(bucket, inputs)
+            validate_reference(staging, inputs)
+            staging.chmod(0o755)
+            staging.rename(bucket)
+        frozen = validate_reference(bucket, inputs)
+        if bucket.stat().st_mode & 0o222:
+            bucket.chmod(0o555)
+        return frozen
 
 
 def main():
@@ -278,8 +333,19 @@ def main():
     test.add_argument("--fast", action="store_true", required=True)
     test.add_argument("--work-budgets", action="store_true")
     test.add_argument("filter", nargs="?")
-    wait = commands.add_parser("ci-wait", help="watch the requested PR checks with gh")
-    wait.add_argument("pr", type=int)
+    for name, description in (
+        ("ci-register", "record the exact PR head once and return"),
+        ("ci-wait", "watch one merge-dependent exact PR head within a deadline"),
+    ):
+        ci = commands.add_parser(name, help=description)
+        ci.add_argument("pr", type=int)
+        ci.add_argument("--head", required=True)
+        ci.add_argument("--output", type=Path, help="new JSON receipt path")
+        ci.add_argument("--local-acceptance", type=Path, help="local acceptance JSON input")
+        ci.add_argument("--local-performance", type=Path, help="local performance JSON input")
+        if name == "ci-wait":
+            ci.add_argument("--merge-dependent", action="store_true")
+            ci.add_argument("--timeout", type=int, default=300, metavar="SECONDS")
     for name, help_text in (
         ("bench", "run the existing relative runner, or --perf for the original absolute gate"),
         ("pixels", "run the existing editor frame oracle; takes OUTPUT and --reference JSON"),
@@ -287,36 +353,37 @@ def main():
     ):
         commands.add_parser(name, help=help_text, add_help=False)
     args, forwarded = parser.parse_known_args()
-    if args.command in ("ref", "test", "ci-wait") and forwarded:
+    if args.command in ("ref", "test", "ci-register", "ci-wait") and forwarded:
         parser.error(f"unrecognized arguments: {shlex.join(forwarded)}")
-    if args.command == "ref":
-        print(freeze_reference(args.checkout.resolve()))
-    elif args.command == "test":
-        if args.work_budgets and args.filter is not None:
-            parser.error("--work-budgets runs every scene and accepts no filter")
-        args.filter = args.filter or "first_paint_tests"
-        os.environ["RUSTUI_G5_PROFILE"] = "1"
-        fast_tests(args)
-    elif args.command == "ci-wait":
-        run(["gh", "pr", "checks", str(args.pr), "--repo", "abouzoubaa/rustui2", "--watch"])
+    if args.command in ("ci-register", "ci-wait"):
+        return register(args)
     elif args.command == "report":
         run([sys.executable, "scripts/perf/report_relative.py", *forwarded])
     else:
-        # Serialize measurements using the shared Cargo target across checkouts.
-        with lock(SHARED_TARGET / ".rustui-tools-native.lock"):
-            if args.command == "pixels":
-                run([sys.executable, "docs/stage-r/latest/editor-1e/verify-frames.py",
-                     *forwarded], env=target_environment())
+        if args.command == "test" and args.work_budgets and args.filter is not None:
+            parser.error("--work-budgets runs every scene and accepts no filter")
+        with native_lock() as fd:
+            if args.command == "ref":
+                print(freeze_reference(args.checkout.resolve()))
+            elif args.command == "test":
+                if args.filter is None:
+                    args.filter = "first_paint_tests"
+                os.environ["RUSTUI_G5_PROFILE"] = "1"
+                fast_tests(args, fd)
+            elif args.command == "pixels":
+                native_run(fd, [sys.executable, "docs/stage-r/latest/editor-1e/verify-frames.py",
+                                *forwarded], cwd=ROOT, env=target_environment(), check=True)
             elif forwarded == ["--perf"]:
-                run(["/bin/bash", "scripts/check.sh", "--perf"], env=target_environment())
+                native_run(fd, ["/bin/bash", "scripts/check.sh", "--perf"], cwd=ROOT,
+                           env=target_environment(), check=True)
             else:
-                run([sys.executable, "scripts/perf/run_relative.py", *forwarded],
-                    env=target_environment())
+                native_run(fd, [sys.executable, "scripts/perf/run_relative.py", *forwarded],
+                           cwd=ROOT, env=target_environment(), check=True)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except subprocess.CalledProcessError as error:
         print(f"rustui-tools: command failed with status {error.returncode}: {error.cmd}", file=sys.stderr)
         sys.exit(error.returncode if error.returncode > 0 else 128 - error.returncode)

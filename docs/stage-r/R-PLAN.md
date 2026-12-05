@@ -160,6 +160,10 @@ On 5 Dec 2026 the owner accepted the L-0202 indent-guide difference against v0.6
 
 Log append met its v0.6.0 timing and pixel requirements on the existing renderer. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. [R-PERF-3 results](latest/log-perf/MEASUREMENTS.md)
 
+## R-TOOLS-3 Verification tooling
+
+Use the exact-head CI register, shared host lock, guarded test selection and canonical reference cache. Preserve lossless frames and the original Cargo, source, API and scored product gates. Keep historical checks until the owner approves a change supported by equivalent coverage. [Workflow and audit](latest/LEDGER.md#r-tools-3-verification-tooling)
+
 ## R-LATEST-V Final validation vs v0.6.0
 
 Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)

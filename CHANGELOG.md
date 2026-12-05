@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Harden Stage R screening, shared native locking, frozen references, CI receipts and exact PNG evidence.
+
 - Add a reproducible native Cargo build-loop comparison for Stage R screening.
 
 - Verified headless log append against v0.6.0 and Metal output across 141 append and scroll frames.

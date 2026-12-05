@@ -15,8 +15,6 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from PIL import Image
-
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 compare = parser.add_mutually_exclusive_group(required=True)
@@ -27,7 +25,13 @@ root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], tex
 if sys.platform != "darwin":
     parser.error("the fixtures require native macOS and Metal")
 sys.path.insert(0, str(root / "scripts"))
+from rustui_native import inherited_fd
+from rustui_pixels import compare_manifest, png_manifest
 from stage_work_budget_fixture import stage
+
+if inherited_fd() is None:
+    os.execv(sys.executable, [sys.executable, str(root / "scripts/rustui_native.py"), "--",
+                             sys.executable, *sys.argv])
 
 sha = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
 subprocess.run(["git", "-C", root, "diff", "--quiet", "HEAD", "--", "apps", "crates", "Cargo.lock"], check=True)
@@ -71,21 +75,21 @@ fn sample_clock()->Instant {
         subprocess.run([root / "scripts/with-pinned-toolchain", "cargo", "test", "-p", "rustui-lab",
                         "--lib", "--features", "headless-bench", "--locked", "--offline", name,
                         "--", "--nocapture", "--test-threads=1"], cwd=fixture, env=env, check=True)
-frames = {}
-for path in sorted(out.glob("*.png")):
-    with Image.open(path) as img:
-        assert img.size == (2400, 1600), (path, img.size)
-        frames[path.stem] = hashlib.sha256(img.convert("RGBA").tobytes()).hexdigest()
+frames = png_manifest(out, (2400, 1600))
+result = {
+    "commit": sha, "macOS": platform.mac_ver()[0],
+    "clock_source_sha256": hashlib.sha256(code.encode()).hexdigest(),
+    "rgba_sha256": {name: frame["rgba_sha256"] for name, frame in frames.items()},
+    "frames": frames,
+}
+(out / "frames.json").write_text(json.dumps(result, indent=2) + "\n")
 if set(frames) != names:
     sys.exit(f"unexpected frame set: missing={names - frames.keys()} extra={frames.keys() - names}")
-result = {"commit": sha, "macOS": platform.mac_ver()[0], "clock_source_sha256": hashlib.sha256(code.encode()).hexdigest(),
-          "rgba_sha256": frames}
-(out / "frames.json").write_text(json.dumps(result, indent=2) + "\n")
 if args.reference:
-    ref = json.loads(args.reference.read_text())
-    if ref["clock_source_sha256"] != result["clock_source_sha256"]:
+    comparison = compare_manifest(args.reference, result)
+    (out / "comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
+    if not comparison["same_clock"]:
         sys.exit("the two fixtures used different scrollbar clock sources")
-    mismatch = [name for name in sorted(names) if ref["rgba_sha256"].get(name) != frames[name]]
-    if mismatch:
-        sys.exit(f"complete RGBA surfaces differ: {mismatch}")
+    if any(comparison[item] for item in ("different_frames", "missing_frames", "extra_frames")):
+        sys.exit(f"complete RGBA surfaces differ: {comparison}")
     print(f"All {len(frames)} full-size native readbacks match.")
