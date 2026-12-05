@@ -85,6 +85,8 @@ struct AppleTextSystemState {
     #[cfg(test)]
     shaping_style_reads: usize,
     #[cfg(test)]
+    sized_run_input_lookups: usize,
+    #[cfg(test)]
     shaping_metric_reads: usize,
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
@@ -105,6 +107,8 @@ impl AppleTextSystem {
             shaping_metrics: HashMap::default(),
             #[cfg(test)]
             shaping_style_reads: 0,
+            #[cfg(test)]
+            sized_run_input_lookups: 0,
             #[cfg(test)]
             shaping_metric_reads: 0,
             font_ids_by_postscript_name: HashMap::default(),
@@ -309,6 +313,7 @@ impl AppleTextSystemState {
         // MemSource can install a prefix before returning an error. A font
         // registration starts a new epoch for resolved shaping inputs.
         self.shaping_metrics.clear();
+        self.sized_fonts = Default::default();
         self.memory_source.add_fonts(fonts.into_iter())?;
         crate::fast::font_fallbacks::forget_cascades(
             &mut self.font_selections,
@@ -600,26 +605,13 @@ impl AppleTextSystemState {
             // draws wider or narrower than AppKit sets the same text.
             let mut break_ligature = false;
             let mut ascii_offset = 0;
-            for run in font_runs {
-                let (utf16_start, utf16_end) = if insert_ascii_once {
-                    let start = ascii_offset;
-                    ascii_offset += run.len as isize;
-                    (start, ascii_offset)
-                } else {
-                    let text_run;
-                    (text_run, text) = text.split_at(run.len);
-                    let start = string.char_len();
-                    string.replace_str(&CFString::new(text_run), CFRange::init(start, 0));
-                    (start, string.char_len())
-                };
-
-                let length = utf16_end - utf16_start;
-                let cf_range = CFRange::init(utf16_start, length);
-                let font = &self.fonts[run.font_id.0];
+            for group in font_runs.chunk_by(|a, b| a.font_id == b.font_id) {
+                let font_id = group[0].font_id;
+                let font = &self.fonts[font_id.0];
 
                 // L-0202: two cold source rows can share a shaping face even when
                 // their text, syntax spans and resulting glyphs differ.
-                let face = self.shaping_metrics.entry(run.font_id).or_insert_with(|| {
+                let face = self.shaping_metrics.entry(font_id).or_insert_with(|| {
                     #[cfg(test)]
                     {
                         self.shaping_metric_reads += 1;
@@ -629,38 +621,61 @@ impl AppleTextSystemState {
                         metrics: font.metrics(),
                         italic_fallback: crate::fast::synthetic_italic::applies_to_fallback(
                             font,
-                            self.italics.contains(run.font_id),
+                            self.italics.contains(font_id),
                         ),
                     }
                 });
-                if face.italic_fallback {
-                    italic_ranges.push(utf16_start..utf16_end);
-                }
                 let font_metrics = &face.metrics;
                 let font_scale = f32::from(font_size) / font_metrics.units_per_em as f32;
                 max_ascent = max_ascent.max(font_metrics.ascent * font_scale);
                 max_descent = max_descent.max(-font_metrics.descent * font_scale);
 
-                let font_size = if break_ligature {
-                    px(f32::from(font_size).next_up())
-                } else {
-                    font_size
-                };
-                unsafe {
-                    string.set_attribute(
-                        cf_range,
-                        kCTFontAttributeName,
-                        &crate::fast::text_system::SizedFonts::get(
+                let synthetic = self.italics.contains(font_id);
+                // Adjacent syntax spans can share a face. Preserve every range and
+                // alternating point size, resolving each native input once per group.
+                let mut sized = [None, None];
+                for run in group {
+                    let (utf16_start, utf16_end) = if insert_ascii_once {
+                        let start = ascii_offset;
+                        ascii_offset += run.len as isize;
+                        (start, ascii_offset)
+                    } else {
+                        let text_run;
+                        (text_run, text) = text.split_at(run.len);
+                        let start = string.char_len();
+                        string.replace_str(&CFString::new(text_run), CFRange::init(start, 0));
+                        (start, string.char_len())
+                    };
+
+                    let length = utf16_end - utf16_start;
+                    let cf_range = CFRange::init(utf16_start, length);
+                    if face.italic_fallback {
+                        italic_ranges.push(utf16_start..utf16_end);
+                    }
+                    let native = sized[usize::from(break_ligature)].get_or_insert_with(|| {
+                        #[cfg(test)]
+                        {
+                            self.sized_run_input_lookups += 1;
+                        }
+                        let size = if break_ligature {
+                            px(f32::from(font_size).next_up())
+                        } else {
+                            font_size
+                        };
+                        crate::fast::text_system::SizedFonts::get(
                             &mut self.sized_fonts,
-                            run.font_id,
+                            font_id,
                             font,
-                            font_size,
-                            self.italics.contains(run.font_id),
-                        ),
-                    );
-                }
-                if length > 0 {
-                    break_ligature = !break_ligature;
+                            size,
+                            synthetic,
+                        )
+                    });
+                    unsafe {
+                        string.set_attribute(cf_range, kCTFontAttributeName, &*native);
+                    }
+                    if length > 0 {
+                        break_ligature = !break_ligature;
+                    }
                 }
             }
         }
@@ -889,6 +904,36 @@ mod tests {
             }
         }
         assert_eq!(system.0.read().shaping_style_reads, 2);
+    }
+
+    #[test]
+    fn adjacent_syntax_spans_reuse_both_exact_native_font_sizes() {
+        let system = AppleTextSystem::new();
+        let font_id = system.font_id(&font("Menlo")).unwrap();
+        let runs = [4, 3, 14, 4, 1].map(|len| FontRun { font_id, len });
+        let first = system.layout_line("    let value_5004 = 5004;", px(13.), &runs);
+        let second = system.layout_line("    let value_5005 = 5005;", px(13.), &runs);
+        assert_eq!(system.0.read().sized_run_input_lookups, 4);
+        assert_eq!(first.width, second.width);
+        // The alternating sizes must still split even an identical face at a
+        // ligature boundary. Preserve parity over an empty run and a font change.
+        let alternate = system.font_id(&font("Times").italic()).unwrap();
+        let parts = [
+            FontRun { len: 1, font_id },
+            FontRun { len: 0, font_id },
+            FontRun {
+                len: 1,
+                font_id: alternate,
+            },
+            FontRun { len: 1, font_id },
+        ];
+        let line = system.layout_line("ffi", px(13.), &parts);
+        let indices: Vec<_> = line
+            .runs
+            .iter()
+            .flat_map(|r| r.glyphs.iter().map(|g| g.index))
+            .collect();
+        assert_eq!(indices, vec![0, 1, 2]);
     }
 
     #[test]
