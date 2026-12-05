@@ -286,3 +286,65 @@ fn wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels() {
         close(cx, fixture);
     }
 }
+
+#[test]
+fn reversed_selection_and_caret_return_with_the_scrolled_source_row() {
+    let images = std::env::var_os("RUSTUI_EDITOR_FRAME_OUTPUT").map(std::path::PathBuf::from);
+    let source: String = (0..160)
+        .map(|row| format!("let value_{row} = \"office אבג\";\n"))
+        .collect();
+    let token = "value_78";
+    let start = source.find(token).unwrap();
+    let range = start..start + token.len();
+    let mut cx = rustui::headless_metal_test_context();
+    let mut fixture = ScriptedFixture::prepare_typing_document(
+        &mut cx,
+        source.clone(),
+        rustui::gpui_component::input::Position::new(78, 4),
+    );
+    let editor = fixture.editor.as_ref().unwrap().clone();
+    fixture.window.update(|window, app| {
+        editor.update(app, |state, cx| {
+            state.set_selected_range_with_direction(range.clone(), true, cx);
+        });
+        window.draw(app).clear(app);
+        let scroll = editor.read(app).scroll_y_f64();
+        assert!(scroll < 0.);
+        let mut original_caret = None;
+        let mut selected_frame = None;
+        for (stage, offset, visible) in [
+            ("selected", scroll, true),
+            ("away", 0., false),
+            ("returned", scroll, true),
+        ] {
+            editor.update(app, |state, cx| state.set_scroll_y_f64(offset, cx));
+            window.draw(app).clear(app);
+            let state = editor.read(app);
+            assert!(state.text() == source.as_str());
+            assert_eq!(state.selected_range(), range);
+            assert!(state.is_selection_reversed());
+            assert_eq!(state.selected_text().to_string(), token);
+            assert_eq!(state.cursor(), start);
+            assert_eq!(state.visible_row_range().unwrap().contains(&78), visible);
+            if visible {
+                let geometry = state.prepaint_caret_geometry().unwrap();
+                let mut caret = geometry.cursor_bounds();
+                caret.origin.y += geometry.scroll_offset().y;
+                assert!(geometry.input_bounds().intersects(&caret));
+                assert_eq!(*original_caret.get_or_insert(caret), caret);
+            }
+            let frame = window.render_to_image().unwrap();
+            if let Some(images) = &images {
+                frame
+                    .save(images.join(format!("selection-{stage}.png")))
+                    .unwrap();
+            }
+            if stage == "selected" {
+                selected_frame = Some(frame);
+            } else if stage == "away" {
+                assert!(selected_frame.as_ref().unwrap().as_raw() != frame.as_raw());
+            }
+        }
+    });
+    close(cx, fixture);
+}
