@@ -2,6 +2,10 @@
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
+## R-PERF-3 log append
+
+All five log-append pairs qualified against v0.6.0. The median changes were +0.45% CPU and +0.26% wall p10 (NEUTRAL). The independent log ceiling returned PASS at 0.5570 ms CPU/append and 0.5165 ms wall p10. The retained-layer Metal oracle matched a full redraw on 141/141 frames. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. Open editor relative timings, GPU/energy parity and live text-plus-caret latency still block final validation. [Raw pairs and original limits](log-perf/MEASUREMENTS.md)
+
 ## R-PERF-1f cold editor rows
 
 First-paint Immediate comparisons against v0.6.0 on the grouped-span build were PENDING (A/A) for middle Enter, INCONCLUSIVE for block close and INCONCLUSIVE for string close. Thirteen of fourteen original P3b rows passed. On middle Enter, 0.8266 ms CPU/key met the ticket target and 0.7798 ms wall p10 exceeded the original 0.7718545 ms ceiling. The qualified wall regression blocks acceptance. Log append and the text-plus-caret presentation gate retain their separate acceptance requirements. All nine injected-work controls still reject extra work.

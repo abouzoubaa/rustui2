@@ -144,13 +144,17 @@ Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52
 
 The immutable-font and adjacent-span changes preserve the earlier reveal on all eleven compared frames. Both equal-action calendar workloads earned GAIN. Editor timing and the original ceilings remain separate gates. [R-PERF-1f results](latest/editor-1f/MEASUREMENTS.md#final-editor-gates)
 
-Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. Log append remains an independent blocker. Apply the five-pair NEUTRAL-OR-BETTER rule separately to each row. Both final calendar workloads qualify on their original inputs. Test shared calendar actions independently. All 14 P3b limits, every outstanding relative timing row and the text-plus-caret live gate must pass before the main merge. [Original calendar classifications and additional acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
+Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. R-PERF-3 tests log append independently of the editor. Apply the five-pair NEUTRAL-OR-BETTER rule separately to each row. Both final calendar workloads qualify on their original inputs. Test shared calendar actions independently. All 14 P3b limits, every outstanding relative timing row and the text-plus-caret live gate must pass before the main merge. [Original calendar classifications and additional acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
 
 ## R-TOOLS-1 Workflow acceleration
 
-Use targeted Cargo screening, stable work-budget staging and verified frozen references to shorten iteration. Resolve R-PERF-3 and all open editor gates before R-LATEST-V. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
+Use targeted Cargo screening, stable work-budget staging and verified frozen references to shorten iteration. Resolve all open editor gates before R-LATEST-V. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
 
-On 5 Dec 2026 the owner accepted the L-0202 indent-guide difference against v0.6.0 and approved the two exact typing work-count updates. Log append, the remaining first-paint and timing rows, and the text-plus-caret presentation gate still block final validation. [L-0202 owner decision](latest/KNOWN-FAILURES.md#owner-decisions)
+On 5 Dec 2026 the owner accepted the L-0202 indent-guide difference against v0.6.0 and approved the two exact typing work-count updates. At that checkpoint log append, the remaining first-paint and timing rows, and the text-plus-caret presentation gate blocked final validation. [L-0202 owner decision](latest/KNOWN-FAILURES.md#owner-decisions)
+
+## R-PERF-3 Log append
+
+Log append met its v0.6.0 timing and pixel requirements on the existing renderer. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. [R-PERF-3 results](latest/log-perf/MEASUREMENTS.md)
 
 ## R-LATEST-V Final validation vs v0.6.0
 
