@@ -182,6 +182,52 @@ fn calendar_only_notifies_when_the_visible_month_count_changes(cx: &mut TestAppC
     );
 }
 
+#[gpui::test]
+fn a_second_draw_reuses_the_calendar_grid_after_paging(cx: &mut TestAppContext) {
+    struct Grid {
+        state: Entity<CalendarState>,
+        day_items: Rc<std::cell::Cell<usize>>,
+    }
+    impl Render for Grid {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let day_items = self.day_items.clone();
+            gpui_base::Calendar::new("grid", &self.state).item(move |item, state, _, _| {
+                if state.kind() == gpui_base::CalendarItemKind::Day {
+                    day_items.set(day_items.get() + 1);
+                }
+                item.into_any_element()
+            })
+        }
+    }
+
+    let day_items = Rc::new(std::cell::Cell::new(0));
+    let (grid, window) = cx.add_window_view(|window, cx| Grid {
+        state: cx.new(|cx| CalendarState::new(window, cx)),
+        day_items: day_items.clone(),
+    });
+    window.update(|window, cx| window.draw(cx).clear(cx));
+    let initial = day_items.get();
+    assert!(initial > 0);
+    window.update(|_, cx| {
+        let calendar = grid.read(cx).state.clone();
+        calendar.update(cx, |state, cx| {
+            assert!(state.handle_key("pagedown", false, Weekday::Sunday, cx));
+        });
+    });
+    window.update(|window, cx| window.draw(cx).clear(cx));
+    let paged = day_items.get();
+    assert!(
+        paged > initial,
+        "paging must build the new month's day items"
+    );
+    window.update(|window, cx| window.draw(cx).clear(cx));
+    assert_eq!(
+        day_items.get(),
+        paged,
+        "an unchanged draw rebuilt the day grid"
+    );
+}
+
 #[test]
 fn calendar_catalog_has_french_and_arabic_months_and_weekdays() {
     let months = [

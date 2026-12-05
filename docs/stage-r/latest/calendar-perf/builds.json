@@ -1,0 +1,36 @@
+{
+  "reference": "b9a7a5040188eb7ff44677c3e7476fdb8022e594",
+  "pre_ticket": "9898328247c3143eff53c47fcacb983b7e0760c0",
+  "pre_fix": "91787e35d232af5f1bda0a54ca3e529064a7f16e",
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "workloads": {
+    "ordinary": "2026-01-15",
+    "extended": "10000-01-15",
+    "cross_month_ordinary": "2026-01-31",
+    "cross_month_extended": "10000-01-31"
+  },
+  "tag_harness_blobs": {
+    "calendar_fixture": "f0cebd5e28724d9f51396465538b8afaf6b7f9ff"
+  },
+  "build": "cargo bench --no-run -p rustui-lab --bench headless --features headless-bench --locked --offline",
+  "unchanged_product_paths": "",
+  "candidate": "4d5362f5e8ca29754e60dc8e6b7571000dac9bf7",
+  "binaries": {
+    "tag": "63aaba79f0f1e1b51f5f4dab920b726143b31c36c7df44bfc22bb78e23aa58f6",
+    "previous": "a36a54c454e058171647d5c1ddf19c39e94ecb3fcc23132097ba5fe946e603d8",
+    "candidate": "a5018a435cfd8c974601280dbecac9ccd55044433c48d463181f5cb2320dc5f0"
+  },
+  "diagnostic_binaries": {
+    "tag": "04d927d6ec7bc053c29cb9f067563729515382b08f5ffa264a6b0c8d37f1a4bb",
+    "before": "20307fcc032cef993cdf908ab362fe00b025898fe30c8bed1b6df2f7dea26e08",
+    "after": "671caad02ef1a1fbc4dfe6699aae42ada54b0009989c6f7c04e7fe5606922054"
+  },
+  "common_calendar_source": "apps/rustui-lab/src/g0/headless_calendar.rs",
+  "tag_harness": "The original tag harness gained calendar dispatch and the common calendar benchmark file in a disposable build. Production source and the tagged lockfile were unchanged.",
+  "locks_sha256": {
+    "tag": "64725a40aca6678ee317b48722135e8406eed0ad88b73e78885ec6a87108f0b5",
+    "pre_ticket": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa",
+    "candidate": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa"
+  },
+  "timing_budgets_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c"
+}
