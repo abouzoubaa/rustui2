@@ -1407,3 +1407,18 @@ The public rustui gate passed. The month-grid storage changes the Kit reference 
 Two previously unseen source rows reach the native shaper before the earlier caret reveal. The Apple backend now reads the immutable native fallback style once for ten syntax spans on the two five-span rows. The focused guard checks a distinct italic face and a fresh lookup after application-font registration. Eleven full-frame comparisons preserve the pre-ticket text, caret and rendering. L-0202 stays pending for the separate tagged visual difference and the two exact work budgets. [Measurements, controls and build identities](editor-1f/MEASUREMENTS.md)
 
 The two five-span rows also reduce sized-font lookups from ten to four by sharing native inputs across adjacent spans of the same face. Middle Enter Immediate on the grouped-span build is PENDING (A/A) versus the tag. The absolute suite passed 13/14. The relative calendar rows meet the new rule, and the independently controlled equal-action workload earned GAIN in both years. The complete local source suite still has two L-0202 failures. [Native row costs](editor-1f/MEASUREMENTS.md#foreground-native-cpu-per-cold-row) · [Final editor gates](editor-1f/MEASUREMENTS.md#final-editor-gates)
+
+### R-TOOLS-1 Workflow acceleration
+
+| Command | Existing workflow |
+| --- | --- |
+| `scripts/rustui-tools test --fast [FILTER]` | Locked offline Cargo Lab tests, with the editor first-paint group as the default. |
+| `scripts/rustui-tools test --fast --work-budgets` | Stage the instrumented allocator fixture and run all nine work budgets and their injected-work controls. |
+| `scripts/rustui-tools ref CHECKOUT` | Print the verified immutable Lab and F0 artifact directory for a clean macOS checkout. |
+| `scripts/rustui-tools bench BEFORE AFTER NEW_RESULTS` | Run the existing relative benchmark with A/A and matched pairs. Use `bench --perf` for the original absolute gate. |
+| `scripts/rustui-tools pixels NEW_OUTPUT --reference REFERENCE_JSON` | Run the existing full editor frame oracle. |
+| `scripts/rustui-tools ci-wait PR` and `report RESULTS` | Watch PR checks and render the existing paired report. |
+
+The fixture key covers copied manifests, lockfiles, staging code and link layout. Cargo still checks live source fingerprints with the shared target. Frozen references bind a clean Git tree, lockfile, build command and environment, pinned compiler and SDK, and the SHA-256 of each executable. Both caches live under the checkout's ignored `target/rustui-tools` directory and reject changed entries. The original Cargo acceptance commands remain authoritative. R-PERF-3 and the remaining editor gates still block final migration.
+
+Blaze v0.20261203.1 is blocked on this Mac by SIGILL at startup. Screening uses pinned Cargo.

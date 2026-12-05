@@ -31,7 +31,7 @@ Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](
 | --- | --- |
 | Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
 | Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
-| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-PERF-2 calendar navigation, R-PERF-1f middle Enter editor redesign, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-PERF-2 calendar navigation, R-PERF-1f middle Enter editor redesign, R-TOOLS-1 workflow acceleration, R-PERF-3, R-LATEST-V final validation and owner-approved merge into main |
 | Phase 1U R-UNIFY | U-0 API snapshot; U-1 runtime ownership; U-2 public boundary (owner approval); U-3 one theme; U-4…U-n component families; U-Z closing check |
 | Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
 | Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
@@ -145,6 +145,10 @@ Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52
 The immutable-font and adjacent-span changes preserve the earlier reveal on all eleven compared frames. Both equal-action calendar workloads earned GAIN. Editor timing and the original ceilings remain separate gates. [R-PERF-1f results](latest/editor-1f/MEASUREMENTS.md#final-editor-gates)
 
 Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. Log append remains an independent blocker. Apply the five-pair NEUTRAL-OR-BETTER rule separately to each row. Both final calendar workloads qualify on their original inputs. Test shared calendar actions independently. All 14 P3b limits, every outstanding relative timing row and the text-plus-caret live gate must pass before the main merge. [Original calendar classifications and additional acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
+
+## R-TOOLS-1 Workflow acceleration
+
+Use targeted Cargo screening, stable work-budget staging and verified frozen references to shorten iteration. Resolve R-PERF-3 and all open editor gates before R-LATEST-V. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
 
 ## R-LATEST-V Final validation vs v0.6.0
 
