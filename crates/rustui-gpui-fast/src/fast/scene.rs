@@ -133,8 +133,35 @@ fn sort_sprites<T: Clone>(
         return;
     }
     let Permutation {
-        order, wide_keys, ..
+        order,
+        keys,
+        wide_keys,
+        ..
     } = permutation;
+    // Most glyph batches fit four 16-bit fields. Keep the original index
+    // as the final tie-breaker, and check every field before using the keys.
+    if items.len() <= usize::from(u16::MAX) + 1 {
+        keys.clear();
+        let mut used_bits = 0;
+        keys.extend(items.iter().enumerate().map(|(index, item)| {
+            let (draw_order, texture, tile) = key(item);
+            used_bits |= draw_order | texture | tile;
+            (u64::from(draw_order) << 48)
+                | (u64::from(texture) << 32)
+                | (u64::from(tile) << 16)
+                | index as u64
+        }));
+        if used_bits <= u32::from(u16::MAX) {
+            if !keys.is_sorted() {
+                keys.sort_unstable();
+                order.clear();
+                order.extend(keys.iter().map(|&packed| u32::from(packed as u16)));
+                gather(items, order, gathered);
+            }
+            return;
+        }
+    }
+
     wide_keys.clear();
     wide_keys.extend(items.iter().enumerate().map(|(index, item)| {
         let (draw_order, texture, tile) = key(item);
@@ -468,6 +495,45 @@ mod tests {
                 (item.order, item.texture, item.tile)
             });
             assert_eq!(sorted, expected, "sorting {case:?} again");
+        }
+    }
+
+    #[test]
+    fn sprite_keys_use_one_word_only_when_all_four_fields_fit() {
+        let limit = u32::from(u16::MAX);
+        for (count, order, texture, tile, fits) in [
+            (257, limit, limit, limit, true),
+            (257, limit + 1, 0, 0, false),
+            (257, 0, limit + 1, 0, false),
+            (257, 0, 0, limit + 1, false),
+            (65_536, 2, 2, 2, true),
+            (65_537, 2, 2, 2, false),
+        ] {
+            let mut sprites: Vec<_> = (0..count)
+                .map(|i| {
+                    if i % 2 == 0 {
+                        (order, texture, tile, i)
+                    } else {
+                        (0, 0, 0, i)
+                    }
+                })
+                .collect();
+            let mut expected = sprites.clone();
+            expected.sort_by_key(|&(o, t, tile, _)| (o, t, tile));
+            let mut permutation = Permutation::default();
+            sort_sprites(
+                &mut sprites,
+                &mut permutation,
+                &mut Vec::new(),
+                |&(o, t, tile, _)| (o, t, tile),
+            );
+            assert_eq!(sprites, expected);
+            if fits {
+                assert_eq!(permutation.keys.len(), count);
+                assert_eq!(permutation.wide_keys.capacity(), 0);
+            } else {
+                assert_eq!(permutation.wide_keys.len(), count);
+            }
         }
     }
 

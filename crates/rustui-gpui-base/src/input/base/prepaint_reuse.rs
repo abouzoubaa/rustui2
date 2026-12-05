@@ -136,13 +136,19 @@ impl<'a> RowReuse<'a> {
         runs: impl Iterator<Item = (usize, &'r TextRun)> + Clone,
         shape: impl FnOnce(&str, &[TextRun]) -> LineLayout,
     ) {
+        // Most visible rows fit in a single rope leaf. Borrow its bytes once:
+        // the multiline fallback may compare this row with several old rows.
+        let contiguous = text.as_str();
         let matches = |cached: &&Rc<CachedLine>| {
             cached.shaped_rows == shaped_rows
                 && cached.indent == indent
                 && &cached.wraps == wraps
                 && text.len() == cached.text.len()
                 && runs_match(runs.clone(), &cached.runs)
-                && text.chunks().flat_map(str::bytes).eq(cached.text.bytes())
+                && match contiguous {
+                    Some(bytes) => bytes == cached.text,
+                    None => segmented_text_matches(text, &cached.text),
+                }
         };
         let prior = self.old.and_then(|(old, indices)| {
             indices
@@ -259,6 +265,18 @@ impl<'a> RunCursor<'a> {
     }
 }
 
+// RopeSlice equality compares whole UTF-8 chunks and visits every byte.
+fn segmented_text_matches(text: RopeSlice<'_>, cached: &str) -> bool {
+    #[cfg(test)]
+    SEGMENTED_COMPARISONS.set(SEGMENTED_COMPARISONS.get() + 1);
+    text == cached
+}
+
+#[cfg(test)]
+thread_local! {
+    static SEGMENTED_COMPARISONS: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};
+}
+
 fn run_key(
     (len, run): (usize, &TextRun),
 ) -> (
@@ -295,6 +313,68 @@ mod tests {
     use super::*;
     use gpui::{TextAlign, font, px};
     use ropey::Rope;
+
+    #[gpui::test]
+    fn visible_row_reuse_borrows_contiguous_bytes_and_checks_segmented_tails(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let window = cx
+            .add_empty_window()
+            .update(|w, _| w.window_handle().window_id());
+        let settings = || ShapeSettings {
+            window,
+            align: TextAlign::Left,
+            scale: 2.,
+            font: font(".SystemUIFont"),
+            size: px(14.),
+            content_width: px(120.),
+            wrap_width: Some(px(120.)),
+            wrapping_indent: WrappingIndent::Same,
+            tab_size: 4,
+            whitespace_color: None,
+        };
+        let indices = [0];
+        let frame = |previous: Option<&LayoutRows>, rope: &Rope, style: &TextRun| {
+            let mut rows =
+                RowReuse::new(previous.map(|p| (p, indices.as_slice())), settings(), 1, 1);
+            rows.line(
+                0,
+                0,
+                rope.slice(..),
+                &smallvec::smallvec![0..rope.len()],
+                0,
+                0..1,
+                std::iter::once((rope.len(), style)),
+                |_, _| LineLayout::new(),
+            );
+            rows.finish()
+        };
+        let plain = TextRun::default();
+        let underlined = TextRun {
+            underline: Some(gpui::UnderlineStyle::default()),
+            ..plain.clone()
+        };
+        for text in ["office ffi 12".to_owned(), "office שלום ".repeat(500)] {
+            let first = Rope::from(text.as_str());
+            let contiguous = first.slice(..).as_str().is_some();
+            assert_eq!(contiguous, text.len() < 100);
+            let (saved, hits) = frame(None, &first, &plain);
+            assert_eq!(hits, 0);
+            SEGMENTED_COMPARISONS.set(0);
+            let (unchanged, hits) = frame(Some(&saved), &first, &plain);
+            assert_eq!(hits, 1);
+            assert!(std::ptr::eq(&saved[0], &unchanged[0]));
+            assert_eq!(SEGMENTED_COMPARISONS.get(), usize::from(!contiguous));
+
+            let mut edit = text;
+            edit.pop();
+            edit.push('!');
+            let changed = Rope::from(edit.as_str());
+            assert_eq!(changed.len(), first.len());
+            assert_eq!(frame(Some(&saved), &changed, &plain).1, 0);
+            assert_eq!(frame(Some(&saved), &first, &underlined).1, 0);
+        }
+    }
 
     #[gpui::test]
     fn visible_row_reuse_tracks_text_and_the_shaped_soft_wrap_viewport(

@@ -119,7 +119,7 @@ impl MetalRenderer {
         }
 
         if parent_depth.is_none() {
-            self.draw_opaque_quads(scene.quads.len(), instance_bindings, command_encoder);
+            self.draw_opaque_quads(scene, instance_bindings, command_encoder);
         }
         command_encoder.setDepthStencilState(Some(&self.depth_test_state));
 

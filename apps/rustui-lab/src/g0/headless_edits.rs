@@ -188,3 +188,7 @@ pub(super) fn run(repetitions: usize, newline_only: bool) {
         }
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+#[path = "first_paint_tests.rs"]
+mod first_paint_tests;

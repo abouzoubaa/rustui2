@@ -1,6 +1,8 @@
 // Modified by Longbridge for gpui-fast.
 #[path = "fast/frame.rs"]
 mod fast_frame;
+#[path = "fast/rounded_interiors.rs"]
+mod rounded_interiors;
 use crate::metal_atlas::MetalAtlas;
 use anyhow::{Context as _, Result};
 use block2::RcBlock;
@@ -141,6 +143,7 @@ pub struct MetalRenderer {
     shadows_pipeline_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     quads_pipeline_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     opaque_quads_pipeline_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
+    rounded_interiors: Option<rounded_interiors::RoundedInteriors>,
     underlines_pipeline_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     monochrome_sprites_pipeline_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     // Shared with fast::layers when drawing sprites backed by tile textures.
@@ -337,6 +340,23 @@ impl MetalRenderer {
             MTLPixelFormat::BGRA8Unorm,
             false,
         )?;
+        let rounded_interiors = if cfg!(target_os = "macos")
+            && std::env::var("RUSTUI_DIAGNOSTIC_CACHED_ROUNDED").as_deref() == Ok("1")
+            && std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() != Ok("1")
+        {
+            let pipeline = build_pipeline_state(
+                &device,
+                &library,
+                "cached rounded interior",
+                "cached_rounded_interior_vertex",
+                "opaque_quad_fragment",
+                MTLPixelFormat::BGRA8Unorm,
+                false,
+            )?;
+            Some(rounded_interiors::RoundedInteriors::new(pipeline))
+        } else {
+            None
+        };
         let underlines_pipeline_state = build_pipeline_state(
             &device,
             &library,
@@ -421,6 +441,7 @@ impl MetalRenderer {
             shadows_pipeline_state,
             quads_pipeline_state,
             opaque_quads_pipeline_state,
+            rounded_interiors,
             underlines_pipeline_state,
             monochrome_sprites_pipeline_state,
             polychrome_sprites_pipeline_state,
@@ -920,7 +941,7 @@ impl MetalRenderer {
             );
         }
 
-        self.draw_opaque_quads(scene.quads.len(), instance_bindings, &command_encoder);
+        self.draw_opaque_quads(scene, instance_bindings, &command_encoder);
         command_encoder.setDepthStencilState(Some(&self.depth_test_state));
 
         let mut quad_cursor: u32 = 0;
@@ -1039,10 +1060,11 @@ impl MetalRenderer {
 
     fn draw_opaque_quads(
         &self,
-        quad_count: usize,
+        scene: &Scene,
         instance_bindings: &InstanceBindings,
         command_encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
     ) {
+        let quad_count = scene.quads.len();
         if quad_count == 0 {
             return;
         }
@@ -1070,6 +1092,9 @@ impl MetalRenderer {
                 quad_count,
                 0,
             );
+        }
+        if let Some(interiors) = &self.rounded_interiors {
+            interiors.draw(scene, &self.device, command_encoder);
         }
     }
 
@@ -1852,6 +1877,13 @@ pub struct MetalHeadlessRenderer {
 
 #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
 impl MetalHeadlessRenderer {
+    /// Number of immutable rounded-interior buffers uploaded by this test renderer.
+    #[cfg(feature = "test-support")]
+    #[doc(hidden)]
+    pub fn cached_rounded_geometry_count(&self) -> usize {
+        self.renderer.rounded_interiors.as_ref().map_or(0, |cache| cache.geometry_count())
+    }
+
     pub fn new() -> Result<Self> {
         let instance_buffer_pool = Arc::new(Mutex::new(InstanceBufferPool::default()));
         let renderer = MetalRenderer::new_headless(instance_buffer_pool)?;

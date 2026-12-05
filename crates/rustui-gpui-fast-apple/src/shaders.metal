@@ -473,6 +473,28 @@ vertex OpaqueQuadFragmentInput opaque_quad_vertex(
                                  hsla_to_rgba(quad.background.solid)};
 }
 
+// The regular quad pass draws the original shape. Strict Greater rejects pixels
+// already written at this logical quad's depth, leaving its border and corners.
+vertex OpaqueQuadFragmentInput cached_rounded_interior_vertex(
+    uint vertex_id [[vertex_id]], uint quad_id [[instance_id]],
+    constant Quad *quads [[buffer(QuadInputIndex_Quads)]],
+    constant float4 &insets [[buffer(QuadInputIndex_QuadCount)]],
+    constant Size_DevicePixels *viewport_size [[buffer(GlobalInputIndex_ViewportSize)]],
+    constant float *depth_scale [[buffer(GlobalInputIndex_DepthScale)]]) {
+  Quad q = quads[quad_id];
+  float2 origin(q.bounds.origin.x, q.bounds.origin.y);
+  float2 extent(q.bounds.size.width, q.bounds.size.height);
+  float2 lo = ceil(origin + insets.xy);
+  float2 hi = floor(origin + extent - insets.zw);
+  if (any(hi <= lo)) return OpaqueQuadFragmentInput{CULLED_POSITION, float4(0.)};
+  Bounds_ScaledPixels interior = {{lo.x, lo.y}, {hi.x - lo.x, hi.y - lo.y}};
+  float2 unit_vertex = float2(float(vertex_id & 1u), 0.5 * float(vertex_id & 2u));
+  ClippedVertex clipped = clip_to_mask(unit_vertex, interior, q.content_mask.bounds);
+  float4 position = to_device_position_impl(clipped.position, viewport_size);
+  position.z = quad_depth(quad_id, *depth_scale);
+  return OpaqueQuadFragmentInput{position, hsla_to_rgba(q.background.solid)};
+}
+
 fragment float4 opaque_quad_fragment(OpaqueQuadFragmentInput input
                                      [[stage_in]]) {
   return input.color;

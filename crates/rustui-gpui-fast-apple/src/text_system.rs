@@ -69,11 +69,23 @@ pub(crate) struct FontKey {
     pub(crate) font_fallbacks: Option<FontFallbacks>,
 }
 
+struct ShapingFace {
+    metrics: Metrics,
+    // Native font IDs include the features, fallback cascade and synthetic italic selection.
+    // The face's style is immutable, including when a newly installed fallback gets a new ID.
+    digit_probe_italic: Option<bool>,
+}
+
 struct AppleTextSystemState {
     memory_source: MemSource,
     system_source: SystemSource,
     fonts: Vec<FontKitFont>,
     font_selections: HashMap<Font, FontId>,
+    shaping_metrics: HashMap<FontId, ShapingFace>,
+    #[cfg(test)]
+    digit_probe_style_reads: usize,
+    #[cfg(test)]
+    shaping_metric_reads: usize,
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
     postscript_names_by_font_id: HashMap<FontId, String>,
@@ -90,6 +102,11 @@ impl AppleTextSystem {
             system_source: SystemSource::new(),
             fonts: Vec::new(),
             font_selections: HashMap::default(),
+            shaping_metrics: HashMap::default(),
+            #[cfg(test)]
+            digit_probe_style_reads: 0,
+            #[cfg(test)]
+            shaping_metric_reads: 0,
             font_ids_by_postscript_name: HashMap::default(),
             font_ids_by_font_key: HashMap::default(),
             postscript_names_by_font_id: HashMap::default(),
@@ -555,7 +572,9 @@ impl AppleTextSystemState {
     }
 
     fn layout_line(&mut self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
-        let insert_ascii_once = font_runs.len() > 1 && text.is_ascii();
+        let digit_probe = matches!(text.as_bytes(), [b'0'..=b'9'] | [b'0'..=b'9', b'0'..=b'9'])
+            && matches!(font_runs, [run] if run.len == text.len());
+        let insert_ascii_once = digit_probe || (font_runs.len() > 1 && text.is_ascii());
         // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
         let mut string = CFMutableAttributedString::new();
         let mut italic_ranges = Vec::new(); // crate::fast::synthetic_italic fallback runs
@@ -591,17 +610,45 @@ impl AppleTextSystemState {
                     (start, string.char_len())
                 };
 
-                crate::fast::synthetic_italic::record_range(
-                    &mut italic_ranges,
-                    utf16_start..utf16_end,
-                    &self.fonts[run.font_id.0],
-                    self.italics.contains(run.font_id),
-                );
                 let length = utf16_end - utf16_start;
                 let cf_range = CFRange::init(utf16_start, length);
                 let font = &self.fonts[run.font_id.0];
 
-                let font_metrics = font.metrics();
+                // Font IDs are append-only. Metrics are in font units and apply
+                // to every point size and syntax run using the same face.
+                let face = self.shaping_metrics.entry(run.font_id).or_insert_with(|| {
+                    #[cfg(test)]
+                    {
+                        self.shaping_metric_reads += 1;
+                    }
+                    ShapingFace {
+                        metrics: font.metrics(),
+                        digit_probe_italic: None,
+                    }
+                });
+                let needs_italic = || {
+                    crate::fast::synthetic_italic::applies_to_fallback(
+                        font,
+                        self.italics.contains(run.font_id),
+                    )
+                };
+                // Each new digit pair still gets its own native CTLine. Reuse only the
+                // immutable input-face property needed to select the output fallback.
+                let italic = if digit_probe {
+                    *face.digit_probe_italic.get_or_insert_with(|| {
+                        #[cfg(test)]
+                        {
+                            self.digit_probe_style_reads += 1;
+                        }
+                        needs_italic()
+                    })
+                } else {
+                    needs_italic()
+                };
+                if italic {
+                    italic_ranges.push(utf16_start..utf16_end);
+                }
+                let font_metrics = &face.metrics;
                 let font_scale = f32::from(font_size) / font_metrics.units_per_em as f32;
                 max_ascent = max_ascent.max(font_metrics.ascent * font_scale);
                 max_descent = max_descent.max(-font_metrics.descent * font_scale);
@@ -835,6 +882,47 @@ mod tests {
         FontFallbacks, FontFeatures, FontId, FontRun, GlyphId, PlatformTextSystem, font, px,
     };
     use std::sync::Arc;
+
+    #[test]
+    fn native_digit_probes_read_immutable_style_once_per_face() {
+        let system = AppleTextSystem::new();
+        let regular = system.font_id(&font("Times")).unwrap();
+        let italic = system.font_id(&font("Times").italic()).unwrap();
+        assert_ne!(regular, italic);
+        for size in [13., 16., 13.] {
+            for font_id in [regular, italic] {
+                for digits in ["0", "5", "05", "06", "07"] {
+                    let runs = [FontRun {
+                        len: digits.len(),
+                        font_id,
+                    }];
+                    system.layout_line(digits, px(size), &runs);
+                }
+            }
+        }
+        assert_eq!(system.0.read().digit_probe_style_reads, 2);
+    }
+
+    #[test]
+    fn syntax_runs_read_native_metrics_once_per_face_across_sizes() {
+        let system = AppleTextSystem::new();
+        let body = system.font_id(&font("Menlo")).unwrap();
+        let other = system.font_id(&font("Times")).unwrap();
+        let runs = [body, other, body, other, body].map(|font_id| FontRun { font_id, len: 1 });
+        let metrics = [system.font_metrics(body), system.font_metrics(other)];
+        for size in [13., 18., 13.] {
+            let layout = system.layout_line("abcde", px(size), &runs);
+            let ascent = metrics
+                .iter()
+                .map(|m| m.ascent * (size / m.units_per_em as f32));
+            let descent = metrics
+                .iter()
+                .map(|m| -m.descent * (size / m.units_per_em as f32));
+            assert_eq!(layout.ascent, px(ascent.fold(0., f32::max)));
+            assert_eq!(layout.descent, px(descent.fold(0., f32::max)));
+            assert_eq!(system.0.read().shaping_metric_reads, 2);
+        }
+    }
 
     #[test]
     fn test_reload_family_with_features_and_fallbacks() {

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.
+
+- Measure the editor’s tab stop on demand during wrapping so tab-free edits keep their first painted caret without shaping an unused space.
+
+- Add opt-in diagnostics for unsplit rounded quads and cached Metal interiors, with native pixel and work-count tests for clipping, overdraw and scrolling.
+
+- Cache unscaled CoreText face metrics across syntax runs and use single-word sort keys for glyph batches when the draw order, atlas texture and tile IDs, and input index each fit 16 bits.
+
 - Wire the native Linux Wayland backend with optional X11, add hosted Linux and Windows checks, and archive the inactive Zed-engine mirrors.
 
 - Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries, and restore French and Arabic calendar labels.
