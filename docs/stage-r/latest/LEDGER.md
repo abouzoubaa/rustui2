@@ -1398,4 +1398,6 @@ The day-cell trace found 63 ordinary and 77 extended-year date formatting calls 
 
 The final calendar CPU medians improved versus v0.6.0 in both ranges. The five-pair verdicts are INCONCLUSIVE because one ordinary and three extended wall p10 readings fell short of 3% improvement. The original calendar gates remain open. The subsequent P3b run switched from mains to battery and left all 14 ceilings pending. [Five pairs, original limits and key attribution](calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities) · [Functional, API and CI verification](https://github.com/abouzoubaa/rustui2/pull/13#issuecomment-7439581937)
 
+The authorized full P3b repeat ran on the same binary under continuous AC power. Eleven rows passed, string-close Immediate and log append exceeded both ceilings, and middle Enter Immediate failed its CPU A/A. The gate exited 1. Both calendar verdicts remain INCONCLUSIVE. [Every row and its original limits](calendar-perf/cell-p3b-ac.json)
+
 The public rustui gate passed. The month-grid storage changes the Kit reference auto trait for `gpui_base::CalendarState` from `Freeze` to `!Freeze` (L-0034/L-0049). [API report and explanation](calendar-perf/MEASUREMENTS.md#calendar-controls-and-release-checks)

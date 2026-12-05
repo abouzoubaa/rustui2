@@ -134,7 +134,30 @@ The original layout and prepaint excess came from rebuilding the grid twice. The
 
 ## Original P3b ceilings on the final product commit
 
-The scored calendar pairs finished at 14:11:11 UTC on mains power. The macOS power service recorded the switch to battery at 14:17:22.873 UTC, during the separate final P3b run. Its power mode changed from 0 to 1. The unmodified P3b gate exited 2 on its post-run machine check. All 14 ceilings are PENDING for this candidate. The preceding product commit qualified nine ceilings, exceeded two and left three unqualified. [Final readings, original limits and machine-qualification result](cell-p3b.json)
+The scored calendar pairs finished at 14:11:11 UTC on mains power. The macOS power service recorded the switch to battery at 14:17:22.873 UTC, during the separate final P3b run. Its power mode changed from 0 to 1. The unmodified P3b gate exited 2 on its post-run machine check. All 14 ceilings were PENDING on that run. The preceding product commit qualified nine ceilings, exceeded two and left three unqualified. [Final readings, original limits and machine-qualification result](cell-p3b.json)
+
+### Authorized repeat on AC power
+
+Adil authorized one repeat of the power-invalidated P3b run. The gate ran from 14:50:39 to 14:56:13 UTC on the same binary (SHA-256 `00b11722ce2a8487c4195ce094f3b386d773a3e8f3848f876c86c7b6b5a2b225`). Before and after, the Mac matched the reference configuration on AC power in mode 0, with no thermal warning or competing build or profiler. The last two idle samples were 91.21% and 91.30% before, and 91.72% and 94.19% after. The power service recorded no power-source change across the observation window.
+
+The original gate exited 1 after its first A/A. Eleven workloads passed both ceilings. String-close Immediate and log append exceeded both ceilings on qualified controls. Middle Enter Immediate remains PENDING because its CPU A/A was +3.02%. The calendar comparisons and the historical results above stand. [All 14 readings, exact limits, control deltas and environment](cell-p3b-ac.json)
+
+| Workload | CPU ms | Wall p10 ms | CPU A/A | Wall A/A | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| typing.immediate | 0.3371 | 0.2749 | +1.15% | +0.32% | PASS |
+| typing.total | 1.6264 | 1.0483 | +0.53% | +0.26% | PASS |
+| newline-start.immediate | 0.6953 | 0.6373 | -1.78% | -0.40% | PASS |
+| newline-start.total | 2.4217 | 2.2682 | -0.26% | +0.10% | PASS |
+| newline-middle.immediate | 0.8736 | 0.7956 | +3.02% | +0.09% | PENDING |
+| newline-middle.total | 3.6563 | 3.3924 | +2.05% | -0.05% | PASS |
+| newline-end.immediate | 0.7376 | 0.6749 | +0.02% | -0.27% | PASS |
+| newline-end.total | 3.2460 | 3.0133 | +0.15% | +0.28% | PASS |
+| block-close.immediate | 0.8377 | 0.7574 | +2.16% | +1.34% | PASS |
+| block-close.total | 15.1013 | 14.5713 | +0.24% | -1.42% | PASS |
+| string-close.immediate | 0.8672 | 0.7957 | +1.46% | +1.06% | REGRESSION |
+| string-close.total | 11.9693 | 11.4374 | +0.32% | +0.13% | PASS |
+| scroll | 0.1467 | 0.1319 | -0.81% | -0.57% | PASS |
+| log | 0.5896 | 0.5468 | -0.22% | -0.57% | REGRESSION |
 
 ## Calendar controls and release checks
 
