@@ -7,15 +7,15 @@ frame_min = 1
 # G5-3d · exact maximum scene builds for one key
 frame_max = 3
 # G5-L6 · exact distinct view renders summed over built frames
-views = 452
+views = 451
 # G5-L6 · exact uncached layout bounds summed over built frames
-layout_nodes = 4048
+layout_nodes = 4045
 # G5-L6 · exact Taffy leaves computed
 layout_leaves = 2
 # G5-L6 · exact dirty nodes before layout solving
 layout_dirty = 8
 # G5-L6 · exact element prepaint calls
-prepaints = 6764
+prepaints = 6760
 # G5-L9 · exact full injection queries after warmup
 injections_full = 0
 # G5-L3 · exact full-document highlight passes after warmup
@@ -33,15 +33,15 @@ frame_min = 1
 # G5-3d · exact maximum scene builds for one key
 frame_max = 3
 # G5-L6 · exact distinct view renders summed over built frames
-views = 452
+views = 451
 # G5-L6 · exact uncached layout bounds summed over built frames
-layout_nodes = 4048
+layout_nodes = 4045
 # G5-L6 · exact Taffy leaves computed
 layout_leaves = 2
 # G5-L6 · exact dirty nodes before layout solving
 layout_dirty = 8
 # G5-L6 · exact element prepaint calls
-prepaints = 6764
+prepaints = 6760
 # G5-L9 · exact full injection queries after warmup
 injections_full = 0
 # G5-L3 · exact full-document highlight passes after warmup

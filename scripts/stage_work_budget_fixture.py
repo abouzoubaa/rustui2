@@ -27,7 +27,7 @@ def stage(root, destination):
                 shutil.copy2(entry, dest / entry.name)
             elif not name.parts[0].startswith(".") or name.parts[0] == ".cargo":
                 (dest / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
-    prepare_allocator_sources(destination / "budget-vendor", destination / "vendor")
+    prepare_allocator_sources(destination / "budget-vendor", root / "vendor")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 # Foundation known failures
 
-The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
+The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## R-PERF-1f cold editor rows
 
-First-paint Immediate comparisons against v0.6.0 on the grouped-span build were PENDING (A/A) for middle Enter, INCONCLUSIVE for block close and INCONCLUSIVE for string close. Thirteen of fourteen original P3b rows passed. On middle Enter, 0.8266 ms CPU/key met the ticket target and 0.7798 ms wall p10 exceeded the original 0.7718545 ms ceiling. The qualified wall regression blocks acceptance. The two L-0202 work budgets, log append and the text-plus-caret presentation gate retain their separate acceptance requirements. All nine injected-work controls still reject extra work.
+First-paint Immediate comparisons against v0.6.0 on the grouped-span build were PENDING (A/A) for middle Enter, INCONCLUSIVE for block close and INCONCLUSIVE for string close. Thirteen of fourteen original P3b rows passed. On middle Enter, 0.8266 ms CPU/key met the ticket target and 0.7798 ms wall p10 exceeded the original 0.7718545 ms ceiling. The qualified wall regression blocks acceptance. Log append and the text-plus-caret presentation gate retain their separate acceptance requirements. All nine injected-work controls still reject extra work.
 
 The original final ordinary and extended calendar rows retain their INCONCLUSIVE classifications and both meet NEUTRAL-OR-BETTER. The independent equal-action comparisons both earned GAIN. [Five-pair evidence and individual controls](editor-1f/MEASUREMENTS.md#results-from-the-frozen-builds)
 
@@ -34,6 +34,7 @@ Both original extreme-year tests now pass. The v0.6.0 keyboard fixture also pass
 
 ## Owner decisions
 
+- **L-0202, 5 Dec 2026.** The owner accepted the indent-guide difference against v0.6.0 and approved exact counts of 451 views, 4,045 layout nodes and 6,760 prepaints for both 200-key typing modes. The historical expectations were 452, 4,048 and 6,764. Both modes still require 223 frames. The earlier entries below retain the disposition at the time of each run. [Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [401-frame comparisons per mode and appearance](editor-1d/pixel-comparison.json)
 - **Levien shadows.** The light and dark pixel comparison still awaits owner review. [Rendering evidence](RENDERING.md)
 
 ## R-PERF-1 blockers for R-LATEST-V

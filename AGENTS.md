@@ -71,6 +71,7 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 - Before modifying, moving, renaming or deleting a file that existed at tag pre-reset-2026-11, copy its current version to archive/pre-reset-2026-11/<same path> (once, never overwrite). Files created later are not archived.
 
 ## Build
+- For Stage R screening use `scripts/rustui-tools test --fast` or add `--work-budgets` for all nine scenes and negative controls with a stable staged fixture. Use `ref`, `bench`, `pixels`, `ci-wait` and `report` through the same command. The original Cargo acceptance gates still apply. Run Mac measurements serially.
 - Daily: `rustup run 1.98.0 cargo …`. `./scripts/cargo-headstart` is optional only.
 - Never run cargo clean. Use the shared cache CARGO_TARGET_DIR=$HOME/.cache/rustui-target for this repo and every disposable worktree; run `cargo sweep --time 7` on it weekly or when free disk < 50 GB.
 
