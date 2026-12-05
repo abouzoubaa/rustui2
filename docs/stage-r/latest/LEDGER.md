@@ -1426,3 +1426,7 @@ Blaze v0.20261203.1 is blocked on this Mac by SIGILL at startup. Screening uses 
 ### L-0202 · 5 Dec 2026 owner decision
 
 The owner accepted the indent-guide difference versus v0.6.0. Both typing modes matched text, caret geometry and the independent Metal readback without the guide on all 401 frames per appearance. The current exact view, layout-node and prepaint counts are 451, 4,045 and 6,760. The tagged expectations were 452, 4,048 and 6,764. The frame expectation stays at 223. [Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [Four 401-frame runs](editor-1d/pixel-comparison.json)
+
+### R-PERF-3 · Log append
+
+All five log-append pairs qualified against v0.6.0. The median changes were +0.45% CPU and +0.26% wall p10 (NEUTRAL). The independent log ceiling returned PASS at 0.5570 ms CPU/append and 0.5165 ms wall p10. The retained-layer Metal oracle matched a full redraw on 141/141 frames. Both L-0202 typing modes met their approved exact counts and all nine injected operations were rejected. These results satisfy the log-specific gate without a source change. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. [Five pairs, build identities and verification](log-perf/MEASUREMENTS.md)

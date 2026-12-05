@@ -38,6 +38,8 @@ Run the allocation and P3a validity check on the separate counting build. Requir
 
 Keep the original verdict and every raw arm. Add **NEUTRAL-OR-BETTER** alongside the verdict only when both binaries qualify their identical-binary A/A controls and every one of the five matched pairs is at or below +3% on both CPU and wall p10. Evaluate the unrounded changes. A missing pair, failed control, qualified REGRESSION or any reading above +3% precludes this label. A median cannot qualify a workload. Absolute P3b limits, work budgets and input-to-present gates still apply independently.
 
+For the R-PERF-3 headless log comparison, score the original `headless log 2000` workload. Compare median batch process CPU per append and nearest-rank wall p10 in five alternating pairs after both executables qualify A/A. A failed control leaves the row PENDING. The original absolute log limits and independent 141-frame Metal full-redraw oracle each have their own result. [Evidence](../stage-r/latest/log-perf/MEASUREMENTS.md)
+
 ### Local P3b timing budgets
 
 Run `scripts/check.sh --perf` for the timing gate. The normal check and source CI retain the deterministic [P3a work-count budgets](P3a-budgets.md). P3b is local because shared CI machines have variable timing. It measures application CPU work and wall time in a headless fixture.

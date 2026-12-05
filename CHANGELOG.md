@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verified headless log append against v0.6.0 and Metal output across 141 append and scroll frames.
+
 - Add opt-in Stage R workflow commands for cached reference builds, stable work-budget fixtures, and existing native evidence tools.
 
 - Reuse native font styling across cold editor rows and sized fonts across adjacent syntax spans. Refresh the cached inputs when app fonts are registered.
