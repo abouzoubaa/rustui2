@@ -150,6 +150,8 @@ Keep the earlier caret reveal on middle Enter. For the two cold visible source r
 
 Use targeted Cargo screening, stable work-budget staging and verified frozen references to shorten iteration. Resolve R-PERF-3 and all open editor gates before R-LATEST-V. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
 
+On 5 Dec 2026 the owner accepted the L-0202 indent-guide difference against v0.6.0 and approved the two exact typing work-count updates. Log append, the remaining first-paint and timing rows, and the text-plus-caret presentation gate still block final validation. [L-0202 owner decision](latest/KNOWN-FAILURES.md#owner-decisions)
+
 ## R-LATEST-V Final validation vs v0.6.0
 
 Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)

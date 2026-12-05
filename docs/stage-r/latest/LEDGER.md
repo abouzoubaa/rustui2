@@ -1422,3 +1422,7 @@ The two five-span rows also reduce sized-font lookups from ten to four by sharin
 The fixture key covers copied manifests, lockfiles, staging code and link layout. Cargo still checks live source fingerprints with the shared target. Frozen references bind a clean Git tree, lockfile, build command and environment, pinned compiler and SDK, and the SHA-256 of each executable. Both caches live under the checkout's ignored `target/rustui-tools` directory and reject changed entries. The original Cargo acceptance commands remain authoritative. R-PERF-3 and the remaining editor gates still block final migration.
 
 Blaze v0.20261203.1 is blocked on this Mac by SIGILL at startup. Screening uses pinned Cargo.
+
+### L-0202 · 5 Dec 2026 owner decision
+
+The owner accepted the indent-guide difference versus v0.6.0. Both typing modes matched text, caret geometry and the independent Metal readback without the guide on all 401 frames per appearance. The current exact view, layout-node and prepaint counts are 451, 4,045 and 6,760. The tagged expectations were 452, 4,048 and 6,764. The frame expectation stays at 223. [Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [Four 401-frame runs](editor-1d/pixel-comparison.json)
