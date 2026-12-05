@@ -1,0 +1,86 @@
+{
+  "first": {
+    "utc": "2026-12-05T16:31:49+00:00",
+    "machine": {
+      "system": "Darwin",
+      "model": "MacBookPro18,2",
+      "chip": "Apple M1 Max",
+      "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+      "macos": "27.3",
+      "os_build": "26C5047e",
+      "toolchain": "1.100.1",
+      "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "power_source": "AC Power",
+      "power_mode": "0"
+    },
+    "differences_from_reference": [],
+    "power": "Now drawing from 'AC Power'",
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ],
+    "competing_compilers_or_profilers": [],
+    "cpu_samples": [
+      "CPU usage: 3.8% user, 10.90% sys, 86.1% idle ",
+      "CPU usage: 3.21% user, 16.45% sys, 80.33% idle ",
+      "CPU usage: 4.2% user, 3.54% sys, 92.42% idle "
+    ]
+  },
+  "resumed": {
+    "utc": "2026-12-05T16:52:36+00:00",
+    "machine": {
+      "system": "Darwin",
+      "model": "MacBookPro18,2",
+      "chip": "Apple M1 Max",
+      "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+      "macos": "27.3",
+      "os_build": "26C5047e",
+      "toolchain": "1.100.1",
+      "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "power_source": "AC Power",
+      "power_mode": "0"
+    },
+    "differences_from_reference": [],
+    "power": "Now drawing from 'AC Power'",
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ],
+    "competing_compilers_or_profilers": [],
+    "cpu_samples": [
+      "CPU usage: 1.95% user, 10.0% sys, 88.4% idle ",
+      "CPU usage: 3.24% user, 3.29% sys, 93.45% idle ",
+      "CPU usage: 4.40% user, 3.59% sys, 91.99% idle "
+    ]
+  },
+  "end": {
+    "utc": "2026-12-05T17:25:09+00:00",
+    "machine": {
+      "system": "Darwin",
+      "model": "MacBookPro18,2",
+      "chip": "Apple M1 Max",
+      "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+      "macos": "27.3",
+      "os_build": "26C5047e",
+      "toolchain": "1.100.1",
+      "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "power_source": "AC Power",
+      "power_mode": "0"
+    },
+    "differences_from_reference": [],
+    "power": "Now drawing from 'AC Power'",
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ],
+    "competing_compilers_or_profilers": [],
+    "cpu_samples": [
+      "CPU usage: 2.20% user, 10.26% sys, 87.53% idle ",
+      "CPU usage: 4.19% user, 3.82% sys, 91.97% idle ",
+      "CPU usage: 3.80% user, 3.61% sys, 92.58% idle "
+    ]
+  }
+}

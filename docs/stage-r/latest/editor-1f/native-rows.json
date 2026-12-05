@@ -1,0 +1,3596 @@
+{
+  "exclusive_scope": "foreground thread CPU inside the real Apple PlatformTextSystem::layout_line call only, between dispatch and first painted revision",
+  "unscored_warmups_per_arm": 1,
+  "retained_runs_per_arm": 11,
+  "release_test_sha256": {
+    "pre": "bc0bd1ed99f511f831420095084598cdfa85a79076792a621c1a354ece8bf977",
+    "style": "4f56624f1327b76d553d81caa71c569d0e0193b05bac55a4b0dfbc89f0a29149",
+    "run-input": "0b3571b3caee66039b910729dc94cd7ebbcefcc37f65c7b28015347618c5c26b"
+  },
+  "samples": {
+    "run-input": [
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 20459,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5875,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5084,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 8042,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 23542,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 12542,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11166,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6125,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 6875,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15875,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11083,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6250,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 12167,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4958,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4542,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4625,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14250,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11167,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13375,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6583,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 10208,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 21292,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11750,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5459,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3084,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 26584,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5375,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4916,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 8167,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14875,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11333,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10958,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6000,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 12959,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 30833,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 12542,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 18666,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5500,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4792,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7458,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 31542,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11500,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6166,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9750,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 14958,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10584,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5916,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 26042,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5917,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5083,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5375,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 18375,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11542,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11166,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6709,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 7166,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15167,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10791,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6209,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3334,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 12708,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5458,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4750,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6666,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14209,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11291,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10833,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 8084,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 7375,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 17166,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11041,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 8625,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3417,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3291,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 22042,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6000,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4917,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5250,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 29875,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 12792,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11708,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5917,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 15125,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 37375,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 12542,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 7000,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3334,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 20584,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5542,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4792,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5208,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 33500,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13000,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11458,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 8209,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 14209,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 32500,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 13125,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6333,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3459,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 30000,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6250,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5166,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14417,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11416,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10917,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6041,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 12500,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 32375,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 21375,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6625,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3459,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 15334,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5209,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4750,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5125,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3041,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14250,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11958,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10750,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6083,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3291,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 11791,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 27959,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 12125,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6625,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3583,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 31375,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5333,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5416,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 24417,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 12375,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11625,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6542,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3500,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9292,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 19750,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11083,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5959,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3042,
+          "text": "07"
+        }
+      ]
+    ],
+    "style": [
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 18000,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6083,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4917,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 8416,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14125,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11250,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10708,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 8208,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9709,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 18417,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10791,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5542,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 40125,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6250,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5292,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 9375,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 28833,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 14541,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11583,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 8875,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3416,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9958,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 22959,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10833,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5625,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 29750,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6708,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5250,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5375,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3291,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 13958,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10584,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5708,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 7875,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15834,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10833,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6041,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3084,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 24875,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5666,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4916,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5416,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 39666,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13750,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11584,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 7167,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9500,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 25542,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11125,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5917,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5792,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3084,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 13833,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6084,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5166,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4875,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 22167,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 12500,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11250,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6000,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 10125,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 16042,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10833,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 8166,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 15959,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5916,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5166,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5500,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14917,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11166,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10750,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 7333,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 7333,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 19583,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11625,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 9166,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5875,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 14500,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6041,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5292,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4875,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 16750,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11291,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10750,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6333,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9625,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 22542,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 12166,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6791,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 15458,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5917,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5083,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5667,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 14459,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11917,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 10708,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5500,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 12417,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 41583,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 17750,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6834,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 21959,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7250,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5291,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 32042,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13375,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 12208,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 7208,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3500,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 8917,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 21542,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 12292,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 8875,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 24500,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5833,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4917,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5042,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 15833,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11917,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 13583,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6209,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 6875,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15792,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 11958,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5542,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 30917,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6500,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5000,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5000,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 31708,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16500,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 11709,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6334,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3458,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9291,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 16583,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 10750,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6083,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ]
+    ],
+    "pre": [
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 24916,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6708,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5333,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3416,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 34750,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16500,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16041,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3458,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 14000,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 44750,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 17583,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5875,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3334,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 20916,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7208,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6042,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5125,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 42208,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 19291,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16333,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6375,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 23334,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 51666,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 18292,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6875,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3625,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3291,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 34083,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7792,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6667,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5709,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 47208,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 19792,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16708,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6208,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3334,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 11875,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 47750,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 20834,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3375,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 15209,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6709,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6292,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5166,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 43750,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 29875,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 19208,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5916,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6958,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 13959,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 34542,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 17042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6792,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3291,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 29041,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6792,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6208,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 8208,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 21375,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16417,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15416,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 7959,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 11417,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 35916,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 30041,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6125,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3084,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 23167,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6875,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5834,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5208,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 23917,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16625,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15625,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5750,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3333,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 23333,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 57708,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 35042,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 7084,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3708,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3500,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 36917,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 8166,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7125,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5834,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3416,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 17583,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 19292,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16375,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6042,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 9958,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 32334,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 17334,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5667,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 29166,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6792,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4666,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3083,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 25667,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16584,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15833,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5750,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 7125,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 20500,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15917,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5792,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 23042,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7250,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6167,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7625,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 21417,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16584,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 18375,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5834,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3250,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 10083,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 27000,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 15916,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6625,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3500,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 18041,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 7333,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6209,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5375,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3209,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 18291,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15958,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15708,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 6458,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3208,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 10083,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 47667,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 22709,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 6208,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3417,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3167,
+          "text": "07"
+        }
+      ],
+      [
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 16291,
+          "text": "    /* context */"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 6875,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 5959,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 4917,
+          "text": "06"
+        },
+        {
+          "case": "block-close",
+          "runs": 1,
+          "cpu_ns": 3166,
+          "text": "07"
+        },
+        {
+          "case": "string-close",
+          "runs": 3,
+          "cpu_ns": 17750,
+          "text": "    let value = \"unfinished\";"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 16083,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "string-close",
+          "runs": 5,
+          "cpu_ns": 15958,
+          "text": "    let value_5006 = 5006;"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 5875,
+          "text": "06"
+        },
+        {
+          "case": "string-close",
+          "runs": 1,
+          "cpu_ns": 3583,
+          "text": "07"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 0,
+          "cpu_ns": 11125,
+          "text": ""
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 32291,
+          "text": "    let value_5004 = 5004;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 5,
+          "cpu_ns": 16584,
+          "text": "    let value_5005 = 5005;"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 5667,
+          "text": "05"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3292,
+          "text": "06"
+        },
+        {
+          "case": "newline-middle",
+          "runs": 1,
+          "cpu_ns": 3125,
+          "text": "07"
+        }
+      ]
+    ]
+  },
+  "median_us_per_native_call": {
+    "run-input": [
+      {
+        "case": "block-close",
+        "text": "    /* context */",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 20.584
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 5.542
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 4.916
+      },
+      {
+        "case": "block-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 5.416
+      },
+      {
+        "case": "block-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.167
+      },
+      {
+        "case": "string-close",
+        "text": "    let value = \"unfinished\";",
+        "font_runs": 3,
+        "calls": 11,
+        "us": 18.375
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.958
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.166
+      },
+      {
+        "case": "string-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.166
+      },
+      {
+        "case": "string-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.291
+      },
+      {
+        "case": "newline-middle",
+        "text": "",
+        "font_runs": 0,
+        "calls": 11,
+        "us": 10.208
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5004 = 5004;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 21.292
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.75
+      },
+      {
+        "case": "newline-middle",
+        "text": "05",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.25
+      },
+      {
+        "case": "newline-middle",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.334
+      },
+      {
+        "case": "newline-middle",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.208
+      }
+    ],
+    "style": [
+      {
+        "case": "block-close",
+        "text": "    /* context */",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 21.959
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.041
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 5.166
+      },
+      {
+        "case": "block-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 5.375
+      },
+      {
+        "case": "block-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.208
+      },
+      {
+        "case": "string-close",
+        "text": "    let value = \"unfinished\";",
+        "font_runs": 3,
+        "calls": 11,
+        "us": 16.75
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.917
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.25
+      },
+      {
+        "case": "string-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.334
+      },
+      {
+        "case": "string-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.209
+      },
+      {
+        "case": "newline-middle",
+        "text": "",
+        "font_runs": 0,
+        "calls": 11,
+        "us": 9.5
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5004 = 5004;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 19.583
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 11.125
+      },
+      {
+        "case": "newline-middle",
+        "text": "05",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.083
+      },
+      {
+        "case": "newline-middle",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.333
+      },
+      {
+        "case": "newline-middle",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.125
+      }
+    ],
+    "pre": [
+      {
+        "case": "block-close",
+        "text": "    /* context */",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 23.167
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.875
+      },
+      {
+        "case": "block-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.167
+      },
+      {
+        "case": "block-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 5.333
+      },
+      {
+        "case": "block-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.167
+      },
+      {
+        "case": "string-close",
+        "text": "    let value = \"unfinished\";",
+        "font_runs": 3,
+        "calls": 11,
+        "us": 23.917
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 16.584
+      },
+      {
+        "case": "string-close",
+        "text": "    let value_5006 = 5006;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 16.041
+      },
+      {
+        "case": "string-close",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.042
+      },
+      {
+        "case": "string-close",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.333
+      },
+      {
+        "case": "newline-middle",
+        "text": "",
+        "font_runs": 0,
+        "calls": 11,
+        "us": 11.417
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5004 = 5004;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 35.916
+      },
+      {
+        "case": "newline-middle",
+        "text": "    let value_5005 = 5005;",
+        "font_runs": 5,
+        "calls": 11,
+        "us": 17.583
+      },
+      {
+        "case": "newline-middle",
+        "text": "05",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 6.167
+      },
+      {
+        "case": "newline-middle",
+        "text": "06",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.334
+      },
+      {
+        "case": "newline-middle",
+        "text": "07",
+        "font_runs": 1,
+        "calls": 11,
+        "us": 3.167
+      }
+    ]
+  }
+}
