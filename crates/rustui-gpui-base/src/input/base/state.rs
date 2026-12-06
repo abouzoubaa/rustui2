@@ -4676,10 +4676,29 @@ impl<M: InputModeKind> InputBaseState<M> {
             return None;
         };
 
+        if !range.is_empty() {
+            return Self::visible_range_bounds(range, last_layout, last_bounds.origin, false);
+        }
         Some(Bounds::from_corners(
             last_bounds.origin + start_pos,
             last_bounds.origin + end_pos + point(px(0.), last_layout.line_height),
         ))
+    }
+
+    fn visible_range_bounds(
+        range: &Range<usize>,
+        layout: &LastLayout,
+        origin: Point<Pixels>,
+        first_row: bool,
+    ) -> Option<Bounds<Pixels>> {
+        let corners = TextElement::<M>::layout_range_corners(range, layout)?;
+        let top = corners.first()?.top_left.y;
+        let origin = origin + point(layout.text_origin_x, px(0.));
+        corners
+            .iter()
+            .take_while(|c| !first_row || c.top_left.y == top)
+            .map(|c| Bounds::from_corners(origin + c.top_left, origin + c.bottom_right))
+            .reduce(|bounds, next| bounds.union(&next))
     }
 
     /// Return the rendered bounds of a zero-based buffer row, across its soft wraps.
@@ -5565,6 +5584,12 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
         let last_layout = self.last_layout.as_ref()?;
         let line_height = last_layout.line_height;
         let range = self.range_from_utf16(&range_utf16);
+
+        if !range.is_empty()
+            && let Some(rect) = Self::visible_range_bounds(&range, last_layout, bounds.origin, true)
+        {
+            return Some(rect);
+        }
 
         let mut start_origin = None;
         let mut end_origin = None;

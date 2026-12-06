@@ -248,6 +248,11 @@ features = [
 ]
 default-features = false
 
+[target.'cfg(target_os = "macos")'.dev-dependencies.gpui_apple]
+package = "gpui-fast-apple"
+path = "../rustui-gpui-fast-apple"
+features = ["font-kit"]
+
 [target.'cfg(target_os = "macos")'.dependencies.objc2]
 version = "0.6"
 

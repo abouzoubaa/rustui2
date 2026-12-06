@@ -1,5 +1,16 @@
 # Foundation known failures
 
+### R-FIX-1c inherited full macOS release blockers
+
+Each row blocks final release. The owner authorized a matched comparison specifically for integrating the adapter ownership PR into foundation.
+
+| Proposed ticket | Blocker | First failure |
+| --- | --- | --- |
+| R-AX-FOCUS | The foreground native window and floating panel both expose the window as the focused accessibility element instead of the named text input. | [Native focus assertion](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/scripts/native-release/focused-element.swift#L47) |
+| R-FMT-WORKSPACE | The full pinned workspace formatter reports differences in 21 files. | [First formatting difference](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-base/src/alert_dialog.rs#L1) |
+| R-APPLE-CLIP-FIXTURE | The Apple layers test module references a rounded-clip fixture that the formatter cannot load. | [Missing module](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs#L31) |
+
+
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## R-PERF-3 log append
@@ -314,6 +325,9 @@ Exact-code source CI passed native release verification. `scripts/check.sh` fini
 
 ## R-FIX-1 — mixed-direction plain-line caret and hit testing
 
+**R-FIX-1e remains open.** The candidate handles the two extraction findings and the zero-advance tab that separated “o” from the “ffi” ligature. The candidate’s two preedit surfaces each differ from foundation at 38,632 pixels. The tag failed the Arabic preedit caret assertion. Additional Kit selection, editor range, IME/accessibility, truncation and shimmer regressions are pending. The staged Kit unit-test setup did not select tests. Keep the exact-head review, pixel decision and the three inherited full-release blockers mandatory. [R-FIX-1e audit, triptychs and geometry](r-fix-1e/README.md)
+
+
 **Open Stage R blocker; type: code / behavior regression.** PR #21 found that
 shipped Fast does not preserve the historical mixed-direction plain-line
 contract. Seven closest-hit probes and three caret positions differ on the
@@ -326,6 +340,23 @@ bidi control passes; wrapped-row and pure RTL passing controls do not close
 this plain-line regression. R-CONSOLIDATE imports no PR #21 commit or test.
 [PR #21 evidence and exact probes](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#plain-mixed-direction-text).
 R-FIX-1 is proposed separately; no behavior fix or waiver occurs here.
+
+The R-FIX-1 foundation run reproduced both original failures. The Apple plain-line producer discards direction even when identical glyph geometry requires opposite caret edges. The blocker stays open pending a producer-scope decision. [Observed and required values](LEDGER.md#r-fix-1-scope-stop)
+
+R-FIX-1c reproduces the original red controls and restores the required results on CoreText. Keep this blocker open while validating the independent Linux and Windows producers, work controls and release gates on PR #23.
+
+R-FIX-1c remains open after independent review. Cosmic backend rows leave the legacy wrap-boundary list empty. The interactive-text hitbox generator visits only the first row and reads unwrapped glyph coordinates. Its production implementation lies outside the approved hunk map. Review also identified DirectWrite paint/hit disagreement for RTL glyphs, dropped wrapped-row alignment and incorrect retained measurements. The proposed continuation requires owner authorization for those consumers. The candidate also fails the workspace Clippy gate in the newly included tab controls and fails the Linux native Arabic font selection. [Interactive hitbox consumer](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/fast/interactive_text.rs#L128) · [Linux control failure](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699089)
+
+R-FIX-1d keeps this blocker open. The Arabic and Japanese IME fixtures draw different glyph positions on the same two wrapped rows of pre-existing tabbed text. The historical logical tab lookup can pick a glyph from a different visual cluster. Restoring that lookup in a diagnostic build reproduces both reference images byte-for-byte. The unchanged surface hashes remain mandatory pending an owner visual decision. PR #23 carries the two comparisons, native producer checks and independent review.
+
+The final R-FIX-1d product also restores the syntax colors assigned to logical byte ranges on those two mixed rows. Each preedit capture differs from its reference at 38,833 pixels. The pixel gate remains open for the owner to inspect the actual captures. [Arabic and Japanese comparisons and counts](LEDGER.md#r-fix-1d-remaining-blockers)
+
+`TextLayout::wrapped_text()` drops soft newlines from Cosmic backend rows. A two-row fixture with a final hard newline reproduced the defect. The row byte ranges already exist, but the public consumer reads only the legacy glyph-boundary list. Updating the method in `elements/text.rs` requires an owner scope decision. [Exact consumer](https://github.com/abouzoubaa/rustui2/blob/4cead2f906b3ed0fbf0888c56b77208073535041/crates/rustui-gpui-fast/src/elements/text.rs#L807) · [Open review finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815695603)
+
+
+The preserved Windows native tab control also expects byte zero of Hebrew `אב` at x = 0. The direction-aware result on Consolas at 12 px is 14.484375 px. This is an explicit conflict with the existing assertion, which starts its cursor at the visual left and adds each logical character's width. The new Windows integration executable separately failed to load before running its native controls. [Existing assertion](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1942) · [Windows CI](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699290)
+
+The behavioral preedit fixtures pass on macOS. The independent pixel oracle differs on the Arabic and Japanese preedit surfaces (nine of eleven match). Visual and release acceptance remain open. [Recorded reference surfaces](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/docs/stage-r/latest/editor-1e/gutter-frames.json)
 
 ## R-FIX-2 — patched cosmic-text source ownership
 
@@ -348,3 +379,91 @@ unless its recorded owner decision explicitly closed it.
 The Windows CI test fixture expects a registry lock entry and stages the vendored 0.1.20 adapter. With the owned path crate it exits during setup at `scripts/test_windows_platform.py:72`. No Windows unit test runs in that invocation. The original mixed-direction caret/hit blocker remains open pending adapter validation and a separate behavior change. [Initializer inventory and ownership proof](LEDGER.md#r-fix-1b-adapter-ownership-preflight)
 
 R-OWN-ADAPTERS addresses both the Windows fixture setup failure above and the stale external-consumer lock on PR #24. The revised setup passes locally for the tag, foundation and owned checkout. The native suite and release receipts are tracked in the [ownership ledger](LEDGER.md#r-own-adapters). The mixed-direction and cosmic-text ownership gates remain open.
+
+### R-FIX-1f acceptance on PR #23
+
+| Open item | Required evidence |
+|---|---|
+| Preedit visual decision | Run the eleven-surface pixel oracle, retain both original hashes, and obtain the owner’s final review of the [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) triptychs. |
+| Full native release | Run `scripts/verify-release.sh macos`. Native focus, workspace formatting and the missing rounded-clip test fixture remain mandatory under [the original blocker IDs](#r-fix-1c-inherited-full-macos-release-blockers). |
+| Candidate qualification | The PR receipt must identify this revision’s source, Linux and Windows jobs, original PR #21 tests, native suites, counted-shaping test, Kit selections, nine work scenes and nine injected controls. A cancelled source job requires one rerun and a step-level disposition. |
+| Independent review | Request a review of the pushed SHA, address every finding and verify the review receipt. Only the owner may approve a merge. |
+
+The earlier Kit library target failed to compile before executing any test. The calendar keyboard test now compiles and passes with the seven approved conversions. Its expected dates, weekdays and selected value remain intact. [Library test inventory and calendar diff](LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)
+
+#### R-FIX-1f follow-up on the first pushed candidate
+
+- Independent review found that resetting trailing whitespace changed cluster order without changing glyph traversal. The test `reset_trailing_spaces_keep_the_painters_glyph_stream_in_visual_order` compares the complete font, glyph and source-index sequence for each visual cluster. [Finding on 6df129c8](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4817235637)
+- The Linux editor-host test failed for the upstream caret at byte 12. Cosmic's word wrapping drops the blank before the next word. The editor cannot select that logical end unless the row retains the omitted source bytes. Keep the original Linux, Windows and macOS host round trips as the acceptance test. [Linux job](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627902)
+- Source failed its notice freshness check. Verify the packaged notices against a fresh pinned release build and rerun `scripts/verify-release.sh source`. [Source job](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627745)
+- In the first local full check, `metal_texture_upload_updates_retained_scene_pixels` expected `[0, 0, 255, 255]` and read `[255, 0, 0, 255]`. The final-head full check and the original Metal assertion remain mandatory. [Original assertion](https://github.com/abouzoubaa/rustui2/blob/6df129c837ce1a4a25c4be891c8457aaf36d0edc/crates/rustui/tests/rendering_parity.rs#L409)
+
+#### Kit library failures exposed by running the entire target
+
+On the first candidate, the exact-source fixture ran 1,892 library tests. Of those, 1,857 passed and the following 35 failed. Each ID is an open test until its disposition is verified. Run the fixture with selector `::` for the complete suite or pass a full ID to reproduce one test. The PR handoff compares these failures with the starting revision.
+
+- `button::tests::accessibility_role_label_and_disabled_action_surface`
+- `dock::tab_group::tests::an_empty_group_asks_the_renderer_for_its_empty_state`
+- `dock::tab_group::tests::the_renderer_composes_frame_then_tab_bar_then_content`
+- `input::element::tests::a_folded_line_shows_its_placeholder_right_after_the_text_and_unfolds_on_click`
+- `input::element::tests::active_line_follows_the_input_and_its_menu_focus`
+- `input::element::tests::gutter_typography_updates_wrapping_scrollbars_and_pointer_coordinates`
+- `input::element::tests::overview_ruler_marks_follow_a_left_scrollbar`
+- `input::state::tests::test_inline_token_hover_same_offset_replacement_exits_predecessor`
+- `input::state::tests::test_input_does_not_invalidate_cached_parent_during_paint`
+- `input::state::tests::test_scroll_bounce_releases_when_the_end_packet_is_horizontal`
+- `input::state::tests::test_scroll_bounce_stretches_past_the_end_and_springs_back`
+- `link::tests::accessibility_exposes_link_role_label_and_action_surface`
+- `nav_stack::tests::the_outgoing_view_is_dropped_once_its_exit_has_run`
+- `scroll_bounce::tests::list_stretches_only_the_distance_past_either_edge`
+- `scroll_bounce::tests::phaseless_wheel_scrolls_back_right_after_bouncing`
+- `scroll_bounce::tests::trackpad_direction_change_between_frames_does_not_bounce_in_the_middle`
+- `scroll_bounce::tests::trackpad_release_between_frames_does_not_bounce_in_the_middle`
+- `scrollbar::tests::repeated_touch_and_mouse_drags_keep_the_painted_grab_point`
+- `selectable_text::tests::a_press_on_an_element_marked_keep_text_selection_keeps_it`
+- `switch::tests::accessibility_exposes_switch_role_label_and_toggled_state`
+- `tabs::tests::exposes_tab_accessibility_state`
+- `text::inline::retained_layout_tests::the_same_paragraph_rendered_twice_in_a_frame_keeps_one_layout_and_paints_both`
+- `text::inline_flow::tests::frames::a_flow_shown_twice_is_not_laid_out_again`
+- `text::state::tests::reveal_range::a_reveal_that_cannot_be_shown_gives_up`
+- `text::text_view::tests::link_tooltip_shows_on_one_of_two_renderings_of_a_document`
+- `text::text_view::tests::long_press_release_keeps_handles_which_drag_the_selection`
+- `text::text_view::tests::long_press_selects_word_then_drag_extends_selection`
+- `text::text_view::tests::ordered_markdown_list_start_reaches_layout_marker`
+- `text::text_view::tests::table_row_backgrounds_follow_the_frame_corner_radius`
+- `text_selection::tests::redrawing_selectable_text_leaves_its_readers_retained`
+- `toast::tests::bottom_stack_reflow_moves_up_without_an_opposite_direction_jump`
+- `toast::tests::keyed_stack_reflow_moves_from_the_current_visual_position`
+- `toggle::tests::accessibility_exposes_button_role_toggled_state_and_action`
+- `virtual_list::tests::horizontal_visible_range_and_deferred_scroll_are_preserved`
+- `virtual_list::tests::vertical_visible_range_and_deferred_scroll_are_preserved`
+
+### R-INTEGRATE-1 inherited blockers
+
+Starting revision `1feaadbedf5e22a724e5686f1e6867da19b0c039`, pinned Cargo 1.100.1. The full Kit run and full macOS release check reproduce the inherited failures below. Every blocker remains open.
+
+| Blocker | Starting-revision reproduction |
+| --- | --- |
+| Kit library | The exact-source `gpui-base ::` selection ran 1,893 tests. The fixture exited 1 with 1,858 passing and the [same 35 failing IDs](#kit-library-failures-exposed-by-running-the-entire-target). |
+| `R-AX-FOCUS` | `scripts/verify-release.sh macos` reported `focused-element` exit 1. Both the window and panel returned `AXWindow` where the named text input was required. |
+| `R-FMT-WORKSPACE` | Full release reported `format` exit 1. The workspace formatter reported 49 hunks across 21 files. |
+| `R-APPLE-CLIP-FIXTURE` | The same format step independently reported missing `rounded_clip_fixtures.rs` in the Apple `rounded_clip_tests` module. |
+| Metal upload | `metal_texture_upload_updates_retained_scene_pixels` selected one test and passed on the starting SHA. The earlier [R-TOOLS-7 full check](https://github.com/abouzoubaa/rustui2/pull/26) failed this same assertion at `rendering_parity.rs:409`, reading red `[255, 0, 0, 255]` for the expected blue `[0, 0, 255, 255]`. The rendering test and its product inputs are identical at those two revisions. |
+
+Reproduce the Kit and Metal selections and the full release gate from the repository root with the shared Cargo target directory.
+
+```sh
+python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py "$EVIDENCE/kit" gpui-base ::
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test rendering_parity --locked --offline metal_texture_upload_updates_retained_scene_pixels -- --exact --nocapture --test-threads=1
+python3 scripts/rustui_native.py -- scripts/verify-release.sh macos
+```
+
+Adil approved the two R-FIX-1f preedit surfaces at candidate `49ef8c143cb65bc4d03511443b8963fd5a12cb44` in Command Center receipts #1 and #3. Their full-surface RGBA hashes come from `82f0591e247890845b94d147c5293d09595276f2`. The eleven-surface oracle still requires final-head validation. [Arabic comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/arabic-preedit.png) · [Japanese comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/japanese-preedit.png)
+
+Adil accepted the three additive Fast signatures on the same candidate in receipt #2.
+
+- `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels`
+- `WrappedLineLayout::row_count(&self) -> usize`
+- `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
+
+All inherited failures and the separate merge decision remain open. [R-CLOSE-1 decision record](LEDGER.md#r-close-1-owner-decisions-on-pr-28)

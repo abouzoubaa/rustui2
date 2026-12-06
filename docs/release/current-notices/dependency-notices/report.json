@@ -1,7 +1,7 @@
 {
   "complete_license_or_compatibility_claim": false,
   "inputs": {
-    "cargo_lock_sha256": "da3165f8678310cb75d593b8fad0f177e04457604e9b08530a20fc6b8c0abfe3",
+    "cargo_lock_sha256": "8e51cbccce9ed9b1a5a651e4b42bd8f2fa96db3be0e86e4ec7b165d1d7fa3d39",
     "supplement_manifest_sha256": "c76f63b4852345898bd8558cdd9bb8253e157a8c849ba8be582a90a311cd8426"
   },
   "packages": [
@@ -36,6 +36,12 @@
           "sha256": "969321ba9468d373a994d1a0aa55f036e1382181af1565ae0b5e79cc0cd2320e",
           "size_bytes": 1071,
           "source": "repository:LICENSE"
+        },
+        {
+          "path": "notices/rustui-0.6.0-d92773f0fc41/02-NOTICE.md",
+          "sha256": "2144aa06b9f7c789d8fe33afc8824eb0ee182c51edc97c18cf72e191a8f1f99e",
+          "size_bytes": 539,
+          "source": "repository:crates/rustui/tests/fixtures/fonts/NOTICE.md"
         }
       ],
       "package_id": "path+repository:crates/rustui#0.6.0",
@@ -65,7 +71,7 @@
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-base/Cargo.toml",
-      "manifest_sha256": "522ad5ea8df2f7c0caa2c209c88d2e648256da807f667b6f6e5ae030e06d2a46",
+      "manifest_sha256": "5f1be9e07b26faa3c4148e763aee3db94bfa74fd04d143954a8c71a0f8f040d5",
       "name": "gpui-base",
       "notice_review_notes": [],
       "notices": [
@@ -103,7 +109,7 @@
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast/Cargo.toml",
-      "manifest_sha256": "74f7f542d479400e3ee1d50dee2943bb6de9087a4f2f61963f55830619d5d9fa",
+      "manifest_sha256": "0c1dfae1320a4b824d0066859d5f7766ffff811b67e0bb3de17dae674a470c96",
       "name": "gpui-fast",
       "notice_review_notes": [],
       "notices": [

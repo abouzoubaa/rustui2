@@ -22,6 +22,7 @@ use core_text::{
         kCTFontWidthTrait,
     },
     line::CTLine,
+    run::CTRunRef,
     string_attributes::kCTFontAttributeName,
 };
 use font_kit::{
@@ -37,7 +38,7 @@ use gpui::{
     Bounds, DevicePixels, Font, FontFallbacks, FontFeatures, FontId, FontMetrics, FontRun,
     FontStyle, FontWeight, GlyphId, LineLayout, Pixels, PlatformTextSystem, RenderGlyphParams,
     Result, SUBPIXEL_VARIANTS_X, ShapedGlyph, ShapedRun, SharedString, Size, TextRenderingMode,
-    point, px, size, swap_rgba_pa_to_bgra,
+    WrappedGlyphCluster, point, px, size, swap_rgba_pa_to_bgra,
 };
 use parking_lot::{RwLock, RwLockUpgradableReadGuard};
 use pathfinder_geometry::{
@@ -56,6 +57,11 @@ use {
 
 use crate::open_type::apply_features_and_fallbacks;
 
+// These CoreText run properties are not exposed by core-text 21.
+unsafe extern "C" {
+    fn CTRunGetStatus(run: CTRunRef) -> u32;
+    fn CTRunGetStringRange(run: CTRunRef) -> CFRange;
+}
 #[allow(non_upper_case_globals)]
 const kCGImageAlphaOnly: u32 = 7;
 
@@ -684,6 +690,7 @@ impl AppleTextSystemState {
         let glyph_runs = line.glyph_runs();
         let mut runs = <Vec<ShapedRun>>::with_capacity(glyph_runs.len() as usize);
         let mut ix_converter = StringIndexConverter::new(text);
+        let mut clusters = Vec::new();
         for run in glyph_runs.into_iter() {
             let attributes = run.attributes().unwrap();
             let font = unsafe {
@@ -700,6 +707,11 @@ impl AppleTextSystemState {
             let synthesize = italic && !self.is_emoji(base);
             let font_id = self.italics.select(&mut self.fonts, base, synthesize); // crate::fast::synthetic_italic
 
+            let raw = run.as_concrete_TypeRef();
+            // CoreText defines bit zero of CTRunStatus as kCTRunStatusRightToLeft.
+            let rtl = unsafe { CTRunGetStatus(raw) } & 1 != 0;
+            let range = unsafe { CTRunGetStringRange(raw) };
+            let cluster_start = clusters.len();
             let glyphs = match runs.last_mut() {
                 Some(run) if run.font_id == font_id => &mut run.glyphs,
                 _ => {
@@ -722,6 +734,12 @@ impl AppleTextSystemState {
                     ix_converter = StringIndexConverter::new(text);
                 }
                 ix_converter.advance_to_utf16_ix(glyph_utf16_ix);
+                clusters.push(WrappedGlyphCluster {
+                    bytes: ix_converter.utf8_ix..ix_converter.utf8_ix,
+                    x: px(position.x as f32),
+                    width: Pixels::ZERO,
+                    rtl,
+                });
                 glyphs.push(ShapedGlyph {
                     id: GlyphId(glyph_id as u32),
                     position: point(position.x as f32, position.y as f32).map(px),
@@ -729,9 +747,32 @@ impl AppleTextSystemState {
                     is_emoji: self.is_emoji(font_id),
                 });
             }
+            // Indices may repeat or run backwards. Bound the last logical
+            // cluster by this CTRun, not by the next run in visual order.
+            let end = (range.location + range.length) as usize;
+            ix_converter.advance_to_utf16_ix(end);
+            let mut next = ix_converter.utf8_ix;
+            let row = &mut clusters[cluster_start..];
+            row.sort_by_key(|c| c.bytes.start);
+            let mut i = row.len();
+            while i > 0 {
+                let start = row[i - 1].bytes.start;
+                while i > 0 && row[i - 1].bytes.start == start {
+                    i -= 1;
+                    row[i].bytes.end = next;
+                }
+                next = start;
+            }
         }
         let typographic_bounds = line.get_typographic_bounds();
+        clusters.sort_by_key(|c| c.x);
+        let mut right = px(typographic_bounds.width as f32);
+        for c in clusters.iter_mut().rev() {
+            c.width = (right - c.x).max(Pixels::ZERO);
+            right = c.x;
+        }
         LineLayout {
+            bidi_clusters: Some(WrappedGlyphCluster::from_shaper(text, clusters)),
             runs,
             font_size,
             width: typographic_bounds.width.into(),

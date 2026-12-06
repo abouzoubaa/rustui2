@@ -756,9 +756,16 @@ fn whole_index_at(layout: &LayoutSnapshot, at: Point<Pixels>) -> usize {
 
 /// The byte offsets where each soft-wrapped row after the first starts.
 fn wrap_starts(line: &WrappedLineLayout) -> impl Iterator<Item = usize> + '_ {
-    line.wrap_boundaries
+    line.backend_rows
         .iter()
-        .map(|b| line.unwrapped_layout.runs[b.run_ix].glyphs[b.glyph_ix].index)
+        .flatten()
+        .skip(1)
+        .map(|row| row.bytes.start)
+        .chain(
+            line.wrap_boundaries
+                .iter()
+                .map(|b| line.unwrapped_layout.runs[b.run_ix].glyphs[b.glyph_ix].index),
+        )
 }
 
 /// [`whole_index_at`] plus the affinity of the visual row that was hit.
@@ -797,6 +804,21 @@ fn whole_position_for_caret(layout: &LayoutSnapshot, caret: Caret) -> Option<Poi
     for line in layout.line_layouts() {
         if index <= start + line.len() {
             let local = index - start;
+            if line.backend_rows.is_some()
+                || line
+                    .unwrapped_layout
+                    .bidi_clusters
+                    .as_ref()
+                    .is_some_and(|cs| cs.iter().any(|c| c.rtl))
+            {
+                let affinity = match caret.affinity {
+                    CaretAffinity::Downstream => gpui::ClusterAffinity::Downstream,
+                    CaretAffinity::Upstream => gpui::ClusterAffinity::Upstream,
+                };
+                return Some(
+                    origin + line.position_for_index_with_affinity(local, line_height, affinity)?,
+                );
+            }
             let unwrapped = &line.unwrapped_layout;
             // Row starts: 0, then each wrap. Pick the last row starting at or
             // before `local`; upstream steps back off a row that starts there.

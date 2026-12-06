@@ -1,5 +1,6 @@
 //! A visual row whose offsets remain in source UTF-8 bytes.
 use gpui::{App, Pixels, Point, ShapedLine, SharedString, TextAlign, Window, point, px};
+use smallvec::SmallVec;
 use std::ops::Range;
 
 #[derive(Debug)]
@@ -86,6 +87,60 @@ impl InputLine {
             }
         }
     }
+    /// Occupied horizontal intervals for a half-open logical selection. A bidi
+    /// range can have a hole even when both endpoints are on the same row.
+    pub(crate) fn range_spans(&self, range: Range<usize>) -> SmallVec<[Range<Pixels>; 2]> {
+        let mut spans = SmallVec::<[Range<Pixels>; 2]>::new();
+        let mut visit = |line: &ShapedLine, local: Range<usize>, x: Pixels| {
+            if let Some(clusters) = &line.bidi_clusters
+                && clusters.iter().any(|c| c.rtl)
+            {
+                for c in clusters
+                    .iter()
+                    .filter(|c| local.start < c.bytes.end && c.bytes.start < local.end)
+                {
+                    spans.push(x + c.x..x + c.x + c.width);
+                }
+            } else {
+                spans.push(x + line.x_for_index(local.start)..x + line.x_for_index(local.end));
+            }
+        };
+        match &self.content {
+            Content::Text(line) => visit(line, range, px(0.)),
+            Content::Inline(fragments) => {
+                for f in fragments {
+                    if let Some(line) = &f.text {
+                        let start = range.start.max(f.range.start);
+                        let end = range.end.min(f.range.end);
+                        if start < end {
+                            visit(line, start - f.range.start..end - f.range.start, f.x);
+                        }
+                    }
+                }
+                for f in fragments.iter().filter(|f| {
+                    f.text.is_none() && f.range.start < range.end && range.start < f.range.end
+                }) {
+                    spans.push(f.x..f.x + f.width);
+                }
+            }
+        }
+        if spans.len() <= 1 {
+            return spans;
+        }
+        spans.sort_unstable_by_key(|span| span.start);
+        let mut merged = SmallVec::<[Range<Pixels>; 2]>::new();
+        for span in spans {
+            if let Some(last) = merged.last_mut()
+                && span.start <= last.end + px(0.001)
+            {
+                last.end = last.end.max(span.end);
+            } else {
+                merged.push(span);
+            }
+        }
+        merged
+    }
+
     pub(crate) fn closest_index_for_x(&self, x: Pixels) -> usize {
         match &self.content {
             Content::Text(line) => line.closest_index_for_x(x),

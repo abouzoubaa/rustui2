@@ -56,7 +56,7 @@ def selected_tests(log):
     return names
 
 
-def screen(fd, command, *, cwd, env):
+def screen(fd, command, *, cwd, env, expected=None):
     # Preserve all Cargo diagnostics and the original exit status. Spooled file
     # is only used for checking libtest's selection after the command completes.
     with tempfile.TemporaryFile() as log:
@@ -66,6 +66,10 @@ def screen(fd, command, *, cwd, env):
     print(raw, end="", flush=True)
     result.check_returncode()
     names = selected_tests(raw)
+    if expected is not None:
+        passed = re.findall(r"^test (\S+) \.\.\. ok$", raw, re.M)
+        if sorted(passed) != sorted(expected) or len(names) != len(expected):
+            raise ValueError(f"expected {sorted(expected)} to pass, observed {passed}")
     print(f"Selected {len(names)} tests:")
     print("\n".join(names))
 

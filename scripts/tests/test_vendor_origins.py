@@ -12,6 +12,32 @@ import check_vendor_origins as audit
 
 
 class VendorOriginTests(unittest.TestCase):
+    def test_file_inventory_includes_hidden_ignored_and_empty_files_and_rejects_links(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / ".hidden").mkdir()
+            (root / ".hidden" / "empty").touch()
+            (root / ".gitignore").write_bytes(b"*.rs")
+            (root / "ignored.rs").write_bytes(b"payload")
+            expected = {".gitignore": audit.digest(b"*.rs"), ".hidden/empty": audit.digest(b""),
+                        "ignored.rs": audit.digest(b"payload")}
+            self.assertEqual(audit.file_tree(root), expected)
+            (root / "dangling").symlink_to("absent")
+            with self.assertRaisesRegex(ValueError, "unexpected symlink"):
+                audit.file_tree(root)
+
+    def test_cache_hit_reauthenticates_archive_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cache = Path(temp)
+            pin = dict(name="proof", version="1.0.0", crates_io_sha256=audit.digest(b"good"))
+            archive = cache / "proof-1.0.0.crate"
+            with patch.dict("os.environ", CARGO_HOME=str(cache / "empty")):
+                archive.write_bytes(b"good")
+                self.assertEqual(audit.get_archive(pin, cache), archive)
+                archive.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "differs from registry checksum"):
+                    audit.get_archive(pin, cache)
+
     def test_matching_local_catalog_cannot_authorize_a_missing_source_file(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Document the Stage R foundation integration candidate and its inherited acceptance blockers.
+
+- Add coordinator-owned parallel ticket assignments and bounded, isolated core and macro test builds.
+
+- Add native pre-push checks and ticket timing receipts, and reuse verified crate archives during source checks.
+
+- Preserve paragraph direction through soft wraps, count native shaping work, and use painted text spans for mixed-direction selection and IME bounds.
+
+- Preserve logical soft breaks in mixed text and keep the native ligature spacing when expanding a tab at a shared glyph origin.
+
+- Align DirectWrite glyphs with RTL hits and keep wrapped link hitboxes, alignment and intrinsic sizing consistent on Cosmic.
+
+- Preserve shaped cluster boundaries and direction for mixed-text carets, pointer hits and tab stops in owned Fast and Kit.
+
+- Reproduce the open plain-line bidi caret regression with the original tagged and CoreText controls.
+
 - Route the WGPU and Windows Fast 0.1.20 adapters to byte-identical owned sources in the workspace, external consumer and Windows test fixture.
 
 - Consolidate the Stage R integration register and propose separate text, source ownership, performance and final validation tickets.

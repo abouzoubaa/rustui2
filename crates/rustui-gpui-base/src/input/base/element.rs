@@ -1667,30 +1667,30 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
         declare: bool,
     ) -> Option<(Path, Option<Bounds<Pixels>>)> {
         let corners = Self::layout_range_corners(&range, last_layout)?;
-        let points = frame_outline_points(&corners);
         let origin = bounds.origin + point(last_layout.text_origin_x, px(0.));
-        let footprint = if declare {
-            let first = *points.first()?;
-            let (lo, hi) = points
+        let footprint = declare.then(|| {
+            corners
                 .iter()
-                .fold((first, first), |(lo, hi), p| (lo.min(p), hi.max(p)));
-            Some(Bounds::from_corners(origin + lo, origin + hi))
-        } else {
-            None
-        };
+                .map(|c| Bounds::from_corners(origin + c.top_left, origin + c.bottom_right))
+                .reduce(|a, b| a.union(&b))
+                .unwrap()
+        });
         let mut builder = gpui::PathBuilder::fill();
-        builder.move_to(origin + *points.first()?);
-        for point in points.iter().skip(1) {
-            builder.line_to(origin + *point);
+        for group in range_outline_groups(&corners) {
+            let points = frame_outline_points(group);
+            builder.move_to(origin + *points.first()?);
+            for point in points.iter().skip(1) {
+                builder.line_to(origin + *point);
+            }
+            builder.close();
         }
-        builder.close();
         builder.build().ok().map(|path| (path, footprint))
     }
 
     /// Project a buffer range through the visible (non-folded) shaped lines.
     /// Half-open intersections give soft-wrap ends their trailing affinity and
     /// prevent ranges on later lines from painting an earlier line's first glyph.
-    fn layout_range_corners(
+    pub(super) fn layout_range_corners(
         range: &Range<usize>,
         last_layout: &LastLayout,
     ) -> Option<Vec<Corners<Point<Pixels>>>> {
@@ -1721,19 +1721,29 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
                 let newline = is_last && range.start <= end && range.end > end;
                 if start_ix < end_ix || newline {
                     let row_x = line.row_x(row, last_layout.content_width);
-                    let left = row_x + shaped.x_for_index(start_ix.min(end) - offset);
-                    let right = row_x
-                        + if newline {
-                            shaped.width + last_layout.space_width
+                    let mut spans = if start_ix < end_ix {
+                        shaped.range_spans(start_ix - offset..end_ix - offset)
+                    } else {
+                        SmallVec::new()
+                    };
+                    if newline {
+                        let edge = shaped.width + last_layout.space_width;
+                        if let Some(last) = spans.last_mut().filter(|s| s.end >= shaped.width) {
+                            last.end = edge;
                         } else {
-                            shaped.x_for_index(end_ix - offset)
-                        };
-                    corners.push(Corners {
-                        top_left: point(left, y),
-                        top_right: point(right, y),
-                        bottom_left: point(left, y + last_layout.line_height),
-                        bottom_right: point(right, y + last_layout.line_height),
-                    });
+                            spans.push(shaped.width..edge);
+                        }
+                    }
+                    for span in spans {
+                        let left = row_x + span.start;
+                        let right = row_x + span.end;
+                        corners.push(Corners {
+                            top_left: point(left, y),
+                            top_right: point(right, y),
+                            bottom_left: point(left, y + last_layout.line_height),
+                            bottom_right: point(right, y + last_layout.line_height),
+                        });
+                    }
                 }
                 offset = end;
                 y += last_layout.line_height;
@@ -1788,25 +1798,28 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> TextElement<M, R> {
                         continue;
                     };
                     let origin = bounds.origin + point(last_layout.text_origin_x, px(0.));
-                    let corners = pad_frame_corners(&corners, px(1.));
-                    let points = frame_outline_points(&corners)
-                        .into_iter()
-                        .map(|point| origin + point)
-                        .collect::<Vec<_>>();
-                    let (stroke_width, points) =
-                        snap_frame_outline(&points, px(1.), window.scale_factor());
-                    let points = clamp_frame_to_content_mask(points, stroke_width, content_mask);
-                    let Some(first) = points.first().copied() else {
-                        continue;
-                    };
-                    let mut builder = gpui::PathBuilder::stroke(stroke_width);
-                    builder.move_to(first);
-                    for point in points.iter().skip(1) {
-                        builder.line_to(*point);
-                    }
-                    builder.close();
-                    if let Ok(path) = builder.build() {
-                        frames.push((path, color));
+                    for group in range_outline_groups(&corners) {
+                        let corners = pad_frame_corners(group, px(1.));
+                        let points = frame_outline_points(&corners)
+                            .into_iter()
+                            .map(|point| origin + point)
+                            .collect::<Vec<_>>();
+                        let (stroke_width, points) =
+                            snap_frame_outline(&points, px(1.), window.scale_factor());
+                        let points =
+                            clamp_frame_to_content_mask(points, stroke_width, content_mask);
+                        let Some(first) = points.first().copied() else {
+                            continue;
+                        };
+                        let mut builder = gpui::PathBuilder::stroke(stroke_width);
+                        builder.move_to(first);
+                        for point in points.iter().skip(1) {
+                            builder.line_to(*point);
+                        }
+                        builder.close();
+                        if let Ok(path) = builder.build() {
+                            frames.push((path, color));
+                        }
                     }
                 }
             }
@@ -3835,6 +3848,17 @@ fn print_points_as_svg_path(
             println!("L{},{}", p.x.as_f32() as i32, p.y.as_f32() as i32);
         }
     }
+}
+
+// Rows with disconnected runs need separate polygons. Preserve the continuous
+// multiline outline when the selected area has a single interval on each row.
+fn range_outline_groups(
+    corners: &[Corners<Point<Pixels>>],
+) -> std::slice::Chunks<'_, Corners<Point<Pixels>>> {
+    let disjoint = corners
+        .windows(2)
+        .any(|pair| pair[0].top_left.y == pair[1].top_left.y);
+    corners.chunks(if disjoint { 1 } else { corners.len().max(1) })
 }
 
 fn frame_outline_points(corners: &[Corners<Point<Pixels>>]) -> Vec<Point<Pixels>> {

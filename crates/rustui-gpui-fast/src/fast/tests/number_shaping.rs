@@ -122,6 +122,7 @@ impl PlatformTextSystem for Shaper {
             ix += 1;
         }
         LineLayout {
+            bidi_clusters: None,
             font_size,
             width: px(x as f32),
             ascent: px(9.),

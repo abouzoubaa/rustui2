@@ -1,0 +1,13 @@
+surface,a,b,full_rgba_differences,row3_y154_200,row4_y200_240
+arabic,tag,foundation,107620,28330,15316
+arabic,tag,incoming,110388,31652,14762
+arabic,tag,candidate,110488,31732,14782
+arabic,foundation,incoming,38833,30979,7854
+arabic,foundation,candidate,38632,30885,7747
+arabic,incoming,candidate,1322,1131,191
+japanese,tag,foundation,108090,28330,15316
+japanese,tag,incoming,110858,31652,14762
+japanese,tag,candidate,110958,31732,14782
+japanese,foundation,incoming,38833,30979,7854
+japanese,foundation,candidate,38632,30885,7747
+japanese,incoming,candidate,1322,1131,191

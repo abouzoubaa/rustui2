@@ -10,6 +10,8 @@ Process rules come only from this file, docs/TICKETS.md and the owner's current 
 
 ## Stage R workflow
 - Start each owner-approved WAL ticket in a fresh Codex chat from the stated clean base SHA. Keep one branch and one PR. Batch related edits and extend the existing tools and tests for repeatable work.
+- Before editing, batch source and test reads and trace all consumers of the changed behavior. Reproduce the failure first. Run the targeted selector and `scripts/rustui-tools pre-push` before full acceptance. Choose reasoning effort for the decision at hand.
+- Use `scripts/rustui-tools timing --help` for observed ticket and CI intervals. Write the handoff against the pushed SHA.
 - Record the base/head, exact commands and selection, local results, CI run and attempt IDs, open gates, and evidence paths in the PR or ticket handoff. Keep raw output in its named evidence directory outside Git. Preserve historical runs, captures and manifests. Inventory scratch before archiving. Deletion and CI gate changes require specific owner approval.
 - For a WAL handoff, link the Stage R ledger row and the exact-head PR receipt. Give the raw evidence directory, reference revision and receipt paths, the command to resume, and the open owner decisions. On the same host, use the recorded reference with `scripts/rustui-tools ref CHECKOUT` to verify and reuse its binaries.
 - Capture CI once with `scripts/rustui-tools ci-register PR --head SHA --output NEW.json`. For asynchronous draft PRs, hand off the receipt and review status. Use one bounded `ci-wait PR --head SHA --merge-dependent` only when the current ticket needs a merge. Leave other PR runs alone. Apply the standing merge requirements independently.
@@ -85,3 +87,11 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 
 ## Report
 DONE / NOT DONE / GIT (branch, commit, pushed, PR, merged, final git status). Report only what a command verified in this session; otherwise write "NOT VERIFIED". Give scripts/check.sh as the full total of all test groups.
+
+## Parallel ticket work
+
+The coordinator owns one ticket branch, integrated acceptance and draft PR. Start from the verified base. Assign only useful independent roles across architecture/consumers, macOS, Windows, Linux, tests/historical parity, performance methodology, build/CI and docs/evidence. Read-only agents may share the clean base. Finish those reads before editing it. Use up to eight workers when the session permits. The coordinator owns the dependency order, including audit before edits, implementation before dependent tests/docs, and integrated review before acceptance.
+
+For writers, create a separate branch and worktree per assignment with `git -C REPO worktree add -b BRANCH CHECKOUT BASE`. Save one JSON array under the ticket evidence directory. Each row has `name`, absolute `checkout`, repository-relative `writes` (files or subtrees), and `after` (predecessor names). An optional `package` assigns a qualified CPU screen. Run `python3 scripts/rustui_parallel.py plan PLAN.json` before dispatch. Start each dependent assignment only after reviewing its predecessors. Inspect the actual worktree status, diff and test output before accepting a writer commit. Integrate reviewed branches in dependency order with ancestry intact. Retain branches, worktrees and evidence through handoff. Inventory them before any approved removal.
+
+For the measured M1 Max core/macros pair use `python3 scripts/rustui_parallel.py screen PLAN.json NAME` from the coordinator checkout, one process per assigned worktree. Each worktree gets its own target. Two jobs per Cargo process, one process per qualified package. Other builds, all native measurements and the single integrated acceptance follow the original lock and shared-target rules. Wait for independent builds to exit before native work. For every assignment preserve base/head, paths, command/exit, elapsed time, selected IDs, blockers and diff in the named evidence directory. The coordinator checks all handoffs, resolves conflicts, and publishes one exact-head receipt.

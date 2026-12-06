@@ -1685,6 +1685,88 @@ requirements. Keep this PR open and unmerged, even if all pass.
 [Proposed next sequence](../R-PLAN.md#r-consolidate-and-proposed-post-consolidation-order).
 [Separate text and cosmic-text blockers, plus all retained gates](KNOWN-FAILURES.md#r-fix-1--mixed-direction-plain-line-caret-and-hit-testing).
 
+## R-FIX-1 scope stop
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`, Cargo and rustc 1.100.1.
+The PR #21 integration test was copied byte-for-byte (Git blob
+`e85651565c49b279b4adf4718b42bf1409ddeb40`). The unfiltered
+`cargo test -p rustui --test gpui_plain_bidi --locked --offline -- --nocapture`
+selected both cases on macOS. Both failed (exit 101). The following values are
+the measured baseline and the original assertions. No corrected values have
+been measured.
+
+| Probe | Observed | Required |
+| --- | --- | --- |
+| Tagged closest bytes at x = 1, 9, 11, 19, 21, 29, 31, 39 | 4, 2, 2, 0, 0, 6, 7, 7 | 6, 4, 4, 2, 2, 0, 6, 7 |
+| Tagged carets for bytes 0, 2, 4 (px) | 0, 0, 0 | 30, 20, 10 |
+| Tagged direct hit at x = 25 | Some(0) | Some(0) |
+| CoreText visual byte order for AאבגZ | 0, 5, 3, 1, 7 | 0, 5, 3, 1, 7 |
+| CoreText byte 3 caret (px), closest and direct hit | 12.84502, 1, Some(3) | 32.130203, 3, Some(3) |
+
+A native probe shaped two strings in Helvetica at 20 pt: A + LRO (U+202D) +
+period + PDF (U+202C) + Z, and the same text with RLO (U+202E). Both produced
+glyph IDs 36, 17, 61 at x = 0, 13.3398, 18.8965, width 31.1133, in the same
+font with UTF-16 indices 0, 2, 4 (UTF-8 offsets 0, 4, 8). CoreText reported
+the period's run as LTR in the first case and RTL in the second. Its leading
+edge is therefore at 13.3398 or 18.8965 px respectively.
+
+The [Apple plain-line producer](../../../crates/rustui-gpui-fast-apple/src/text_system.rs#L682-L742)
+merges consecutive native runs by font and stores neither their direction nor
+the source string. That gives the two lines identical plain layout inputs.
+A downstream choice of affinity still needs the missing direction to identify
+the appropriate edge. The tagged multi-glyph case alone cannot prove correctness
+for these singleton runs or a single-glyph lam-alef ligature. Wrapped backend
+rows already carry explicit cluster ranges and direction.
+
+**Blocked pending owner scope decision.** Preserve resolved direction and
+cluster boundaries when the shaper constructs plain layouts, then exercise
+both affinities and round trips before closing the blocker. The present WIP
+contains the red tests. Affinity, round trips, pixels, IME, work counts and
+final acceptance remain unverified. See the PR handoff for the WIP identity,
+CI receipt and raw evidence at
+`/Users/Abium/Developer/rustui2-evidence/R-FIX-1/`.
+
+### R-FIX-1 continuation — tagged hunk map and producer ownership
+
+The owner authorized restoring cluster direction and boundaries in plain-line producers.
+The selected baseline is the pushed WIP `1f0d5413dfd650f54951ede2499de70f24cdf05f`.
+The map below uses original hunk start lines at `b9a7a504`. For plain hits the
+approved Kit 0.9 series is `patches/approved/kit09/gpui-bidi-input-hit-v1-kit08-kit09.patch`.
+For wrapped rows it is `patches/approved/fast/gpui-bidi-wrapped-rows-v1-fast.patch`.
+
+| Tagged native file and hunk starts | Fast 0.1.20 implementation and disposition |
+| --- | --- |
+| Plain, core line_layout.rs 30, 130, 150, 180, 250, 259, 991, 1219 | Owned core `src/text_system/line_layout.rs`: layout payload, direct/closest/caret queries (162, 179, 216), both halves of `split_at` (253), synthetic layout constructor and tagged pointer test. The tagged test supplied explicit clusters. The unchanged #21 synthetic case supplies only shaped glyphs. |
+| Plain, core line.rs 100, 367, 1081, 1572, 1744, 1812 | Owned core `src/text_system/line.rs` layout reconstruction at 114 and 384 and test literals at 1074, 1459, 1678, 1705. Tagged code initialized optional geometry on these paths. |
+| Plain, platform.rs 1713 | Owned core `src/platform.rs`, NoopTextSystem layout_line at 1805. |
+| Plain, Apple text_system.rs 639 | Owned Apple `src/text_system.rs:682–741`. Tagged Apple supplied no plain cluster payload. Current code merges consecutive equal-font runs. Capture native direction before this merge. |
+| Plain, WGPU cosmic_text_system.rs 808, 967 | `vendor/gpui-fast-wgpu-0.1.20/src/cosmic_text_system.rs:783,832–866`. Empty layout and conversion of cosmic glyphs. Tagged conversion carried start/end/x/width/level. Current adapter copies the start, discarding end and direction. Paragraph joining at 620 also rebuilds a layout. |
+| Plain, Windows direct_write.rs 596 | `vendor/gpui-fast-windows-0.1.20/src/direct_write.rs:596`. Tagged Windows supplied no payload. Current native callback reads the UTF-16 cluster map at 1421 and emits glyph starts. Windowed Windows selects DirectWrite in `src/platform.rs:196`. |
+| Plain, Kit tab_stops.rs 114, 149, 225 and text/inline.rs 2503 | `crates/rustui-gpui-base/src/input/base/tab_stops.rs:96–137` reconstructs the layout with shifted glyph coordinates. The tagged production hunk shifted cluster x by the corresponding tab expansion, with a dedicated regression and a test constructor. The inline test layout is now at `src/text/inline.rs:2700`. |
+| Wrapped, core platform.rs 38, 1591 | Owned core imports and `PlatformTextSystem::layout_line_wrapped` at 1712 already support backend rows. |
+| Wrapped, core line.rs 472, 502, 1389 | Owned core `src/text_system/line.rs:497,548,1348` contains the row paint paths and test layout initialization. |
+| Wrapped, core line_layout.rs 56, 304, 334, 393, 447, 633, 647, 970 | Owned core carries explicit direction and byte ranges in `WrappedGlyphCluster`, row-local geometry in `BackendWrappedRow`, row storage and sizing at 421/453, hit and caret dispatch at 514/577, cache construction at 775–800, and the wrapped-row unit test. This payload is specific to backend rows. |
+| Wrapped, WGPU cosmic_text_system.rs 5, 272, 690, 752, 776 | Imports, platform hook, row shaping, unwrapped selection and row conversion belonged to the 0.1.14 adapter. The 0.1.20 registry adapter implements plain layout at 280 and shapes at 707. It has no wrapped-row override. |
+| Package checksum hunks | Historical vendor package checksums describe the tagged artifacts. Current registry inputs are supplied through Cargo's directory source. |
+
+Pinned offline Cargo metadata resolves Apple to the owned crate, but resolves both
+`gpui-fast-wgpu@0.1.20` and `gpui-fast-windows@0.1.20` to registry packages in
+`vendor/`. Linux re-exports the WGPU cosmic text system. Preserving the native
+cluster data on both platforms requires editable sources for those adapters.
+Importing and routing two new owned packages changes the dependency graph beyond
+the approved metadata change. The tagged layout-payload port also requires a
+scope decision for Kit tab expansion. The cosmic-text library itself is not the
+source of this ownership blocker.
+
+Both unchanged #21 tests were rerun with Cargo 1.100.1 (2 selected, 2 failed,
+exit 101). The observed and expected values match the table above. First failure
+is the behavior assertion at `gpui_plain_bidi.rs:29`, followed by line 61.
+Producer and consumer implementation stopped before edits. Post-fix values,
+affinity/round trips, cache/coalescing, work counts and acceptance gates remain
+unverified. The verified frozen reference and raw Cargo metadata, tagged patches
+and test output are in the handoff directory
+`/Users/Abium/Developer/rustui2-evidence/R-FIX-1/continued-1f0d5413/`.
+
 ## R-FIX-1b adapter ownership preflight
 
 Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`. A pinned rustc 1.100.1 field-compatibility probe compiled the two exhaustive initializer expressions copied from WGPU cosmic_text_system.rs:859 and DirectWrite direct_write.rs:596 against the old field set (exit 0). Adding the tagged optional `bidi_clusters` field produced E0063 for both expressions (exit 1). This isolates initializer compatibility and does not constitute a platform build. Ownership is required.
@@ -1770,3 +1852,230 @@ The pinned native Playground release build produced 439 observed packages and ze
 | Distribution | WGPU tree `c80ab875` (36 files) and Windows tree `46b8045a` (57 files) match vendor including modes. Recursive byte comparisons passed. Both license SHA-256 values match `5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4`. Notice freshness passed for 439 observed packages. See `identity.txt` and `notices.log`. |
 
 Final local gates use `scripts/check.sh` and, under `python3 scripts/rustui_native.py --`, both native release modes (`scripts/verify-release.sh source` and `macos`) and `scripts/public-api-snapshot.sh --gate` and `--report FILE`. The PR retains independent results for each. Adapter behavior and bidi restoration belong to the separate implementation ticket.
+
+## R-FIX-1c matched release qualification
+
+### R-FIX-1c qualification of `cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad`
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`. Candidate `cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad`. All four invocations of `python3 scripts/rustui_native.py -- scripts/verify-release.sh macos` exited 1. The three named failures reproduced on both commits; all other release steps passed. This qualifies #24 for the owner-authorized foundation merge. Final release remains blocked.
+
+MacBookPro18,2, arm64, macOS 27.3 (26C5047e), Cargo/rustc 1.100.1, console session 100014. The runs used the same physical checkout path, shared target cache, bundle destination, release command and native lock. Display and idle sleep were inhibited for the comparison. The WindowServer session was unlocked. Each native probe became frontmost after launch and remained frontmost until termination.
+
+| Run | UTC interval | Window / panel frontmost samples | Gate exit | Raw output SHA-256 |
+|---|---|---|---:|---|
+| foundation-1 | 2026-12-06T05:37:13Z – 2026-12-06T05:39:10Z | 69 / 82 | 1 | `4db566eb66af5863dc103c0facd8e30e630d837ead9f05b4a36d88de4d413dba` |
+| candidate-1 | 2026-12-06T05:39:12Z – 2026-12-06T05:41:08Z | 67 / 82 | 1 | `6e606e78bd2de3d348be09c6e5ec1c09d19c224c6cda25d7626cab947719d10f` |
+| candidate-2 | 2026-12-06T05:41:09Z – 2026-12-06T05:43:05Z | 69 / 82 | 1 | `fc08fc3cbf0b176f2ba29a4529d5d5d33d9b9ee2ac56add545a9b3dc4a91672b` |
+| foundation-2 | 2026-12-06T05:43:06Z – 2026-12-06T05:45:02Z | 68 / 83 | 1 | `94669273d2a457902c16ea27feaa1caca7c403ed68c3cd8264360364430bf90e` |
+
+| Check | Foundation 1 / 2 | Candidate 1 / 2 | Type and first diagnostic |
+|---|---|---|---|
+| Native focus | FAIL / FAIL | FAIL / FAIL | Test. [focused-element.swift line 47](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/scripts/native-release/focused-element.swift#L47). Both window and panel reported `AXWindow` for the named input. |
+| Full-workspace formatting | FAIL / FAIL | FAIL / FAIL | Code. First difference at [alert_dialog.rs line 1](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-base/src/alert_dialog.rs#L1). Same 21 files in every run. |
+| Apple rounded-clip fixture | FAIL / FAIL | FAIL / FAIL | Test infrastructure. Rustfmt could not load `rounded_clip_fixtures.rs` at [layers/tests.rs line 31](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs#L31). It is a separate diagnostic inside the format step. |
+
+The complete format diagnostic blocks match after removing the checkout prefix (SHA-256 `f34ce3c1c2bd84fd8c838988e15ce60b8da496cd704593e1eb9328eded91d52d`).
+
+Each run passed source verification, focus build, workspace check, locked external consumer, library tests, integration tests, doctests, metadata, release build and notices (439 packages, zero gaps). Packaging was withheld by the original gate in all four runs.
+
+[Three open blockers and proposed tickets](https://github.com/abouzoubaa/rustui2/blob/1deab0c916943bb5ac2d471b717923d04049ff28/docs/stage-r/latest/KNOWN-FAILURES.md#r-fix-1c-inherited-full-macos-release-blockers)
+
+[Foundation merge with both verified parents](https://github.com/abouzoubaa/rustui2/commit/44f7282966fd8b7150868d0edd8cfcf91810912b).
+
+### R-FIX-1c producer and caret restoration
+
+PR #23 incorporates foundation by merge commit `582ab8606a6bcad097808471d9a787c2ffef5a56`. Cargo 1.100.1 selected both original controls before the change. The only construction change in the tagged fixture supplies its original four visual clusters. All original assertions remain intact.
+
+| Assertion | Before | Required and observed on CoreText |
+|---|---|---|
+| Closest byte at x = 1, 9, 11, 19, 21, 29, 31, 39 | 4,2,2,0,0,6,7,7 | 6,4,4,2,2,0,6,7 |
+| Carets for bytes 0, 2, 4 | 0,0,0 | 30,20,10 |
+| Direct hit at x = 25 | 0 | 0 |
+| Native AאבגZ at byte 3 | 12.84502 px, closest 1, direct 3 | Right edge of the shaped Bet (32.130203 px on the preflight host), closest 3, direct 3 |
+| Visual glyph byte offsets | 0,5,3,1,7 | 0,5,3,1,7 |
+
+CoreText reads direction before adjacent equal-face runs join. Cosmic supplies visual bounds, byte ranges and resolved levels for each row. DirectWrite supplies direction and advances from the native glyph run and maps UTF-16 clusters back to UTF-8. Fast shares the resulting geometry across cache copies. Kit shifts each visual cluster and its glyphs together when expanding tabs.
+
+The native test selects each positive-width cluster in both halves, tests direct and closest hits and round-trips both affinities at shared edges. It probes the interior UTF-8 character boundaries of lam-alef, e plus acute and the ZWJ emoji, the two period overrides, adjacent equal-font runs, cached and fixed-cell layouts, three mixed tab arrangements and wrapped rows. The first macOS run exposed an affinity mismatch at a shared edge after tab expansion. Visual-order tab placement and rounding-aware shared-edge ownership fixed it. The final macOS selection passed 19 cases (14 cluster and Kit controls, two PR #21 assertions and three existing bidi tests).
+
+Reproduce with `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test gpui_plain_bidi --test gpui_bidi_cluster_controls --test gpui_bidi_input_hit --locked --offline -- --test-threads=1 --nocapture`. The candidate receipt on PR #23 tracks the independent CI, review, release and work-count results. The three inherited release blockers remain mandatory.
+
+### R-FIX-1c scope stop
+
+Implementation stopped at `e6c7a24e0c35daf02d00c66136211b04e0ce847b`. The independent review of that commit raised four open findings.
+
+| Finding | Evidence on the reviewed commit |
+|---|---|
+| DirectWrite's RTL cluster pen advances left, while emitted glyph positions advance right. | [Native callback](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1458) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420174) |
+| Backend paint paths force left alignment. | [Wrapped line painter](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/text_system/line.rs#L510) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420175) |
+| A retained measurement treats an empty boundary list as an unwrapped line. | [Measurement reuse](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/fast/text.rs#L425) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420179) |
+| Interactive hitboxes use unwrapped glyphs and cannot represent the later Cosmic rows. | [Production row iteration](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/fast/interactive_text.rs#L128) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181) |
+
+The mapped test initializer lives in `fast/tests/interactive_text.rs`. The production hitbox implementation lives in `fast/interactive_text.rs`. A list of offsets into the original single-line glyphs cannot encode the reordered, row-local clusters from the wrapped shaper. Adapting this consumer requires a scope decision. The code and all four findings remain available for independent review.
+
+On this code head, `scripts/check.sh` exited 101 at Clippy before running its test groups. The newly included Kit tests surfaced two redundant f32 conversions at lines 285 and 299 and a chunks_exact lint at line 373. [First diagnostic location](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-base/src/input/base/tab_stops.rs#L285)
+
+The pinned source release gate passed. The RustUI public API gate passed in all three configurations. The Fast/Kit report completed and shows Fast's added plain cluster field, affinity and visual-side enums, cluster constructor and three caret queries. Those Fast API additions await owner review. The dependency guard found zero Zed engines across all four locked graphs.
+
+The separate `scripts/rustui-tools test --fast --work-budgets` run passed nine scenes and rejected all nine injected operations. Both typing modes produced 223 frames, 451 views, 4,045 layout nodes, two leaves, eight dirty layouts, 6,760 prepaints and zero full injections or highlights. Borrowed typing made 355,238 allocations totaling 397,115,039 bytes. Copied typing made 359,463 allocations totaling 730,032,488 bytes. These are work counts.
+
+The Linux workspace passed the tagged PR #21 assertion. Thirteen of fourteen cluster and tab tests passed. Font lookup failed when selecting Noto Sans Arabic at line 120 of the new test. The remaining Arabic, ligature, combining and emoji cases in that test did not execute. The separate wrapped, tab, period and coalescing tests passed. [Linux job, run 47615832402 attempt 1](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699089)
+
+Windows passed the original tagged PR #21 test. The first failure was a loader error, 0xc0000139 (`STATUS_ENTRYPOINT_NOT_FOUND`), before the new native integration binary ran any test. The loader supplied no file or line. The separately staged current adapter selected 74 original tests, with 70 passed, one failed and three ignored. Its first failed assertion requires logical byte zero in Hebrew `אב` to sit at zero instead of the observed 14.484375 px (Consolas, 12 px, unsplit). Preserving that assertion conflicts with the requested direction-aware default caret. Both requirements remain visible for an owner decision. [Original Windows assertion](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1942) · [Windows job, run 47615832402 attempt 1](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699290)
+
+The five existing first-paint, selection and editor guards passed. The Arabic/Japanese UTF-16 preedit fixture selected one test and passed.
+
+The matched-clock pixel oracle compared all eleven 2400 × 1600 RGBA surfaces. Nine matched. The Arabic and Japanese preedit captures differed from the recorded reference. The test executables themselves passed. The oracle exited 1 at [the full-surface comparison](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/docs/stage-r/latest/editor-1e/verify-frames.py#L94). The first capture's Python environment lacked Pillow. Repeating the original command with Pillow installed in a disposable environment completed the comparison with no missing or extra frames.
+
+| Preedit surface | Recorded RGBA SHA-256 | Candidate RGBA SHA-256 |
+|---|---|---|
+| arabic-preedit | `9721bf12ae282e39a94576d4c901f06d201bf097f3f335052b028b55c860836c` | `ddab918c83f35a961ae9aa3d869f3f35f6ce44c06eaf9da9343b277872921811` |
+| japanese-preedit | `26fc0ba57fc706350411abf08717cc7f3bd117ea04efd9f47c26d19b172c344f` | `9ad7cbf1c8c9f06bcc80224bb97495d7659234276f792876cf2b4ce72ea134ea` |
+
+Full `scripts/verify-release.sh macos` exited 1. Native focus, full-workspace formatting and the missing rounded-clip fixture reproduced the Phase 1 blockers. The source preflight, focus build, workspace and external-consumer checks, library and integration tests, doctests, metadata, release build and notices passed. Notices covered 439 observed packages with zero gaps. Packaging remained blocked.
+
+An auxiliary attempt to build WGPU alone on Darwin hit Cargo's inactive-target resolver assertion at `cargo/src/cargo/core/resolver/features.rs:326` before compiling that adapter. The Linux and Windows job logs provide the native platform evidence. Resume requires an owner scope decision on wrapped-row consumers and the preserved Windows caret assertion. PR #23 stays open.
+
+### R-FIX-1d wrapped consumers and preedit surfaces
+
+R-FIX-1d starts at `161b59acb671c5574d74707b8346536b911ab25c` with pinned Cargo 1.100.1. The owner authorized testing DirectWrite caret and pointer coordinates against native visual geometry. Its regression still checks each font, size, run split, source character, piece width and total native advance. The tagged PR #21 assertions remain unchanged.
+
+DirectWrite uses a direction-aware pen for glyphs and cluster bounds. The wrapped paint and pointer paths use the same visual row alignment. The retained size guard distinguishes backend rows from an unwrapped measurement. The Linux integration fixture exercises real mouse events on later Cosmic rows. A separate intrinsic-size fixture measures the same element narrow and unconstrained. Windows test executables embed the existing Common Controls v6 manifest. The bundled OFL Arabic face supplies the primary-font advance and native ligatures.
+
+On the same Mac, foundation reproduced 11 reference images. Both R-FIX-1c preedit images changed exactly 39,223 pixels in the same two bands. Glyph and emoji sprites moved at x=173–2245, y=162–194 (30,855 pixels) and x=173–1195, y=202–234 (8,368 pixels). The marked input and caret lie outside the changed pixels. In an RTL-leading shaped row, the first visual glyph starts at byte 150. The old forward byte scan consequently uses that glyph to measure logical tabs at earlier offsets. For example, the tab at byte 127 starts at x=134.32373 with zero native advance. Its visual advance to the next 15.65332-pixel stop is 6.55615 pixels. The prior scan assigns a cumulative shift of 70.43994 pixels there. Restoring only the old measurement still changed both captures. Restoring both old measurement and glyph shifts in the diagnostic fixture recovered the historical RGBA hashes in full. Keep the recorded hashes and require the owner's decision on the side-by-side images.
+
+The PR receipt links the two comparisons at the tested SHA, the exact selected tests, platform results, CI attempt and review. The existing three inherited full-release blockers and the separate cosmic-text ownership decision stay open.
+
+Independent review of `abe68d6a191de43886d7b91e4dde2882f0a3c343` found that the foreground painter added a positioned first glyph to the row's right edge a second time for trailing underlines and strikethroughs. The correction uses the current row's coordinate origin. A render test compares underline, strikethrough and background endpoints for left, center and right alignment at five scale factors. All 13 line tests passed in Fast’s staged upstream fixture. [Review finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815605498)
+
+On that review input, Linux selected 16 cluster and Kit controls, two bidi controls and one tagged PR #21 control. Windows selected 15, two and one respectively, plus 71 current adapter tests passed with three existing ignores. macOS selected 15, three and both PR #21 controls. The full check passed 1,918 native tests with seven existing ignores plus all nine work budgets and nine injected-work controls. Both typing modes recorded 223 frames, 451 views, 4,045 layout nodes and 6,760 prepaints. The PR receipt identifies the superseding tested head. [Linux](https://github.com/abouzoubaa/rustui2/actions/runs/47620171920/job/145989239726) · [Windows](https://github.com/abouzoubaa/rustui2/actions/runs/47620171920/job/145989239941)
+
+Review of `2aa837e96155314e368ff690483b706530010d28` found a second paint issue. Reversing DirectWrite's RTL glyph clusters exposed a forward-only decoration iterator. The painter now follows the logical byte ranges in either direction, retains the current run for adjacent glyphs and coalesces compatible underline ranges in either order. A three-color Hebrew test checks glyph sprites, backgrounds, underline byte ranges and strikethroughs at five scales. The staged Fast binary selected 13 line tests and 11 interactive-text tests. All 24 passed. [Review finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815657513)
+
+### R-FIX-1d remaining blockers
+
+The product revision `4cead2f906b3ed0fbf0888c56b77208073535041` passed all four original findings' regression controls and both decoration follow-ups. A subsequent review identified another caller outside the authorized files. `TextLayout::wrapped_text()` walks the legacy glyph boundaries even when Cosmic provides independently shaped rows. With a hard newline at the end, the focused extraction control expected `"AאבגZ \nAאבגZ\n"` and returned `"AאבגZ AאבגZ\n"`. The soft newline was lost. The extraction finding stays open. [Public method](https://github.com/abouzoubaa/rustui2/blob/4cead2f906b3ed0fbf0888c56b77208073535041/crates/rustui-gpui-fast/src/elements/text.rs#L807) · [Independent review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815695603)
+
+The fixed-clock Metal oracle on that product revision matched nine of eleven full surfaces. All eleven captures were present. The two remaining differences each affect 38,833 pixels of the existing wrapped text, with 30,979 changed pixels in the first band and 7,854 in the second. Compared with the earlier PR image, restoring styles by logical byte colors the number tokens in those rows, changing 7,526 pixels. The marked text and caret remain outside both changed bands. Foundation matched all eleven reference hashes. The diagnostic result above isolates the earlier tab placement. The new comparisons show the final geometry and syntax colors together. [Arabic comparison](r-fix-1d/arabic-preedit-final.png) · [Japanese comparison](r-fix-1d/japanese-preedit-final.png)
+
+The exact product passed the local check, source verification, public RustUI API gate and internal report. The internal report is byte-identical to the R-FIX-1c report. All four locked dependency graphs have zero Zed engines. The Linux and Windows cluster/Kit selections passed 16 and 15 tests respectively. The Windows adapter passed 71 tests with three existing ignores. The prior receipt and all release, performance and ownership gates remain in force. The current head and complete gate results are in the PR receipt. [Linux](https://github.com/abouzoubaa/rustui2/actions/runs/47622520630/job/145996653237) · [Windows](https://github.com/abouzoubaa/rustui2/actions/runs/47622520630/job/145996653247)
+
+### R-FIX-1e wrapped-text extraction and preedit geometry
+
+Continue PR #23 from `fe62c22ba12d4223b81200ccabe178043000f80a`. The two extraction reproductions failed on that base. The candidate reads logical rows and preserves the native spacing of each “office” after a zero-width tab expands. Historical references fail the row-three tab-stop check. The visual decision and per-consumer coverage remain open following the Kit fixture stop. See the [consumer inventory, raw-coordinate table and triptychs](r-fix-1e/README.md) and [PR handoff](https://github.com/abouzoubaa/rustui2/pull/23). R-FIX-2 and all inherited gates retain their existing disposition.
+
+### R-FIX-1f paragraph reflow and Kit selection
+
+Start on PR #23 at `3cd7909b027872d5e4f5015487a87e9bee9b7437`. Fallback soft rows reuse CoreText or DirectWrite’s glyph substitutions and resolved direction from the whole paragraph. At a soft break, trailing whitespace takes the paragraph direction. The reflow control compares override, isolate and mixed-digit continuations against native paragraph clusters and checks the physical ends of both caret affinities. Its first CoreText run reversed four ASCII letters under a continued RTL override. The counter control independently observes calls reaching the native shaper. On its first run, the cold numeric path recorded one of twelve calls. The accessibility range control originally returned negative width for a selected Hebrew letter.
+
+The exact-source fixture links the owned Kit source into an isolated workspace member with a libtest target. Cargo uses the original dev features and checksum-verified dev-only archives. At the starting revision this library test target could not compile. Seven calendar diagnostics appeared once its dev requirements were available. The owner authorized converting the actual keyboard day to a civil date in the test. The original four date expectations, two weekdays, selected value and keyboard operations are preserved. The mechanical diff follows. The [complete inventory](r-fix-1f/kit-inventory.md) enumerates the other library tests that this target had not run.
+
+```diff
+@@ -1231 +1231,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 1));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 2, 1)
++                );
+@@ -1234 +1237,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 1, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 1, 25)
++                );
+@@ -1236 +1242,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 2, 25)
++                );
+@@ -1238 +1247,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2025, 2, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2025, 2, 25)
++                );
+@@ -1240 +1252,7 @@ mod tests {
+-                assert_eq!(s.keyboard_day().weekday(), Weekday::Sunday);
++                assert_eq!(
++                    s.keyboard_day()
++                        .kit()
++                        .expect("ordinary civil date")
++                        .weekday(),
++                    Weekday::Sunday
++                );
+@@ -1242,2 +1260,8 @@ mod tests {
+-                assert_eq!(s.keyboard_day().weekday(), Weekday::Saturday);
+-                let day = s.keyboard_day();
++                assert_eq!(
++                    s.keyboard_day()
++                        .kit()
++                        .expect("ordinary civil date")
++                        .weekday(),
++                    Weekday::Saturday
++                );
++                let day = s.keyboard_day().kit().expect("ordinary civil date");
+```
+
+Run the guarded selection from the repository root with pinned Cargo 1.100.1. Use a fresh fixture directory and seed the registry cache with the Kit lock’s indoc and hdrhistogram archives. The runner verifies both SHA-256 digests.
+
+```sh
+python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py \
+  "$EVIDENCE/kit" gpui-base text::inline::range_highlight_tests:: \
+  text::inline::row_selection_tests:: wrapped_whole_leaf_carets_keep_their_line \
+  wrapped_mixed_leaf_carets_keep_their_line calendar_keyboard_moves_pages_and_selects \
+  selected_rtl_grapheme_has_logical_accessibility_range_and_visual_bounds --integrations
+```
+
+| Additive Fast method | Consumer and compatibility |
+|---|---|
+| `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels` | Paint and hit testing use the same row-local origin for left, center and right alignment. |
+| `WrappedLineLayout::row_count(&self) -> usize` | Clamp and retained sizing include the rows supplied by a backend whose legacy wrap-boundary list is empty. |
+| `WrappedLineLayout::row_width(&self, row: usize) -> Pixels` | Truncation measures the actual final visible row, including its reordered glyphs. |
+
+These inherent methods preserve existing caller signatures and carry no new trait obligations. The two [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) comparisons display unscaled crops from v0.6.0, foundation and this candidate. Each candidate full surface differs from foundation in 38,632 pixels. The owner retains the final visual decision. The exact-head CI, suite and release results are tracked in the [PR receipt](https://github.com/abouzoubaa/rustui2/pull/23).
+
+The first pushed candidate selected all 10 focused Kit library tests, including the original calendar keyboard test. Its five previously excluded integration binaries also selected and passed 17 tests. The [inventory](r-fix-1f/kit-inventory.md) gives every integration ID. The owner-approved calendar diff above remains the full calendar change. The Linux host caret control exposed a soft-wrap blank that Cosmic omits from its glyph output. Retain that source range at the paragraph's visual trailing edge. The follow-up native painter control checks cluster order and preserves the native ordering of glyphs within a cluster. [Linux caret failure](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627902) · [Painter review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4817235637)
+
+The pinned release build observed 439 packages and collected their notices with zero unresolved gaps. Regeneration updates the lock binding, the two changed GPUI manifests and the RustUI package’s existing font notice. The shipped graph adds a direct Fast edge to unicode-bidi 0.3.18, which was already locked and observed in the release binary. The isolated Kit fixture adds three test-only package identities and preserves every shipped package identity.
+
+CoreText reproduced the painter finding on the row `A\u{202e}abc `. The painters visited source bytes 0, 7, 6, 5, 4 while the visual clusters required 0, 6, 5, 4, 7. Rows now group glyphs by visual cluster with a stable sort, preserving the original glyph sequence inside each cluster. The independent counter also checks cold one- and two-character numbers, which can reuse their native digit or pair probe for validation.
+
+### R-TOOLS-7 Pre-push checks and workflow timing
+
+Base `82f0591e247890845b94d147c5293d09595276f2` on `r-fix-1`. Run `scripts/rustui-tools pre-push --head FULL_SHA` on a clean macOS checkout. Omit the SHA for a working-tree screen. The command checks the packaged notice collection, the acceptance format packages, the three locked native graphs, the work-budget fixture identity and three exact R-FIX-1f regressions. The original Linux and Windows host executions remain necessary. Fixtures now key the builder independently of CLI help and reporting changes.
+
+| Workflow area | Checkpoint |
+|---|---|
+| Ticket timing | `scripts/rustui-tools timing --jobs JOBS.json --head SHA --attempt N --session ROLLOUT.jsonl --output NEW.json` measures the span from first platform start to last finish. Session categories are interval unions within each category and can overlap. On R-FIX-1f, commands occupied 4,999 s and reasoning events 1,372 s of a 6,091 s session. The event stream cannot independently time human review or assign concurrent waiting to coding. |
+| Local feedback | The PR #23 stale notice failed locally in 0.13 s. Its original source job took 244 s to conclude. A warm pre-push run took 4.44 s, including the three passed test IDs. No hosted or cross-platform saving is inferred from this comparison. |
+| Python and native utilities | The inventory covers 320 tracked Python files under scripts and nine top-level one-offs in the R-FIX-1f evidence directory. On 53,039 files in 1,000 vendor packages, the median of three serial passes fell from 3.79 s to 2.57 s with identical per-file SHA-256 maps. Directory entries supply type information directly. Ripgrep 15.2 omitted the dangling symlink in the rejection control. Keep the Python verifier. Cargo-nextest was absent. The targeted tests ran in 0.05 s and the warm Cargo build took 0.54 s. Nextest coverage and savings are unverified. |
+| Cargo build and link | On the base revision, pinned baseline vs opt-in screening took 95.26/86.33 s cold, 8.27/7.53 s warm and 11.33/10.37 s edited. All six first-paint IDs matched. Apple linker wall time was 0.65 s. Keep screening opt-in. The historical sccache trial rejected adoption for incremental edits. Blaze's current release is the previously tested M1-incompatible build. Its older hybrid used Cargo after the edit. Cranelift's documented native build-script and Mach-O failures remain open. |
+| CI and cache reuse | Base run 47664065403 attempt 1 took 2,190 s across the three concurrent jobs. The source job took 2,189 s, Linux 663 s and Windows 694 s. On source, stable workspace checks took 621 s, source/replay 592 s and the tagged core and family steps 479 s together. The hosted build cache restored 4,065,980,417 bytes, then a save exceeded the remaining 4.9 GiB. Linux and Windows build/test pairs reuse their job-local target and keep tagged controls isolated. The source verifier now shares the checkout-local archive directory used by the origin audit. Each read authenticates its archive. With an empty Cargo home, the original took 5.40 s, first fill 5.68 s and verified reuse 2.48 s. Hosted end-to-end improvement requires matched runs. |
+| Historical equivalence | The base passes the original PR #21 geometry assertions. That resolves the earlier geometry failure. Private-test graph identity and complete historical replacement remain unproved. Keep every historical job, selection and branch requirement. Removal requires owner approval. |
+| Workflow and evidence | Direct macOS timing commands join the existing native lock, including the independent calibration subprocesses. Use the pushed SHA, exact-head receipt, raw evidence and frozen reference in the handoff. Preserve raw output under `target/r-tools-7` and build records under `target/rustui-build-loop/r-tools-7`. The account catalog offers Fast only. Ultrafast has no matched trial. |
+| Product acceptance | PR #23's 35 inherited Kit failures, the two preedit visual decisions, full native release and outstanding Stage R performance and migration gates stay open. The ticket changes tooling only. |
+
+[Base per-platform jobs and original assertions](https://github.com/abouzoubaa/rustui2/actions/runs/47664065403) · [Historical crosswalk](R-TOOLS-5-CI-COVERAGE.md) · [R-TOOLS-6 graph comparison](https://github.com/abouzoubaa/rustui2/pull/21) · [Open product gates](KNOWN-FAILURES.md#r-fix-1f-acceptance-on-pr-23)
+
+### R-TOOLS-PARALLEL coordinator workflow and CPU build admission
+
+Separate milestone based on fd505e178a21ed6aad19fd7bb16e79a2d130cb41. All eight original WAL sections and their open decisions remain in the [R-TOOLS-7 handoff](https://github.com/abouzoubaa/rustui2/pull/26#issuecomment-7461898615). Three concurrent read-only assignments covered installed configuration, native lock consumers and the historical acceptance handoff. The coordinator owns integration and acceptance.
+
+On the 10-core, 64 GiB M1 Max, three fresh and three immediately reused target pairs per arm ran the same 11 core and 40 macro library test IDs with pinned Cargo 1.100.1, the Apple linker, two Cargo jobs per process and separate targets. Serial and two-process median elapsed times were 5.148/4.181 s fresh and 0.944/0.673 s reused. Summed user/system CPU medians were 5.85/5.77 s and 0.86/0.86 s respectively. Each target pair occupied 38,492 KiB. Sampled VM pressure stayed normal and swap used stayed at 1,337.56 MiB. Fresh targets used the existing vendored source and OS file cache. Use two only for the measured pair. A third build has no independent member in this selection. Product performance and whole-ticket speedup remain unmeasured. Trial order, full test IDs, raw logs and resource samples are under `target/r-tools-parallel/trials/`.
+
+### R-INTEGRATE-1 foundation candidate
+
+`r-integrate-1` targets `r-latest-foundation` from the qualifying PR #27 head and retains the ancestry of PRs #23, #26 and #27. The candidate records inherited failures and the three pending owner decisions. Exact-head source, Linux and Windows checks and Codex review qualify the candidate for owner review. All remaining Stage R gates stay open. [Starting CI](https://github.com/abouzoubaa/rustui2/actions/runs/47682283092) · [Known failures and owner decisions](KNOWN-FAILURES.md#r-integrate-1-inherited-blockers)
+
+### R-CLOSE-1 owner decisions on PR #28
+
+Adil approved both decisions at candidate `49ef8c143cb65bc4d03511443b8963fd5a12cb44` in Command Center revision 14 on 2026-12-06. Receipts #1 (20:22:01.856 UTC) and #3 (20:22:24.435 UTC) authorize the two RGBA hashes from the R-FIX-1f full-surface captures at `82f0591e247890845b94d147c5293d09595276f2`. [Arabic comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/arabic-preedit.png) · [Japanese comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/japanese-preedit.png)
+
+Receipt #2 (20:22:09.456 UTC) accepts these three additive Fast methods.
+
+- `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels`
+- `WrappedLineLayout::row_count(&self) -> usize`
+- `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
+
+Final-head qualification and the separate owner merge decision remain pending.

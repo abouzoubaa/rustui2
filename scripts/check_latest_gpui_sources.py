@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import subprocess
 import tarfile
-import tempfile
 import tomllib
 
 from check_vendor_origins import get_archive
@@ -103,9 +102,12 @@ def archive_path(path):
 
 def main():
     rows = imports()
-    with tempfile.TemporaryDirectory(prefix="rustui-gpui-origins-") as temp:
-        for row in rows:
-            check_import(row, Path(temp))
+    # The origin audit uses this job-local archive directory too. get_archive
+    # authenticates every hit against the release pin before opening the crate.
+    cache = ROOT / "target/headstart/registry-proof-cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    for row in rows:
+        check_import(row, cache)
     migrated = {r["path"] for r in rows}
     for path, vendor in OWNED_VENDOR_COPIES.items():
         if path in migrated:
