@@ -1899,3 +1899,39 @@ CoreText reads direction before adjacent equal-face runs join. Cosmic supplies v
 The native test selects each positive-width cluster in both halves, tests direct and closest hits and round-trips both affinities at shared edges. It probes the interior UTF-8 character boundaries of lam-alef, e plus acute and the ZWJ emoji, the two period overrides, adjacent equal-font runs, cached and fixed-cell layouts, three mixed tab arrangements and wrapped rows. The first macOS run exposed an affinity mismatch at a shared edge after tab expansion. Visual-order tab placement and rounding-aware shared-edge ownership fixed it. The final macOS selection passed 19 cases (14 cluster and Kit controls, two PR #21 assertions and three existing bidi tests).
 
 Reproduce with `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test gpui_plain_bidi --test gpui_bidi_cluster_controls --test gpui_bidi_input_hit --locked --offline -- --test-threads=1 --nocapture`. The candidate receipt on PR #23 tracks the independent CI, review, release and work-count results. The three inherited release blockers remain mandatory.
+
+### R-FIX-1c scope stop
+
+Implementation stopped at `e6c7a24e0c35daf02d00c66136211b04e0ce847b`. The independent review of that commit raised four open findings.
+
+| Finding | Evidence on the reviewed commit |
+|---|---|
+| DirectWrite's RTL cluster pen advances left, while emitted glyph positions advance right. | [Native callback](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1458) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420174) |
+| Backend paint paths force left alignment. | [Wrapped line painter](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/text_system/line.rs#L510) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420175) |
+| A retained measurement treats an empty boundary list as an unwrapped line. | [Measurement reuse](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/fast/text.rs#L425) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420179) |
+| Interactive hitboxes use unwrapped glyphs and cannot represent the later Cosmic rows. | [Production row iteration](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast/src/fast/interactive_text.rs#L128) · [Review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181) |
+
+The mapped test initializer lives in `fast/tests/interactive_text.rs`. The production hitbox implementation lives in `fast/interactive_text.rs`. A list of offsets into the original single-line glyphs cannot encode the reordered, row-local clusters from the wrapped shaper. Adapting this consumer requires a scope decision. The code and all four findings remain available for independent review.
+
+On this code head, `scripts/check.sh` exited 101 at Clippy before running its test groups. The newly included Kit tests surfaced two redundant f32 conversions at lines 285 and 299 and a chunks_exact lint at line 373. [First diagnostic location](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-base/src/input/base/tab_stops.rs#L285)
+
+The pinned source release gate passed. The RustUI public API gate passed in all three configurations. The Fast/Kit report completed and shows Fast's added plain cluster field, affinity and visual-side enums, cluster constructor and three caret queries. Those Fast API additions await owner review. The dependency guard found zero Zed engines across all four locked graphs.
+
+The separate `scripts/rustui-tools test --fast --work-budgets` run passed nine scenes and rejected all nine injected operations. Both typing modes produced 223 frames, 451 views, 4,045 layout nodes, two leaves, eight dirty layouts, 6,760 prepaints and zero full injections or highlights. Borrowed typing made 355,238 allocations totaling 397,115,039 bytes. Copied typing made 359,463 allocations totaling 730,032,488 bytes. These are work counts.
+
+The Linux workspace passed the tagged PR #21 assertion. Thirteen of fourteen cluster and tab tests passed. Font lookup failed when selecting Noto Sans Arabic at line 120 of the new test. The remaining Arabic, ligature, combining and emoji cases in that test did not execute. The separate wrapped, tab, period and coalescing tests passed. [Linux job, run 47615832402 attempt 1](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699089)
+
+Windows passed the original tagged PR #21 test. The first failure was a loader error, 0xc0000139 (`STATUS_ENTRYPOINT_NOT_FOUND`), before the new native integration binary ran any test. The loader supplied no file or line. The separately staged current adapter selected 74 original tests, with 70 passed, one failed and three ignored. Its first failed assertion requires logical byte zero in Hebrew `אב` to sit at zero instead of the observed 14.484375 px (Consolas, 12 px, unsplit). Preserving that assertion conflicts with the requested direction-aware default caret. Both requirements remain visible for an owner decision. [Original Windows assertion](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1942) · [Windows job, run 47615832402 attempt 1](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699290)
+
+The five existing first-paint, selection and editor guards passed. The Arabic/Japanese UTF-16 preedit fixture selected one test and passed.
+
+The matched-clock pixel oracle compared all eleven 2400 × 1600 RGBA surfaces. Nine matched. The Arabic and Japanese preedit captures differed from the recorded reference. The test executables themselves passed. The oracle exited 1 at [the full-surface comparison](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/docs/stage-r/latest/editor-1e/verify-frames.py#L94). The first capture's Python environment lacked Pillow. Repeating the original command with Pillow installed in a disposable environment completed the comparison with no missing or extra frames.
+
+| Preedit surface | Recorded RGBA SHA-256 | Candidate RGBA SHA-256 |
+|---|---|---|
+| arabic-preedit | `9721bf12ae282e39a94576d4c901f06d201bf097f3f335052b028b55c860836c` | `ddab918c83f35a961ae9aa3d869f3f35f6ce44c06eaf9da9343b277872921811` |
+| japanese-preedit | `26fc0ba57fc706350411abf08717cc7f3bd117ea04efd9f47c26d19b172c344f` | `9ad7cbf1c8c9f06bcc80224bb97495d7659234276f792876cf2b4ce72ea134ea` |
+
+Full `scripts/verify-release.sh macos` exited 1. Native focus, full-workspace formatting and the missing rounded-clip fixture reproduced the Phase 1 blockers. The source preflight, focus build, workspace and external-consumer checks, library and integration tests, doctests, metadata, release build and notices passed. Notices covered 439 observed packages with zero gaps. Packaging remained blocked.
+
+An auxiliary attempt to build WGPU alone on Darwin hit Cargo's inactive-target resolver assertion at `cargo/src/cargo/core/resolver/features.rs:326` before compiling that adapter. The Linux and Windows job logs provide the native platform evidence. Resume requires an owner scope decision on wrapped-row consumers and the preserved Windows caret assertion. PR #23 stays open.
