@@ -437,3 +437,25 @@ On the first candidate, the exact-source fixture ran 1,892 library tests. Of tho
 - `toggle::tests::accessibility_exposes_button_role_toggled_state_and_action`
 - `virtual_list::tests::horizontal_visible_range_and_deferred_scroll_are_preserved`
 - `virtual_list::tests::vertical_visible_range_and_deferred_scroll_are_preserved`
+
+### R-INTEGRATE-1 inherited blockers
+
+Starting revision `1feaadbedf5e22a724e5686f1e6867da19b0c039`, pinned Cargo 1.100.1. The full Kit run and full macOS release check reproduce the inherited failures below. Every blocker remains open.
+
+| Blocker | Starting-revision reproduction |
+| --- | --- |
+| Kit library | The exact-source `gpui-base ::` selection ran 1,893 tests. The fixture exited 1 with 1,858 passing and the [same 35 failing IDs](#kit-library-failures-exposed-by-running-the-entire-target). |
+| `R-AX-FOCUS` | `scripts/verify-release.sh macos` reported `focused-element` exit 1. Both the window and panel returned `AXWindow` where the named text input was required. |
+| `R-FMT-WORKSPACE` | Full release reported `format` exit 1. The workspace formatter reported 49 hunks across 21 files. |
+| `R-APPLE-CLIP-FIXTURE` | The same format step independently reported missing `rounded_clip_fixtures.rs` in the Apple `rounded_clip_tests` module. |
+| Metal upload | `metal_texture_upload_updates_retained_scene_pixels` selected one test and passed on the starting SHA. The earlier [R-TOOLS-7 full check](https://github.com/abouzoubaa/rustui2/pull/26) failed this same assertion at `rendering_parity.rs:409`, reading red `[255, 0, 0, 255]` for the expected blue `[0, 0, 255, 255]`. The rendering test and its product inputs are identical at those two revisions. |
+
+Reproduce the Kit and Metal selections and the full release gate from the repository root with the shared Cargo target directory.
+
+```sh
+python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py "$EVIDENCE/kit" gpui-base ::
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test rendering_parity --locked --offline metal_texture_upload_updates_retained_scene_pixels -- --exact --nocapture --test-threads=1
+python3 scripts/rustui_native.py -- scripts/verify-release.sh macos
+```
+
+The visual decision is unapproved. The original oracle hashes apply, with nine of eleven surfaces matching on R-FIX-1f and the [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) preedit surfaces open. The Fast API decision is unapproved for `BackendWrappedRow::alignment_shift`, `WrappedLineLayout::row_count` and `WrappedLineLayout::row_width`. These methods are present in the incoming ancestry and remain subject to owner review. Merge approval is pending.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document the Stage R foundation integration candidate and its inherited acceptance blockers.
+
 - Add coordinator-owned parallel ticket assignments and bounded, isolated core and macro test builds.
 
 - Add native pre-push checks and ticket timing receipts, and reuse verified crate archives during source checks.

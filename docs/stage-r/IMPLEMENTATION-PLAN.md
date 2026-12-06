@@ -664,3 +664,5 @@ R-FIX-1d authorizes the four consumer fixes, a native DirectWrite geometry oracl
 R-FIX-1e authorizes wrapped-row and cluster-offset consumers. PR #23 carries the extraction and tab-placement repairs. Per-consumer regressions, owner review of two preedit triptychs and the inherited full-release gates are open. [Consumer audit and geometry](latest/r-fix-1e/README.md)
 
 R-FIX-1f retains native paragraph clusters through fallback reflow and exercises Kit’s complete library test target. The owner authorized the mechanical calendar test conversion. Final visual approval and all release, CI and independent review gates remain mandatory. [Implementation and Kit inventory](latest/LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)
+
+R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate. The preedit visual decision, additive Fast API decision, merge approval and all remaining Stage R gates are open. [Candidate scope and blockers](latest/LEDGER.md#r-integrate-1-foundation-candidate)
