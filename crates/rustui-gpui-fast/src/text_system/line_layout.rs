@@ -564,8 +564,8 @@ impl LineLayout {
     }
 
     // A visual slice through an RTL run need not describe a contiguous slice of
-    // source text. Choose the soft breaks in logical cluster order, then shape
-    // each resulting row so painting and hit-testing share its source interval.
+    // source text. Choose the soft breaks in logical cluster order, so each row
+    // owns a contiguous source interval for painting and hit-testing.
     fn logical_wraps(
         &self,
         text: &str,
@@ -585,6 +585,123 @@ impl LineLayout {
             Some((i, i, start))
         });
         Self::wrap_segments(text, width, max_lines, self.width, &breaks, logical, 0)
+    }
+
+    // Keep the native paragraph's bidi resolution, font fallback and glyph
+    // substitutions. A logical row can span disjoint parts of its visual stream.
+    fn reordered_rows(
+        &self,
+        text: &str,
+        width: Pixels,
+        max_lines: Option<usize>,
+    ) -> Option<Vec<BackendWrappedRow>> {
+        let clusters = self.bidi_clusters.as_deref()?;
+        if self.width <= width
+            || max_lines.is_some_and(|n| n <= 1)
+            || !clusters.iter().any(|c| c.rtl)
+        {
+            return None;
+        }
+        let breaks = self.logical_wraps(text, width, max_lines);
+        if breaks.is_empty() {
+            return None;
+        }
+        let row_for = |byte| breaks.partition_point(|&end| end <= byte);
+        let mut start = 0;
+        let mut rows: Vec<_> = breaks
+            .iter()
+            .copied()
+            .chain([text.len()])
+            .map(|end| {
+                let bytes = std::mem::replace(&mut start, end)..end;
+                BackendWrappedRow {
+                    bytes,
+                    layout: LineLayout {
+                        font_size: self.font_size,
+                        ascent: self.ascent,
+                        descent: self.descent,
+                        len: self.len,
+                        ..Default::default()
+                    },
+                    clusters: Vec::new(),
+                }
+            })
+            .collect();
+        for c in clusters {
+            rows[row_for(c.bytes.start)].clusters.push(c.clone());
+        }
+
+        // DirectWrite's text format defaults to left-to-right. CoreText and
+        // Cosmic resolve a natural base direction from the paragraph.
+        let base_rtl = !cfg!(target_os = "windows")
+            && unicode_bidi::get_base_direction(text) == unicode_bidi::Direction::Rtl;
+        let mut shifts = Vec::with_capacity(clusters.len());
+        for row in &mut rows {
+            // UAX #9 L1 resets trailing whitespace and isolate controls at a
+            // soft break. Other clusters retain their native visual ordering.
+            use unicode_bidi::BidiClass::*;
+            let trailing = text[row.bytes.clone()]
+                .char_indices()
+                .rev()
+                .find(|&(_, ch)| {
+                    !matches!(
+                        unicode_bidi::bidi_class(ch),
+                        WS | S | B | FSI | LRI | RLI | PDI | RLE | LRE | RLO | LRO | PDF | BN
+                    )
+                })
+                .map_or(row.bytes.start, |(i, ch)| {
+                    row.bytes.start + i + ch.len_utf8()
+                });
+            if trailing < row.bytes.end {
+                row.clusters.sort_by_key(|c| {
+                    if c.bytes.start < trailing {
+                        (base_rtl, 0)
+                    } else {
+                        (
+                            !base_rtl,
+                            if base_rtl {
+                                usize::MAX - c.bytes.start
+                            } else {
+                                c.bytes.start
+                            },
+                        )
+                    }
+                });
+            }
+            for c in &mut row.clusters {
+                if c.bytes.start >= trailing {
+                    c.rtl = base_rtl;
+                }
+                shifts.push((c.bytes.clone(), row.layout.width - c.x));
+                c.x = row.layout.width;
+                row.layout.width += c.width;
+            }
+            row.layout.bidi_clusters = Some(row.clusters.clone().into());
+        }
+
+        shifts.sort_unstable_by_key(|(range, _)| range.start);
+        for run in &self.runs {
+            for glyph in &run.glyphs {
+                let i = shifts.partition_point(|(range, _)| range.end <= glyph.index);
+                let (_, shift) = shifts.get(i)?;
+                let row = &mut rows[row_for(glyph.index)];
+                if row
+                    .layout
+                    .runs
+                    .last()
+                    .is_none_or(|r| r.font_id != run.font_id)
+                {
+                    row.layout.runs.push(ShapedRun {
+                        font_id: run.font_id,
+                        glyphs: Vec::new(),
+                    });
+                }
+                let mut glyph = glyph.clone();
+                glyph.position.x += *shift;
+                row.layout.runs.last_mut().unwrap().glyphs.push(glyph);
+            }
+        }
+        Some(rows)
     }
 
     pub(crate) fn compute_wrap_boundaries(
@@ -1119,74 +1236,6 @@ impl LineLayoutCache {
         crate::fast::text::carry_over_line_layouts(previous_frame, current_frame);
     }
 
-    fn reordered_rows(
-        &self,
-        line: &LineLayout,
-        text: &str,
-        font_runs: &[FontRun],
-        width: Pixels,
-        max_lines: Option<usize>,
-    ) -> Option<Vec<BackendWrappedRow>> {
-        if line.width <= width
-            || max_lines.is_some_and(|n| n <= 1)
-            || !line
-                .bidi_clusters
-                .as_ref()?
-                .iter()
-                .any(|cluster| cluster.rtl)
-        {
-            return None;
-        }
-        let breaks = line.logical_wraps(text, width, max_lines);
-        if breaks.is_empty() {
-            return None;
-        }
-        let mut rows = Vec::with_capacity(breaks.len() + 1);
-        let mut fonts = font_runs.iter().cloned().peekable();
-        let mut start = 0;
-        for end in breaks.into_iter().chain([text.len()]) {
-            let mut row_runs = SmallVec::<[FontRun; 4]>::new();
-            let mut remaining = end - start;
-            while remaining > 0 {
-                let Some(run) = fonts.peek_mut() else { break };
-                let len = run.len.min(remaining);
-                row_runs.push(FontRun {
-                    font_id: run.font_id,
-                    len,
-                });
-                remaining -= len;
-                run.len -= len;
-                if run.len == 0 {
-                    fonts.next();
-                }
-            }
-            let mut layout =
-                self.platform_text_system
-                    .layout_line(&text[start..end], line.font_size, &row_runs);
-            let clusters: Vec<_> = layout
-                .bidi_clusters
-                .as_deref()?
-                .iter()
-                .map(|c| WrappedGlyphCluster {
-                    bytes: start + c.bytes.start..start + c.bytes.end,
-                    ..c.clone()
-                })
-                .collect();
-            for glyph in layout.runs.iter_mut().flat_map(|run| &mut run.glyphs) {
-                glyph.index += start;
-            }
-            layout.len = text.len();
-            layout.bidi_clusters = Some(clusters.clone().into());
-            rows.push(BackendWrappedRow {
-                layout,
-                bytes: start..end,
-                clusters,
-            });
-            start = end;
-        }
-        Some(rows)
-    }
-
     pub fn layout_wrapped_line<Text>(
         &self,
         text: Text,
@@ -1229,17 +1278,18 @@ impl LineLayoutCache {
             let text = SharedString::from(text);
             let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
             let backend_rows = wrap_width.and_then(|width| {
-                self.platform_text_system
-                    .layout_line_wrapped(text.as_ref(), font_size, runs, width, max_lines)
-                    .or_else(|| {
-                        self.reordered_rows(
-                            &unwrapped_layout,
+                self.shaping
+                    .counters
+                    .wrapped(|| {
+                        self.platform_text_system.layout_line_wrapped(
                             text.as_ref(),
+                            font_size,
                             runs,
                             width,
                             max_lines,
                         )
                     })
+                    .or_else(|| unwrapped_layout.reordered_rows(text.as_ref(), width, max_lines))
             });
             let wrap_boundaries = if backend_rows.is_none()
                 && let Some(wrap_width) = wrap_width

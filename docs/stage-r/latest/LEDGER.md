@@ -1963,3 +1963,70 @@ The exact product passed the local check, source verification, public RustUI API
 ### R-FIX-1e wrapped-text extraction and preedit geometry
 
 Continue PR #23 from `fe62c22ba12d4223b81200ccabe178043000f80a`. The two extraction reproductions failed on that base. The candidate reads logical rows and preserves the native spacing of each “office” after a zero-width tab expands. Historical references fail the row-three tab-stop check. The visual decision and per-consumer coverage remain open following the Kit fixture stop. See the [consumer inventory, raw-coordinate table and triptychs](r-fix-1e/README.md) and [PR handoff](https://github.com/abouzoubaa/rustui2/pull/23). R-FIX-2 and all inherited gates retain their existing disposition.
+
+### R-FIX-1f paragraph reflow and Kit selection
+
+Start on PR #23 at `3cd7909b027872d5e4f5015487a87e9bee9b7437`. Fallback soft rows reuse CoreText or DirectWrite’s glyph substitutions and resolved direction from the whole paragraph. At a soft break, trailing whitespace takes the paragraph direction. The reflow control compares override, isolate and mixed-digit continuations against native paragraph clusters and checks the physical ends of both caret affinities. Its first CoreText run reversed four ASCII letters under a continued RTL override. The counter control independently observes calls reaching the native shaper. On its first run, the cold numeric path recorded one of twelve calls. The accessibility range control originally returned negative width for a selected Hebrew letter.
+
+The exact-source fixture links the owned Kit source into an isolated workspace member with a libtest target. Cargo uses the original dev features and checksum-verified dev-only archives. At the starting revision this library test target could not compile. Seven calendar diagnostics appeared once its dev requirements were available. The owner authorized converting the actual keyboard day to a civil date in the test. The original four date expectations, two weekdays, selected value and keyboard operations are preserved. The mechanical diff follows. The [complete inventory](r-fix-1f/kit-inventory.md) enumerates the other library tests that this target had not run.
+
+```diff
+@@ -1231 +1231,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 1));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 2, 1)
++                );
+@@ -1234 +1237,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 1, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 1, 25)
++                );
+@@ -1236 +1242,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2026, 2, 25)
++                );
+@@ -1238 +1247,4 @@ mod tests {
+-                assert_eq!(s.keyboard_day(), civil::date(2025, 2, 25));
++                assert_eq!(
++                    s.keyboard_day().kit().expect("ordinary civil date"),
++                    civil::date(2025, 2, 25)
++                );
+@@ -1240 +1252,7 @@ mod tests {
+-                assert_eq!(s.keyboard_day().weekday(), Weekday::Sunday);
++                assert_eq!(
++                    s.keyboard_day()
++                        .kit()
++                        .expect("ordinary civil date")
++                        .weekday(),
++                    Weekday::Sunday
++                );
+@@ -1242,2 +1260,8 @@ mod tests {
+-                assert_eq!(s.keyboard_day().weekday(), Weekday::Saturday);
+-                let day = s.keyboard_day();
++                assert_eq!(
++                    s.keyboard_day()
++                        .kit()
++                        .expect("ordinary civil date")
++                        .weekday(),
++                    Weekday::Saturday
++                );
++                let day = s.keyboard_day().kit().expect("ordinary civil date");
+```
+
+Run the guarded selection from the repository root with pinned Cargo 1.100.1. Use a fresh fixture directory and seed the registry cache with the Kit lock’s indoc and hdrhistogram archives. The runner verifies both SHA-256 digests.
+
+```sh
+python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py   "$EVIDENCE/kit" gpui-base text::inline::range_highlight_tests::   text::inline::row_selection_tests:: wrapped_whole_leaf_carets_keep_their_line   wrapped_mixed_leaf_carets_keep_their_line calendar_keyboard_moves_pages_and_selects
+```
+
+| Additive Fast method | Consumer and compatibility |
+|---|---|
+| `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels` | Paint and hit testing use the same row-local origin for left, center and right alignment. |
+| `WrappedLineLayout::row_count(&self) -> usize` | Clamp and retained sizing include the rows supplied by a backend whose legacy wrap-boundary list is empty. |
+| `WrappedLineLayout::row_width(&self, row: usize) -> Pixels` | Truncation measures the actual final visible row, including its reordered glyphs. |
+
+These inherent methods preserve existing caller signatures and carry no new trait obligations. The two [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) comparisons display unscaled crops from v0.6.0, foundation and this candidate. Each candidate full surface differs from foundation in 38,632 pixels. The owner retains the final visual decision. The exact-head CI, suite and release results are tracked in the [PR receipt](https://github.com/abouzoubaa/rustui2/pull/23).

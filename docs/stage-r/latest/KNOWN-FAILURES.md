@@ -379,3 +379,14 @@ unless its recorded owner decision explicitly closed it.
 The Windows CI test fixture expects a registry lock entry and stages the vendored 0.1.20 adapter. With the owned path crate it exits during setup at `scripts/test_windows_platform.py:72`. No Windows unit test runs in that invocation. The original mixed-direction caret/hit blocker remains open pending adapter validation and a separate behavior change. [Initializer inventory and ownership proof](LEDGER.md#r-fix-1b-adapter-ownership-preflight)
 
 R-OWN-ADAPTERS addresses both the Windows fixture setup failure above and the stale external-consumer lock on PR #24. The revised setup passes locally for the tag, foundation and owned checkout. The native suite and release receipts are tracked in the [ownership ledger](LEDGER.md#r-own-adapters). The mixed-direction and cosmic-text ownership gates remain open.
+
+### R-FIX-1f acceptance on PR #23
+
+| Open item | Required evidence |
+|---|---|
+| Preedit visual decision | Run the eleven-surface pixel oracle, retain both original hashes, and obtain the owner’s final review of the [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) triptychs. |
+| Full native release | Run `scripts/verify-release.sh macos`. Native focus, workspace formatting and the missing rounded-clip test fixture remain mandatory under [the original blocker IDs](#r-fix-1c-inherited-full-macos-release-blockers). |
+| Candidate qualification | The PR receipt must identify this revision’s source, Linux and Windows jobs, original PR #21 tests, native suites, counted-shaping test, Kit selections, nine work scenes and nine injected controls. A cancelled source job requires one rerun and a step-level disposition. |
+| Independent review | Request a review of the pushed SHA, address every finding and verify the review receipt. Only the owner may approve a merge. |
+
+The earlier Kit library target failed to compile before executing any test. The calendar keyboard test now compiles and passes with the seven approved conversions. Its expected dates, weekdays and selected value remain intact. [Library test inventory and calendar diff](LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)

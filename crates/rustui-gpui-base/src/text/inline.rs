@@ -2356,6 +2356,60 @@ mod range_highlight_tests {
         })
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn selecting_a_hebrew_cluster_on_a_later_native_row_matches_its_paint_box() {
+        let mut app = TestApp::with_text_system(Arc::new(gpui_apple::AppleTextSystem::new()));
+        in_prepaint(&mut app, |window, cx| {
+            let text = "AאבגZ AאבגZ AאבגZ AאבגZ";
+            let styled = StyledText::new(text);
+            let layout = styled.layout().clone();
+            let mut element = gpui::IntoElement::into_any_element(styled);
+            element.layout_as_root(
+                size(
+                    AvailableSpace::Definite(px(68.)),
+                    AvailableSpace::MinContent,
+                ),
+                window,
+                cx,
+            );
+            let origin = point(px(7.), px(11.));
+            element.prepaint_at(origin, window, cx);
+            let lines = layout.line_layouts();
+            let rows = lines[0].backend_rows.as_ref().unwrap();
+            let (i, c) = rows
+                .iter()
+                .enumerate()
+                .skip(1)
+                .find_map(|(i, row)| {
+                    row.clusters
+                        .iter()
+                        .find(|c| &text[c.bytes.clone()] == "ב")
+                        .map(|c| (i, c))
+                })
+                .unwrap();
+            let y = origin.y + layout.line_height() * (i as f32 + 0.5);
+            let left = origin.x + c.x;
+            let right = left + c.width;
+            let selection =
+                project_selection(text, &layout, None, point(left, y), point(right, y)).unwrap();
+            assert_eq!(selection.start..selection.end, c.bytes);
+            let mut rects = Vec::new();
+            selection_paint::visit(
+                &layout,
+                TextAlign::Left,
+                c.bytes.clone(),
+                layout.bounds(),
+                &mut None,
+                |r| rects.push(r),
+            );
+            assert_eq!(rects.len(), 1);
+            assert!((rects[0].left() - left).abs() < px(0.001));
+            assert!((rects[0].right() - right).abs() < px(0.001));
+            assert_eq!(rects[0].top(), origin.y + layout.line_height() * i);
+        });
+    }
+
     /// The selection fast paths decide a whole inline from this extent, so it
     /// must start exactly at the first row the per-character walk tests and
     /// reach at least the bottom of the last one. It may reach further: a

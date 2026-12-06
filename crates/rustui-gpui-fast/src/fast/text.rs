@@ -753,7 +753,12 @@ pub(crate) struct LineShaping {
     /// Numbers put together from their glyphs rather than shaped by the
     /// platform.
     numbers: Mutex<crate::fast::number_shaping::NumberShaping>,
-    /// Lines handed to the platform to be shaped. See [`LineShaping::stats`].
+    pub(crate) counters: Arc<ShapeCounters>,
+}
+
+#[derive(Default)]
+pub(crate) struct ShapeCounters {
+    /// Lines handed to the platform to be shaped. See [`ShapeCounters::stats`].
     lines_shaped: AtomicU64,
     /// Time spent in those calls, in nanoseconds.
     shape_nanos: AtomicU64,
@@ -761,9 +766,33 @@ pub(crate) struct LineShaping {
     shape_timed: AtomicBool,
 }
 
-impl LineShaping {
+thread_local! {
+    static WRAP_SKIPPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static WINDOW_SHAPES: RefCell<Option<Arc<ShapeCounters>>> = const { RefCell::new(None) };
+}
+
+// The default native hook does no work. A backend that dispatched a shaper can
+// still return None when its rows cannot represent contiguous source ranges.
+pub(crate) fn skip_native_wrap() {
+    WRAP_SKIPPED.set(true);
+}
+
+pub(crate) fn with_window_shapes<T>(counters: Arc<ShapeCounters>, f: impl FnOnce() -> T) -> T {
+    let previous = WINDOW_SHAPES.replace(Some(counters));
+    let _restore = gpui_util::defer(|| {
+        WINDOW_SHAPES.replace(previous);
+    });
+    f()
+}
+
+pub(crate) fn measure_shared_shape<T>(app: &ShapeCounters, f: impl FnOnce() -> T) -> T {
+    let window = WINDOW_SHAPES.with_borrow(Clone::clone);
+    window.as_deref().unwrap_or(app).measure(f)
+}
+
+impl ShapeCounters {
     /// How many lines have been shaped, and how long that took, since the last
-    /// [`LineShaping::reset`]. A line answered from the cache is not counted,
+    /// [`ShapeCounters::reset`]. A line answered from the cache is not counted,
     /// so this is the text work the cache failed to save.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn stats(&self) -> (u64, std::time::Duration) {
@@ -773,7 +802,7 @@ impl LineShaping {
         )
     }
 
-    /// Zeroes the counters reported by [`LineShaping::stats`], and from then
+    /// Zeroes the counters reported by [`ShapeCounters::stats`], and from then
     /// on times shaping too.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn reset(&self) {
@@ -782,6 +811,37 @@ impl LineShaping {
         self.shape_timed.store(true, Ordering::Relaxed);
     }
 
+    fn start_timing(&self) -> Option<Instant> {
+        self.shape_timed.load(Ordering::Relaxed).then(Instant::now)
+    }
+
+    fn record(&self, started_at: Option<Instant>) {
+        self.lines_shaped.fetch_add(1, Ordering::Relaxed);
+        if let Some(started_at) = started_at {
+            self.shape_nanos
+                .fetch_add(started_at.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn measure<T>(&self, shape: impl FnOnce() -> T) -> T {
+        let start = self.start_timing();
+        let layout = shape();
+        self.record(start);
+        layout
+    }
+
+    pub(crate) fn wrapped<T>(&self, shape: impl FnOnce() -> Option<T>) -> Option<T> {
+        let start = self.start_timing();
+        let previous = WRAP_SKIPPED.replace(false);
+        let rows = shape();
+        if !WRAP_SKIPPED.replace(previous) {
+            self.record(start);
+        }
+        rows
+    }
+}
+
+impl LineShaping {
     /// Shapes a line the cache does not have, counting it, unless it was
     /// shaped lately and can be copied from [`RecentShapes`].
     pub(crate) fn shape_line(
@@ -809,18 +869,14 @@ impl LineShaping {
         font_size: Pixels,
         runs: &[FontRun],
     ) -> LineLayout {
-        let started_at = self.shape_timed.load(Ordering::Relaxed).then(Instant::now);
-        let layout = self
-            .numbers
+        let shape = |text: &str, size, runs: &[FontRun]| {
+            self.counters
+                .measure(|| platform_text_system.layout_line(text, size, runs))
+        };
+        self.numbers
             .lock()
-            .shape(platform_text_system, text, font_size, runs)
-            .unwrap_or_else(|| platform_text_system.layout_line(text, font_size, runs));
-        self.lines_shaped.fetch_add(1, Ordering::Relaxed);
-        if let Some(started_at) = started_at {
-            self.shape_nanos
-                .fetch_add(started_at.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        }
-        layout
+            .shape_with(&shape, text, font_size, runs)
+            .unwrap_or_else(|| shape(text, font_size, runs))
     }
 }
 
@@ -1064,13 +1120,13 @@ impl WindowTextSystem {
     /// [`Self::reset_shaping_stats`]. Lines answered from the cache do not count.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn shaping_stats(&self) -> (u64, std::time::Duration) {
-        self.line_layout_cache.shaping.stats()
+        self.line_layout_cache.shaping.counters.stats()
     }
 
     /// Zeroes the counters reported by [`Self::shaping_stats`].
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn reset_shaping_stats(&self) {
-        self.line_layout_cache.shaping.reset()
+        self.line_layout_cache.shaping.counters.reset()
     }
 }
 

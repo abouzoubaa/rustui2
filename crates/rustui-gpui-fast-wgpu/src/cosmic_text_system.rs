@@ -295,7 +295,10 @@ impl PlatformTextSystem for CosmicTextSystem {
             || contains_paragraph_separator(text)
             || max_lines.is_some()
         {
-            return None;
+            // Use the trait's no-work path so a declined request is distinguished
+            // from a native shape whose rows could not be represented.
+            return gpui::NoopTextSystem
+                .layout_line_wrapped(text, font_size, runs, width, max_lines);
         }
         self.0.write().wrapped_rows(text, font_size, runs, width)
     }

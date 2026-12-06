@@ -662,3 +662,5 @@ R-FIX-1c stopped on a consumer outside the approved map. Authorizing row-aware i
 R-FIX-1d authorizes the four consumer fixes, a native DirectWrite geometry oracle, a test-binary manifest and an OFL Arabic fixture. The owner still needs to decide how to handle the two preedit surfaces with changed mixed-direction tab placement. Continue tracking all inherited release and performance gates.
 
 R-FIX-1e authorizes wrapped-row and cluster-offset consumers. PR #23 carries the extraction and tab-placement repairs. Per-consumer regressions, owner review of two preedit triptychs and the inherited full-release gates are open. [Consumer audit and geometry](latest/r-fix-1e/README.md)
+
+R-FIX-1f retains native paragraph clusters through fallback reflow and exercises Kit’s complete library test target. The owner authorized the mechanical calendar test conversion. Final visual approval and all release, CI and independent review gates remain mandatory. [Implementation and Kit inventory](latest/LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)

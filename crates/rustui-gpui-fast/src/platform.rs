@@ -1717,6 +1717,7 @@ pub trait PlatformTextSystem: Send + Sync {
         _width: Pixels,
         _max_lines: Option<usize>,
     ) -> Option<Vec<BackendWrappedRow>> {
+        crate::fast::text::skip_native_wrap();
         None
     }
     /// Returns the recommended text rendering mode for the given font and size.

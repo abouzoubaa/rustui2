@@ -1228,19 +1228,43 @@ mod tests {
                 let first = Weekday::Sunday;
                 assert!(s.handle_key("right", false, first, cx));
                 assert!(s.handle_key("right", false, first, cx));
-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 1));
+                assert_eq!(
+                    s.keyboard_day().kit().expect("ordinary civil date"),
+                    civil::date(2026, 2, 1)
+                );
                 assert_eq!((s.current_year(), s.current_month()), (2026, 2));
                 assert!(s.handle_key("up", false, first, cx));
-                assert_eq!(s.keyboard_day(), civil::date(2026, 1, 25));
+                assert_eq!(
+                    s.keyboard_day().kit().expect("ordinary civil date"),
+                    civil::date(2026, 1, 25)
+                );
                 assert!(s.handle_key("pagedown", false, first, cx));
-                assert_eq!(s.keyboard_day(), civil::date(2026, 2, 25));
+                assert_eq!(
+                    s.keyboard_day().kit().expect("ordinary civil date"),
+                    civil::date(2026, 2, 25)
+                );
                 assert!(s.handle_key("pageup", true, first, cx));
-                assert_eq!(s.keyboard_day(), civil::date(2025, 2, 25));
+                assert_eq!(
+                    s.keyboard_day().kit().expect("ordinary civil date"),
+                    civil::date(2025, 2, 25)
+                );
                 assert!(s.handle_key("home", false, first, cx));
-                assert_eq!(s.keyboard_day().weekday(), Weekday::Sunday);
+                assert_eq!(
+                    s.keyboard_day()
+                        .kit()
+                        .expect("ordinary civil date")
+                        .weekday(),
+                    Weekday::Sunday
+                );
                 assert!(s.handle_key("end", false, first, cx));
-                assert_eq!(s.keyboard_day().weekday(), Weekday::Saturday);
-                let day = s.keyboard_day();
+                assert_eq!(
+                    s.keyboard_day()
+                        .kit()
+                        .expect("ordinary civil date")
+                        .weekday(),
+                    Weekday::Saturday
+                );
+                let day = s.keyboard_day().kit().expect("ordinary civil date");
                 assert!(s.handle_key("enter", false, first, cx));
                 assert_eq!(s.date(), Date::Single(Some(day)));
                 assert!(!s.handle_key("a", false, first, cx));

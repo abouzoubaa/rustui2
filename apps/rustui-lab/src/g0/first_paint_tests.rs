@@ -422,3 +422,89 @@ fn reversed_selection_and_caret_return_with_the_scrolled_source_row() {
     });
     close(cx, fixture);
 }
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[test]
+fn fallback_reflow_and_cold_numbers_count_every_native_shape() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let observed = calls.clone();
+    let mut app = gpui::TestAppContext::build_with_text_system(
+        gpui::TestDispatcher::new(0),
+        None,
+        Arc::new(ObservedTextSystem {
+            inner: rustui::headless_text_system(),
+            observe: Box::new(move |inner, text, size, runs| {
+                observed.fetch_add(1, Ordering::Relaxed);
+                inner.layout_line(text, size, runs)
+            }),
+        }),
+    );
+    app.add_empty_window().update(|window, cx| {
+        window.reset_layout_stats();
+        calls.store(0, Ordering::Relaxed);
+        let text = "A\u{202e}abcdefghijklmnop123456789\u{202c}Z";
+        let run = |s: &str| gpui::TextRun {
+            len: s.len(),
+            font: gpui::font("Arial"),
+            ..Default::default()
+        };
+        for width in [46., 70., 46.] {
+            let shaped = window
+                .text_system()
+                .shape_text(
+                    text.into(),
+                    gpui::px(20.),
+                    &[run(text)],
+                    Some(gpui::px(width)),
+                    None,
+                )
+                .unwrap();
+            assert!(shaped[0].backend_rows.as_ref().unwrap().len() >= 2);
+            let stats = window.layout_stats();
+            assert_eq!(
+                stats.lines_shaped,
+                calls.load(Ordering::Relaxed) as u64,
+                "width {width}"
+            );
+            assert_eq!(stats.lines_shaped, 1, "reuse the paragraph across reflow");
+            assert!(!stats.shape_time.is_zero());
+        }
+        window.reset_layout_stats();
+        calls.store(0, Ordering::Relaxed);
+        let text = "176.32";
+        let mut cold_calls = None;
+        for _ in 0..2 {
+            window
+                .text_system()
+                .shape_line(text.into(), gpui::px(19.), &[run(text)], None);
+            let actual = calls.load(Ordering::Relaxed);
+            assert!(
+                actual > 1,
+                "cold digit and pair measurements must reach CoreText"
+            );
+            assert_eq!(
+                actual,
+                *cold_calls.get_or_insert(actual),
+                "repeat must use the cache"
+            );
+            let stats = window.layout_stats();
+            assert_eq!(stats.lines_shaped, actual as u64);
+            assert!(!stats.shape_time.is_zero());
+            eprintln!(
+                "native numeric shaping calls={actual} reported={}",
+                stats.lines_shaped
+            );
+        }
+        let shared = cx.text_system();
+        let font = shared.resolve_font(&gpui::font("Arial"));
+        shared.layout_width(font, gpui::px(19.), 'Q');
+        assert_eq!(
+            window.layout_stats().lines_shaped,
+            cold_calls.unwrap() as u64 + 1
+        );
+        assert_eq!(
+            window.layout_stats().lines_shaped,
+            calls.load(Ordering::Relaxed) as u64
+        );
+    });
+}

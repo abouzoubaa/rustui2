@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve paragraph direction through soft wraps, count native shaping work, and use painted text spans for mixed-direction selection and IME bounds.
+
 - Preserve logical soft breaks in mixed text and keep the native ligature spacing when expanding a tab at a shared glyph origin.
 
 - Align DirectWrite glyphs with RTL hits and keep wrapped link hitboxes, alignment and intrinsic sizing consistent on Cosmic.
