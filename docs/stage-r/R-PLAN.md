@@ -356,3 +356,10 @@ claim that any gate has passed:
 
 [Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
 [All retained blockers](latest/KNOWN-FAILURES.md).
+
+The R-FIX-1b owner decision splits the adapter import from the behavior restoration.
+The first PR owns the two 0.1.20 adapters and verifies dependency and feature equivalence.
+The second uses the approved cluster payload and Kit tab-stop shift on PR #23.
+R-OWN-ADAPTERS updates the current Windows test fixture and consumer lock in PR #24.
+Ownership acceptance requires its exact-head native CI, release checks and review.
+[Preflight and fixture evidence](latest/LEDGER.md#r-fix-1b-adapter-ownership-preflight)
