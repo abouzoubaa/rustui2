@@ -284,6 +284,12 @@ pub(crate) fn prepaint_text(
         measure_text(&inputs, known, available, window, cx);
     }
     if let Some(inner) = layout.0.borrow_mut().as_mut() {
+        for line in &mut inner.lines {
+            if line.backend_rows.is_some() {
+                let align = crate::fast::text_style::text_paint_style(window).text_align;
+                line.align_backend_hits(align, bounds.size.width);
+            }
+        }
         inner.bounds = Some(bounds);
     }
 }
@@ -427,7 +433,7 @@ fn measure_text(
                 && text_layout
                     .lines
                     .iter()
-                    .all(|line| line.wrap_boundaries.is_empty()))
+                    .all(|line| line.can_reuse_unconstrained_size()))
             || (text_layout.wrap_width.is_none()
                 && wrap_width.is_some_and(|wrap_width| size.width <= wrap_width)))
         && truncate_width.is_none()
@@ -959,7 +965,7 @@ impl RecentShapes {
 
 /// A copy of a shaped line. (`LineLayout` is public, and cloning it isn't
 /// part of upstream's API.)
-fn copy_layout(layout: &LineLayout) -> LineLayout {
+pub(crate) fn copy_layout(layout: &LineLayout) -> LineLayout {
     // Destructured, so that a field upstream adds can't be missed here.
     let LineLayout {
         bidi_clusters,

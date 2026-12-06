@@ -282,7 +282,7 @@ mod tests {
                 let text = format!("{}\tx", "a".repeat(columns));
                 let shaped = layout(&text, advance, 0.);
                 let expanded = expanded_layout(&shaped, &text, px(stop)).unwrap();
-                let after_tab = f32::from(xs(&expanded)[columns + 1]);
+                let after_tab = xs(&expanded)[columns + 1];
                 let expected = advance * columns as f32 + stop;
                 assert!(
                     (after_tab - expected).abs() < 0.05,
@@ -296,7 +296,7 @@ mod tests {
     fn a_tab_one_column_before_a_stop_fills_only_that_column() {
         let text = format!("{}\tx", "a".repeat(199));
         let expanded = expanded_layout(&layout(&text, 6.6, 0.), &text, px(13.2)).unwrap();
-        let after_tab = f32::from(xs(&expanded)[200]);
+        let after_tab = xs(&expanded)[200];
         assert!((after_tab - 6.6 * 200.).abs() < 0.05, "{after_tab}");
     }
 
@@ -370,7 +370,13 @@ mod tests {
 
         assert_eq!(expanded.width, expected_width);
         assert_eq!(expanded_width(&shaped, &text, px(40.)), expected_width);
-        for (ix, glyphs) in expanded.runs[0].glyphs.chunks_exact(2).enumerate() {
+        for (ix, glyphs) in expanded.runs[0]
+            .glyphs
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .enumerate()
+        {
             let tab_start = if ix == 0 { 0. } else { ix as f32 * 40. + 10. };
             assert_eq!(glyphs[0].position.x, px(tab_start));
             assert_eq!(glyphs[1].position.x, px((ix + 1) as f32 * 40.));

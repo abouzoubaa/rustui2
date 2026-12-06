@@ -19,7 +19,7 @@ fn native_fonts() -> Arc<dyn PlatformTextSystem> {
     fonts
         .add_fonts(vec![
             Cow::Borrowed(include_bytes!("../assets/fonts/NotoSans-Regular.ttf")),
-            Cow::Borrowed(include_bytes!("../assets/fonts/NotoSansArabic.ttf")),
+            Cow::Borrowed(include_bytes!("fixtures/fonts/RustUIArabicFixture.ttf")),
             Cow::Borrowed(include_bytes!("../assets/fonts/NotoSansHebrew.ttf")),
         ])
         .unwrap();
@@ -108,12 +108,12 @@ fn native_clusters_affinity_and_round_trips() {
     for (text, family) in [
         ("ABC", "Noto Sans"),
         ("אבג", "Noto Sans Hebrew"),
-        ("مرحبا", "Noto Sans Arabic"),
+        ("مرحبا", "RustUI Arabic Fixture"),
         ("AאבגZ", "Noto Sans Hebrew"),
         ("אבגAZ", "Noto Sans Hebrew"),
-        ("AمرحباZ", "Noto Sans Arabic"),
-        ("مرحباAZ", "Noto Sans Arabic"),
-        ("لا", "Noto Sans Arabic"),
+        ("AمرحباZ", "RustUI Arabic Fixture"),
+        ("مرحباAZ", "RustUI Arabic Fixture"),
+        ("لا", "RustUI Arabic Fixture"),
         ("e\u{301}B", "Noto Sans"),
         ("👩‍💻Z", "Noto Sans"),
     ] {
@@ -266,4 +266,157 @@ fn native_wrapped_rows_use_row_local_caret_geometry() {
         }
         assert!(selected > 0, "empty test row {row}");
     }
+}
+
+// Cosmic is the native producer that returns independently shaped rows.
+#[cfg(target_os = "linux")]
+#[test]
+fn interactive_links_on_later_cosmic_rows_follow_the_painted_clusters() {
+    use gpui::{
+        Context, InteractiveText, IntoElement, Modifiers, ParentElement, Render, Styled,
+        StyledText, TestAppContext, TestDispatcher, TextAlign, TextLayout, Window, div,
+    };
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+
+    const TEXT: &str = "AאבגZ AאבגZ AאבגZ AאבגZ";
+    struct Page {
+        align: TextAlign,
+        layout: Rc<RefCell<TextLayout>>,
+        hover: Rc<Cell<Option<usize>>>,
+        click: Rc<Cell<Option<usize>>>,
+    }
+    impl Render for Page {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let styled = StyledText::new(TEXT);
+            *self.layout.borrow_mut() = styled.layout().clone();
+            let hover = self.hover.clone();
+            let click = self.click.clone();
+            let ranges = TEXT
+                .match_indices('ב')
+                .map(|(index, ch)| index..index + ch.len())
+                .collect();
+            let text = InteractiveText::new("row-links", styled)
+                .on_click(ranges, move |i, _, _| click.set(Some(i)))
+                .on_hover(move |i, _, _, _| hover.set(i));
+            let column = div()
+                .w(px(72.))
+                .text_size(px(20.))
+                .line_height(px(30.))
+                .font_family("Noto Sans Hebrew");
+            let column = match self.align {
+                TextAlign::Left => column.text_left(),
+                TextAlign::Center => column.text_center(),
+                TextAlign::Right => column.text_right(),
+            };
+            div().size_full().child(column.child(text))
+        }
+    }
+    for align in [TextAlign::Left, TextAlign::Center, TextAlign::Right] {
+        let mut app =
+            TestAppContext::build_with_text_system(TestDispatcher::new(0), None, native_fonts());
+        let layout = Rc::new(RefCell::new(TextLayout::default()));
+        let hover = Rc::new(Cell::new(None));
+        let click = Rc::new(Cell::new(None));
+        let page = Page {
+            align,
+            layout: layout.clone(),
+            hover: hover.clone(),
+            click: click.clone(),
+        };
+        let (_, cx) = app.add_window_view(|_, _| page);
+        cx.update(|window, app| {
+            window.draw(app).clear(app);
+        });
+        let handle = layout.borrow().clone();
+        let lines = handle.line_layouts();
+        let rows = lines[0].backend_rows.as_ref().unwrap();
+        assert!(rows.len() >= 3);
+        let bounds = handle.bounds();
+        for (row_ix, row) in rows.iter().enumerate().skip(1) {
+            let first = row.clusters.first().unwrap();
+            let last = row.clusters.last().unwrap();
+            let free = bounds.size.width - (last.x + last.width - first.x);
+            let expected = match align {
+                TextAlign::Left => px(0.),
+                TextAlign::Center => free / 2.,
+                TextAlign::Right => free,
+            };
+            assert!(
+                (first.x - expected).abs() < px(0.001),
+                "row {row_ix} {align:?}"
+            );
+            let c = row
+                .clusters
+                .iter()
+                .find(|c| &TEXT[c.bytes.clone()] == "ב")
+                .unwrap();
+            let pos = bounds.origin + point(c.x + c.width / 2., px(30.) * row_ix + px(5.));
+            let link = TEXT[..c.bytes.start].matches('ב').count();
+            assert_eq!(handle.index_for_position(pos), Ok(c.bytes.start));
+            cx.simulate_mouse_move(pos, None, Modifiers::none());
+            assert_eq!(hover.get(), Some(c.bytes.start));
+            cx.simulate_click(pos, Modifiers::none());
+            assert_eq!(click.get(), Some(link));
+        }
+    }
+}
+
+#[test]
+fn intrinsic_measure_after_narrow_mixed_rows_recovers_the_full_line() {
+    use gpui::{
+        AvailableSpace, Context, IntoElement, Render, Size, Styled, StyledText, TestAppContext,
+        TestDispatcher, Window, canvas,
+    };
+    use std::{cell::Cell, rc::Rc};
+    struct Probe(Rc<Cell<bool>>);
+    impl Render for Probe {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let observed = self.0.clone();
+            canvas(
+                move |_, window, cx| {
+                    const TEXT: &str = "AאבגZ AאבגZ AאבגZ AאבגZ";
+                    let text = StyledText::new(TEXT).with_runs(vec![TextRun {
+                        len: TEXT.len(),
+                        font: font("Noto Sans Hebrew"),
+                        ..Default::default()
+                    }]);
+                    let handle = text.layout().clone();
+                    let mut element = text.into_any_element();
+                    let probe = |width| Size {
+                        width,
+                        height: AvailableSpace::MaxContent,
+                    };
+                    let wrapped = element.layout_as_root(
+                        probe(AvailableSpace::Definite(px(68.))),
+                        window,
+                        cx,
+                    );
+                    let narrow_line = &handle.line_layouts()[0];
+                    #[cfg(target_os = "linux")]
+                    {
+                        assert!(narrow_line.wrap_boundaries.is_empty());
+                        assert!(narrow_line.backend_rows.as_ref().unwrap().len() > 1);
+                    }
+                    let intrinsic =
+                        element.layout_as_root(probe(AvailableSpace::MaxContent), window, cx);
+                    assert!((intrinsic.width - narrow_line.unwrapped_layout.width).abs() < px(1.));
+                    assert!(
+                        intrinsic.width > wrapped.width && intrinsic.height < wrapped.height,
+                        "intrinsic {intrinsic:?}, narrow {wrapped:?}"
+                    );
+                    observed.set(true);
+                },
+                |_, _, _, _| {},
+            )
+            .size_full()
+        }
+    }
+    let mut app =
+        TestAppContext::build_with_text_system(TestDispatcher::new(0), None, native_fonts());
+    let observed = Rc::new(Cell::new(false));
+    let _ = app.add_window_view(|_, _| Probe(observed.clone()));
+    assert!(observed.get());
 }

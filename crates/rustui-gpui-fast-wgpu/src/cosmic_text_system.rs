@@ -856,7 +856,7 @@ impl CosmicTextSystemState {
             }
             let mut layout = self.convert_row(text, font_size, font_runs, row);
             let clusters = layout.bidi_clusters.as_deref()?.to_vec();
-            layout.width = width;
+            layout.width = clusters.last().map_or(Pixels::ZERO, |c| c.x + c.width);
             result.push(gpui::BackendWrappedRow {
                 layout,
                 bytes,

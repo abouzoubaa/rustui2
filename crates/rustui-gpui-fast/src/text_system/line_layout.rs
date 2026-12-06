@@ -223,6 +223,23 @@ fn cluster_caret_x(
 }
 
 impl BackendWrappedRow {
+    /// Translate the native row (which may already be right-aligned) into the
+    /// requested physical alignment. Bounds are measured in cluster advances.
+    pub(crate) fn alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels {
+        let Some(first) = self.clusters.first() else {
+            return Pixels::ZERO;
+        };
+        let last = self.clusters.last().unwrap();
+        let content_width = last.x + last.width - first.x;
+        let free = width - content_width;
+        let left = match align {
+            crate::TextAlign::Left => Pixels::ZERO,
+            crate::TextAlign::Center => free / 2.,
+            crate::TextAlign::Right => free,
+        };
+        left - first.x
+    }
+
     fn index_for_x(&self, x: Pixels, closest: bool) -> Result<usize, usize> {
         let Some((cluster, inside)) = cluster_at_x(&self.clusters, x, VisualSide::Right) else {
             return Err(self.bytes.start);
@@ -669,6 +686,10 @@ pub struct WrapBoundary {
 }
 
 impl WrappedLineLayout {
+    pub(crate) fn can_reuse_unconstrained_size(&self) -> bool {
+        self.backend_rows.is_none() && self.wrap_boundaries.is_empty()
+    }
+
     /// The length of the underlying text, in utf8 bytes.
     pub fn len(&self) -> usize {
         self.unwrapped_layout.len

@@ -371,3 +371,5 @@ R-FIX-1c qualified and merged the adapter PR into foundation. The three inherite
 PR #23 carries the mixed-direction repair on the qualified foundation. Closing R-FIX-1 requires the platform controls, P3 work counts, release gates and review of the same candidate. R-FIX-2 still owns the cosmic-text source decision.
 
 R-FIX-1c stopped on a consumer outside the approved map. Authorizing row-aware interactive hitboxes and the related retained measurements is an open owner decision. PR #23 stays a draft. [Scope finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181)
+
+R-FIX-1d authorizes the four consumer fixes, a native DirectWrite geometry oracle, a test-binary manifest and an OFL Arabic fixture. The owner still needs to decide how to handle the two preedit surfaces with changed mixed-direction tab placement. Continue tracking all inherited release and performance gates.

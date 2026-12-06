@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Align DirectWrite glyphs with RTL hits and keep wrapped link hitboxes, alignment and intrinsic sizing consistent on Cosmic.
+
 - Preserve shaped cluster boundaries and direction for mixed-text carets, pointer hits and tab stops in owned Fast and Kit.
 
 - Reproduce the open plain-line bidi caret regression with the original tagged and CoreText controls.

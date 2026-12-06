@@ -485,6 +485,47 @@ pub struct WrappedLine {
 }
 
 impl WrappedLine {
+    /// Prepaint knows the final element bounds. Keep a positioned copy on the
+    /// element so pointer queries and the two paint passes share row coordinates.
+    /// The shape cache retains the native, unpositioned rows.
+    pub(crate) fn align_backend_hits(&mut self, align: TextAlign, width: Pixels) {
+        let Some(rows) = self.layout.backend_rows.as_ref() else {
+            return;
+        };
+        if rows.iter().all(|row| {
+            row.alignment_shift(align, width).abs() <= px(f32::EPSILON * width.0.abs().max(1.))
+        }) {
+            return;
+        }
+        let rows = rows
+            .iter()
+            .map(|row| {
+                let shift = row.alignment_shift(align, width);
+                let mut layout = crate::fast::text::copy_layout(&row.layout);
+                for glyph in layout.runs.iter_mut().flat_map(|run| &mut run.glyphs) {
+                    glyph.position.x += shift;
+                }
+                let mut clusters = row.clusters.clone();
+                for cluster in &mut clusters {
+                    cluster.x += shift;
+                }
+                layout.bidi_clusters = Some(clusters.clone().into());
+                layout.width = clusters.last().map_or(Pixels::ZERO, |c| c.x + c.width);
+                crate::BackendWrappedRow {
+                    layout,
+                    bytes: row.bytes.clone(),
+                    clusters,
+                }
+            })
+            .collect();
+        self.layout = Arc::new(WrappedLineLayout {
+            unwrapped_layout: self.layout.unwrapped_layout.clone(),
+            wrap_boundaries: self.layout.wrap_boundaries.clone(),
+            wrap_width: self.layout.wrap_width,
+            backend_rows: Some(rows),
+        });
+    }
+
     /// The length of the underlying, unwrapped layout, in utf-8 bytes.
     pub fn len(&self) -> usize {
         self.layout.len()
@@ -508,7 +549,11 @@ impl WrappedLine {
         if let Some(rows) = &self.layout.backend_rows {
             for (index, row) in rows.iter().enumerate() {
                 paint_line(
-                    point(origin.x, origin.y + line_height * index),
+                    point(
+                        origin.x
+                            + row.alignment_shift(align, align_width.unwrap_or(row.layout.width)),
+                        origin.y + line_height * index,
+                    ),
                     &row.layout,
                     line_height,
                     TextAlign::Left,
@@ -559,7 +604,11 @@ impl WrappedLine {
         if let Some(rows) = &self.layout.backend_rows {
             for (index, row) in rows.iter().enumerate() {
                 paint_line_background(
-                    point(origin.x, origin.y + line_height * index),
+                    point(
+                        origin.x
+                            + row.alignment_shift(align, align_width.unwrap_or(row.layout.width)),
+                        origin.y + line_height * index,
+                    ),
                     &row.layout,
                     line_height,
                     TextAlign::Left,

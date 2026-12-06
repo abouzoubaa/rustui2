@@ -764,3 +764,87 @@ fn the_hand_follows_rows_the_wheel_scrolls_under_a_still_pointer() {
         }
     }
 }
+
+#[test]
+fn backend_row_clicks_and_hover_stretches_share_aligned_cluster_bounds() {
+    use crate::{BackendWrappedRow, TextAlign, WrappedGlyphCluster, WrappedLine};
+
+    // Each row has one two-byte RTL cluster followed visually by one ASCII
+    // cluster. The shaper right-aligned the rows in a 70px viewport.
+    let rows = (0..3)
+        .map(|i| {
+            let start = i * 3;
+            BackendWrappedRow {
+                layout: LineLayout {
+                    width: px(70.),
+                    ..Default::default()
+                },
+                bytes: start..start + 3,
+                clusters: vec![
+                    WrappedGlyphCluster {
+                        bytes: start..start + 2,
+                        x: px(40.),
+                        width: px(20.),
+                        rtl: true,
+                    },
+                    WrappedGlyphCluster {
+                        bytes: start + 2..start + 3,
+                        x: px(60.),
+                        width: px(10.),
+                        rtl: false,
+                    },
+                ],
+            }
+        })
+        .collect();
+    let native = Arc::new(WrappedLineLayout {
+        unwrapped_layout: Arc::new(LineLayout {
+            len: 9,
+            width: px(90.),
+            ..Default::default()
+        }),
+        wrap_width: Some(px(70.)),
+        backend_rows: Some(rows),
+        ..Default::default()
+    });
+    let mut line = WrappedLine {
+        layout: native.clone(),
+        text: "אAבBגC".into(),
+        ..Default::default()
+    };
+    assert!(!line.can_reuse_unconstrained_size());
+    assert!(WrappedLineLayout::default().can_reuse_unconstrained_size());
+    for (align, left) in [
+        (TextAlign::Right, 40.),
+        (TextAlign::Center, 20.),
+        (TextAlign::Left, 0.),
+    ] {
+        line.align_backend_hits(align, px(70.));
+        let clickable = |byte| byte == 3 || byte == 8;
+        let mut hover = Vec::new();
+        clickable_stretches(&line, px(20.), clickable, |b| hover.push(b));
+        assert_eq!(
+            hover,
+            [
+                Bounds::new(point(px(left), px(20.)), crate::size(px(20.), px(20.))),
+                Bounds::new(
+                    point(px(left + 20.), px(40.)),
+                    crate::size(px(10.), px(20.))
+                ),
+            ]
+        );
+        for row in 0..3 {
+            for x in 0..70 {
+                let position = point(px(x as f32 + 0.5), px(20.) * row + px(5.));
+                let clicked = line
+                    .index_for_position(position, px(20.))
+                    .is_ok_and(clickable);
+                assert_eq!(clicked, hover.iter().any(|b| b.contains(&position)));
+            }
+        }
+    }
+    assert_eq!(
+        native.backend_rows.as_ref().unwrap()[0].clusters[0].x,
+        px(40.)
+    );
+}
