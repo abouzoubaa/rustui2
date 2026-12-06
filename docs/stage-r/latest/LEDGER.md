@@ -1684,3 +1684,44 @@ requirements. Keep this PR open and unmerged, even if all pass.
 
 [Proposed next sequence](../R-PLAN.md#r-consolidate-and-proposed-post-consolidation-order).
 [Separate text and cosmic-text blockers, plus all retained gates](KNOWN-FAILURES.md#r-fix-1--mixed-direction-plain-line-caret-and-hit-testing).
+
+## R-FIX-1 scope stop
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`, Cargo and rustc 1.100.1.
+The PR #21 integration test was copied byte-for-byte (Git blob
+`e85651565c49b279b4adf4718b42bf1409ddeb40`). The unfiltered
+`cargo test -p rustui --test gpui_plain_bidi --locked --offline -- --nocapture`
+selected both cases on macOS. Both failed (exit 101). The following values are
+the measured baseline and the original assertions. No corrected values have
+been measured.
+
+| Probe | Observed | Required |
+| --- | --- | --- |
+| Tagged closest bytes at x = 1, 9, 11, 19, 21, 29, 31, 39 | 4, 2, 2, 0, 0, 6, 7, 7 | 6, 4, 4, 2, 2, 0, 6, 7 |
+| Tagged carets for bytes 0, 2, 4 (px) | 0, 0, 0 | 30, 20, 10 |
+| Tagged direct hit at x = 25 | Some(0) | Some(0) |
+| CoreText visual byte order for AאבגZ | 0, 5, 3, 1, 7 | 0, 5, 3, 1, 7 |
+| CoreText byte 3 caret (px), closest and direct hit | 12.84502, 1, Some(3) | 32.130203, 3, Some(3) |
+
+A native probe shaped two strings in Helvetica at 20 pt: A + LRO (U+202D) +
+period + PDF (U+202C) + Z, and the same text with RLO (U+202E). Both produced
+glyph IDs 36, 17, 61 at x = 0, 13.3398, 18.8965, width 31.1133, in the same
+font with UTF-16 indices 0, 2, 4 (UTF-8 offsets 0, 4, 8). CoreText reported
+the period's run as LTR in the first case and RTL in the second. Its leading
+edge is therefore at 13.3398 or 18.8965 px respectively.
+
+The [Apple plain-line producer](../../../crates/rustui-gpui-fast-apple/src/text_system.rs#L682-L742)
+merges consecutive native runs by font and stores neither their direction nor
+the source string. That gives the two lines identical plain layout inputs.
+A downstream choice of affinity still needs the missing direction to identify
+the appropriate edge. The tagged multi-glyph case alone cannot prove correctness
+for these singleton runs or a single-glyph lam-alef ligature. Wrapped backend
+rows already carry explicit cluster ranges and direction.
+
+**Blocked pending owner scope decision.** Preserve resolved direction and
+cluster boundaries when the shaper constructs plain layouts, then exercise
+both affinities and round trips before closing the blocker. The present WIP
+contains the red tests. Affinity, round trips, pixels, IME, work counts and
+final acceptance remain unverified. See the PR handoff for the WIP identity,
+CI receipt and raw evidence at
+`/Users/Abium/Developer/rustui2-evidence/R-FIX-1/`.

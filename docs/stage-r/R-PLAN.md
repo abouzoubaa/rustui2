@@ -356,3 +356,5 @@ claim that any gate has passed:
 
 [Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
 [All retained blockers](latest/KNOWN-FAILURES.md).
+
+R-FIX-1 stopped at the plain-line producer boundary. The owner must approve carrying native direction and cluster metadata into plain layouts before the proposed sequence can advance. [Witness and red tests](latest/LEDGER.md#r-fix-1-scope-stop)

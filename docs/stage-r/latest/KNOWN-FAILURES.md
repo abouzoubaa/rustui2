@@ -327,6 +327,8 @@ this plain-line regression. R-CONSOLIDATE imports no PR #21 commit or test.
 [PR #21 evidence and exact probes](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#plain-mixed-direction-text).
 R-FIX-1 is proposed separately; no behavior fix or waiver occurs here.
 
+The R-FIX-1 foundation run reproduced both original failures. The Apple plain-line producer discards direction even when identical glyph geometry requires opposite caret edges. The blocker stays open pending a producer-scope decision. [Observed and required values](LEDGER.md#r-fix-1-scope-stop)
+
 ## R-FIX-2 — patched cosmic-text source ownership
 
 **Open Stage R blocker; type: source ownership / migration.** The active Darwin
