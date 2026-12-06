@@ -340,6 +340,8 @@ R-FIX-1 is proposed separately; no behavior fix or waiver occurs here.
 
 The R-FIX-1 foundation run reproduced both original failures. The Apple plain-line producer discards direction even when identical glyph geometry requires opposite caret edges. The blocker stays open pending a producer-scope decision. [Observed and required values](LEDGER.md#r-fix-1-scope-stop)
 
+R-FIX-1c reproduces the original red controls and restores the required results on CoreText. Keep this blocker open while validating the independent Linux and Windows producers, work controls and release gates on PR #23.
+
 ## R-FIX-2 — patched cosmic-text source ownership
 
 **Open Stage R blocker; type: source ownership / migration.** The active Darwin

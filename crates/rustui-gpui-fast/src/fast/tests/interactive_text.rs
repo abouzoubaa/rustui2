@@ -330,6 +330,7 @@ fn line(
         .collect();
     WrappedLineLayout {
         unwrapped_layout: Arc::new(LineLayout {
+            bidi_clusters: None,
             font_size: px(10.),
             width: px(width),
             ascent: px(8.),

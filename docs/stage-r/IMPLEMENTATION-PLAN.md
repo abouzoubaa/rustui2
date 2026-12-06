@@ -654,3 +654,5 @@ Ownership acceptance requires its exact-head native CI, release checks and revie
 [Preflight and fixture evidence](latest/LEDGER.md#r-fix-1b-adapter-ownership-preflight)
 
 R-FIX-1c qualified and merged the adapter PR into foundation. The three inherited full-release blockers remain mandatory. [Qualification](https://github.com/abouzoubaa/rustui2/pull/24#issuecomment-7452509222).
+
+PR #23 carries the mixed-direction repair on the qualified foundation. Closing R-FIX-1 requires the platform controls, P3 work counts, release gates and review of the same candidate. R-FIX-2 still owns the cosmic-text source decision.

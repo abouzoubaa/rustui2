@@ -962,6 +962,7 @@ impl RecentShapes {
 fn copy_layout(layout: &LineLayout) -> LineLayout {
     // Destructured, so that a field upstream adds can't be missed here.
     let LineLayout {
+        bidi_clusters,
         font_size,
         width,
         ascent,
@@ -970,6 +971,7 @@ fn copy_layout(layout: &LineLayout) -> LineLayout {
         len,
     } = layout;
     LineLayout {
+        bidi_clusters: bidi_clusters.clone(),
         font_size: *font_size,
         width: *width,
         ascent: *ascent,

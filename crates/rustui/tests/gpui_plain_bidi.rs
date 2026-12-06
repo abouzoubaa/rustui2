@@ -17,6 +17,21 @@ fn bidi_single_line_pointer_hits_follow_visual_clusters() {
             .collect(),
     };
     let line = LineLayout {
+        bidi_clusters: Some(
+            [
+                (4..6, 0., true),
+                (2..4, 10., true),
+                (0..2, 20., true),
+                (6..7, 30., false),
+            ]
+            .map(|(bytes, x, rtl)| gpui::WrappedGlyphCluster {
+                bytes,
+                x: px(x),
+                width: px(10.),
+                rtl,
+            })
+            .into(),
+        ),
         width: px(40.),
         len: 7,
         runs: vec![run(&[(4, 0.), (2, 10.), (0, 20.)]), run(&[(6, 30.)])],

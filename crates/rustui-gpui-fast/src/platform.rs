@@ -1840,6 +1840,7 @@ impl PlatformTextSystem for NoopTextSystem {
         }
 
         LineLayout {
+            bidi_clusters: None,
             font_size,
             width: position,
             ascent: font_size * (metrics.ascent / metrics.units_per_em as f32),

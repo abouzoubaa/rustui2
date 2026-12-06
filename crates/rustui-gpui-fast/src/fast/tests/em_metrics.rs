@@ -80,6 +80,7 @@ impl PlatformTextSystem for Fonts {
             (LATIN, M)
         };
         LineLayout {
+            bidi_clusters: None,
             font_size,
             width: px(14.),
             ascent: px(9.),

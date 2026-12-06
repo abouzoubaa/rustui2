@@ -281,6 +281,25 @@ impl PlatformTextSystem for CosmicTextSystem {
         self.0.write().layout_line(text, font_size, runs)
     }
 
+    fn layout_line_wrapped(
+        &self,
+        text: &str,
+        font_size: Pixels,
+        runs: &[FontRun],
+        width: Pixels,
+        max_lines: Option<usize>,
+    ) -> Option<Vec<gpui::BackendWrappedRow>> {
+        if text.is_ascii()
+            || !f32::from(width).is_finite()
+            || width <= Pixels::ZERO
+            || contains_paragraph_separator(text)
+            || max_lines.is_some()
+        {
+            return None;
+        }
+        self.0.write().wrapped_rows(text, font_size, runs, width)
+    }
+
     fn recommended_rendering_mode(
         &self,
         _font_id: FontId,
@@ -628,6 +647,7 @@ impl CosmicTextSystemState {
             len: text.len(),
             ..Default::default()
         };
+        let mut clusters = Vec::new();
         let mut paragraph_start = 0;
 
         for (separator_start, separator) in text
@@ -641,6 +661,7 @@ impl CosmicTextSystemState {
                 font_size,
                 font_runs,
                 &mut layout,
+                &mut clusters,
             );
             self.shape_segment(
                 text,
@@ -648,6 +669,7 @@ impl CosmicTextSystemState {
                 font_size,
                 font_runs,
                 &mut layout,
+                &mut clusters,
             );
             paragraph_start = separator_end;
         }
@@ -658,8 +680,10 @@ impl CosmicTextSystemState {
             font_size,
             font_runs,
             &mut layout,
+            &mut clusters,
         );
 
+        layout.bidi_clusters = Some(clusters.into());
         layout
     }
 
@@ -670,6 +694,7 @@ impl CosmicTextSystemState {
         font_size: Pixels,
         font_runs: &[FontRun],
         layout: &mut LineLayout,
+        clusters: &mut Vec<gpui::WrappedGlyphCluster>,
     ) {
         if range.is_empty() {
             return;
@@ -679,6 +704,13 @@ impl CosmicTextSystemState {
         let segment =
             self.layout_line_no_separators(&text[range.clone()], font_size, &segment_font_runs);
 
+        if let Some(geometry) = segment.bidi_clusters {
+            clusters.extend(geometry.iter().map(|c| gpui::WrappedGlyphCluster {
+                bytes: c.bytes.start + range.start..c.bytes.end + range.start,
+                x: c.x + layout.width,
+                ..c.clone()
+            }));
+        }
         let mut segment_runs = segment.runs;
         for run in &mut segment_runs {
             for glyph in &mut run.glyphs {
@@ -704,12 +736,14 @@ impl CosmicTextSystemState {
         layout.descent = layout.descent.max(segment.descent);
     }
 
-    fn layout_line_no_separators(
+    fn shape_rows(
         &mut self,
         text: &str,
         font_size: Pixels,
         font_runs: &[FontRun],
-    ) -> LineLayout {
+        width: Option<f32>,
+        wrap: cosmic_text::Wrap,
+    ) -> Vec<cosmic_text::LayoutLine> {
         let mut attrs_list = AttrsList::new(&Attrs::new());
         let mut offs = 0;
         for run in font_runs {
@@ -770,8 +804,8 @@ impl CosmicTextSystemState {
         line.layout_to_buffer(
             &mut self.scratch,
             f32::from(font_size),
-            None, // We do our own wrapping
-            cosmic_text::Wrap::None,
+            width,
+            wrap,
             Ellipsize::None,
             None,
             &mut layout_lines,
@@ -779,8 +813,70 @@ impl CosmicTextSystemState {
             cosmic_text::Hinting::Disabled,
         );
 
+        layout_lines
+    }
+
+    fn wrapped_rows(
+        &mut self,
+        text: &str,
+        font_size: Pixels,
+        font_runs: &[FontRun],
+        width: Pixels,
+    ) -> Option<Vec<gpui::BackendWrappedRow>> {
+        let rows = self.shape_rows(
+            text,
+            font_size,
+            font_runs,
+            Some(f32::from(width)),
+            cosmic_text::Wrap::WordOrGlyph,
+        );
+        if !rows
+            .iter()
+            .flat_map(|r| &r.glyphs)
+            .any(|g| g.level.is_rtl())
+        {
+            return None;
+        }
+        let mut starts: Vec<usize> = rows
+            .iter()
+            .map(|row| row.glyphs.iter().map(|g| g.start).min())
+            .collect::<Option<_>>()?;
+        starts[0] = 0;
+        starts.push(text.len());
+        let mut result = Vec::with_capacity(rows.len());
+        for (row, pair) in rows.iter().zip(starts.windows(2)) {
+            let bytes = pair[0]..pair[1];
+            if bytes.is_empty()
+                || row
+                    .glyphs
+                    .iter()
+                    .any(|g| !bytes.contains(&g.start) || g.end <= g.start || g.end > bytes.end)
+            {
+                return None;
+            }
+            let mut layout = self.convert_row(text, font_size, font_runs, row);
+            let clusters = layout.bidi_clusters.as_deref()?.to_vec();
+            layout.width = width;
+            result.push(gpui::BackendWrappedRow {
+                layout,
+                bytes,
+                clusters,
+            });
+        }
+        Some(result)
+    }
+
+    fn layout_line_no_separators(
+        &mut self,
+        text: &str,
+        font_size: Pixels,
+        font_runs: &[FontRun],
+    ) -> LineLayout {
+        let layout_lines =
+            self.shape_rows(text, font_size, font_runs, None, cosmic_text::Wrap::None);
         let Some(layout) = layout_lines.first() else {
             return LineLayout {
+                bidi_clusters: None,
                 font_size,
                 width: Pixels::ZERO,
                 ascent: Pixels::ZERO,
@@ -790,6 +886,16 @@ impl CosmicTextSystemState {
             };
         };
 
+        self.convert_row(text, font_size, font_runs, layout)
+    }
+
+    fn convert_row(
+        &mut self,
+        text: &str,
+        font_size: Pixels,
+        font_runs: &[FontRun],
+        layout: &cosmic_text::LayoutLine,
+    ) -> LineLayout {
         let missing_glyphs = self.missing_glyph_sink.as_ref().map(|_| {
             self.missing_glyphs(
                 text,
@@ -856,7 +962,18 @@ impl CosmicTextSystemState {
             sink.report(missing_glyphs);
         }
 
+        let clusters = layout
+            .glyphs
+            .iter()
+            .map(|g| gpui::WrappedGlyphCluster {
+                bytes: g.start..g.end,
+                x: g.x.into(),
+                width: g.w.into(),
+                rtl: g.level.is_rtl(),
+            })
+            .collect();
         LineLayout {
+            bidi_clusters: Some(gpui::WrappedGlyphCluster::from_shaper(text, clusters)),
             font_size,
             width: layout.w.into(),
             ascent: layout.max_ascent.into(),

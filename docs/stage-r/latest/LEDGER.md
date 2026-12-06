@@ -1881,3 +1881,21 @@ Each run passed source verification, focus build, workspace check, locked extern
 [Three open blockers and proposed tickets](https://github.com/abouzoubaa/rustui2/blob/1deab0c916943bb5ac2d471b717923d04049ff28/docs/stage-r/latest/KNOWN-FAILURES.md#r-fix-1c-inherited-full-macos-release-blockers)
 
 [Foundation merge with both verified parents](https://github.com/abouzoubaa/rustui2/commit/44f7282966fd8b7150868d0edd8cfcf91810912b).
+
+### R-FIX-1c producer and caret restoration
+
+PR #23 incorporates foundation by merge commit `582ab8606a6bcad097808471d9a787c2ffef5a56`. Cargo 1.100.1 selected both original controls before the change. The only construction change in the tagged fixture supplies its original four visual clusters. All original assertions remain intact.
+
+| Assertion | Before | Required and observed on CoreText |
+|---|---|---|
+| Closest byte at x = 1, 9, 11, 19, 21, 29, 31, 39 | 4,2,2,0,0,6,7,7 | 6,4,4,2,2,0,6,7 |
+| Carets for bytes 0, 2, 4 | 0,0,0 | 30,20,10 |
+| Direct hit at x = 25 | 0 | 0 |
+| Native AאבגZ at byte 3 | 12.84502 px, closest 1, direct 3 | Right edge of the shaped Bet (32.130203 px on the preflight host), closest 3, direct 3 |
+| Visual glyph byte offsets | 0,5,3,1,7 | 0,5,3,1,7 |
+
+CoreText reads direction before adjacent equal-face runs join. Cosmic supplies visual bounds, byte ranges and resolved levels for each row. DirectWrite supplies direction and advances from the native glyph run and maps UTF-16 clusters back to UTF-8. Fast shares the resulting geometry across cache copies. Kit shifts each visual cluster and its glyphs together when expanding tabs.
+
+The native test selects each positive-width cluster in both halves, tests direct and closest hits and round-trips both affinities at shared edges. It probes the interior UTF-8 character boundaries of lam-alef, e plus acute and the ZWJ emoji, the two period overrides, adjacent equal-font runs, cached and fixed-cell layouts, three mixed tab arrangements and wrapped rows. The first macOS run exposed an affinity mismatch at a shared edge after tab expansion. Visual-order tab placement and rounding-aware shared-edge ownership fixed it. The final macOS selection passed 19 cases (14 cluster and Kit controls, two PR #21 assertions and three existing bidi tests).
+
+Reproduce with `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test gpui_plain_bidi --test gpui_bidi_cluster_controls --test gpui_bidi_input_hit --locked --offline -- --test-threads=1 --nocapture`. The candidate receipt on PR #23 tracks the independent CI, review, release and work-count results. The three inherited release blockers remain mandatory.

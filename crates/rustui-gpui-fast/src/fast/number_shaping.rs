@@ -199,6 +199,7 @@ fn put_together(
     }
     let (_, last) = previous?;
     Some(LineLayout {
+        bidi_clusters: None,
         font_size,
         width: px(x + last.advance),
         ascent: font.ascent,

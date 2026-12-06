@@ -84,7 +84,13 @@ impl ShapedLine {
             .is_sorted();
         ShapedLineCursor {
             line: self,
-            unordered_remainder: (!byte_ordered).then(|| self.clone()),
+            unordered_remainder: (!byte_ordered
+                || self
+                    .layout
+                    .bidi_clusters
+                    .as_deref()
+                    .is_some_and(|cs| cs.iter().any(|c| c.rtl)))
+            .then(|| self.clone()),
             byte_index: 0,
             run_index: 0,
             glyph_index: 0,
@@ -112,6 +118,7 @@ impl ShapedLine {
     pub fn with_len(mut self, len: usize) -> Self {
         let layout = self.layout.as_ref();
         self.layout = Arc::new(LineLayout {
+            bidi_clusters: layout.bidi_clusters.clone(),
             font_size: layout.font_size,
             width: layout.width,
             ascent: layout.ascent,
@@ -382,6 +389,10 @@ impl<'a> ShapedLineCursor<'a> {
         self.x_offset = next_x;
         ShapedLine {
             layout: Arc::new(LineLayout {
+                bidi_clusters: self
+                    .line
+                    .layout
+                    .slice_clusters(previous_index..byte_index, previous_x),
                 font_size: self.line.layout.font_size,
                 width: next_x - previous_x,
                 ascent: self.line.layout.ascent,
@@ -1072,6 +1083,7 @@ mod tests {
 
         ShapedLine {
             layout: Arc::new(LineLayout {
+                bidi_clusters: None,
                 font_size: px(16.0),
                 width: px(width),
                 ascent: px(12.0),
@@ -1457,6 +1469,7 @@ mod tests {
         // Successive splits simulate the incremental splitting done during wrap.
         let line = ShapedLine {
             layout: Arc::new(LineLayout {
+                bidi_clusters: None,
                 font_size: px(16.0),
                 width: px(60.0),
                 ascent: px(12.0),
@@ -1676,6 +1689,7 @@ mod tests {
             width += advance;
         }
         line.layout = Arc::new(LineLayout {
+            bidi_clusters: None,
             font_size: layout.font_size,
             width,
             ascent: layout.ascent,
@@ -1703,6 +1717,7 @@ mod tests {
     fn test_cursor_preserves_shaping_metadata_across_runs() {
         let line = ShapedLine {
             layout: Arc::new(LineLayout {
+                bidi_clusters: None,
                 font_size: px(16.0),
                 width: px(50.0),
                 ascent: px(12.0),

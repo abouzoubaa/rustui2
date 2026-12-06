@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve shaped cluster boundaries and direction for mixed-text carets, pointer hits and tab stops in owned Fast and Kit.
+
 - Reproduce the open plain-line bidi caret regression with the original tagged and CoreText controls.
 
 - Route the WGPU and Windows Fast 0.1.20 adapters to byte-identical owned sources in the workspace, external consumer and Windows test fixture.
