@@ -390,3 +390,50 @@ R-OWN-ADAPTERS addresses both the Windows fixture setup failure above and the st
 | Independent review | Request a review of the pushed SHA, address every finding and verify the review receipt. Only the owner may approve a merge. |
 
 The earlier Kit library target failed to compile before executing any test. The calendar keyboard test now compiles and passes with the seven approved conversions. Its expected dates, weekdays and selected value remain intact. [Library test inventory and calendar diff](LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)
+
+#### R-FIX-1f follow-up on the first pushed candidate
+
+- Independent review found that resetting trailing whitespace changed cluster order without changing glyph traversal. The test `reset_trailing_spaces_keep_the_painters_glyph_stream_in_visual_order` compares the complete font, glyph and source-index sequence for each visual cluster. [Finding on 6df129c8](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4817235637)
+- The Linux editor-host test failed for the upstream caret at byte 12. Cosmic's word wrapping drops the blank before the next word. The editor cannot select that logical end unless the row retains the omitted source bytes. Keep the original Linux, Windows and macOS host round trips as the acceptance test. [Linux job](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627902)
+- Source failed its notice freshness check. Verify the packaged notices against a fresh pinned release build and rerun `scripts/verify-release.sh source`. [Source job](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627745)
+- In the first local full check, `metal_texture_upload_updates_retained_scene_pixels` expected `[0, 0, 255, 255]` and read `[255, 0, 0, 255]`. The final-head full check and the original Metal assertion remain mandatory. [Original assertion](https://github.com/abouzoubaa/rustui2/blob/6df129c837ce1a4a25c4be891c8457aaf36d0edc/crates/rustui/tests/rendering_parity.rs#L409)
+
+#### Kit library failures exposed by running the entire target
+
+On the first candidate, the exact-source fixture ran 1,892 library tests. Of those, 1,857 passed and the following 35 failed. Each ID is an open test until its disposition is verified. Run the fixture with selector `::` for the complete suite or pass a full ID to reproduce one test. The PR handoff compares these failures with the starting revision.
+
+- `button::tests::accessibility_role_label_and_disabled_action_surface`
+- `dock::tab_group::tests::an_empty_group_asks_the_renderer_for_its_empty_state`
+- `dock::tab_group::tests::the_renderer_composes_frame_then_tab_bar_then_content`
+- `input::element::tests::a_folded_line_shows_its_placeholder_right_after_the_text_and_unfolds_on_click`
+- `input::element::tests::active_line_follows_the_input_and_its_menu_focus`
+- `input::element::tests::gutter_typography_updates_wrapping_scrollbars_and_pointer_coordinates`
+- `input::element::tests::overview_ruler_marks_follow_a_left_scrollbar`
+- `input::state::tests::test_inline_token_hover_same_offset_replacement_exits_predecessor`
+- `input::state::tests::test_input_does_not_invalidate_cached_parent_during_paint`
+- `input::state::tests::test_scroll_bounce_releases_when_the_end_packet_is_horizontal`
+- `input::state::tests::test_scroll_bounce_stretches_past_the_end_and_springs_back`
+- `link::tests::accessibility_exposes_link_role_label_and_action_surface`
+- `nav_stack::tests::the_outgoing_view_is_dropped_once_its_exit_has_run`
+- `scroll_bounce::tests::list_stretches_only_the_distance_past_either_edge`
+- `scroll_bounce::tests::phaseless_wheel_scrolls_back_right_after_bouncing`
+- `scroll_bounce::tests::trackpad_direction_change_between_frames_does_not_bounce_in_the_middle`
+- `scroll_bounce::tests::trackpad_release_between_frames_does_not_bounce_in_the_middle`
+- `scrollbar::tests::repeated_touch_and_mouse_drags_keep_the_painted_grab_point`
+- `selectable_text::tests::a_press_on_an_element_marked_keep_text_selection_keeps_it`
+- `switch::tests::accessibility_exposes_switch_role_label_and_toggled_state`
+- `tabs::tests::exposes_tab_accessibility_state`
+- `text::inline::retained_layout_tests::the_same_paragraph_rendered_twice_in_a_frame_keeps_one_layout_and_paints_both`
+- `text::inline_flow::tests::frames::a_flow_shown_twice_is_not_laid_out_again`
+- `text::state::tests::reveal_range::a_reveal_that_cannot_be_shown_gives_up`
+- `text::text_view::tests::link_tooltip_shows_on_one_of_two_renderings_of_a_document`
+- `text::text_view::tests::long_press_release_keeps_handles_which_drag_the_selection`
+- `text::text_view::tests::long_press_selects_word_then_drag_extends_selection`
+- `text::text_view::tests::ordered_markdown_list_start_reaches_layout_marker`
+- `text::text_view::tests::table_row_backgrounds_follow_the_frame_corner_radius`
+- `text_selection::tests::redrawing_selectable_text_leaves_its_readers_retained`
+- `toast::tests::bottom_stack_reflow_moves_up_without_an_opposite_direction_jump`
+- `toast::tests::keyed_stack_reflow_moves_from_the_current_visual_position`
+- `toggle::tests::accessibility_exposes_button_role_toggled_state_and_action`
+- `virtual_list::tests::horizontal_visible_range_and_deferred_scroll_are_preserved`
+- `virtual_list::tests::vertical_visible_range_and_deferred_scroll_are_preserved`

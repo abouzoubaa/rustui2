@@ -506,5 +506,18 @@ fn fallback_reflow_and_cold_numbers_count_every_native_shape() {
             window.layout_stats().lines_shaped,
             calls.load(Ordering::Relaxed) as u64
         );
+        for (number, size, expected_calls) in [("5", 17., 1), ("48", 18., 3)] {
+            window.reset_layout_stats();
+            calls.store(0, Ordering::Relaxed);
+            window
+                .text_system()
+                .shape_line(number.into(), gpui::px(size), &[run(number)], None);
+            assert_eq!(
+                calls.load(Ordering::Relaxed),
+                expected_calls,
+                "duplicate probe for {number}"
+            );
+            assert_eq!(window.layout_stats().lines_shaped, expected_calls as u64);
+        }
     });
 }

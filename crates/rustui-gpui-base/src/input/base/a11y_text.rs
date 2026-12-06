@@ -356,6 +356,74 @@ mod tests {
         (p.node.0 as usize, p.character_index)
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn selected_rtl_grapheme_has_logical_accessibility_range_and_visual_bounds() {
+        use crate::input::{Input, InputAccessibility, InputMode, InputState};
+        use gpui::{
+            AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled,
+            TestAppContext, TestDispatcher, Window, div, px,
+        };
+        use std::sync::Arc;
+
+        const TEXT: &str = "🙂AאבגZ";
+        struct Field(Entity<InputState>);
+        impl Render for Field {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .w(px(300.))
+                    .h(px(50.))
+                    .text_size(px(20.))
+                    .child(Input::new(&self.0))
+            }
+        }
+        let mut app = TestAppContext::build_with_text_system(
+            TestDispatcher::new(0),
+            None,
+            Arc::new(gpui_apple::AppleTextSystem::new()),
+        );
+        app.update(crate::init);
+        let (field, cx) = app.add_window_view(|window, cx| {
+            Field(cx.new(|cx| InputState::new(window, cx).default_value(TEXT)))
+        });
+        cx.update(|window, cx| {
+            window.set_a11y_active_for_tests(true);
+            window.draw(cx).clear(cx);
+            let field = field.read(cx).0.clone();
+            field.update(cx, |state, cx| {
+                let bet = TEXT.find('ב').unwrap();
+                let gimel = TEXT.find('ג').unwrap();
+                state.set_selected_range(bet..gimel, cx);
+                state.set_accessibility(InputAccessibility::new(None));
+                let runs = state.accessibility_text_runs(Some(TEXT), window).unwrap();
+                assert_eq!(runs.text(), TEXT);
+                assert_eq!(runs.selection(), Some((3, 4)));
+                let [run] = runs.runs.as_slice() else {
+                    panic!("one single-line AX run")
+                };
+                let (positions, widths) = run.geometry.as_ref().unwrap();
+                let scale = window.scale_factor();
+                let left =
+                    f32::from(state.range_to_bounds(&(gimel..gimel)).unwrap().left()) * scale;
+                let right = f32::from(state.range_to_bounds(&(bet..bet)).unwrap().left()) * scale;
+                assert!(right > left);
+                assert!((run.bounds.unwrap().x0 as f32 + positions[3] - left).abs() < 0.01);
+                assert!((widths[3] - (right - left)).abs() < 0.01);
+
+                // The LTR letter and logical first Hebrew letter are separated
+                // by two unselected Hebrew letters on screen.
+                let spans = super::super::element::TextElement::<InputMode>::layout_range_corners(
+                    &(TEXT.find('A').unwrap()..bet),
+                    state.last_layout.as_ref().unwrap(),
+                )
+                .unwrap();
+                assert_eq!(spans.len(), 2);
+                assert_eq!(spans[0].top_left.y, spans[1].top_left.y);
+                assert!(spans[0].top_right.x < spans[1].top_left.x);
+            });
+        });
+    }
+
     #[test]
     fn a_single_line_is_one_run() {
         let runs = capture("abc", (1, 1));

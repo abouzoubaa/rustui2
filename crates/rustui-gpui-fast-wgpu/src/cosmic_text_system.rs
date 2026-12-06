@@ -746,7 +746,7 @@ impl CosmicTextSystemState {
         font_runs: &[FontRun],
         width: Option<f32>,
         wrap: cosmic_text::Wrap,
-    ) -> Vec<cosmic_text::LayoutLine> {
+    ) -> (bool, Vec<cosmic_text::LayoutLine>) {
         let mut attrs_list = AttrsList::new(&Attrs::new());
         let mut offs = 0;
         for run in font_runs {
@@ -816,7 +816,7 @@ impl CosmicTextSystemState {
             cosmic_text::Hinting::Disabled,
         );
 
-        layout_lines
+        (line.rtl, layout_lines)
     }
 
     fn wrapped_rows(
@@ -826,7 +826,7 @@ impl CosmicTextSystemState {
         font_runs: &[FontRun],
         width: Pixels,
     ) -> Option<Vec<gpui::BackendWrappedRow>> {
-        let rows = self.shape_rows(
+        let (paragraph_rtl, rows) = self.shape_rows(
             text,
             font_size,
             font_runs,
@@ -858,7 +858,34 @@ impl CosmicTextSystemState {
                 return None;
             }
             let mut layout = self.convert_row(text, font_size, font_runs, row);
-            let clusters = layout.bidi_clusters.as_deref()?.to_vec();
+            let mut clusters = layout.bidi_clusters.as_deref()?.to_vec();
+            let painted_end = clusters.iter().map(|c| c.bytes.end).max()?;
+            // WordOrGlyph omits trailing blanks when it wraps. Retain their
+            // logical extent at the paragraph's trailing visual edge (UAX #9 L1).
+            if painted_end < bytes.end
+                && text[painted_end..bytes.end]
+                    .chars()
+                    .all(char::is_whitespace)
+            {
+                let edge = if paragraph_rtl {
+                    clusters.first()?.x
+                } else {
+                    let last = clusters.last()?;
+                    last.x + last.width
+                };
+                let blank = gpui::WrappedGlyphCluster {
+                    bytes: painted_end..bytes.end,
+                    x: edge,
+                    width: Pixels::ZERO,
+                    rtl: paragraph_rtl,
+                };
+                if paragraph_rtl {
+                    clusters.insert(0, blank);
+                } else {
+                    clusters.push(blank);
+                }
+                layout.bidi_clusters = Some(clusters.clone().into());
+            }
             layout.width = clusters.last().map_or(Pixels::ZERO, |c| c.x + c.width);
             result.push(gpui::BackendWrappedRow {
                 layout,
@@ -875,7 +902,7 @@ impl CosmicTextSystemState {
         font_size: Pixels,
         font_runs: &[FontRun],
     ) -> LineLayout {
-        let layout_lines =
+        let (_, layout_lines) =
             self.shape_rows(text, font_size, font_runs, None, cosmic_text::Wrap::None);
         let Some(layout) = layout_lines.first() else {
             return LineLayout {

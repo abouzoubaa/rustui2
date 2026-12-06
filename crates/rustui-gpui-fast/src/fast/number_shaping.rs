@@ -160,10 +160,24 @@ impl NumberShaping {
             return None;
         }
 
-        let layout = put_together(font, shape, bytes, font_id, font_size)?;
+        // A cold one- or two-character line is also a digit or pair probe.
+        // Keep that native layout for validation or fallback.
+        let whole = std::cell::OnceCell::new();
+        let measure = |part: &str, size, runs: &[FontRun]| {
+            if part == text {
+                crate::fast::text::copy_layout(whole.get_or_init(|| shape(part, size, runs)))
+            } else {
+                shape(part, size, runs)
+            }
+        };
+        let Some(layout) = put_together(font, &measure, bytes, font_id, font_size) else {
+            return whole.into_inner();
+        };
         font.lines += 1;
         if font.checked < CHECKED_FIRST || font.lines.is_multiple_of(CHECKED_EVERY) {
-            let shaped = shape(text, font_size, runs);
+            let shaped = whole
+                .into_inner()
+                .unwrap_or_else(|| shape(text, font_size, runs));
             if !agree(&layout, &shaped) {
                 log::debug!(
                     "numbers in font {font_id:?} at {font_size:?} are left to the platform: \

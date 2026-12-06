@@ -2020,7 +2020,11 @@ The exact-source fixture links the owned Kit source into an isolated workspace m
 Run the guarded selection from the repository root with pinned Cargo 1.100.1. Use a fresh fixture directory and seed the registry cache with the Kit lock’s indoc and hdrhistogram archives. The runner verifies both SHA-256 digests.
 
 ```sh
-python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py   "$EVIDENCE/kit" gpui-base text::inline::range_highlight_tests::   text::inline::row_selection_tests:: wrapped_whole_leaf_carets_keep_their_line   wrapped_mixed_leaf_carets_keep_their_line calendar_keyboard_moves_pages_and_selects
+python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tests.py \
+  "$EVIDENCE/kit" gpui-base text::inline::range_highlight_tests:: \
+  text::inline::row_selection_tests:: wrapped_whole_leaf_carets_keep_their_line \
+  wrapped_mixed_leaf_carets_keep_their_line calendar_keyboard_moves_pages_and_selects \
+  selected_rtl_grapheme_has_logical_accessibility_range_and_visual_bounds --integrations
 ```
 
 | Additive Fast method | Consumer and compatibility |
@@ -2030,3 +2034,9 @@ python3 scripts/rustui_native.py -- python3 docs/stage-r/latest/r-fix-1f/kit-tes
 | `WrappedLineLayout::row_width(&self, row: usize) -> Pixels` | Truncation measures the actual final visible row, including its reordered glyphs. |
 
 These inherent methods preserve existing caller signatures and carry no new trait obligations. The two [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) comparisons display unscaled crops from v0.6.0, foundation and this candidate. Each candidate full surface differs from foundation in 38,632 pixels. The owner retains the final visual decision. The exact-head CI, suite and release results are tracked in the [PR receipt](https://github.com/abouzoubaa/rustui2/pull/23).
+
+The first pushed candidate selected all 10 focused Kit library tests, including the original calendar keyboard test. Its five previously excluded integration binaries also selected and passed 17 tests. The [inventory](r-fix-1f/kit-inventory.md) gives every integration ID. The owner-approved calendar diff above remains the full calendar change. The Linux host caret control exposed a soft-wrap blank that Cosmic omits from its glyph output. Retain that source range at the paragraph's visual trailing edge. The follow-up native painter control checks cluster order and preserves the native ordering of glyphs within a cluster. [Linux caret failure](https://github.com/abouzoubaa/rustui2/actions/runs/47661435942/job/146119627902) · [Painter review](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4817235637)
+
+The pinned release build observed 439 packages and collected their notices with zero unresolved gaps. Regeneration updates the lock binding, the two changed GPUI manifests and the RustUI package’s existing font notice. The shipped graph adds a direct Fast edge to unicode-bidi 0.3.18, which was already locked and observed in the release binary. The isolated Kit fixture adds three test-only package identities and preserves every shipped package identity.
+
+CoreText reproduced the painter finding on the row `A\u{202e}abc `. The painters visited source bytes 0, 7, 6, 5, 4 while the visual clusters required 0, 6, 5, 4, 7. Rows now group glyphs by visual cluster with a stable sort, preserving the original glyph sequence inside each cluster. The independent counter also checks cold one- and two-character numbers, which can reuse their native digit or pair probe for validation.

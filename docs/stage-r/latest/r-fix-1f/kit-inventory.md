@@ -1,6 +1,6 @@
 # Previously unselected Kit Base library tests
 
-The production workspace consumed Kit as a dependency. Its package library test harness did not compile. This inventory lists the 1,891 pre-existing libtest IDs from that harness on macOS with Fast and test support. Some source modules also run under separate RustUI integration targets. The R-FIX-1f selection-paint test brings the new harness to 1,892 IDs. The list records discovery independently of pass/fail results.
+The production workspace consumed Kit as a dependency. Its package library test harness did not compile. This inventory lists the 1,891 pre-existing libtest IDs from that harness on macOS with Fast and test support. Some source modules also run under separate RustUI integration targets. The two R-FIX-1f regressions cover native selection paint and AccessKit range geometry. The list records discovery independently of pass/fail results.
 
 <details><summary>a11y_disabled (2)</summary>
 
@@ -2368,3 +2368,49 @@ virtual_list::tests::visible_range_starts_at_the_first_item_crossing_the_viewpor
 ```
 
 </details>
+
+## Integration targets
+
+The excluded package also declares five independent integration binaries. All 17 IDs passed on the first pushed candidate. Use `--integrations` to select them alongside the library filters.
+
+### block_surface
+
+```text
+a_registered_marker_draws_its_blockquote_in_a_panel
+a_selection_copies_as_text_across_and_inside
+a_source_copy_quotes_the_selection_under_the_marker
+a_select_all_copies_the_source_verbatim
+highlights_and_source_positions_go_inside_and_across_the_edges
+a_reveal_reaches_a_line_inside_a_surface
+a_reveal_shows_a_custom_block_inside_a_surface_and_settles
+a_surface_measures_as_its_blocks_and_its_container
+a_surface_wraps_to_the_view_and_remeasures_at_a_new_width
+a_stream_builds_what_a_whole_parse_does
+```
+
+### element_ext
+
+```text
+prepaint_callback_observes_the_parent_bounds
+```
+
+### html_paragraph_ids
+
+```text
+html_paragraphs_paint_their_own_text
+```
+
+### selection_focus
+
+```text
+disabling_focused_toggle_preserves_tab_exit
+disabling_focused_checkbox_preserves_tab_exit
+disabling_focused_radio_preserves_tab_exit
+disabling_focused_switch_preserves_tab_exit
+```
+
+### text_host
+
+```text
+external_host_uses_local_rendering_services
+```

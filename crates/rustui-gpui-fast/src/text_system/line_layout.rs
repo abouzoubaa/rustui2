@@ -244,6 +244,21 @@ impl BackendWrappedRow {
     }
 
     fn index_for_x(&self, x: Pixels, closest: bool) -> Result<usize, usize> {
+        // A wrapped shaper may suppress trailing blanks. Their zero-width
+        // caret remains reachable from the outside of the row. Glyph hits
+        // inside the row continue to use the positive-advance clusters.
+        if closest {
+            for (edge, left) in [(self.clusters.first(), true), (self.clusters.last(), false)] {
+                if let Some(c) = edge
+                    && c.width == Pixels::ZERO
+                    && c.bytes.end == self.bytes.end
+                    && c.rtl == left
+                    && if left { x <= c.x } else { x >= c.x }
+                {
+                    return Err(self.bytes.end);
+                }
+            }
+        }
         let Some((cluster, inside)) = cluster_at_x(&self.clusters, x, VisualSide::Right) else {
             return Err(self.bytes.start);
         };
@@ -635,8 +650,8 @@ impl LineLayout {
         // Cosmic resolve a natural base direction from the paragraph.
         let base_rtl = !cfg!(target_os = "windows")
             && unicode_bidi::get_base_direction(text) == unicode_bidi::Direction::Rtl;
-        let mut shifts = Vec::with_capacity(clusters.len());
-        for row in &mut rows {
+        let mut placements = Vec::with_capacity(clusters.len());
+        for (row_index, row) in rows.iter_mut().enumerate() {
             // UAX #9 L1 resets trailing whitespace and isolate controls at a
             // soft break. Other clusters retain their native visual ordering.
             use unicode_bidi::BidiClass::*;
@@ -668,38 +683,48 @@ impl LineLayout {
                     }
                 });
             }
-            for c in &mut row.clusters {
+            for (cluster_index, c) in row.clusters.iter_mut().enumerate() {
                 if c.bytes.start >= trailing {
                     c.rtl = base_rtl;
                 }
-                shifts.push((c.bytes.clone(), row.layout.width - c.x));
+                placements.push((
+                    c.bytes.clone(),
+                    (row_index, cluster_index),
+                    row.layout.width - c.x,
+                ));
                 c.x = row.layout.width;
                 row.layout.width += c.width;
             }
             row.layout.bidi_clusters = Some(row.clusters.clone().into());
         }
 
-        shifts.sort_unstable_by_key(|(range, _)| range.start);
+        // Iterate glyphs in native order first, to retain mark order and face
+        // substitutions within a cluster. L1 can move a trailing space across
+        // an entire run. Both decoration painters consume the visual stream.
+        placements.sort_unstable_by_key(|(bytes, _, _)| bytes.start);
+        let mut glyphs = Vec::with_capacity(placements.len());
         for run in &self.runs {
             for glyph in &run.glyphs {
-                let i = shifts.partition_point(|(range, _)| range.end <= glyph.index);
-                let (_, shift) = shifts.get(i)?;
-                let row = &mut rows[row_for(glyph.index)];
-                if row
-                    .layout
-                    .runs
-                    .last()
-                    .is_none_or(|r| r.font_id != run.font_id)
-                {
-                    row.layout.runs.push(ShapedRun {
-                        font_id: run.font_id,
-                        glyphs: Vec::new(),
-                    });
+                let i = placements.partition_point(|(bytes, _, _)| bytes.end <= glyph.index);
+                let (bytes, order, shift) = placements.get(i)?;
+                if !bytes.contains(&glyph.index) {
+                    return None;
                 }
-                let mut glyph = glyph.clone();
-                glyph.position.x += *shift;
-                row.layout.runs.last_mut().unwrap().glyphs.push(glyph);
+                glyphs.push((*order, run.font_id, glyph, *shift));
             }
+        }
+        glyphs.sort_by_key(|(order, _, _, _)| *order);
+        for ((row_index, _), font_id, glyph, shift) in glyphs {
+            let runs = &mut rows[row_index].layout.runs;
+            if runs.last().is_none_or(|run| run.font_id != font_id) {
+                runs.push(ShapedRun {
+                    font_id,
+                    glyphs: Vec::new(),
+                });
+            }
+            let mut glyph = glyph.clone();
+            glyph.position.x += shift;
+            runs.last_mut().unwrap().glyphs.push(glyph);
         }
         Some(rows)
     }

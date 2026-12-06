@@ -22,6 +22,17 @@ def inline(value):
     return json.dumps(value)
 
 
+def build_inputs():
+    paths = [Path(__file__), ROOT / "Cargo.toml", ROOT / "Cargo.lock",
+             ROOT / "crates/rustui-gpui-base/Cargo.lock", ROOT / "scripts/stage_work_budget_fixture.py"]
+    for group in ("apps", "crates"):
+        paths.extend(sorted((ROOT / group).glob("*/Cargo.toml")))
+    h = hashlib.sha256()
+    for path in paths:
+        h.update(path.read_bytes())
+    return h.hexdigest()
+
+
 def prepare(dest, package):
     dest.mkdir()
     stage(ROOT, dest)
@@ -48,7 +59,8 @@ def prepare(dest, package):
     member = dest / "crates" / (package + "-unit-tests")
     member.mkdir()
     owned = ROOT / "crates" / ("rustui-" + package)
-    (member / "src").symlink_to(owned / "src", target_is_directory=True)
+    for folder in ["src", "tests"]:
+        (member / folder).symlink_to(owned / folder, target_is_directory=True)
     manifest = tomllib.loads((owned / "Cargo.toml").read_text())
     features = ["gpui-fast", "test-support"]
     lines = ['[package]', f'name = "{member.name}"', 'version = "0.1.0"', 'edition = "2024"',
@@ -69,10 +81,11 @@ def prepare(dest, package):
             if spec.pop("optional", False) and name not in selected:
                 continue
             if name == "gpui-fast":
-                spec.setdefault("features", []).extend(manifest["dev-dependencies"]["gpui-fast"]["features"])
+                spec["features"] = sorted(set(spec.get("features", []))
+                                          | set(manifest["dev-dependencies"]["gpui-fast"]["features"]))
             lines.append(f"{name} = {inline(spec)}")
     lines.extend(["[dev-dependencies]", f'indoc = {{path = "../../{archive_name}"}}'])
-    lines.append('gpui_fast_platform = {package = "gpui-fast-platform", path = "../rustui-gpui-fast-platform", features = ["font-kit", "runtime_shaders", "bench-support", "wayland", "x11", "multithreaded"]}')
+    lines.append(f'gpui_fast_platform = {inline(manifest["dev-dependencies"]["gpui-fast-platform"])}')
     for cfg, target in manifest["target"].items():
         if deps := target.get("dev-dependencies"):
             lines.append(f'[target.{json.dumps(cfg)}.dev-dependencies]')
@@ -84,10 +97,15 @@ def prepare(dest, package):
     subprocess.run(CARGO + ["update", "-p", "gpui-base", "--offline"], cwd=dest, check=True)
 
 
-def run(dest, package, selectors):
+def run(dest, package, selectors, integrations):
     os.environ.setdefault("CARGO_TARGET_DIR", str(Path.home() / ".cache/rustui-target"))
     if not dest.exists():
         prepare(dest, package)
+        (dest / "kit-inputs.sha256").write_text(build_inputs())
+    member = dest / "crates" / (package + "-unit-tests")
+    if ((member / "src").resolve() != ROOT / "crates" / ("rustui-" + package) / "src"
+            or (dest / "kit-inputs.sha256").read_text() != build_inputs()):
+        raise ValueError("Fixture inputs changed. Use a fresh fixture directory.")
     build = subprocess.run(CARGO + ["test", "-p", package + "-unit-tests", "--lib", "--no-run",
                                     "--locked", "--offline", "--message-format=json-render-diagnostics"],
                            cwd=dest, stdout=subprocess.PIPE, text=True, check=True)
@@ -102,11 +120,31 @@ def run(dest, package, selectors):
         print("\n".join(selected), flush=True)
         subprocess.run([binary, selector, "--test-threads=1", "--nocapture"], cwd=dest, check=True)
 
+    if integrations:
+        manifest = tomllib.loads((ROOT / "crates" / ("rustui-" + package) / "Cargo.toml").read_text())
+        targets = [target["name"] for target in manifest["test"]]
+        args = [arg for target in targets for arg in ("--test", target)]
+        tests = subprocess.run(CARGO + ["test", "-p", member.name, *args, "--locked", "--offline",
+                                       "--no-run", "--message-format=json-render-diagnostics"],
+                               cwd=dest, check=True, text=True, stdout=subprocess.PIPE)
+        binaries = {a["target"]["name"]: a["executable"] for line in tests.stdout.splitlines()
+                    if (a := json.loads(line)).get("executable")}
+        if set(binaries) != set(targets):
+            raise ValueError(f"expected {targets}, built {sorted(binaries)}")
+        for target in targets:
+            binary = binaries[target]
+            listed = subprocess.check_output([binary, "--list"], cwd=dest, text=True)
+            if not any(s.endswith(": test") for s in listed.splitlines()):
+                raise ValueError(f"no test IDs in {target}")
+            print(listed, flush=True)
+            subprocess.run([binary, "--test-threads=1"], cwd=dest, check=True)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("package", choices=["gpui-base"])
     parser.add_argument("filters", nargs="+")
+    parser.add_argument("--integrations", action="store_true")
     args = parser.parse_args()
-    run(args.fixture.resolve(), args.package, args.filters)
+    run(args.fixture.resolve(), args.package, args.filters, args.integrations)

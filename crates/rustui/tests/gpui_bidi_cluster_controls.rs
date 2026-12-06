@@ -830,3 +830,51 @@ fn shimmer_overlay_uses_the_glyph_bounds_of_every_mixed_row() {
         assert!(lit[bounds] > *n, "missing overlay at {bounds}");
     }
 }
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[test]
+fn reset_trailing_spaces_keep_the_painters_glyph_stream_in_visual_order() {
+    let system = WindowTextSystem::new(Arc::new(TextSystem::new(native_fonts())));
+    let text = "A\u{202e}abc def ghi jkl mno pqr stu vwx\u{202c}Z";
+    let run = TextRun {
+        len: text.len(),
+        font: font("Noto Sans Hebrew"),
+        ..Default::default()
+    };
+    let lines = system
+        .shape_text(text.into(), px(20.), &[run], Some(px(61.)), None)
+        .unwrap();
+    let rows = lines[0].backend_rows.as_ref().unwrap();
+    let paragraph = &lines[0].unwrapped_layout;
+    let mut embedded_word_ends = 0;
+    for row in rows {
+        if text[row.bytes.clone()].ends_with(' ') && row.clusters.iter().any(|c| c.rtl) {
+            embedded_word_ends += 1;
+        }
+        let mut expected = Vec::new();
+        for cluster in &row.clusters {
+            for run in &paragraph.runs {
+                for glyph in run
+                    .glyphs
+                    .iter()
+                    .filter(|g| cluster.bytes.contains(&g.index))
+                {
+                    expected.push((run.font_id, glyph.id, glyph.index));
+                }
+            }
+        }
+        let actual: Vec<_> = row
+            .layout
+            .runs
+            .iter()
+            .flat_map(|run| run.glyphs.iter().map(move |g| (run.font_id, g.id, g.index)))
+            .collect();
+        assert_eq!(
+            actual,
+            expected,
+            "paint order for {:?}",
+            &text[row.bytes.clone()]
+        );
+    }
+    assert!(embedded_word_ends >= 2);
+}
