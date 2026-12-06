@@ -6,6 +6,8 @@
 
 **Stage R preparation is next.** Build the upstream-to-spec pipeline first. Then proceed in order through R-DOC (the shared document model), R-SYNTAX (revision-aware parsing and highlighting), and R-RENDER (frame buffer reuse). The [Stage R backlog](stage-r/R-BACKLOG.md) gives the scope and acceptance criteria for each ticket.
 
+The Stage R CI split awaits equivalent native coverage for plain mixed-direction text and the private owned-crate tests. [R-TOOLS-6 checkpoint](stage-r/latest/LEDGER.md#r-tools-6-ci-equivalence)
+
 ## Stages and releases
 
 - A — finish Phase 1 (items 10, 11a stash review, 11b native popups assessment) → 0.2.0

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a plain mixed-direction caret and hit-test regression and a pinned native CI equivalence fixture.
+
 - Audit historical CI assertions against live native tests and document the proposed CI job split.
 
 - Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.

@@ -1616,3 +1616,9 @@ The [assertion crosswalk](R-TOOLS-5-CI-COVERAGE.md) accounts for 34 distinct com
 The historical source block took 702 s on PR #18 and 628 s on PR #19. Both are completed Jobs API measurements. The proposed job split keeps the tagged fixture flags, replay, controls and cache cleanup together. It requires owner approval for job and branch-protection policy and for the remaining live coverage gaps. The running workflow continues to use the existing source job.
 
 The raw local and CI evidence is under `target/r-tools-5/` on the trial host. Keep the original R-TOOLS-3 and R-TOOLS-4 handoffs and the frozen reference at revision `094409e61bf946cbe335c37268ab16a8a6214b24`. The draft PR carries its exact-head receipt and evidence index. The [outstanding product gates](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) still apply, including all 14 absolute P3b limits, the presented text-plus-caret gate and GPU/energy parity.
+
+### R-TOOLS-6 CI equivalence
+
+The existing source job continues to run the historical checks. The direct mixed-direction test exposes a Fast caret and hit-testing regression. The private owned-crate fixture retains the shipped package versions and reports its test-only build differences. [Selectors, results, and proposed job boundary](R-TOOLS-6-CI-EQUIVALENCE.md)
+
+Keep all 14 P3b ceilings, the live presented text-plus-caret latency check, and GPU/energy parity under their existing gates. Experimental compiler trials are deferred. The raw evidence directory is `target/r-tools-6/`. The draft PR handoff carries the exact head, one-shot CI receipt, review state and reference verification.
