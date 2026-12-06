@@ -1,5 +1,16 @@
 # Foundation known failures
 
+### R-FIX-1c inherited full macOS release blockers
+
+Each row blocks final release. The owner authorized a matched comparison specifically for integrating the adapter ownership PR into foundation.
+
+| Proposed ticket | Blocker | First failure |
+| --- | --- | --- |
+| R-AX-FOCUS | The foreground native window and floating panel both expose the window as the focused accessibility element instead of the named text input. | [Native focus assertion](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/scripts/native-release/focused-element.swift#L47) |
+| R-FMT-WORKSPACE | The full pinned workspace formatter reports differences in 21 files. | [First formatting difference](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-base/src/alert_dialog.rs#L1) |
+| R-APPLE-CLIP-FIXTURE | The Apple layers test module references a rounded-clip fixture that the formatter cannot load. | [Missing module](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs#L31) |
+
+
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## R-PERF-3 log append
