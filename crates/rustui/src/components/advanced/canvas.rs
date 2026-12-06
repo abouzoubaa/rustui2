@@ -3,8 +3,8 @@
 use std::{cell::Cell, error::Error, fmt, rc::Rc};
 
 use gpui::{
-    AnyElement, Bounds, ContentMask, Hsla, IntoElement as _, PaintQuad, Path, Pixels, Styled as _,
-    canvas, point, px, quad, size,
+    AnyElement, Bounds, ContentMask, Hsla, IntoElement as _, PaintQuad, Path, PathBuilder, Pixels,
+    Styled as _, canvas, point, px, quad, size,
 };
 
 use crate::view::{EmptyView, RenderContext, View};
@@ -241,7 +241,7 @@ impl View for CanvasView {
 
 enum PreparedCommand {
     Quad(PaintQuad),
-    Path(Path<Pixels>, Hsla),
+    Path(Path, Hsla),
 }
 
 fn prepare(
@@ -292,15 +292,9 @@ fn prepare(
                 ]) {
                     return Err(CanvasError::NativeBounds);
                 }
-                let mut path = Path::new(a);
-                path.push_triangle(
-                    (a, b, c),
-                    (point(0.0, 1.0), point(0.0, 1.0), point(0.0, 1.0)),
-                );
-                path.push_triangle(
-                    (c, b, d),
-                    (point(0.0, 1.0), point(0.0, 1.0), point(0.0, 1.0)),
-                );
+                let mut builder = PathBuilder::fill();
+                builder.add_polygon(&[a, b, d, c], true);
+                let path = builder.build().map_err(|_| CanvasError::NativeBounds)?;
                 prepared.push(PreparedCommand::Path(path, *color));
             }
         }
@@ -498,7 +492,22 @@ mod tests {
         let prepared = prepare(&scene, bounds).unwrap();
         assert_eq!(prepared.len(), 2);
         assert!(matches!(&prepared[0], PreparedCommand::Quad(_)));
-        assert!(matches!(&prepared[1], PreparedCommand::Path(path, _) if path.vertices.len() == 6));
+        let PreparedCommand::Path(path, _) = &prepared[1] else {
+            panic!("the diagonal must produce a native path");
+        };
+        // Fast 0.1.20 stores closed contours. Compare the complete contour to
+        // the four independently computed corners of this two-pixel stroke.
+        let n = std::f32::consts::FRAC_1_SQRT_2;
+        let mut expected = PathBuilder::fill();
+        expected.move_to(point(px(100. - n), px(200. + n)));
+        expected.line_to(point(px(100. + n), px(200. - n)));
+        expected.line_to(point(px(110. + n), px(210. - n)));
+        expected.line_to(point(px(110. - n), px(210. + n)));
+        expected.close();
+        assert_eq!(
+            format!("{path:?}"),
+            format!("{:?}", expected.build().unwrap())
+        );
         let invalid_origin = Bounds {
             origin: point(px(f32::MAX), px(0.0)),
             size: size(px(10.0), px(10.0)),

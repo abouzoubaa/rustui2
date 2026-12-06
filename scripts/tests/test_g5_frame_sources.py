@@ -15,9 +15,7 @@ class FrameSourceTests(unittest.TestCase):
         mac = (ROOT / 'crates/rustui-gpui-fast-macos/src/fast/frame_pacing.rs').read_text()
         apple = (ROOT / 'crates/rustui-gpui-fast-apple/src/fast/frame_pacing.rs').read_text()
         core = (ROOT / 'crates/rustui-gpui-fast/src/fast/frame_pacing.rs').read_text()
-        selector_start = mac.rfind('#[derive(', 0, mac.index('pub(crate) enum Choice'))
-        selector = mac[selector_start:mac.index('pub(crate) fn choose')]
-        selector += mac[mac.index('#[cfg(test)]'):mac.index('pub(crate) struct LegacyFrames')]
+        selector = mac
         gate = 'use std::sync::atomic::{AtomicU64, Ordering};\n'
         gate += apple[apple.index('#[derive(Default)]'):apple.index('pub(crate) struct State')]
         gate += apple[apple.index('#[cfg(test)]'):]
@@ -31,8 +29,8 @@ class FrameSourceTests(unittest.TestCase):
         fallback = (selector + switches +
                     '\n#[test] #[ignore] fn force_shipping_legacy(){'
                     'assert!(fast_force_legacy_link());'
-                    'assert_eq!(select(27,true,true,fast_view_link_requested(),fast_force_legacy_link()),Choice::Legacy);'
-                    'assert_eq!(select(13,true,true,false,false),Choice::Legacy);}')
+                    'assert!(!use_view_link(true,true,fast_force_legacy_link()));'
+                    'assert!(!use_view_link(false,true,false));}')
         with tempfile.TemporaryDirectory(prefix='rustui-g5-sources-') as directory:
             folder = Path(directory)
             for name, source in [('selector', selector), ('handoff', gate), ('switches', switches), ('fallback', fallback)]:

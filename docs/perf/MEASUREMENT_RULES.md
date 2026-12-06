@@ -34,6 +34,12 @@ Report two measurements per key. Immediate covers input dispatch through the fir
 
 Run the allocation and P3a validity check on the separate counting build. Require per-key work-count parity, correct final text and scene for each batch, stable allocator-request counts and bytes across batches, and no more than 2 MB live Rust heap growth over ten batches. Compare full process runtime with fresh-context typing for the same number of measured keys. The warm harness target is at least 3×. See [the warm-batch guide](P4-3a-warm-bench.md) for commands.
 
+### NEUTRAL-OR-BETTER acceptance for five matched pairs
+
+Keep the original verdict and every raw arm. Add **NEUTRAL-OR-BETTER** alongside the verdict only when both binaries qualify their identical-binary A/A controls and every one of the five matched pairs is at or below +3% on both CPU and wall p10. Evaluate the unrounded changes. A missing pair, failed control, qualified REGRESSION or any reading above +3% precludes this label. A median cannot qualify a workload. Absolute P3b limits, work budgets and input-to-present gates still apply independently.
+
+For the R-PERF-3 headless log comparison, score the original `headless log 2000` workload. Compare median batch process CPU per append and nearest-rank wall p10 in five alternating pairs after both executables qualify A/A. A failed control leaves the row PENDING. The original absolute log limits and independent 141-frame Metal full-redraw oracle each have their own result. [Evidence](../stage-r/latest/log-perf/MEASUREMENTS.md)
+
 ### Local P3b timing budgets
 
 Run `scripts/check.sh --perf` for the timing gate. The normal check and source CI retain the deterministic [P3a work-count budgets](P3a-budgets.md). P3b is local because shared CI machines have variable timing. It measures application CPU work and wall time in a headless fixture.
@@ -73,6 +79,10 @@ CPU time and instruction spreads narrowed in these two controls. Energy spread i
 
 
 PX-1's observer proof necessarily compares `RUSTUI_FRAME_PROFILE=0` versus `1`, with `RUSTUI_FRAME_LOG=buffered` in both arms. That required phase-flag comparison is separate from the general candidate rule of keeping logging flags identical. Apply the owner verdict thresholds to its process-CPU changes as well as reporting the explicit 5% observer limit.
+
+## R-LATEST display observer qualification
+
+On the single 120 Hz reference display, match each on-screen Metal drawable to an observed display timestamp within 1 ms. Identify gaps from the display stream alone. An interval longer than 1.5 nominal periods qualifies as a gap only when the median of the three intervals on **each** side agrees with the nominal period within 1 ms. Only unmatched timestamps inside those intervals are unobserved. Require unobserved frames ≤0.5% of shown frames, full window coverage, every submitted drawable callback and enabled layer sync at submission and callback. Any observed violation fails. A combined rendering and scheduling result cannot close an individual ledger item. Within a gap, a presentation must also fall within 1 ms of a missing nominal refresh edge anchored to the preceding observed callback. An off-phase presentation inside a gap fails. A disabled layer at any recorded submission or delivered callback, including warmup, fails.
 
 ## Verdict per scene
 

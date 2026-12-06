@@ -1,0 +1,1866 @@
+{
+  "tag": {
+    "calendar": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 10.8,
+          "draw_bookkeeping": 11.361,
+          "request_layout": 58.462,
+          "compute_layout": 0.445,
+          "prepaint": 26.836,
+          "paint": 36.993,
+          "calendar_grid": 36.643,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.448,
+          "item_style": 23.955,
+          "observer": 2.686
+        },
+        "work": {
+          "frames": 1,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 178,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 14.397,
+          "draw_bookkeeping": 17.071,
+          "request_layout": 88.245,
+          "compute_layout": 0.671,
+          "prepaint": 40.561,
+          "paint": 56.835,
+          "calendar_grid": 55.001,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.708,
+          "item_style": 35.859,
+          "observer": 4.066
+        },
+        "work": {
+          "frames": 1.5,
+          "notifications": 2,
+          "views": 1.5,
+          "layout_nodes": 177,
+          "prepaints": 267,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1.5,
+          "cells": 69,
+          "same_month_count": 1.5,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 17.932,
+          "draw_bookkeeping": 22.599,
+          "request_layout": 118.364,
+          "compute_layout": 0.899,
+          "prepaint": 54.284,
+          "paint": 76.166,
+          "calendar_grid": 72.967,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.974,
+          "item_style": 47.58,
+          "observer": 5.424
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 10.889,
+          "draw_bookkeeping": 11.63,
+          "request_layout": 58.529,
+          "compute_layout": 0.449,
+          "prepaint": 27.369,
+          "paint": 37.564,
+          "calendar_grid": 36.791,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.494,
+          "item_style": 24.026,
+          "observer": 2.67
+        },
+        "work": {
+          "frames": 1,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 178,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 17.966,
+          "draw_bookkeeping": 22.693,
+          "request_layout": 117.625,
+          "compute_layout": 0.893,
+          "prepaint": 53.755,
+          "paint": 76.615,
+          "calendar_grid": 73.605,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.915,
+          "item_style": 47.875,
+          "observer": 5.486
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.581,
+          "draw_bookkeeping": 12.085,
+          "request_layout": 62.412,
+          "compute_layout": 0.437,
+          "prepaint": 28.618,
+          "paint": 39.914,
+          "calendar_grid": 42.626,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.474,
+          "item_style": 28.03,
+          "observer": 2.876
+        },
+        "work": {
+          "frames": 1,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 133,
+          "prepaints": 200,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 53,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 15.652,
+          "draw_bookkeeping": 18.15,
+          "request_layout": 93.823,
+          "compute_layout": 0.662,
+          "prepaint": 43.037,
+          "paint": 61.296,
+          "calendar_grid": 63.772,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.72,
+          "item_style": 41.706,
+          "observer": 4.352
+        },
+        "work": {
+          "frames": 1.5,
+          "notifications": 2,
+          "views": 1.5,
+          "layout_nodes": 199.5,
+          "prepaints": 300,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1.5,
+          "cells": 79.5,
+          "same_month_count": 1.5,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 20.05,
+          "draw_bookkeeping": 24.387,
+          "request_layout": 125.074,
+          "compute_layout": 0.884,
+          "prepaint": 57.234,
+          "paint": 82.722,
+          "calendar_grid": 85.2,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.961,
+          "item_style": 55.494,
+          "observer": 5.793
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.683,
+          "draw_bookkeeping": 12.083,
+          "request_layout": 62.745,
+          "compute_layout": 0.443,
+          "prepaint": 28.711,
+          "paint": 40.436,
+          "calendar_grid": 42.673,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.478,
+          "item_style": 27.842,
+          "observer": 2.943
+        },
+        "work": {
+          "frames": 1,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 133,
+          "prepaints": 200,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 53,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 19.292,
+          "draw_bookkeeping": 24.044,
+          "request_layout": 125.06,
+          "compute_layout": 0.884,
+          "prepaint": 57.585,
+          "paint": 82.111,
+          "calendar_grid": 84.59,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.968,
+          "item_style": 55.458,
+          "observer": 5.798
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 17.018,
+          "draw_bookkeeping": 36.678,
+          "request_layout": 116.945,
+          "compute_layout": 77.182,
+          "prepaint": 48.804,
+          "paint": 71.862,
+          "calendar_grid": 60.732,
+          "line_cache": 0.396,
+          "coretext": 0.0,
+          "date_slots": 0.803,
+          "item_style": 39.598,
+          "observer": 5.123
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 206,
+          "prepaints": 312,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 78,
+          "same_month_count": 2,
+          "dirty_at_solve": 73,
+          "new_nodes": 56,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 17.411,
+          "draw_bookkeeping": 35.533,
+          "request_layout": 123.912,
+          "compute_layout": 84.304,
+          "prepaint": 51.947,
+          "paint": 77.271,
+          "calendar_grid": 66.189,
+          "line_cache": 0.921,
+          "coretext": 0.0,
+          "date_slots": 0.86,
+          "item_style": 43.369,
+          "observer": 5.362
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 221,
+          "prepaints": 334,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 2.5,
+          "native": 0,
+          "grids": 2,
+          "cells": 85,
+          "same_month_count": 2,
+          "dirty_at_solve": 80.5,
+          "new_nodes": 63.5,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 17.804,
+          "draw_bookkeeping": 34.389,
+          "request_layout": 130.88,
+          "compute_layout": 91.426,
+          "prepaint": 55.091,
+          "paint": 82.68,
+          "calendar_grid": 71.647,
+          "line_cache": 1.446,
+          "coretext": 0.0,
+          "date_slots": 0.917,
+          "item_style": 47.141,
+          "observer": 5.601
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 4,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 71,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 18.803,
+          "draw_bookkeeping": 42.239,
+          "request_layout": 132.754,
+          "compute_layout": 91.383,
+          "prepaint": 54.38,
+          "paint": 82.027,
+          "calendar_grid": 74.365,
+          "line_cache": 0.405,
+          "coretext": 0.0,
+          "date_slots": 0.909,
+          "item_style": 47.728,
+          "observer": 5.717
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 70,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 19.322,
+          "draw_bookkeeping": 41.371,
+          "request_layout": 139.764,
+          "compute_layout": 98.557,
+          "prepaint": 57.255,
+          "paint": 86.801,
+          "calendar_grid": 80.189,
+          "line_cache": 0.417,
+          "coretext": 0.0,
+          "date_slots": 0.965,
+          "item_style": 51.412,
+          "observer": 5.942
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 251,
+          "prepaints": 378,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 99,
+          "same_month_count": 2,
+          "dirty_at_solve": 95.5,
+          "new_nodes": 77.5,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 19.84,
+          "draw_bookkeeping": 40.504,
+          "request_layout": 146.774,
+          "compute_layout": 105.732,
+          "prepaint": 60.13,
+          "paint": 91.574,
+          "calendar_grid": 86.013,
+          "line_cache": 0.429,
+          "coretext": 0.0,
+          "date_slots": 1.021,
+          "item_style": 55.095,
+          "observer": 6.167
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 103,
+          "new_nodes": 85,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    }
+  },
+  "before": {
+    "calendar": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 17.34,
+          "draw_bookkeeping": 40.144,
+          "request_layout": 121.423,
+          "compute_layout": 80.793,
+          "prepaint": 50.711,
+          "paint": 78.513,
+          "calendar_grid": 55.927,
+          "line_cache": 0.532,
+          "coretext": 0.0,
+          "date_slots": 1.245,
+          "item_style": 33.109,
+          "observer": 5.205
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 206,
+          "prepaints": 312,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 78,
+          "same_month_count": 2,
+          "dirty_at_solve": 73,
+          "new_nodes": 56,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 17.968,
+          "draw_bookkeeping": 30.702,
+          "request_layout": 120.628,
+          "compute_layout": 44.547,
+          "prepaint": 53.118,
+          "paint": 80.927,
+          "calendar_grid": 60.58,
+          "line_cache": 0.602,
+          "coretext": 0.0,
+          "date_slots": 1.317,
+          "item_style": 36.271,
+          "observer": 5.313
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 221,
+          "prepaints": 334,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1.25,
+          "native": 0,
+          "grids": 2,
+          "cells": 85,
+          "same_month_count": 2,
+          "dirty_at_solve": 40.25,
+          "new_nodes": 31.75,
+          "child_writes": 2.5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 17.03,
+          "draw_bookkeeping": 21.337,
+          "request_layout": 107.255,
+          "compute_layout": 0.904,
+          "prepaint": 49.679,
+          "paint": 72.512,
+          "calendar_grid": 55.758,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 1.228,
+          "item_style": 33.314,
+          "observer": 4.814
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 206,
+          "prepaints": 312,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 78,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 18.718,
+          "draw_bookkeeping": 36.761,
+          "request_layout": 135.254,
+          "compute_layout": 95.585,
+          "prepaint": 56.779,
+          "paint": 89.944,
+          "calendar_grid": 65.221,
+          "line_cache": 1.875,
+          "coretext": 0.0,
+          "date_slots": 1.425,
+          "item_style": 39.367,
+          "observer": 5.789
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 4,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 71,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 18.784,
+          "draw_bookkeeping": 24.567,
+          "request_layout": 118.58,
+          "compute_layout": 0.908,
+          "prepaint": 55.301,
+          "paint": 82.739,
+          "calendar_grid": 65.413,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 1.369,
+          "item_style": 39.294,
+          "observer": 5.444
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 18.701,
+          "draw_bookkeeping": 43.583,
+          "request_layout": 133.826,
+          "compute_layout": 94.528,
+          "prepaint": 56.204,
+          "paint": 88.777,
+          "calendar_grid": 70.213,
+          "line_cache": 0.52,
+          "coretext": 0.0,
+          "date_slots": 3.03,
+          "item_style": 39.219,
+          "observer": 5.663
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 70,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 19.657,
+          "draw_bookkeeping": 33.944,
+          "request_layout": 132.396,
+          "compute_layout": 51.381,
+          "prepaint": 58.644,
+          "paint": 91.828,
+          "calendar_grid": 75.707,
+          "line_cache": 0.258,
+          "coretext": 0.0,
+          "date_slots": 3.221,
+          "item_style": 42.448,
+          "observer": 5.731
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 251,
+          "prepaints": 378,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0.5,
+          "native": 0,
+          "grids": 2,
+          "cells": 99,
+          "same_month_count": 2,
+          "dirty_at_solve": 47.75,
+          "new_nodes": 38.75,
+          "child_writes": 3,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 19.2,
+          "draw_bookkeeping": 23.704,
+          "request_layout": 118.006,
+          "compute_layout": 0.925,
+          "prepaint": 55.358,
+          "paint": 84.241,
+          "calendar_grid": 70.956,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 3.135,
+          "item_style": 39.799,
+          "observer": 5.371
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 20.501,
+          "draw_bookkeeping": 42.337,
+          "request_layout": 149.127,
+          "compute_layout": 109.16,
+          "prepaint": 62.357,
+          "paint": 101.08,
+          "calendar_grid": 81.089,
+          "line_cache": 0.512,
+          "coretext": 0.0,
+          "date_slots": 3.404,
+          "item_style": 45.408,
+          "observer": 6.063
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 103,
+          "new_nodes": 85,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 20.226,
+          "draw_bookkeeping": 26.154,
+          "request_layout": 128.626,
+          "compute_layout": 0.91,
+          "prepaint": 60.658,
+          "paint": 93.215,
+          "calendar_grid": 80.569,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 3.313,
+          "item_style": 45.366,
+          "observer": 5.825
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 16.762,
+          "draw_bookkeeping": 38.176,
+          "request_layout": 118.08,
+          "compute_layout": 78.367,
+          "prepaint": 50.453,
+          "paint": 76.953,
+          "calendar_grid": 55.279,
+          "line_cache": 0.43,
+          "coretext": 0.0,
+          "date_slots": 1.235,
+          "item_style": 32.923,
+          "observer": 5.045
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 206,
+          "prepaints": 312,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 78,
+          "same_month_count": 2,
+          "dirty_at_solve": 73,
+          "new_nodes": 56,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 17.31,
+          "draw_bookkeeping": 37.096,
+          "request_layout": 124.876,
+          "compute_layout": 85.661,
+          "prepaint": 53.534,
+          "paint": 82.728,
+          "calendar_grid": 60.12,
+          "line_cache": 0.988,
+          "coretext": 0.0,
+          "date_slots": 1.315,
+          "item_style": 35.997,
+          "observer": 5.317
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 221,
+          "prepaints": 334,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 2.5,
+          "native": 0,
+          "grids": 2,
+          "cells": 85,
+          "same_month_count": 2,
+          "dirty_at_solve": 80.5,
+          "new_nodes": 63.5,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 17.858,
+          "draw_bookkeeping": 36.016,
+          "request_layout": 131.671,
+          "compute_layout": 92.955,
+          "prepaint": 56.615,
+          "paint": 88.502,
+          "calendar_grid": 64.962,
+          "line_cache": 1.547,
+          "coretext": 0.0,
+          "date_slots": 1.394,
+          "item_style": 39.07,
+          "observer": 5.588
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 4,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 71,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 18.6,
+          "draw_bookkeeping": 44.07,
+          "request_layout": 132.947,
+          "compute_layout": 91.837,
+          "prepaint": 56.464,
+          "paint": 88.239,
+          "calendar_grid": 69.841,
+          "line_cache": 0.446,
+          "coretext": 0.0,
+          "date_slots": 3.125,
+          "item_style": 39.16,
+          "observer": 5.478
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 236,
+          "prepaints": 356,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 92,
+          "same_month_count": 2,
+          "dirty_at_solve": 88,
+          "new_nodes": 70,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 19.258,
+          "draw_bookkeeping": 43.004,
+          "request_layout": 139.618,
+          "compute_layout": 98.648,
+          "prepaint": 59.518,
+          "paint": 93.978,
+          "calendar_grid": 75.008,
+          "line_cache": 0.451,
+          "coretext": 0.0,
+          "date_slots": 3.315,
+          "item_style": 42.264,
+          "observer": 5.795
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 251,
+          "prepaints": 378,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 99,
+          "same_month_count": 2,
+          "dirty_at_solve": 95.5,
+          "new_nodes": 77.5,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 19.916,
+          "draw_bookkeeping": 41.937,
+          "request_layout": 146.289,
+          "compute_layout": 105.459,
+          "prepaint": 62.571,
+          "paint": 99.717,
+          "calendar_grid": 80.176,
+          "line_cache": 0.456,
+          "coretext": 0.0,
+          "date_slots": 3.505,
+          "item_style": 45.369,
+          "observer": 6.111
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 3,
+          "views": 2,
+          "layout_nodes": 266,
+          "prepaints": 400,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 2,
+          "cells": 106,
+          "same_month_count": 2,
+          "dirty_at_solve": 103,
+          "new_nodes": 85,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    }
+  },
+  "after": {
+    "calendar": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.041,
+          "draw_bookkeeping": 35.511,
+          "request_layout": 69.533,
+          "compute_layout": 78.768,
+          "prepaint": 28.402,
+          "paint": 46.529,
+          "calendar_grid": 27.707,
+          "line_cache": 0.464,
+          "coretext": 0.0,
+          "date_slots": 0.618,
+          "item_style": 17.047,
+          "observer": 5.135
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 103,
+          "prepaints": 157,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 39,
+          "same_month_count": 1,
+          "dirty_at_solve": 73,
+          "new_nodes": 56,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 11.304,
+          "draw_bookkeeping": 26.374,
+          "request_layout": 68.15,
+          "compute_layout": 43.343,
+          "prepaint": 29.371,
+          "paint": 46.111,
+          "calendar_grid": 30.004,
+          "line_cache": 0.506,
+          "coretext": 0.0,
+          "date_slots": 0.656,
+          "item_style": 18.434,
+          "observer": 5.164
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 110.5,
+          "prepaints": 168,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1.25,
+          "native": 0,
+          "grids": 1,
+          "cells": 42.5,
+          "same_month_count": 1,
+          "dirty_at_solve": 40.25,
+          "new_nodes": 31.75,
+          "child_writes": 2.5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 10.773,
+          "draw_bookkeeping": 18.567,
+          "request_layout": 60.091,
+          "compute_layout": 0.864,
+          "prepaint": 27.242,
+          "paint": 40.169,
+          "calendar_grid": 27.614,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.596,
+          "item_style": 16.967,
+          "observer": 4.721
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 103,
+          "prepaints": 157,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 39,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.73,
+          "draw_bookkeeping": 30.764,
+          "request_layout": 76.85,
+          "compute_layout": 92.85,
+          "prepaint": 31.228,
+          "paint": 52.11,
+          "calendar_grid": 32.389,
+          "line_cache": 1.561,
+          "coretext": 0.0,
+          "date_slots": 0.716,
+          "item_style": 19.945,
+          "observer": 5.423
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 4,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 88,
+          "new_nodes": 71,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.671,
+          "draw_bookkeeping": 20.654,
+          "request_layout": 66.126,
+          "compute_layout": 0.89,
+          "prepaint": 30.61,
+          "paint": 45.635,
+          "calendar_grid": 32.306,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 0.695,
+          "item_style": 19.777,
+          "observer": 5.376
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide": {
+      "pagedown": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.9,
+          "draw_bookkeeping": 39.451,
+          "request_layout": 78.004,
+          "compute_layout": 94.179,
+          "prepaint": 31.535,
+          "paint": 53.31,
+          "calendar_grid": 35.428,
+          "line_cache": 0.469,
+          "coretext": 0.0,
+          "date_slots": 1.612,
+          "item_style": 19.596,
+          "observer": 5.592
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 88,
+          "new_nodes": 70,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 12.291,
+          "draw_bookkeeping": 30.092,
+          "request_layout": 76.601,
+          "compute_layout": 50.84,
+          "prepaint": 32.679,
+          "paint": 52.942,
+          "calendar_grid": 38.055,
+          "line_cache": 0.238,
+          "coretext": 0.0,
+          "date_slots": 1.649,
+          "item_style": 21.176,
+          "observer": 5.666
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 125.5,
+          "prepaints": 190,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0.5,
+          "native": 0,
+          "grids": 1,
+          "cells": 49.5,
+          "same_month_count": 1,
+          "dirty_at_solve": 47.75,
+          "new_nodes": 38.75,
+          "child_writes": 3,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 11.962,
+          "draw_bookkeeping": 20.998,
+          "request_layout": 67.778,
+          "compute_layout": 0.869,
+          "prepaint": 30.804,
+          "paint": 46.378,
+          "calendar_grid": 35.47,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 1.518,
+          "item_style": 19.519,
+          "observer": 5.312
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "pageup": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 12.686,
+          "draw_bookkeeping": 36.244,
+          "request_layout": 86.933,
+          "compute_layout": 107.441,
+          "prepaint": 35.136,
+          "paint": 59.981,
+          "calendar_grid": 40.347,
+          "line_cache": 0.483,
+          "coretext": 0.0,
+          "date_slots": 1.784,
+          "item_style": 22.976,
+          "observer": 6.012
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 133,
+          "prepaints": 201,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 53,
+          "same_month_count": 1,
+          "dirty_at_solve": 103,
+          "new_nodes": 85,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      },
+      "left": {
+        "steps": 250,
+        "exclusive_us": {
+          "dispatch_clear": 12.615,
+          "draw_bookkeeping": 23.675,
+          "request_layout": 73.688,
+          "compute_layout": 0.874,
+          "prepaint": 33.241,
+          "paint": 52.098,
+          "calendar_grid": 40.974,
+          "line_cache": 0.0,
+          "coretext": 0.0,
+          "date_slots": 1.683,
+          "item_style": 22.611,
+          "observer": 5.748
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 133,
+          "prepaints": 201,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 0,
+          "native": 0,
+          "grids": 1,
+          "cells": 53,
+          "same_month_count": 1,
+          "dirty_at_solve": 0,
+          "new_nodes": 0,
+          "child_writes": 0,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 10.95,
+          "draw_bookkeeping": 32.834,
+          "request_layout": 68.581,
+          "compute_layout": 77.57,
+          "prepaint": 28.285,
+          "paint": 45.363,
+          "calendar_grid": 27.193,
+          "line_cache": 0.442,
+          "coretext": 0.0,
+          "date_slots": 0.608,
+          "item_style": 16.534,
+          "observer": 5.018
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 103,
+          "prepaints": 157,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 39,
+          "same_month_count": 1,
+          "dirty_at_solve": 73,
+          "new_nodes": 56,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 11.294,
+          "draw_bookkeeping": 31.377,
+          "request_layout": 72.282,
+          "compute_layout": 84.775,
+          "prepaint": 29.872,
+          "paint": 48.456,
+          "calendar_grid": 29.75,
+          "line_cache": 0.98,
+          "coretext": 0.0,
+          "date_slots": 0.689,
+          "item_style": 18.028,
+          "observer": 5.279
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 110.5,
+          "prepaints": 168,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 2.5,
+          "native": 0,
+          "grids": 1,
+          "cells": 42.5,
+          "same_month_count": 1,
+          "dirty_at_solve": 80.5,
+          "new_nodes": 63.5,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 11.637,
+          "draw_bookkeeping": 29.92,
+          "request_layout": 75.984,
+          "compute_layout": 91.98,
+          "prepaint": 31.46,
+          "paint": 51.548,
+          "calendar_grid": 32.307,
+          "line_cache": 1.517,
+          "coretext": 0.0,
+          "date_slots": 0.77,
+          "item_style": 19.522,
+          "observer": 5.541
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 4,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 88,
+          "new_nodes": 71,
+          "child_writes": 5,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    },
+    "calendar-wide-cross": {
+      "right": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 12.288,
+          "draw_bookkeeping": 38.837,
+          "request_layout": 77.669,
+          "compute_layout": 91.479,
+          "prepaint": 31.695,
+          "paint": 52.427,
+          "calendar_grid": 34.683,
+          "line_cache": 0.439,
+          "coretext": 0.0,
+          "date_slots": 1.544,
+          "item_style": 19.496,
+          "observer": 5.462
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 118,
+          "prepaints": 179,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 46,
+          "same_month_count": 1,
+          "dirty_at_solve": 88,
+          "new_nodes": 70,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          2
+        ]
+      },
+      "all": {
+        "steps": 1000,
+        "exclusive_us": {
+          "dispatch_clear": 12.507,
+          "draw_bookkeeping": 37.346,
+          "request_layout": 81.455,
+          "compute_layout": 98.608,
+          "prepaint": 33.434,
+          "paint": 55.527,
+          "calendar_grid": 37.304,
+          "line_cache": 0.427,
+          "coretext": 0.0,
+          "date_slots": 1.631,
+          "item_style": 21.076,
+          "observer": 5.699
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 125.5,
+          "prepaints": 190,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 49.5,
+          "same_month_count": 1,
+          "dirty_at_solve": 95.5,
+          "new_nodes": 77.5,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1,
+          2
+        ]
+      },
+      "left": {
+        "steps": 500,
+        "exclusive_us": {
+          "dispatch_clear": 12.726,
+          "draw_bookkeeping": 35.855,
+          "request_layout": 85.241,
+          "compute_layout": 105.736,
+          "prepaint": 35.172,
+          "paint": 58.626,
+          "calendar_grid": 39.926,
+          "line_cache": 0.415,
+          "coretext": 0.0,
+          "date_slots": 1.717,
+          "item_style": 22.656,
+          "observer": 5.937
+        },
+        "work": {
+          "frames": 2,
+          "notifications": 1,
+          "views": 1,
+          "layout_nodes": 133,
+          "prepaints": 201,
+          "line_current": 0,
+          "line_previous": 0,
+          "line_miss": 1,
+          "native": 0,
+          "grids": 1,
+          "cells": 53,
+          "same_month_count": 1,
+          "dirty_at_solve": 103,
+          "new_nodes": 85,
+          "child_writes": 6,
+          "style_writes": 0
+        },
+        "rendered_months": [
+          1
+        ]
+      }
+    }
+  }
+}

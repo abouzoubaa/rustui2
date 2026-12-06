@@ -26,9 +26,9 @@ use crate::{
 use collections::FxHashMap;
 
 /// The characters numbers are put together from. Letters other than the
-/// units `K`, `M`, `B` and `T`, and anything a font might shape in context,
-/// like `:` or `x` between digits, are left to the platform.
-const CHARACTERS: &[u8] = b"0123456789.,+-%$KMBT";
+/// units `K`, `M`, `G`, `B` and `T`, and anything a font might shape in
+/// context, like `:` or `x` between digits, are left to the platform.
+const CHARACTERS: &[u8] = b"0123456789.,+-%$KMGBT";
 
 /// The longest line put together here; longer lines are rarely numbers.
 const MAX_LEN: usize = 64;
@@ -179,7 +179,14 @@ fn put_together(
         let slot = SLOTS[byte as usize] as usize;
         let glyph = glyph(font, platform, slot, font_id, font_size)?;
         if let Some((previous_slot, previous_glyph)) = previous {
-            let kerning = kerning(font, platform, previous_slot, slot, font_id, font_size)?;
+            let kerning = kerning(
+                font,
+                platform,
+                (previous_slot, previous_glyph),
+                (slot, glyph),
+                font_id,
+                font_size,
+            )?;
             x += previous_glyph.advance + kerning;
         }
         glyphs.push(ShapedGlyph {
@@ -242,8 +249,8 @@ fn glyph(
 fn kerning(
     font: &mut Font,
     platform: &dyn PlatformTextSystem,
-    left: usize,
-    right: usize,
+    (left, left_glyph): (usize, Glyph),
+    (right, right_glyph): (usize, Glyph),
     font_id: FontId,
     font_size: Pixels,
 ) -> Option<f32> {
@@ -251,8 +258,6 @@ fn kerning(
     if let Some(kerning) = font.kerning[pair] {
         return kerning;
     }
-    let left_glyph = glyph(font, platform, left, font_id, font_size)?;
-    let right_glyph = glyph(font, platform, right, font_id, font_size)?;
     let text = [CHARACTERS[left], CHARACTERS[right]];
     let layout = platform.layout_line(
         std::str::from_utf8(&text).ok()?,

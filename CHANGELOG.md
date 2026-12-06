@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+- Route the WGPU and Windows Fast 0.1.20 adapters to byte-identical owned sources in the workspace, external consumer and Windows test fixture.
+
+- Consolidate the Stage R integration register and propose separate text, source ownership, performance and final validation tickets.
+
+- Audit historical CI assertions against live native tests and document the proposed CI job split.
+
+- Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.
+
+- Harden Stage R screening, shared native locking, frozen references, CI receipts and exact PNG evidence.
+
+- Add a reproducible native Cargo build-loop comparison for Stage R screening.
+
+- Verified headless log append against v0.6.0 and Metal output across 141 append and scroll frames.
+
+- Add opt-in Stage R workflow commands for cached reference builds, stable work-budget fixtures, and existing native evidence tools.
+
+- Reuse native font styling across cold editor rows and sized fonts across adjacent syntax spans. Refresh the cached inputs when app fonts are registered.
+
+- Reuse the open calendar grid when its month count is unchanged and retain day identifiers and accessibility names during adjacent-month navigation.
+
+- Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.
+
+- Measure the editor’s tab stop on demand during wrapping so tab-free edits keep their first painted caret without shaping an unused space.
+
+- Add opt-in diagnostics for unsplit rounded quads and cached Metal interiors, with native pixel and work-count tests for clipping, overdraw and scrolling.
+
+- Cache unscaled CoreText face metrics across syntax runs and use single-word sort keys for glyph batches when the draw order, atlas texture and tile IDs, and input index each fit 16 bits.
+
+- Wire the native Linux Wayland backend with optional X11, add hosted Linux and Windows checks, and archive the inactive Zed-engine mirrors.
+
+- Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries, and restore French and Arabic calendar labels.
+
+- Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
+
+- Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
+
+- Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
+
+- Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
+
+- Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.
+
+- Port G5 frame admission, draw-first scheduling and late drawable acquisition to the Fast 0.1.20 view display link.
+
+- Add a measurement-only Metal presentation probe for the v0.6.0 and latest renderer comparison.
+
+- Port Stage G retained drawing, scroll repair and Kit editor damage to Fast 0.1.20, with native pixel comparisons against v0.6.0.
+
+- Build all native workspace targets on GPUI Fast 0.1.20 and Kit 0.12.0, retain chrono date bindings and align slider input on Kit’s minimum-relative grid.
+
+- Begin adapting RustUI callers and inspector reflection to Fast 0.1.20 and Kit 0.12.0.
+
+- Begin the GPUI Fast 0.1.20 and Kit 0.12.0 foundation with verified package ancestry and Fast-only dependency wiring.
+
 - Record the Fast macro migration, pin the v0.6.0 public API snapshots, and inventory consumer compatibility cases.
 
 - Docs: align Stage R with the owner-approved GPUI Fast-only architecture and R-UNIFY phase.

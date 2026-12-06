@@ -339,6 +339,7 @@ fn line(
         }),
         wrap_boundaries,
         wrap_width: Some(px(width)),
+        backend_rows: None,
     }
 }
 

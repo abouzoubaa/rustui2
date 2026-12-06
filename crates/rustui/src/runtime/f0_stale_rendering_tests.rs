@@ -315,7 +315,7 @@ fn f0_stale_rendering_text_input_binding_updates_without_forced_refresh(
     let _ = draw_tree(window);
     let input = point_for_label(window, "F0 text input");
     window.simulate_click(input, Default::default());
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("field:typed");
     let tree = next_frame(window);
     assert!(tree_text(&tree).contains("field:typed"), "{tree}");
@@ -335,7 +335,7 @@ fn f0_stale_rendering_grid_edit_updates_cell_without_forced_refresh(cx: &mut gpu
     let _ = next_frame(window);
     window.simulate_keystrokes("enter");
     let _ = next_frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("grid:edited");
     window.simulate_keystrokes("enter");
     let tree = next_frame(window);

@@ -74,7 +74,7 @@ def diagnostic_metrics_declaration(package: dict, dep: dict) -> bool:
         and dep["name"] == "gpui-pre-bench-metrics"
         and dep.get("rename") == "bench_metrics"
         and dep.get("source") == "registry+https://github.com/rust-lang/crates.io-index"
-        and dep.get("req") == "=0.3.12"
+        and dep.get("req") == "=0.3.15"
         and dep.get("optional") is True
         and dep.get("kind") is None
         and "dep:bench_metrics" in package.get("features", {}).get("p2-counters", [])
@@ -106,7 +106,7 @@ def metrics_graph_errors() -> list[str]:
             raise RuntimeError(err.decode(errors="replace"))
         nodes = {line.removesuffix(" (*)") for line in out.decode().splitlines()
                  if line.startswith("gpui-pre-bench-metrics ")}
-        expected = {"gpui-pre-bench-metrics v0.3.12"} if counters else set()
+        expected = {"gpui-pre-bench-metrics v0.3.15"} if counters else set()
         if nodes != expected:
             errors.append(f"{package} (p2-counters={counters}): expected {expected}, resolved {nodes}")
     return errors

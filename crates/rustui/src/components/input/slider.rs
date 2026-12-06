@@ -383,7 +383,9 @@ fn handle_slider_accessibility_action(
 }
 
 fn configured_slider_state(min: f32, max: f32, step: f32, value: f32) -> SliderState {
+    // ThemedSlider paints against the physical left edge and Right increases its value.
     SliderState::new()
+        .input_direction(gpui_base::LayoutDirection::Ltr)
         .min(min)
         .max(max)
         .step(step)
@@ -627,7 +629,7 @@ pub(super) fn slider_keyboard_value(
         (Axis::Horizontal, "right") | (Axis::Vertical, "up") => current + step,
         _ => return None,
     };
-    Some(value.clamp(min, max))
+    Some(normalize_accessibility_value(value, min, max, step))
 }
 
 fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f32 {
@@ -635,10 +637,15 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     if clamped == min || clamped == max {
         return clamped;
     }
-    let quotient = clamped / step;
+    let quotient = (clamped - min) / step;
     if quotient.is_finite() {
         // Match GPUI's pointer path, which divides, rounds, and multiplies in f32.
-        return (quotient.round() * step).clamp(min, max);
+        let grid = (min + quotient.round() * step).clamp(min, max);
+        return if (clamped - max).abs() < (clamped - grid).abs() {
+            max
+        } else {
+            grid
+        };
     }
 
     // Preserve useful normalization for direct calls with subnormal steps even
@@ -646,7 +653,7 @@ fn normalize_accessibility_value(value: f32, min: f32, max: f32, step: f32) -> f
     let min = f64::from(min);
     let max = f64::from(max);
     let step = f64::from(step);
-    ((f64::from(clamped).clamp(min, max) / step).round() * step).clamp(min, max) as f32
+    (min + ((f64::from(clamped) - min) / step).round() * step).clamp(min, max) as f32
 }
 
 fn set_slider_accessibility_disabled(node: &mut gpui::accesskit::Node) {
@@ -712,7 +719,8 @@ mod tests {
     #[gpui::test]
     fn rendered_slider_thumb_drag_updates_owner(cx: &mut gpui::TestAppContext) {
         use crate::{prelude::*, runtime::ComponentHost};
-        use gpui::{Modifiers, MouseButton, px};
+        use gpui::{AppContext as _, Modifiers, MouseButton, px};
+        use gpui_base::LayoutDirection::{Ltr, Rtl};
         use rustui_core::Identity;
 
         struct Owner {
@@ -742,7 +750,8 @@ mod tests {
             gpui_component::init(app);
             crate::theme::activate_theme(&theme, Some(AppearanceMode::Dark), app).unwrap();
         });
-        for vertical in [false, true] {
+        for (direction, vertical) in [(Ltr, false), (Ltr, true), (Rtl, false), (Rtl, true)] {
+            cx.update(|app| direction.set_global(app));
             let (owner, window) = cx.add_window_view(|_, cx| {
                 ComponentHost::new(
                     Owner {
@@ -805,6 +814,30 @@ mod tests {
                 track_value > 30.0 && track_value < 50.0,
                 "first track movement was lost: {track_value}"
             );
+            if !vertical && direction == Rtl {
+                // A plain Kit state still measures from the right edge.
+                window.update(|window, app| {
+                    let kit = app.new(|_| super::SliderState::new());
+                    kit.update(app, |slider, cx| {
+                        slider.set_bounds(bounds);
+                        slider.update_value_by_position(
+                            Axis::Horizontal,
+                            point(0.2),
+                            false,
+                            window,
+                            cx,
+                        );
+                        assert_eq!(slider.value().end(), 80.);
+                    });
+                });
+            }
+            if !vertical {
+                window.update(|window, app| window.focus_next(app));
+                window.simulate_keystrokes("right");
+                window.update(|_, app| assert_eq!(owner.read(app).component().value, 60.));
+                window.simulate_keystrokes("left");
+                window.update(|_, app| assert_eq!(owner.read(app).component().value, 40.));
+            }
         }
     }
 
@@ -1029,7 +1062,7 @@ mod tests {
     fn keyboard_adjustment_tracks_orientation_and_clamps_to_range() {
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "right", 5.0, 0.0, 10.0, 2.0),
-            Some(7.0)
+            Some(8.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "left", 1.0, 0.0, 10.0, 2.0),
@@ -1037,11 +1070,11 @@ mod tests {
         );
         assert_eq!(
             slider_keyboard_value(Axis::Vertical, "up", 5.0, 0.0, 10.0, 2.0),
-            Some(7.0)
+            Some(8.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Vertical, "down", 5.0, 0.0, 10.0, 2.0),
-            Some(3.0)
+            Some(4.0)
         );
         assert_eq!(
             slider_keyboard_value(Axis::Horizontal, "home", 5.0, 0.0, 10.0, 2.0),
@@ -1208,7 +1241,8 @@ mod tests {
     fn slider_accessibility_set_value_matches_pointer_rounding_in_range() {
         let value = -15_199.309_f32;
         let step = 188.811_3_f32;
-        let pointer_value = (value / step).round() * step;
+        let min = -20_000.0;
+        let pointer_value = min + ((value - min) / step).round() * step;
 
         assert_eq!(
             normalize_accessibility_value(value, -20_000.0, 0.0, step),
@@ -1513,16 +1547,39 @@ mod tests {
                 .unwrap();
             retained.read(app).state.clone()
         });
+        // L-0046: reach the same minimum-relative step through actual pointer and key events.
+        let mut point = |value: f32| {
+            window.update(|_, app| {
+                let bounds = state.read(app).bounds();
+                gpui::point(
+                    bounds.left() + bounds.size.width * ((value - 5.) / 90.),
+                    bounds.top() + bounds.size.height / 2.,
+                )
+            })
+        };
+        let start = point(50.);
+        let end = point(37.);
+        window.simulate_mouse_down(start, gpui::MouseButton::Left, Default::default());
+        window.simulate_mouse_move(end, Some(gpui::MouseButton::Left), Default::default());
+        window.simulate_mouse_up(end, gpui::MouseButton::Left, Default::default());
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "drag"));
+        window.update(|window, app| window.focus_next(app));
+        window.simulate_keystrokes("home");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 5., "Home"));
+        window.simulate_keystrokes("right right right");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 35., "keyboard"));
+        window.simulate_keystrokes("left");
+        window.update(|_, app| assert_eq!(owner.read(app).component().0, 25., "Left"));
         // Window::handle_a11y_action is crate-private. Call exactly the function
         // registered by ThemedSlider's platform callbacks, including its emitted event.
         for (action, data, expected) in [
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(37.0)),
-                40.0,
+                35.0,
             ),
-            (Action::Increment, None, 50.0),
-            (Action::Decrement, None, 40.0),
+            (Action::Increment, None, 45.0),
+            (Action::Decrement, None, 35.0),
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(-100.0)),
@@ -1597,10 +1654,10 @@ mod tests {
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(37.0)),
-                40.0,
+                35.0,
             ),
-            (Action::Increment, None, 50.0),
-            (Action::Decrement, None, 40.0),
+            (Action::Increment, None, 45.0),
+            (Action::Decrement, None, 35.0),
             (
                 Action::SetValue,
                 Some(gpui::accesskit::ActionData::NumericValue(200.0)),

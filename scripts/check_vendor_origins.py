@@ -74,7 +74,7 @@ def get_archive(pin, cache):
         url = f"https://static.crates.io/crates/{name}/{filename}"
         with TemporaryDirectory(dir=cache) as tmp:
             download = Path(tmp) / filename
-            subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2",
+            subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2", "--retry-all-errors",
                             "--proto", "=https", "--proto-redir", "=https", url, "-o", download], check=True)
             if digest(download.read_bytes()) != pin["crates_io_sha256"]:
                 raise ValueError("download differs from registry checksum")
@@ -186,6 +186,8 @@ def main():
     args = parser.parse_args()
     with PINS.open() as stream:
         pins = list(csv.DictReader(stream, delimiter="\t"))
+    with (ROOT / "scripts/data/latest-vendor-additions.tsv").open() as stream:
+        pins.extend(csv.DictReader(stream, delimiter="\t"))
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
     checksums = {(p["name"], p["version"]): p["checksum"] for p in lock["package"]
                  if p.get("source") == "registry+https://github.com/rust-lang/crates.io-index"}

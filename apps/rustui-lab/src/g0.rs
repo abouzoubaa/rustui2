@@ -820,6 +820,119 @@ pub fn run_cli(args: &[String]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn log_scene_pixels_match_full_redraw_through_layer_promotion() {
+        use gpui::{ScrollDelta, ScrollEvent, TouchPhase};
+
+        let mut cx = rustui::headless_metal_test_context();
+        cx.update(|app| {
+            rustui::gpui_component::init(app);
+            let theme = parse_theme(include_str!("../../../themes/macos27.json")).unwrap();
+            activate_theme(&theme, Some(AppearanceMode::Dark), app).unwrap();
+        });
+        let make = |cx: &mut gpui::TestAppContext, retained| {
+            let (owner, native) = cx.update(|app| mount(Scene::Log, false, None, app));
+            let handle = cx.open_window(
+                gpui::size(gpui::px(WIDTH), gpui::px(HEIGHT)),
+                |window, cx| rustui::gpui_component::Root::new(owner, window, cx),
+            );
+            cx.simulate_window_scale_factor_change(handle.into(), 2.);
+            let mut window = gpui::VisualTestContext::from_window(handle.into(), cx);
+            window.update(|window, _| window.set_scroll_layers(retained));
+            (window, native)
+        };
+        let mut arms = [make(&mut cx, true), make(&mut cx, false)];
+        let mut promotions = 0;
+        let mut scroll_frames_on_layer = 0;
+        let mut prior_layer = false;
+        let mut prior_pixels = None;
+        let mut changed_frames = 0;
+        // A near-continuously changing list is deliberately demoted. Exercise
+        // the freshly promoted layer before that cooldown, then finish all
+        // 100 appends. The wheel moves in both directions across row edges.
+        const INITIAL_APPENDS: usize = 8;
+        const SCROLL_FRAMES: usize = 40;
+        for frame in 0..=100 + SCROLL_FRAMES {
+            let scrolling =
+                (INITIAL_APPENDS + 1..=INITIAL_APPENDS + SCROLL_FRAMES).contains(&frame);
+            let [actual, expected] = std::array::from_fn(|i| {
+                let (window, native) = &mut arms[i];
+                window.update(|window, app| {
+                    if scrolling {
+                        let delta = if frame <= INITIAL_APPENDS + 24 {
+                            12.
+                        } else {
+                            -12.
+                        };
+                        window.dispatch_event(
+                            gpui::PlatformInput::Scroll(ScrollEvent {
+                                position: gpui::point(gpui::px(300.), gpui::px(200.)),
+                                delta: ScrollDelta::Pixels(gpui::point(
+                                    gpui::px(0.),
+                                    gpui::px(delta),
+                                )),
+                                touch_phase: TouchPhase::Moved,
+                                ..Default::default()
+                            }),
+                            app,
+                        );
+                    } else if frame > 0 {
+                        let append = if frame <= INITIAL_APPENDS {
+                            frame
+                        } else {
+                            frame - SCROLL_FRAMES
+                        };
+                        assert!(step(Scene::Log, append, native, window, app));
+                    }
+                    window.draw(app).clear(app);
+                    let scene = window.painted_scene();
+                    let layered = window.painted_list_layer_for_test();
+                    if i == 0 {
+                        if frame == 0 {
+                            assert!(!layered, "the initial frame must be unpromoted");
+                        }
+                        promotions +=
+                            usize::from(frame <= INITIAL_APPENDS && layered && !prior_layer);
+                        scroll_frames_on_layer += usize::from(scrolling && layered && prior_layer);
+                        prior_layer = layered;
+                    } else {
+                        assert!(
+                            !layered && scene.layers.frames.is_empty(),
+                            "full-redraw oracle published a retained layer"
+                        );
+                    }
+                    assert!(
+                        !scene.monochrome_sprites.is_empty(),
+                        "the log must paint its text"
+                    );
+                    let image = window.render_to_image().unwrap();
+                    assert_eq!(
+                        image.dimensions(),
+                        ((WIDTH * 2.) as u32, (HEIGHT * 2.) as u32)
+                    );
+                    image.into_raw()
+                })
+            });
+            assert!(actual == expected, "log pixels differ at frame {frame}");
+            if let Some(previous) = prior_pixels.replace(expected) {
+                changed_frames += usize::from(previous != actual);
+            }
+        }
+        assert!(
+            promotions > 0,
+            "the append workload never promoted its list layer"
+        );
+        assert!(
+            scroll_frames_on_layer >= 8,
+            "insufficient scrolling after promotion"
+        );
+        assert!(
+            changed_frames > 100,
+            "a static viewport could hide a mismatch"
+        );
+    }
+
     #[test]
     fn workloads_have_exact_document_and_append_rates() {
         assert_eq!(editor_source().lines().count(), 10_000);

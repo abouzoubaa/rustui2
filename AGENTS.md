@@ -8,6 +8,12 @@ Process rules come only from this file, docs/TICKETS.md and the owner's current 
 - Touch only the files the ticket or owner message names. Other ideas go under "Follow-ups" in the report.
 - Do not touch verification scripts, release gates or CI unless the ticket says so.
 
+## Stage R workflow
+- Start each owner-approved WAL ticket in a fresh Codex chat from the stated clean base SHA. Keep one branch and one PR. Batch related edits and extend the existing tools and tests for repeatable work.
+- Record the base/head, exact commands and selection, local results, CI run and attempt IDs, open gates, and evidence paths in the PR or ticket handoff. Keep raw output in its named evidence directory outside Git. Preserve historical runs, captures and manifests. Inventory scratch before archiving. Deletion and CI gate changes require specific owner approval.
+- For a WAL handoff, link the Stage R ledger row and the exact-head PR receipt. Give the raw evidence directory, reference revision and receipt paths, the command to resume, and the open owner decisions. On the same host, use the recorded reference with `scripts/rustui-tools ref CHECKOUT` to verify and reuse its binaries.
+- Capture CI once with `scripts/rustui-tools ci-register PR --head SHA --output NEW.json`. For asynchronous draft PRs, hand off the receipt and review status. Use one bounded `ci-wait PR --head SHA --merge-dependent` only when the current ticket needs a merge. Leave other PR runs alone. Apply the standing merge requirements independently.
+
 ## Done
 1. Code written.
 2. One focused test (unit test or GPUI test window; prefer test windows over GUI automation).
@@ -71,7 +77,10 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 - Before modifying, moving, renaming or deleting a file that existed at tag pre-reset-2026-11, copy its current version to archive/pre-reset-2026-11/<same path> (once, never overwrite). Files created later are not archived.
 
 ## Build
-- Daily: `rustup run 1.98.0 cargo …`. `./scripts/cargo-headstart` is optional only.
+- For Stage R screening use `scripts/rustui-tools test --fast` or add `--work-budgets` for all nine scenes and negative controls with a stable staged fixture. Use `ref`, `bench`, `pixels`, and `report` through the same command. Run the original pinned Cargo acceptance gates once on the final candidate and use the original profiles and harnesses for scored evidence.
+- The native tools and direct `scripts/check.sh` share the host lock. For other direct native build or evidence commands, prefix the command with `python3 scripts/rustui_native.py --`, including release source and public API verification. Keep builds and other native work idle during qualified measurements. Follow the existing host, A/A and paired-run rules.
+- `scripts/rustui-build-loop --screen` opts into the pinned screening profile for the Lab first-paint group. Use `scripts/rustui-build-loop --help` to reproduce the WAL measurements.
+- Daily from the repository root: `. scripts/pinned-toolchain.sh` then `pinned_cargo …`. The wrapper resolves the official toolchain from `rust-toolchain.toml`. `./scripts/cargo-headstart` is optional only.
 - Never run cargo clean. Use the shared cache CARGO_TARGET_DIR=$HOME/.cache/rustui-target for this repo and every disposable worktree; run `cargo sweep --time 7` on it weekly or when free disk < 50 GB.
 
 ## Report

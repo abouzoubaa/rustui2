@@ -47,11 +47,22 @@ impl OrderState {
             })
         })
     }
+    pub(crate) fn has_capacity(&self, limit: usize) -> bool {
+        let live = self.live.get().map_or(0, |s| s.lock().unwrap().tickets.len());
+        acquisition_allowed(self.live.get().is_some(), false, live, limit)
+    }
     pub(crate) fn drained(&self, window: gpui::WindowId) -> bool {
         gpui::fast_order_drained(window, self.surface)
     }
     pub(crate) fn surface(&self) -> u64 {
         self.surface
+    }
+    pub(crate) fn wake_callback(&self) -> Box<dyn Fn() + Send + Sync> {
+        let live = self.live.get().cloned();
+        Box::new(move || {
+            let wake = live.as_ref().and_then(|s| s.lock().unwrap().wake.clone());
+            if let Some(wake) = wake { wake(); }
+        })
     }
     pub(crate) fn set_waker(&self, wake: Box<dyn Fn() + Send + Sync>) {
         if let Some(s) = self.register() {
@@ -94,8 +105,7 @@ impl OrderState {
         let block = RcBlock::new(
             move |drawable: NonNull<ProtocolObject<dyn objc2_metal::MTLDrawable>>| {
                 if let Some(generation) = phase {
-                    // A synchronized drawable supplies the actual display edge while
-                    // immediate rendering has temporarily detached the Metal link.
+                    // Use the actual presentation edge from the synchronized layer.
                     let shown: f64 = unsafe { objc2::msg_send![drawable.as_ref(), presentedTime] };
                     crate::fast::presented::observe_phase(window, generation, shown);
                 }
@@ -175,7 +185,6 @@ impl OrderHold {
             .tickets
             .get(&self.id)
             .is_some_and(|(_, ticket)| ticket.submit(version));
-        if !okay {}
         okay
     }
     pub(crate) fn submitted(&mut self) {
