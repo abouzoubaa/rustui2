@@ -1725,3 +1725,44 @@ contains the red tests. Affinity, round trips, pixels, IME, work counts and
 final acceptance remain unverified. See the PR handoff for the WIP identity,
 CI receipt and raw evidence at
 `/Users/Abium/Developer/rustui2-evidence/R-FIX-1/`.
+
+### R-FIX-1 continuation — tagged hunk map and producer ownership
+
+The owner authorized restoring cluster direction and boundaries in plain-line producers.
+The selected baseline is the pushed WIP `1f0d5413dfd650f54951ede2499de70f24cdf05f`.
+The map below uses original hunk start lines at `b9a7a504`. For plain hits the
+approved Kit 0.9 series is `patches/approved/kit09/gpui-bidi-input-hit-v1-kit08-kit09.patch`.
+For wrapped rows it is `patches/approved/fast/gpui-bidi-wrapped-rows-v1-fast.patch`.
+
+| Tagged native file and hunk starts | Fast 0.1.20 implementation and disposition |
+| --- | --- |
+| Plain, core line_layout.rs 30, 130, 150, 180, 250, 259, 991, 1219 | Owned core `src/text_system/line_layout.rs`: layout payload, direct/closest/caret queries (162, 179, 216), both halves of `split_at` (253), synthetic layout constructor and tagged pointer test. The tagged test supplied explicit clusters. The unchanged #21 synthetic case supplies only shaped glyphs. |
+| Plain, core line.rs 100, 367, 1081, 1572, 1744, 1812 | Owned core `src/text_system/line.rs` layout reconstruction at 114 and 384 and test literals at 1074, 1459, 1678, 1705. Tagged code initialized optional geometry on these paths. |
+| Plain, platform.rs 1713 | Owned core `src/platform.rs`, NoopTextSystem layout_line at 1805. |
+| Plain, Apple text_system.rs 639 | Owned Apple `src/text_system.rs:682–741`. Tagged Apple supplied no plain cluster payload. Current code merges consecutive equal-font runs. Capture native direction before this merge. |
+| Plain, WGPU cosmic_text_system.rs 808, 967 | `vendor/gpui-fast-wgpu-0.1.20/src/cosmic_text_system.rs:783,832–866`. Empty layout and conversion of cosmic glyphs. Tagged conversion carried start/end/x/width/level. Current adapter copies the start, discarding end and direction. Paragraph joining at 620 also rebuilds a layout. |
+| Plain, Windows direct_write.rs 596 | `vendor/gpui-fast-windows-0.1.20/src/direct_write.rs:596`. Tagged Windows supplied no payload. Current native callback reads the UTF-16 cluster map at 1421 and emits glyph starts. Windowed Windows selects DirectWrite in `src/platform.rs:196`. |
+| Plain, Kit tab_stops.rs 114, 149, 225 and text/inline.rs 2503 | `crates/rustui-gpui-base/src/input/base/tab_stops.rs:96–137` reconstructs the layout with shifted glyph coordinates. The tagged production hunk shifted cluster x by the corresponding tab expansion, with a dedicated regression and a test constructor. The inline test layout is now at `src/text/inline.rs:2700`. |
+| Wrapped, core platform.rs 38, 1591 | Owned core imports and `PlatformTextSystem::layout_line_wrapped` at 1712 already support backend rows. |
+| Wrapped, core line.rs 472, 502, 1389 | Owned core `src/text_system/line.rs:497,548,1348` contains the row paint paths and test layout initialization. |
+| Wrapped, core line_layout.rs 56, 304, 334, 393, 447, 633, 647, 970 | Owned core carries explicit direction and byte ranges in `WrappedGlyphCluster`, row-local geometry in `BackendWrappedRow`, row storage and sizing at 421/453, hit and caret dispatch at 514/577, cache construction at 775–800, and the wrapped-row unit test. This payload is specific to backend rows. |
+| Wrapped, WGPU cosmic_text_system.rs 5, 272, 690, 752, 776 | Imports, platform hook, row shaping, unwrapped selection and row conversion belonged to the 0.1.14 adapter. The 0.1.20 registry adapter implements plain layout at 280 and shapes at 707. It has no wrapped-row override. |
+| Package checksum hunks | Historical vendor package checksums describe the tagged artifacts. Current registry inputs are supplied through Cargo's directory source. |
+
+Pinned offline Cargo metadata resolves Apple to the owned crate, but resolves both
+`gpui-fast-wgpu@0.1.20` and `gpui-fast-windows@0.1.20` to registry packages in
+`vendor/`. Linux re-exports the WGPU cosmic text system. Preserving the native
+cluster data on both platforms requires editable sources for those adapters.
+Importing and routing two new owned packages changes the dependency graph beyond
+the approved metadata change. The tagged layout-payload port also requires a
+scope decision for Kit tab expansion. The cosmic-text library itself is not the
+source of this ownership blocker.
+
+Both unchanged #21 tests were rerun with Cargo 1.100.1 (2 selected, 2 failed,
+exit 101). The observed and expected values match the table above. First failure
+is the behavior assertion at `gpui_plain_bidi.rs:29`, followed by line 61.
+Producer and consumer implementation stopped before edits. Post-fix values,
+affinity/round trips, cache/coalescing, work counts and acceptance gates remain
+unverified. The verified frozen reference and raw Cargo metadata, tagged patches
+and test output are in the handoff directory
+`/Users/Abium/Developer/rustui2-evidence/R-FIX-1/continued-1f0d5413/`.
