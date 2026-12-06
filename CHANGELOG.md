@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add coordinator-owned parallel ticket assignments and bounded, isolated core and macro test builds.
+
 - Add native pre-push checks and ticket timing receipts, and reuse verified crate archives during source checks.
 
 - Preserve paragraph direction through soft wraps, count native shaping work, and use painted text spans for mixed-direction selection and IME bounds.

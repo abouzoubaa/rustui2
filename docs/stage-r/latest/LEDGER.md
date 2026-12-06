@@ -2057,3 +2057,9 @@ Base `82f0591e247890845b94d147c5293d09595276f2` on `r-fix-1`. Run `scripts/rustu
 | Product acceptance | PR #23's 35 inherited Kit failures, the two preedit visual decisions, full native release and outstanding Stage R performance and migration gates stay open. The ticket changes tooling only. |
 
 [Base per-platform jobs and original assertions](https://github.com/abouzoubaa/rustui2/actions/runs/47664065403) · [Historical crosswalk](R-TOOLS-5-CI-COVERAGE.md) · [R-TOOLS-6 graph comparison](https://github.com/abouzoubaa/rustui2/pull/21) · [Open product gates](KNOWN-FAILURES.md#r-fix-1f-acceptance-on-pr-23)
+
+### R-TOOLS-PARALLEL coordinator workflow and CPU build admission
+
+Separate milestone based on fd505e178a21ed6aad19fd7bb16e79a2d130cb41. All eight original WAL sections and their open decisions remain in the [R-TOOLS-7 handoff](https://github.com/abouzoubaa/rustui2/pull/26#issuecomment-7461898615). Three concurrent read-only assignments covered installed configuration, native lock consumers and the historical acceptance handoff. The coordinator owns integration and acceptance.
+
+On the 10-core, 64 GiB M1 Max, three fresh and three immediately reused target pairs per arm ran the same 11 core and 40 macro library test IDs with pinned Cargo 1.100.1, the Apple linker, two Cargo jobs per process and separate targets. Serial and two-process median elapsed times were 5.148/4.181 s fresh and 0.944/0.673 s reused. Summed user/system CPU medians were 5.85/5.77 s and 0.86/0.86 s respectively. Each target pair occupied 38,492 KiB. Sampled VM pressure stayed normal and swap used stayed at 1,337.56 MiB. Fresh targets used the existing vendored source and OS file cache. Use two only for the measured pair. A third build has no independent member in this selection. Product performance and whole-ticket speedup remain unmeasured. Trial order, full test IDs, raw logs and resource samples are under `target/r-tools-parallel/trials/`.

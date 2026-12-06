@@ -87,3 +87,11 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 
 ## Report
 DONE / NOT DONE / GIT (branch, commit, pushed, PR, merged, final git status). Report only what a command verified in this session; otherwise write "NOT VERIFIED". Give scripts/check.sh as the full total of all test groups.
+
+## Parallel ticket work
+
+The coordinator owns one ticket branch, integrated acceptance and draft PR. Start from the verified base. Assign only useful independent roles across architecture/consumers, macOS, Windows, Linux, tests/historical parity, performance methodology, build/CI and docs/evidence. Read-only agents may share the clean base. Finish those reads before editing it. Use up to eight workers when the session permits. The coordinator owns the dependency order, including audit before edits, implementation before dependent tests/docs, and integrated review before acceptance.
+
+For writers, create a separate branch and worktree per assignment with `git -C REPO worktree add -b BRANCH CHECKOUT BASE`. Save one JSON array under the ticket evidence directory. Each row has `name`, absolute `checkout`, repository-relative `writes` (files or subtrees), and `after` (predecessor names). An optional `package` assigns a qualified CPU screen. Run `python3 scripts/rustui_parallel.py plan PLAN.json` before dispatch. Start each dependent assignment only after reviewing its predecessors. Inspect the actual worktree status, diff and test output before accepting a writer commit. Integrate reviewed branches in dependency order with ancestry intact. Retain branches, worktrees and evidence through handoff. Inventory them before any approved removal.
+
+For the measured M1 Max core/macros pair use `python3 scripts/rustui_parallel.py screen PLAN.json NAME` from the coordinator checkout, one process per assigned worktree. Each worktree gets its own target. Two jobs per Cargo process, one process per qualified package. Other builds, all native measurements and the single integrated acceptance follow the original lock and shared-target rules. Wait for independent builds to exit before native work. For every assignment preserve base/head, paths, command/exit, elapsed time, selected IDs, blockers and diff in the named evidence directory. The coordinator checks all handoffs, resolves conflicts, and publishes one exact-head receipt.
