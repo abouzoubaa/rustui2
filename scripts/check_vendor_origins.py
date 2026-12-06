@@ -86,11 +86,19 @@ def get_archive(pin, cache):
 
 def file_tree(directory):
     result = {}
-    for path in directory.rglob("*"):
-        if path.is_symlink():
-            raise ValueError(f"unexpected symlink {path}")
-        if path.is_file():
-            result[path.relative_to(directory).as_posix()] = digest(path.read_bytes())
+    pending = [(directory, "")]
+    while pending:
+        folder, prefix = pending.pop()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                relative = prefix + entry.name
+                if entry.is_symlink():
+                    raise ValueError(f"unexpected symlink {entry.path}")
+                if entry.is_dir(follow_symlinks=False):
+                    pending.append((entry.path, relative + "/"))
+                elif entry.is_file(follow_symlinks=False):
+                    with open(entry.path, "rb") as stream:
+                        result[relative] = digest(stream.read())
     return result
 
 

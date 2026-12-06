@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add native pre-push checks and ticket timing receipts, and reuse verified crate archives during source checks.
+
 - Preserve paragraph direction through soft wraps, count native shaping work, and use painted text spans for mixed-direction selection and IME bounds.
 
 - Preserve logical soft breaks in mixed text and keep the native ligature spacing when expanding a tab at a shared glyph origin.

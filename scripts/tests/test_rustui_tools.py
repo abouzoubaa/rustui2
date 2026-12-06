@@ -13,6 +13,7 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 import rustui_ci
 import rustui_native
+import rustui_timing
 from rustui_pixels import compare_manifest, png_manifest
 
 TOOLS = runpy.run_path(str(SCRIPTS / "rustui-tools"))
@@ -26,7 +27,7 @@ class WorkflowCacheTests(unittest.TestCase):
             for name in ("apps/Lab", "crates", "vendor"):
                 (root / name).mkdir(parents=True)
             paths = ("Cargo.toml", "Cargo.lock", "apps/Lab/Cargo.toml",
-                     "apps/Lab/lib.rs", "scripts/rustui-tools",
+                     "apps/Lab/lib.rs", "scripts/rustui-tools", "scripts/rustui_cache.py",
                      "scripts/stage_work_budget_fixture.py", "scripts/check_work_budgets.py")
             for name in paths:
                 path = root / name
@@ -35,6 +36,8 @@ class WorkflowCacheTests(unittest.TestCase):
             fixture = TOOLS["budget_fixture"]
             with patch.dict(fixture.__globals__, ROOT=root, CACHE=root / "target/rustui-tools"):
                 first = fixture()
+                (root / "scripts/rustui-tools").write_text("edited CLI help")
+                self.assertEqual(fixture(), first)
                 (root / "apps/Lab/lib.rs").write_text("edited source")
                 self.assertEqual(fixture(), first)
                 self.assertEqual((first / "apps/Lab/lib.rs").read_text(), "edited source")
@@ -113,6 +116,15 @@ class NativeWorkflowTests(unittest.TestCase):
             with self.subTest(log=log), self.assertRaisesRegex(ValueError, "nonzero test selection"):
                 parse(log)
 
+    def test_exact_selection_rejects_ignored_or_substituted_test(self):
+        with tempfile.TemporaryFile() as token:
+            fd = token.fileno()
+            for row in ("test beta ... ok", "test alpha ... ignored"):
+                output = f"running 2 tests\ntest guard ... ok\n{row}"
+                with self.subTest(row=row), self.assertRaisesRegex(ValueError, "expected"):
+                    rustui_native.screen(fd, [sys.executable, "-c", "import sys;print(sys.argv[1])", output],
+                                         cwd=SCRIPTS, env=os.environ, expected=["guard", "alpha"])
+
     def test_shared_lock_blocks_peer_and_reenters_through_shell(self):
         worker = (
             "import pathlib,sys; import rustui_native as lock; "
@@ -137,6 +149,24 @@ class NativeWorkflowTests(unittest.TestCase):
                     with self.assertRaises(subprocess.TimeoutExpired):
                         peer.wait(timeout=0.25)
                 self.assertEqual(peer.communicate(timeout=5)[0].strip(), "entered")
+
+
+class TimingTests(unittest.TestCase):
+    def test_overlapping_intervals_count_once(self):
+        self.assertEqual(rustui_timing.covered([(4, 10), (1, 5), (2, 3), (12, 14)]), 11)
+
+    def test_ci_span_preserves_failures_and_rejects_mixed_heads(self):
+        def job(name, end):
+            return dict(name=name, run_attempt=1, head_sha="a", status="completed", id=1,
+                        run_id=2, started_at="2026-12-06T12:00:00Z",
+                        completed_at=f"2026-12-06T12:00:{end}Z", conclusion="failure")
+        jobs = [job("source", 30), job("linux", 10), job("windows", 20)]
+        receipt = rustui_timing.ci_times(jobs, "a", 1)
+        self.assertEqual(receipt["critical_span_s"], 30)
+        self.assertEqual(receipt["jobs"]["source"]["conclusion"], "failure")
+        jobs[0]["head_sha"] = "b"
+        with self.assertRaisesRegex(ValueError, "mixed"):
+            rustui_timing.ci_times(jobs, "a", 1)
 
 
 class CiRegisterTests(unittest.TestCase):
