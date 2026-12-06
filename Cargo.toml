@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 exclude = [
+    "crates/rustui-gpui-fast-wgpu",
+    "crates/rustui-gpui-fast-windows",
     "crates/rustui-gpui-fast-macros",
     "crates/rustui-gpui-fast-apple",
     "crates/rustui-gpui-fast-macos",
@@ -52,6 +54,8 @@ complexity = { level = "warn", priority = -1 }
 style = { level = "warn", priority = -1 }
 
 [patch.crates-io]
+gpui-fast-wgpu = { path = "crates/rustui-gpui-fast-wgpu" }
+gpui-fast-windows = { path = "crates/rustui-gpui-fast-windows" }
 # Resolve transitive Fast edges to the same owned engine.
 gpui-fast = { path = "crates/rustui-gpui-fast" }
 gpui-fast-platform = { path = "crates/rustui-gpui-fast-platform" }

@@ -1684,3 +1684,74 @@ requirements. Keep this PR open and unmerged, even if all pass.
 
 [Proposed next sequence](../R-PLAN.md#r-consolidate-and-proposed-post-consolidation-order).
 [Separate text and cosmic-text blockers, plus all retained gates](KNOWN-FAILURES.md#r-fix-1--mixed-direction-plain-line-caret-and-hit-testing).
+
+## R-FIX-1b adapter ownership preflight
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`. A pinned rustc 1.100.1 field-compatibility probe compiled the two exhaustive initializer expressions copied from WGPU cosmic_text_system.rs:859 and DirectWrite direct_write.rs:596 against the old field set (exit 0). Adding the tagged optional `bidi_clusters` field produced E0063 for both expressions (exit 1). This isolates initializer compatibility and does not constitute a platform build. Ownership is required.
+
+Initializer inventory at foundation (line numbers include inactive versions and test fixtures, before importing the two adapters). The complete search with surrounding declarations and return types is in `/Users/Abium/Developer/rustui2-evidence/R-FIX-1b/constructors.txt`.
+
+| Rust source | Named LineLayout / ShapedRun literal lines |
+| --- | --- |
+| `crates/rustui-gpui-base/src/input/base/tab_stops.rs` | 113, 129, 161, 166, 277 |
+| `crates/rustui-gpui-base/src/text/inline.rs` | 2693, 2700 |
+| `crates/rustui-gpui-fast-apple/src/fast/release_gpui/src/platform.rs` | 1796, 1804 |
+| `crates/rustui-gpui-fast-apple/src/text_system.rs` | 706, 734 |
+| `crates/rustui-gpui-fast/src/fast/line_break.rs` | 294, 299 |
+| `crates/rustui-gpui-fast/src/fast/number_shaping.rs` | 201, 206 |
+| `crates/rustui-gpui-fast/src/fast/tests/em_metrics.rs` | 82, 87 |
+| `crates/rustui-gpui-fast/src/fast/tests/interactive_text.rs` | 305, 332 |
+| `crates/rustui-gpui-fast/src/fast/tests/number_shaping.rs` | 124, 129 |
+| `crates/rustui-gpui-fast/src/fast/tests/text_shaping.rs` | 98, 103 |
+| `crates/rustui-gpui-fast/src/fast/text.rs` | 964, 972 |
+| `crates/rustui-gpui-fast/src/platform.rs` | 1834, 1842 |
+| `crates/rustui-gpui-fast/src/text_system/line.rs` | 114, 337, 384, 1074, 1079, 1459, 1465, 1488, 1678, 1705, 1711, 1734 |
+| `crates/rustui-gpui-fast/src/text_system/line_layout.rs` | 264, 280, 287, 296, 1072, 1077 |
+| `crates/rustui/tests/gpui_bidi_input_hit.rs` | 7, 73 |
+| `vendor/gpui-base-0.9.1/src/input/base/tab_stops.rs` | 94, 110, 151, 156, 257 |
+| `vendor/gpui-base-0.9.1/src/text/inline.rs` | 2491, 2498 |
+| `vendor/gpui-fast-0.1.14/src/fast/line_break.rs` | 294, 299 |
+| `vendor/gpui-fast-0.1.14/src/fast/number_shaping.rs` | 194, 199 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/em_metrics.rs` | 82, 87 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/interactive_text.rs` | 305, 332 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/number_shaping.rs` | 123, 128 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/text_shaping.rs` | 98, 103 |
+| `vendor/gpui-fast-0.1.14/src/fast/text.rs` | 931, 939 |
+| `vendor/gpui-fast-0.1.14/src/platform.rs` | 1742, 1750 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line.rs` | 97, 317, 364, 1086, 1091, 1533, 1539, 1562, 1752, 1779, 1785, 1808 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line_layout.rs` | 224, 240, 247, 256, 981, 986 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/release_gpui/src/platform.rs` | 1706, 1714 |
+| `vendor/gpui-fast-apple-0.1.14/src/text_system.rs` | 616, 644 |
+| `vendor/gpui-fast-web-0.1.14/src/run_replacements.rs` | 168, 192, 376, 382, 440 |
+| `vendor/gpui-fast-web-0.1.20/src/run_replacements.rs` | 168, 192, 376, 382, 440 |
+| `vendor/gpui-fast-wgpu-0.1.14/src/cosmic_text_system.rs` | 628, 804, 952, 963 |
+| `vendor/gpui-fast-wgpu-0.1.20/src/cosmic_text_system.rs` | 626, 783, 848, 859 |
+| `vendor/gpui-fast-windows-0.1.14/src/direct_write.rs` | 183, 427, 489, 594, 1391, 1454 |
+| `vendor/gpui-fast-windows-0.1.20/src/direct_write.rs` | 183, 429, 491, 596, 1393, 1456 |
+| `vendor/gpui-pre-0.3.12/src/platform.rs` | 1704, 1712 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line.rs` | 96, 318, 365, 1078, 1083, 1527, 1533, 1556, 1748, 1777, 1783, 1806 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line_layout.rs` | 287, 303, 310, 321, 1052, 1057 |
+| `vendor/gpui-pre-apple-0.3.12/src/text_system.rs` | 607, 635 |
+| `vendor/gpui-pre-apple-0.3.12/vendor/gpui/src/platform.rs` | 1688, 1696 |
+| `vendor/gpui-pre-web-0.3.12/src/run_replacements.rs` | 168, 192, 376, 382, 442 |
+| `vendor/gpui-pre-wgpu-0.3.12/src/cosmic_text_system.rs` | 628, 804, 954, 965 |
+| `vendor/gpui-pre-windows-0.3.12/src/direct_write.rs` | 182, 425, 487, 592, 1391, 1454 |
+
+Explicit constructor calls at foundation:
+
+- `crates/rustui-gpui-base/src/input/base/element.rs` — 3152, 3332, 3357, 3481
+- `crates/rustui-gpui-base/src/input/base/prepaint_reuse.rs` — 348, 412
+- `crates/rustui-gpui-base/src/input/editor/display_map/text_wrapper.rs` — 2492, 2535, 2551, 2821, 2832, 2834, 2840
+- `crates/rustui/tests/gpui_bidi_input_hit.rs` — 14, 83, 93
+- `vendor/gpui-base-0.9.1/src/input/base/element.rs` — 2470, 2645, 2670, 2763
+- `vendor/gpui-base-0.9.1/src/input/editor/display_map/text_wrapper.rs` — 1816, 1848, 1864, 2127
+
+The Kit editor's display-map `LineLayout::new()` is a separate type. Fast's default initializers accept a new defaulted field. On the PR #23 branch the additional unchanged `gpui_plain_bidi.rs` fixture uses a `ShapedRun` literal and a `LineLayout` literal with default update syntax.
+
+### R-FIX-1b ownership results
+
+The WGPU copy matches all 36 vendor files by path and SHA-256. The Windows copy matches all 57, including each published manifest, checksum catalog, license and package lock. The workspace lock changes only the registry source and checksum lines for those two packages. Comparing locked Cargo trees with normal, build and dev edges, including resolved features on every row, gave identical results after removing the two owned path annotations. The dependency guard reported zero Zed engines and one owned Fast engine on each of the four graphs.
+
+The existing Windows CI preparation fails before native tests. At `scripts/test_windows_platform.py:72`, its registry-entry matcher requires source and checksum fields for gpui-fast-windows 0.1.20. Those fields are absent by design for path packages. The same helper copies its test subject from vendor and inserts a second Windows override into the scratch manifest. Updating this fixture to test the owned candidate while keeping the original tagged control requires a change outside the approved hunk map. The mixed-direction blocker remains open. See the ownership PR for exact-head validation and the raw evidence directory.
+
+The pinned native Playground release build produced 439 observed packages and zero unresolved notice gaps. Repackaging changed only the lockfile digest in the two notice manifests. Package entries, license text and all other snapshot files matched.

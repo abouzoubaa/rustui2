@@ -342,3 +342,7 @@ and validate applicable graph, notice, native bidi and external-consumer gates.
 No dependency change is made in R-CONSOLIDATE. Every earlier open performance,
 presentation, input, GPU/energy, visual and migration gate above remains open
 unless its recorded owner decision explicitly closed it.
+
+### R-FIX-1b ownership validation
+
+The Windows CI test fixture expects a registry lock entry and stages the vendored 0.1.20 adapter. With the owned path crate it exits during setup at `scripts/test_windows_platform.py:72`. No Windows unit test runs in that invocation. The original mixed-direction caret/hit blocker remains open pending adapter validation and a separate behavior change. [Initializer inventory and ownership proof](LEDGER.md#r-fix-1b-adapter-ownership-preflight)
