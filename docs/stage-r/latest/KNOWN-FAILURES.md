@@ -311,3 +311,34 @@ Before the first edited revision was painted, both versions built two frames. Th
 P3b still fails string-close Immediate and log append against their original CPU and wall p10 ceilings. Five matched pairs retain the start and middle Enter Total gains, with middle Enter Immediate still regressing. Scroll stayed within its P3b ceilings and its five-pair result is inconclusive after one wall p10 pair exceeded +3%. Log append regressed in every pair (+4.39% CPU and +4.20% wall p10 at the median). [Focused comparison table](LEDGER.md#focused-matched-headless-comparisons)
 
 Exact-code source CI passed native release verification. `scripts/check.sh` finished with 1,921 passed, four failed and seven ignored across all groups. The two calendar cases and two exact typing budgets reproduced their known assertions. Idle stayed at 40 views and log stayed at 3,300 rows. Every one of the nine injected-work controls rejected the extra work, including the 3,333-row log sample. [Source CI](https://github.com/abouzoubaa/rustui2/actions/runs/47276830182)
+
+## R-FIX-1 — mixed-direction plain-line caret and hit testing
+
+**Open Stage R blocker; type: code / behavior regression.** PR #21 found that
+shipped Fast does not preserve the historical mixed-direction plain-line
+contract. Seven closest-hit probes and three caret positions differ on the
+historical geometry; both direct-hit controls match. Independently shaped
+`AאבגZ` also fails: byte 3's caret is at 12.84502 px instead of the shaped
+32.130203 px edge, and closest hit returns byte 1 where direct hit returns 3.
+The relevant implementation is
+`crates/rustui-gpui-fast/src/text_system/line_layout.rs`. The tagged individual
+bidi control passes; wrapped-row and pure RTL passing controls do not close
+this plain-line regression. R-CONSOLIDATE imports no PR #21 commit or test.
+[PR #21 evidence and exact probes](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#plain-mixed-direction-text).
+R-FIX-1 is proposed separately; no behavior fix or waiver occurs here.
+
+## R-FIX-2 — patched cosmic-text source ownership
+
+**Open Stage R blocker; type: source ownership / migration.** The active Darwin
+normal/build/dev graph selects `cosmic-text 0.19.0` through the root Cargo path
+override at `vendor/cosmic-text-0.19.0`. Its `src/shape.rs` contains the approved
+bidi postimage rather than pristine registry source. This patched dependency
+still needs ordinary owned-source migration, independently of the Fast
+plain-line behavior defect. Preserve the approved patch manifest and historic
+replay; do not edit vendor source by hand. A proposed R-FIX-2 would import the
+verified source under ordinary ownership, preserve behavior and provenance,
+and validate applicable graph, notice, native bidi and external-consumer gates.
+[PR #21 ownership evidence](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#dependency-ownership-follow-up).
+No dependency change is made in R-CONSOLIDATE. Every earlier open performance,
+presentation, input, GPU/energy, visual and migration gate above remains open
+unless its recorded owner decision explicitly closed it.

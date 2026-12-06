@@ -326,3 +326,33 @@ At MVP, the owner handles the planned repository renames (rustui → rustui0, th
 ## R-TOOLS-5 Historical CI coverage
 
 Use the tagged assertion crosswalk to review the proposed split of the source job. Preserve the original historical selectors, live product checks and acceptance gates. [Coverage, costs and owner decision](latest/R-TOOLS-5-CI-COVERAGE.md)
+
+## R-CONSOLIDATE and proposed post-consolidation order
+
+R-CONSOLIDATE collects PRs #11–#20 into one review candidate targeting
+`r-latest-foundation`, starting at PR #20 head
+`0a9171afce6d7c688524424077628d20e563a219`. No merge is authorized by this
+ticket. Main and PR #8 remain untouched; PRs #11–#20 stay open until the owner
+approves a later merge and their closure as superseded. Codex owns the candidate
+and its related docs, Claude writes prompts, and Abium reviews. Only the owner
+approves merges. Preserve ADDONS.md, owner decisions, original tests,
+optimizations, historical proof and every migration gate.
+
+The following sequence is a **proposal**, not authorization to implement or a
+claim that any gate has passed:
+
+1. **R-FIX-1** — restore mixed-direction plain-line caret and hit-testing behavior
+   found by PR #21, retaining tagged, wrapped-row and pure RTL controls.
+2. **R-FIX-2** — move patched cosmic-text into ordinary owned source with
+   provenance, approved bidi behavior and historical replay preserved.
+3. **R-PERF-1g** — resolve the remaining editor performance rows under their
+   original ceilings, A/A controls and five matched pairs.
+4. **R-MEASURE-1** — complete P1M-01 through P1M-03 against v0.6.0.
+5. **R-MEASURE-2** — complete P1M-04 through P1M-06 against v0.6.0.
+6. **Owner native session** — resolve native/manual and visual decisions,
+   including outstanding input, presentation, GPU and energy evidence.
+7. **R-LATEST-V** — verify every migration gate and obtain owner approval for
+   integration into main; green consolidation CI alone does not close it.
+
+[Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
+[All retained blockers](latest/KNOWN-FAILURES.md).

@@ -1616,3 +1616,71 @@ The [assertion crosswalk](R-TOOLS-5-CI-COVERAGE.md) accounts for 34 distinct com
 The historical source block took 702 s on PR #18 and 628 s on PR #19. Both are completed Jobs API measurements. The proposed job split keeps the tagged fixture flags, replay, controls and cache cleanup together. It requires owner approval for job and branch-protection policy and for the remaining live coverage gaps. The running workflow continues to use the existing source job.
 
 The raw local and CI evidence is under `target/r-tools-5/` on the trial host. Keep the original R-TOOLS-3 and R-TOOLS-4 handoffs and the frozen reference at revision `094409e61bf946cbe335c37268ab16a8a6214b24`. The draft PR carries its exact-head receipt and evidence index. The [outstanding product gates](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) still apply, including all 14 absolute P3b limits, the presented text-plus-caret gate and GPU/energy parity.
+
+## R-CONSOLIDATE register
+
+Candidate branch `r-consolidate`, from `0a9171afce6d7c688524424077628d20e563a219`; target `r-latest-foundation` at `8d48252f19eba5596246c900de5d11916f6590ed`. One docs-only commit. No product, test, tooling, dependency or CI changes. Only the owner approves merges. Main, PR #8 and the open state of PRs #11–#20 are preserved.
+
+### Exact-head historical CI
+
+Each job link below identifies the exact head, run and job. All runs are attempt 1. “Green” means source, linux and windows succeeded; conditional native jobs retain their skipped disposition and do not establish native acceptance.
+
+| PR | Head SHA | Source | Linux | Windows |
+| --- | --- | --- | --- | --- |
+| [#11](https://github.com/abouzoubaa/rustui2/pull/11) | `754acc521df7109d6f70e4cb3894aac93d610809` | [cancelled](https://github.com/abouzoubaa/rustui2/actions/runs/47372601245/job/145190182871) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47372601245/job/145190185747) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47372601245/job/145190186276) |
+| [#12](https://github.com/abouzoubaa/rustui2/pull/12) | `9898328247c3143eff53c47fcacb983b7e0760c0` | [failure](https://github.com/abouzoubaa/rustui2/actions/runs/47463012192/job/145492870092) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47463012192/job/145492870304) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47463012192/job/145492870373) |
+| [#13](https://github.com/abouzoubaa/rustui2/pull/13) | `e7ded2022bbeeb269d16e2693b08592dd46dda77` | [failure](https://github.com/abouzoubaa/rustui2/actions/runs/47533401635/job/145715597882) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47533401635/job/145715598216) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47533401635/job/145715598102) |
+| [#14](https://github.com/abouzoubaa/rustui2/pull/14) | `094409e61bf946cbe335c37268ab16a8a6214b24` | [failure](https://github.com/abouzoubaa/rustui2/actions/runs/47547832086/job/145760394866) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47547832086/job/145760394540) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47547832086/job/145760394896) |
+| [#15](https://github.com/abouzoubaa/rustui2/pull/15) | `9dbffeb0e89bffd7f6ee585eb9e0732874849cf3` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47553818802/job/145779284124) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47553818802/job/145779283898) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47553818802/job/145779284098) |
+| [#16](https://github.com/abouzoubaa/rustui2/pull/16) | `0ea0f9d5fef72dfc8b90239820a9748d42907c99` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47561372986/job/145803187497) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47561372986/job/145803187524) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47561372986/job/145803187379) |
+| [#17](https://github.com/abouzoubaa/rustui2/pull/17) | `d5a68ed2227fb0505d461acb5477b1152f6742c3` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47578933021/job/145858679220) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47578933021/job/145858679384) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47578933021/job/145858679084) |
+| [#18](https://github.com/abouzoubaa/rustui2/pull/18) | `1617263002e8f75f49f38ec6b0ca045d6dd1cd9f` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47583987302/job/145874649011) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47583987302/job/145874649139) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47583987302/job/145874649155) |
+| [#19](https://github.com/abouzoubaa/rustui2/pull/19) | `cbd7c46fc51a02896cba657a01e8e39d365e79fe` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47587225186/job/145884980905) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47587225186/job/145884980923) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47587225186/job/145884980633) |
+| [#20](https://github.com/abouzoubaa/rustui2/pull/20) | `0a9171afce6d7c688524424077628d20e563a219` | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47596451303/job/145914448156) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47596451303/job/145914447871) | [success](https://github.com/abouzoubaa/rustui2/actions/runs/47596451303/job/145914448116) |
+
+PR #11 source was cancelled (infrastructure/execution status, no completed
+source acceptance). PRs #12, #13 and #14 first fail the same **test** assertion
+at `scripts/check_work_budgets.py:39`: typing views budget 452, measured 451;
+layout nodes 4,048 versus 4,045 and prepaints 6,764 versus 6,760 follow, in both
+typing modes. These are not compiler or measurement failures. PR #15 resolves
+this historical source failure with `9dbffeb0e89bffd7f6ee585eb9e0732874849cf3`,
+applying the explicit 5 Dec L-0202 owner decision. It keeps 223 frames and all
+nine negative controls. PRs #15–#20 have successful source/linux/windows jobs;
+this does not resolve independent performance or native acceptance gates.
+
+### Ancestry, scope and candidate acceptance
+
+Native `git merge-base --is-ancestor <head> HEAD` returned 0 for each of the
+ten full heads above. The sole PR #21-exclusive commit
+`cf391cb7e00b38310042a2447c489ff749b3bfe0` returned 1 (excluded). Shared prior
+history is included through #20. `git rev-list --count
+HEAD..origin/r-latest-foundation` returned 0. Repeat these commands against the
+final candidate and link their raw output in the same PR.
+
+Raw evidence is outside Git at
+`/Users/Abium/Developer/rustui2-evidence/R-CONSOLIDATE/`. Historical REST PR,
+check-run and workflow-run responses are `pr-N.json`, `pr-N-checks.json` and
+`pr-N-runs.json`; failed source logs are `pr-N-source.log` for N=12,13,14.
+`ancestry-precommit.txt` preserves the initial ancestry results. The PR handoff
+must name the final candidate SHA, final ancestry and docs-only diff output,
+local gate commands and exit codes/totals, CI run/attempt IDs, exact-head review
+and unresolved findings. Final-SHA evidence belongs in that handoff to avoid a
+second documentation commit changing the tested head.
+
+Use Cargo 1.100.1 and `CARGO_TARGET_DIR=$HOME/.cache/rustui-target`.
+Required local commands are `scripts/check.sh`,
+`python3 scripts/rustui_native.py -- scripts/verify-release.sh source`,
+`python3 scripts/rustui_native.py -- scripts/public-api-snapshot.sh --gate`,
+`python3 scripts/rustui_native.py -- scripts/public-api-snapshot.sh --report
+/Users/Abium/Developer/rustui2-evidence/R-CONSOLIDATE/public-api-report.txt`, and
+`python3 scripts/rustui_native.py -- python3 scripts/check_platform_dependency_graphs.py`.
+The dependency guard must establish zero Zed engines in all four graphs. No
+performance measurement is authorized. Capture CI once with
+`scripts/rustui-tools ci-register PR --head SHA --output NEW.json`; request
+`@codex review` explicitly for that head. Source, linux and windows must each
+complete successfully and that SHA's independent review must have zero open
+findings. Queued, cancelled, skipped or older results do not satisfy these
+requirements. Keep this PR open and unmerged, even if all pass.
+
+[Proposed next sequence](../R-PLAN.md#r-consolidate-and-proposed-post-consolidation-order).
+[Separate text and cosmic-text blockers, plus all retained gates](KNOWN-FAILURES.md#r-fix-1--mixed-direction-plain-line-caret-and-hit-testing).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Consolidate the Stage R integration register and propose separate text, source ownership, performance and final validation tickets.
+
 - Audit historical CI assertions against live native tests and document the proposed CI job split.
 
 - Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.
