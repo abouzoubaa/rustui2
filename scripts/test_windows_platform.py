@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 
@@ -31,17 +32,41 @@ def configure_test_link(root, package):
 
 
 def prepare(root, version):
-    source = root / f"vendor/gpui-fast-windows-{version}"
-    package = Path("test-only-gpui-fast-windows")
-    shutil.copytree(source, root / package)
+    # The whole checkout is disposable. For the owned case, exercise the paths
+    # Cargo already selects and verify both platform adapter identities.
+    root_manifest = root / "Cargo.toml"
+    workspace = root_manifest.read_text()
+    lockfile = root / "Cargo.lock"
+    lock = lockfile.read_text()
+    locked = tomllib.loads(lock)["package"]
+    owned = version == "0.1.20" and (root / "crates/rustui-gpui-fast-windows").is_dir()
+    if owned:
+        patches = tomllib.loads(workspace)["patch"]["crates-io"]
+        local_patches = tomllib.loads((root / ".cargo/config.toml").read_text())["patch"]["crates-io"]
+        for name in ("gpui-fast-wgpu", "gpui-fast-windows"):
+            expected = {"path": f"crates/rustui-{name}"}
+            if patches.get(name) != expected or local_patches.get(name) != expected:
+                raise ValueError(f"expected the owned path override for {name}")
+            identity = tomllib.loads((root / expected["path"] / "Cargo.toml").read_text())["package"]
+            entry, = [item for item in locked if item["name"] == name]
+            if (identity["name"], identity["version"], entry["version"]) != (name, version, version):
+                raise ValueError(f"unexpected adapter identity for {name}")
+            if "source" in entry or "checksum" in entry:
+                raise ValueError(f"expected a path lock entry for {name}")
+        package = Path(patches["gpui-fast-windows"]["path"])
+    else:
+        package = Path("test-only-gpui-fast-windows")
+        shutil.copytree(root / f"vendor/gpui-fast-windows-{version}", root / package)
+        if workspace.count("[patch.crates-io]\n") != 1:
+            raise ValueError("unexpected workspace manifest structure")
+        root_manifest.write_text(workspace.replace(
+            "[patch.crates-io]\n", f'[patch.crates-io]\ngpui-fast-windows = {{ path = "{package}" }}\n', 1,
+        ))
     upstream_manifest = root / package / "Cargo.toml"
     text = upstream_manifest.read_text()
     if "serde_json" in tomllib.loads(text).get("dev-dependencies", {}):
         raise ValueError("Fast declares serde_json already; run its tests without the packaging workaround")
 
-    lockfile = root / "Cargo.lock"
-    lock = lockfile.read_text()
-    locked = tomllib.loads(lock)["package"]
     serde_json, = [item["version"] for item in locked if item["name"] == "serde_json"]
     # Cargo ignores dev-dependencies on a non-member. This dependency is
     # normal only in the temporary Windows test copy, never in the vendor tree.
@@ -50,18 +75,10 @@ def prepare(root, version):
     )
     configure_test_link(root, package)
 
-    root_manifest = root / "Cargo.toml"
-    text = root_manifest.read_text()
-    if text.count("[patch.crates-io]\n") != 1:
-        raise ValueError("unexpected workspace manifest structure")
-    text = text.replace("[patch.crates-io]\n", f'[patch.crates-io]\ngpui-fast-windows = {{ path = "{package}" }}\n', 1)
-    root_manifest.write_text(text)
-
-    # Replace the registry entry with the identical test source and add its
-    # serde edge. Cargo --locked validates every other dependency as recorded.
-    pattern = r'(\[\[package\]\]\nname = "gpui-fast-windows"\nversion = "' + re.escape(version) + (
-        r'"\n)source = "[^"\n]+"\nchecksum = "[a-f0-9]+"\n(dependencies = \[\n)([^\]]+)(\])'
-    )
+    # Only the historical registry copy needs its source identity removed.
+    registry = "" if owned else r'source = "[^"\n]+"\nchecksum = "[a-f0-9]+"\n'
+    header = f'[[package]]\nname = "gpui-fast-windows"\nversion = "{version}"\n'
+    pattern = "(" + re.escape(header) + ")" + registry + r'(dependencies = \[\n)([^\]]+)(\])'
 
     def test_entry(match):
         dependencies = sorted(match[3].splitlines() + [' "serde_json",'])
@@ -82,10 +99,15 @@ def run(repo, revision, version, temporary):
             git(worktree, "lfs", "checkout")
             prepare(worktree, version)
             env = dict(os.environ, CARGO_TARGET_DIR=str(Path(temporary) / f"fast-windows-{version}"))
-            subprocess.run(
+            tests = subprocess.run(
                 ["cargo", "test", "-p", "gpui-fast-windows", "--lib", "--locked", "--offline"],
-                cwd=worktree, env=env, check=True,
+                cwd=worktree, env=env, stdout=subprocess.PIPE,
             )
+            sys.stdout.buffer.write(tests.stdout)
+            sys.stdout.buffer.flush()
+            tests.check_returncode()
+            if not re.search(rb"^test result: ok\. [1-9][0-9]* passed;", tests.stdout, re.MULTILINE):
+                raise ValueError("expected the native Windows adapter suite to run at least one test")
         finally:
             git(repo, "worktree", "remove", "--force", worktree)
 

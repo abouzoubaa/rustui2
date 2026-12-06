@@ -358,3 +358,12 @@ claim that any gate has passed:
 [All retained blockers](latest/KNOWN-FAILURES.md).
 
 R-FIX-1 stopped at the plain-line producer boundary. The owner must approve carrying native direction and cluster metadata into plain layouts before the proposed sequence can advance. [Witness and red tests](latest/LEDGER.md#r-fix-1-scope-stop)
+
+The R-FIX-1b owner decision splits the adapter import from the behavior restoration.
+The first PR owns the two 0.1.20 adapters and verifies dependency and feature equivalence.
+The second uses the approved cluster payload and Kit tab-stop shift on PR #23.
+R-OWN-ADAPTERS updates the current Windows test fixture and consumer lock in PR #24.
+Ownership acceptance requires its exact-head native CI, release checks and review.
+[Preflight and fixture evidence](latest/LEDGER.md#r-fix-1b-adapter-ownership-preflight)
+
+R-FIX-1c qualified and merged the adapter PR into foundation. The three inherited full-release blockers remain mandatory. [Qualification](https://github.com/abouzoubaa/rustui2/pull/24#issuecomment-7452509222).

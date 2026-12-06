@@ -4,6 +4,8 @@
 
 - Reproduce the open plain-line bidi caret regression with the original tagged and CoreText controls.
 
+- Route the WGPU and Windows Fast 0.1.20 adapters to byte-identical owned sources in the workspace, external consumer and Windows test fixture.
+
 - Consolidate the Stage R integration register and propose separate text, source ownership, performance and final validation tickets.
 
 - Audit historical CI assertions against live native tests and document the proposed CI job split.

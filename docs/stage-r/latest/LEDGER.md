@@ -1766,3 +1766,118 @@ affinity/round trips, cache/coalescing, work counts and acceptance gates remain
 unverified. The verified frozen reference and raw Cargo metadata, tagged patches
 and test output are in the handoff directory
 `/Users/Abium/Developer/rustui2-evidence/R-FIX-1/continued-1f0d5413/`.
+
+## R-FIX-1b adapter ownership preflight
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`. A pinned rustc 1.100.1 field-compatibility probe compiled the two exhaustive initializer expressions copied from WGPU cosmic_text_system.rs:859 and DirectWrite direct_write.rs:596 against the old field set (exit 0). Adding the tagged optional `bidi_clusters` field produced E0063 for both expressions (exit 1). This isolates initializer compatibility and does not constitute a platform build. Ownership is required.
+
+Initializer inventory at foundation (line numbers include inactive versions and test fixtures, before importing the two adapters). The complete search with surrounding declarations and return types is in `/Users/Abium/Developer/rustui2-evidence/R-FIX-1b/constructors.txt`.
+
+| Rust source | Named LineLayout / ShapedRun literal lines |
+| --- | --- |
+| `crates/rustui-gpui-base/src/input/base/tab_stops.rs` | 113, 129, 161, 166, 277 |
+| `crates/rustui-gpui-base/src/text/inline.rs` | 2693, 2700 |
+| `crates/rustui-gpui-fast-apple/src/fast/release_gpui/src/platform.rs` | 1796, 1804 |
+| `crates/rustui-gpui-fast-apple/src/text_system.rs` | 706, 734 |
+| `crates/rustui-gpui-fast/src/fast/line_break.rs` | 294, 299 |
+| `crates/rustui-gpui-fast/src/fast/number_shaping.rs` | 201, 206 |
+| `crates/rustui-gpui-fast/src/fast/tests/em_metrics.rs` | 82, 87 |
+| `crates/rustui-gpui-fast/src/fast/tests/interactive_text.rs` | 305, 332 |
+| `crates/rustui-gpui-fast/src/fast/tests/number_shaping.rs` | 124, 129 |
+| `crates/rustui-gpui-fast/src/fast/tests/text_shaping.rs` | 98, 103 |
+| `crates/rustui-gpui-fast/src/fast/text.rs` | 964, 972 |
+| `crates/rustui-gpui-fast/src/platform.rs` | 1834, 1842 |
+| `crates/rustui-gpui-fast/src/text_system/line.rs` | 114, 337, 384, 1074, 1079, 1459, 1465, 1488, 1678, 1705, 1711, 1734 |
+| `crates/rustui-gpui-fast/src/text_system/line_layout.rs` | 264, 280, 287, 296, 1072, 1077 |
+| `crates/rustui/tests/gpui_bidi_input_hit.rs` | 7, 73 |
+| `vendor/gpui-base-0.9.1/src/input/base/tab_stops.rs` | 94, 110, 151, 156, 257 |
+| `vendor/gpui-base-0.9.1/src/text/inline.rs` | 2491, 2498 |
+| `vendor/gpui-fast-0.1.14/src/fast/line_break.rs` | 294, 299 |
+| `vendor/gpui-fast-0.1.14/src/fast/number_shaping.rs` | 194, 199 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/em_metrics.rs` | 82, 87 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/interactive_text.rs` | 305, 332 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/number_shaping.rs` | 123, 128 |
+| `vendor/gpui-fast-0.1.14/src/fast/tests/text_shaping.rs` | 98, 103 |
+| `vendor/gpui-fast-0.1.14/src/fast/text.rs` | 931, 939 |
+| `vendor/gpui-fast-0.1.14/src/platform.rs` | 1742, 1750 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line.rs` | 97, 317, 364, 1086, 1091, 1533, 1539, 1562, 1752, 1779, 1785, 1808 |
+| `vendor/gpui-fast-0.1.14/src/text_system/line_layout.rs` | 224, 240, 247, 256, 981, 986 |
+| `vendor/gpui-fast-apple-0.1.14/src/fast/release_gpui/src/platform.rs` | 1706, 1714 |
+| `vendor/gpui-fast-apple-0.1.14/src/text_system.rs` | 616, 644 |
+| `vendor/gpui-fast-web-0.1.14/src/run_replacements.rs` | 168, 192, 376, 382, 440 |
+| `vendor/gpui-fast-web-0.1.20/src/run_replacements.rs` | 168, 192, 376, 382, 440 |
+| `vendor/gpui-fast-wgpu-0.1.14/src/cosmic_text_system.rs` | 628, 804, 952, 963 |
+| `vendor/gpui-fast-wgpu-0.1.20/src/cosmic_text_system.rs` | 626, 783, 848, 859 |
+| `vendor/gpui-fast-windows-0.1.14/src/direct_write.rs` | 183, 427, 489, 594, 1391, 1454 |
+| `vendor/gpui-fast-windows-0.1.20/src/direct_write.rs` | 183, 429, 491, 596, 1393, 1456 |
+| `vendor/gpui-pre-0.3.12/src/platform.rs` | 1704, 1712 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line.rs` | 96, 318, 365, 1078, 1083, 1527, 1533, 1556, 1748, 1777, 1783, 1806 |
+| `vendor/gpui-pre-0.3.12/src/text_system/line_layout.rs` | 287, 303, 310, 321, 1052, 1057 |
+| `vendor/gpui-pre-apple-0.3.12/src/text_system.rs` | 607, 635 |
+| `vendor/gpui-pre-apple-0.3.12/vendor/gpui/src/platform.rs` | 1688, 1696 |
+| `vendor/gpui-pre-web-0.3.12/src/run_replacements.rs` | 168, 192, 376, 382, 442 |
+| `vendor/gpui-pre-wgpu-0.3.12/src/cosmic_text_system.rs` | 628, 804, 954, 965 |
+| `vendor/gpui-pre-windows-0.3.12/src/direct_write.rs` | 182, 425, 487, 592, 1391, 1454 |
+
+Explicit constructor calls at foundation:
+
+- `crates/rustui-gpui-base/src/input/base/element.rs` — 3152, 3332, 3357, 3481
+- `crates/rustui-gpui-base/src/input/base/prepaint_reuse.rs` — 348, 412
+- `crates/rustui-gpui-base/src/input/editor/display_map/text_wrapper.rs` — 2492, 2535, 2551, 2821, 2832, 2834, 2840
+- `crates/rustui/tests/gpui_bidi_input_hit.rs` — 14, 83, 93
+- `vendor/gpui-base-0.9.1/src/input/base/element.rs` — 2470, 2645, 2670, 2763
+- `vendor/gpui-base-0.9.1/src/input/editor/display_map/text_wrapper.rs` — 1816, 1848, 1864, 2127
+
+The Kit editor's display-map `LineLayout::new()` is a separate type. Fast's default initializers accept a new defaulted field. On the PR #23 branch the additional unchanged `gpui_plain_bidi.rs` fixture uses a `ShapedRun` literal and a `LineLayout` literal with default update syntax.
+
+### R-FIX-1b ownership results
+
+The WGPU copy matches all 36 vendor files by path and SHA-256. The Windows copy matches all 57, including each published manifest, checksum catalog, license and package lock. The workspace lock changes only the registry source and checksum lines for those two packages. Comparing locked Cargo trees with normal, build and dev edges, including resolved features on every row, gave identical results after removing the two owned path annotations. The dependency guard reported zero Zed engines and one owned Fast engine on each of the four graphs.
+
+The existing Windows CI preparation fails before native tests. At `scripts/test_windows_platform.py:72`, its registry-entry matcher requires source and checksum fields for gpui-fast-windows 0.1.20. Those fields are absent by design for path packages. The same helper copies its test subject from vendor and inserts a second Windows override into the scratch manifest. Updating this fixture to test the owned candidate while keeping the original tagged control requires a change outside the approved hunk map. The mixed-direction blocker remains open. See the ownership PR for exact-head validation and the raw evidence directory.
+
+The pinned native Playground release build produced 439 observed packages and zero unresolved notice gaps. Repackaging changed only the lockfile digest in the two notice manifests. Package entries, license text and all other snapshot files matched.
+
+## R-OWN-ADAPTERS
+
+[PR #24 and final-head acceptance receipt](https://github.com/abouzoubaa/rustui2/pull/24). The PR description carries the final SHA, run and attempt, review, selected native counts, release output and links to jobs. Raw host output is under `/Users/Abium/Developer/rustui2-evidence/R-OWN-ADAPTERS/`. Foundation is `7844a8d7`, the ownership input is `6e1b25ed`, and the fixture commit is `4891c1d8d`. Cargo and rustc are 1.100.1 on aarch64-apple-darwin. The frozen reference receipt is `ref.log`, revision `094409e6`.
+
+| Check | Evidence |
+| --- | --- |
+| Original infrastructure failures | [Source job](https://github.com/abouzoubaa/rustui2/actions/runs/47608984985/job/145954048412) rejected the consumer's registry identities under `--locked` at `examples/external-consumer/Cargo.lock:2345` and 2373. The Windows fixture failed at `scripts/test_windows_platform.py:72` before selecting tests. |
+| Fixture | Revised `prepare` succeeded for the tag (0.1.14), foundation (0.1.20 registry) and owned 0.1.20. In a disposable checkout it verifies the two owned manifest identities, both sets of path overrides and both lock entries, then instruments the selected Windows source. The registry control keeps its isolated copy. All cases keep the release manifest and exact locked serde edge. See `fixture-prepare.log`. |
+| Native selection | Same `cargo test -p gpui-fast-windows --lib --locked --offline` with a nonzero passing-count assertion. [Foundation Windows run](https://github.com/abouzoubaa/rustui2/actions/runs/47607449228/job/145949198233) ran 39 passed / 1 ignored for the tag and 71 passed / 3 ignored for foundation 0.1.20. Zero failed or filtered in both. See the final-head receipt for the new Windows run. |
+| Consumer lock | Pinned targeted update of the two 0.1.20 adapters. Only their registry source and checksum pairs were retained from the update. Every package version and dependency list is unchanged. Existing path resolution serves both in-tree and copied consumers. See `consumer.diff`. |
+| Graphs | Compared foundation and candidate using pinned `cargo tree --manifest-path MANIFEST --workspace --locked --offline --target TARGET --edges normal,build,dev --format '{p}\|{f}'`. All eight full trees match after normalizing checkout roots and the two adapter path annotations. See `graphs.log` and the raw trees. `check_platform_dependency_graphs.py` found zero Zed engines in all four workspace graphs. |
+| Distribution | WGPU tree `c80ab875` (36 files) and Windows tree `46b8045a` (57 files) match vendor including modes. Recursive byte comparisons passed. Both license SHA-256 values match `5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4`. Notice freshness passed for 439 observed packages. See `identity.txt` and `notices.log`. |
+
+Final local gates use `scripts/check.sh` and, under `python3 scripts/rustui_native.py --`, both native release modes (`scripts/verify-release.sh source` and `macos`) and `scripts/public-api-snapshot.sh --gate` and `--report FILE`. The PR retains independent results for each. Adapter behavior and bidi restoration belong to the separate implementation ticket.
+
+## R-FIX-1c matched release qualification
+
+### R-FIX-1c qualification of `cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad`
+
+Foundation `7844a8d731c44faab4ee936b7ae7e4b8238776bd`. Candidate `cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad`. All four invocations of `python3 scripts/rustui_native.py -- scripts/verify-release.sh macos` exited 1. The three named failures reproduced on both commits; all other release steps passed. This qualifies #24 for the owner-authorized foundation merge. Final release remains blocked.
+
+MacBookPro18,2, arm64, macOS 27.3 (26C5047e), Cargo/rustc 1.100.1, console session 100014. The runs used the same physical checkout path, shared target cache, bundle destination, release command and native lock. Display and idle sleep were inhibited for the comparison. The WindowServer session was unlocked. Each native probe became frontmost after launch and remained frontmost until termination.
+
+| Run | UTC interval | Window / panel frontmost samples | Gate exit | Raw output SHA-256 |
+|---|---|---|---:|---|
+| foundation-1 | 2026-12-06T05:37:13Z – 2026-12-06T05:39:10Z | 69 / 82 | 1 | `4db566eb66af5863dc103c0facd8e30e630d837ead9f05b4a36d88de4d413dba` |
+| candidate-1 | 2026-12-06T05:39:12Z – 2026-12-06T05:41:08Z | 67 / 82 | 1 | `6e606e78bd2de3d348be09c6e5ec1c09d19c224c6cda25d7626cab947719d10f` |
+| candidate-2 | 2026-12-06T05:41:09Z – 2026-12-06T05:43:05Z | 69 / 82 | 1 | `fc08fc3cbf0b176f2ba29a4529d5d5d33d9b9ee2ac56add545a9b3dc4a91672b` |
+| foundation-2 | 2026-12-06T05:43:06Z – 2026-12-06T05:45:02Z | 68 / 83 | 1 | `94669273d2a457902c16ea27feaa1caca7c403ed68c3cd8264360364430bf90e` |
+
+| Check | Foundation 1 / 2 | Candidate 1 / 2 | Type and first diagnostic |
+|---|---|---|---|
+| Native focus | FAIL / FAIL | FAIL / FAIL | Test. [focused-element.swift line 47](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/scripts/native-release/focused-element.swift#L47). Both window and panel reported `AXWindow` for the named input. |
+| Full-workspace formatting | FAIL / FAIL | FAIL / FAIL | Code. First difference at [alert_dialog.rs line 1](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-base/src/alert_dialog.rs#L1). Same 21 files in every run. |
+| Apple rounded-clip fixture | FAIL / FAIL | FAIL / FAIL | Test infrastructure. Rustfmt could not load `rounded_clip_fixtures.rs` at [layers/tests.rs line 31](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs#L31). It is a separate diagnostic inside the format step. |
+
+The complete format diagnostic blocks match after removing the checkout prefix (SHA-256 `f34ce3c1c2bd84fd8c838988e15ce60b8da496cd704593e1eb9328eded91d52d`).
+
+Each run passed source verification, focus build, workspace check, locked external consumer, library tests, integration tests, doctests, metadata, release build and notices (439 packages, zero gaps). Packaging was withheld by the original gate in all four runs.
+
+[Three open blockers and proposed tickets](https://github.com/abouzoubaa/rustui2/blob/1deab0c916943bb5ac2d471b717923d04049ff28/docs/stage-r/latest/KNOWN-FAILURES.md#r-fix-1c-inherited-full-macos-release-blockers)
+
+[Foundation merge with both verified parents](https://github.com/abouzoubaa/rustui2/commit/44f7282966fd8b7150868d0edd8cfcf91810912b).
