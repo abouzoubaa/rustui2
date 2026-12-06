@@ -10,6 +10,8 @@ Process rules come only from this file, docs/TICKETS.md and the owner's current 
 
 ## Stage R workflow
 - Start each owner-approved WAL ticket in a fresh Codex chat from the stated clean base SHA. Keep one branch and one PR. Batch related edits and extend the existing tools and tests for repeatable work.
+- Before editing, batch source and test reads and trace all consumers of the changed behavior. Reproduce the failure first. Run the targeted selector and `scripts/rustui-tools pre-push` before full acceptance. Choose reasoning effort for the decision at hand.
+- Use `scripts/rustui-tools timing --help` for observed ticket and CI intervals. Write the handoff against the pushed SHA.
 - Record the base/head, exact commands and selection, local results, CI run and attempt IDs, open gates, and evidence paths in the PR or ticket handoff. Keep raw output in its named evidence directory outside Git. Preserve historical runs, captures and manifests. Inventory scratch before archiving. Deletion and CI gate changes require specific owner approval.
 - For a WAL handoff, link the Stage R ledger row and the exact-head PR receipt. Give the raw evidence directory, reference revision and receipt paths, the command to resume, and the open owner decisions. On the same host, use the recorded reference with `scripts/rustui-tools ref CHECKOUT` to verify and reuse its binaries.
 - Capture CI once with `scripts/rustui-tools ci-register PR --head SHA --output NEW.json`. For asynchronous draft PRs, hand off the receipt and review status. Use one bounded `ci-wait PR --head SHA --merge-dependent` only when the current ticket needs a merge. Leave other PR runs alone. Apply the standing merge requirements independently.
