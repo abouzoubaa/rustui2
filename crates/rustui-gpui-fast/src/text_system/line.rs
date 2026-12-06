@@ -691,16 +691,15 @@ fn paint_line(
         );
         let mut prev_glyph_position = Point::default();
         let mut max_glyph_size = size(px(0.), px(0.));
-        let mut first_glyph_x = origin.x;
+        // Glyph coordinates and the layout width use the same local origin.
+        // An aligned backend row may already have a nonzero first glyph x.
+        let mut row_origin_x = glyph_origin.x;
         for (run_ix, run) in layout.runs.iter().enumerate() {
             max_glyph_size =
                 crate::fast::glyphs::bounding_box(window, cx, run.font_id, layout.font_size).size;
 
             for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
                 glyph_origin.x += glyph.position.x - prev_glyph_position.x;
-                if glyph_ix == 0 && run_ix == 0 {
-                    first_glyph_x = glyph_origin.x;
-                }
 
                 if wraps.peek() == Some(&&WrapBoundary { run_ix, glyph_ix }) {
                     wraps.next();
@@ -751,6 +750,7 @@ fn paint_line(
                         layout,
                         wraps.peek(),
                     );
+                    row_origin_x = glyph_origin.x - glyph.position.x;
                     glyph_origin.y += line_height;
                 }
                 prev_glyph_position = glyph.position;
@@ -882,12 +882,7 @@ fn paint_line(
             }
         }
 
-        let mut last_line_end_x = first_glyph_x + layout.width;
-        if let Some(boundary) = wrap_boundaries.last() {
-            let run = &layout.runs[boundary.run_ix];
-            let glyph = &run.glyphs[boundary.glyph_ix];
-            last_line_end_x -= glyph.position.x;
-        }
+        let last_line_end_x = row_origin_x + layout.width;
 
         if let Some((mut underline_start, underline_style, underline_range)) =
             current_underline.take()
@@ -1292,6 +1287,77 @@ mod tests {
                 )
                 .unwrap();
                 assert_eq!(calls, 0);
+            }
+        });
+    }
+
+    #[gpui::test]
+    fn positioned_backend_row_decorations_end_at_the_visual_edge(cx: &mut TestAppContext) {
+        test_underline_handler_at_scales(cx, |window, cx| {
+            let line = underline_test_line(
+                "abcd",
+                &[DecorationRun {
+                    len: 4,
+                    color: black(),
+                    background_color: Some(black()),
+                    underline: Some(UnderlineStyle {
+                        thickness: px(1.),
+                        ..Default::default()
+                    }),
+                    strikethrough: Some(StrikethroughStyle {
+                        thickness: px(1.),
+                        color: None,
+                    }),
+                }],
+                false,
+                window,
+            );
+            let clusters = (0..4)
+                .map(|i| crate::WrappedGlyphCluster {
+                    bytes: i..i + 1,
+                    x: px(8.) * i,
+                    width: px(8.),
+                    rtl: false,
+                })
+                .collect();
+            let width = px(64.);
+            let mut wrapped = WrappedLine {
+                layout: Arc::new(WrappedLineLayout {
+                    unwrapped_layout: line.layout.clone(),
+                    backend_rows: Some(vec![crate::BackendWrappedRow {
+                        layout: crate::fast::text::copy_layout(&line.layout),
+                        bytes: 0..4,
+                        clusters,
+                    }]),
+                    wrap_width: Some(width),
+                    ..Default::default()
+                }),
+                text: line.text,
+                decoration_runs: line.decoration_runs.into_vec(),
+            };
+            let origin = point(px(8.), px(8.));
+            for (align, left) in [
+                (TextAlign::Center, 16.),
+                (TextAlign::Right, 32.),
+                (TextAlign::Left, 0.),
+            ] {
+                wrapped.align_backend_hits(align, width);
+                window.next_frame.scene.clear();
+                wrapped
+                    .paint_background(origin, px(20.), align, None, window, cx)
+                    .unwrap();
+                wrapped
+                    .paint(origin, px(20.), align, None, window, cx)
+                    .unwrap();
+                let strokes = &window.next_frame.scene.underlines;
+                let backgrounds = &window.next_frame.scene.quads;
+                assert_eq!(strokes.len(), 2);
+                assert_eq!(backgrounds.len(), 1);
+                for bounds in [strokes[0].bounds, strokes[1].bounds, backgrounds[0].bounds] {
+                    let scale = window.scale_factor();
+                    assert_eq!(bounds.left().0, (8. + left) * scale);
+                    assert_eq!(bounds.right().0, (8. + left + 32.) * scale);
+                }
             }
         });
     }
