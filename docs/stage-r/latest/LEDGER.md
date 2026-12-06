@@ -1608,3 +1608,11 @@ R-TOOLS-4 consumed the R-TOOLS-3 files on this host. `consume-handoff.py` checke
 | File handoff, shared references, screening selection, CI receipts, native lock and PNG evidence | Reference reuse exercised from the incoming handoff. Retain existing R-TOOLS-3 receipts, pixel captures and negative controls. The new draft carries its own exact-head receipt. |
 | Historical CI and scratch | Coverage proposal and observed job times recorded. Changing CI or deleting archived material needs an owner decision. |
 | Product and migration gates | No scored product run on this ticket. Outstanding relative and P3b rows, presented latency, GPU/energy and final migration approval remain with their product tickets. |
+
+### R-TOOLS-5 Historical CI coverage
+
+The [assertion crosswalk](R-TOOLS-5-CI-COVERAGE.md) accounts for 34 distinct compiled tagged cases, the separate six G5 selectors and the 39 fixture harness cases. R-TOOLS-5 restores the disabled-item starting state, the accessibility writer's set/clear assertions, nested inert focus and the Kit Tree fixture. It runs the original grid delegate fixture from the live release source suite. Preserve the original mixed-direction plain line and the separately tested slider snapping expectation.
+
+The historical source block took 702 s on PR #18 and 628 s on PR #19. Both are completed Jobs API measurements. The proposed job split keeps the tagged fixture flags, replay, controls and cache cleanup together. It requires owner approval for job and branch-protection policy and for the remaining live coverage gaps. The running workflow continues to use the existing source job.
+
+The raw local and CI evidence is under `target/r-tools-5/` on the trial host. Keep the original R-TOOLS-3 and R-TOOLS-4 handoffs and the frozen reference at revision `094409e61bf946cbe335c37268ab16a8a6214b24`. The draft PR carries its exact-head receipt and evidence index. The [outstanding product gates](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) still apply, including all 14 absolute P3b limits, the presented text-plus-caret gate and GPU/energy parity.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Audit historical CI assertions against live native tests and document the proposed CI job split.
+
 - Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.
 
 - Harden Stage R screening, shared native locking, frozen references, CI receipts and exact PNG evidence.
