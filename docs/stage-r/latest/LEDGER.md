@@ -2067,3 +2067,15 @@ On the 10-core, 64 GiB M1 Max, three fresh and three immediately reused target p
 ### R-INTEGRATE-1 foundation candidate
 
 `r-integrate-1` targets `r-latest-foundation` from the qualifying PR #27 head and retains the ancestry of PRs #23, #26 and #27. The candidate records inherited failures and the three pending owner decisions. Exact-head source, Linux and Windows checks and Codex review qualify the candidate for owner review. All remaining Stage R gates stay open. [Starting CI](https://github.com/abouzoubaa/rustui2/actions/runs/47682283092) · [Known failures and owner decisions](KNOWN-FAILURES.md#r-integrate-1-inherited-blockers)
+
+### R-CLOSE-1 owner decisions on PR #28
+
+Adil approved both decisions at candidate `49ef8c143cb65bc4d03511443b8963fd5a12cb44` in Command Center revision 14 on 2026-12-06. Receipts #1 (20:22:01.856 UTC) and #3 (20:22:24.435 UTC) authorize the two RGBA hashes from the R-FIX-1f full-surface captures at `82f0591e247890845b94d147c5293d09595276f2`. [Arabic comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/arabic-preedit.png) · [Japanese comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/japanese-preedit.png)
+
+Receipt #2 (20:22:09.456 UTC) accepts these three additive Fast methods.
+
+- `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels`
+- `WrappedLineLayout::row_count(&self) -> usize`
+- `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
+
+Final-head qualification and the separate owner merge decision remain pending.

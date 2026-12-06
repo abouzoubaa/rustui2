@@ -458,4 +458,12 @@ python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p 
 python3 scripts/rustui_native.py -- scripts/verify-release.sh macos
 ```
 
-The visual decision is unapproved. The original oracle hashes apply, with nine of eleven surfaces matching on R-FIX-1f and the [Arabic](r-fix-1f/arabic-preedit.png) and [Japanese](r-fix-1f/japanese-preedit.png) preedit surfaces open. The Fast API decision is unapproved for `BackendWrappedRow::alignment_shift`, `WrappedLineLayout::row_count` and `WrappedLineLayout::row_width`. These methods are present in the incoming ancestry and remain subject to owner review. Merge approval is pending.
+Adil approved the two R-FIX-1f preedit surfaces at candidate `49ef8c143cb65bc4d03511443b8963fd5a12cb44` in Command Center receipts #1 and #3. Their full-surface RGBA hashes come from `82f0591e247890845b94d147c5293d09595276f2`. The eleven-surface oracle still requires final-head validation. [Arabic comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/arabic-preedit.png) · [Japanese comparison](https://github.com/abouzoubaa/rustui2/blob/82f0591e247890845b94d147c5293d09595276f2/docs/stage-r/latest/r-fix-1f/japanese-preedit.png)
+
+Adil accepted the three additive Fast signatures on the same candidate in receipt #2.
+
+- `BackendWrappedRow::alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels`
+- `WrappedLineLayout::row_count(&self) -> usize`
+- `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
+
+All inherited failures and the separate merge decision remain open. [R-CLOSE-1 decision record](LEDGER.md#r-close-1-owner-decisions-on-pr-28)
