@@ -644,9 +644,23 @@ claim that any gate has passed:
 [Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
 [All retained blockers](latest/KNOWN-FAILURES.md).
 
+R-FIX-1 stopped at the plain-line producer boundary. The owner must approve carrying native direction and cluster metadata into plain layouts before the proposed sequence can advance. [Witness and red tests](latest/LEDGER.md#r-fix-1-scope-stop)
+
 The R-FIX-1b owner decision splits the adapter import from the behavior restoration.
 The first PR owns the two 0.1.20 adapters and verifies dependency and feature equivalence.
 The second uses the approved cluster payload and Kit tab-stop shift on PR #23.
 R-OWN-ADAPTERS updates the current Windows test fixture and consumer lock in PR #24.
 Ownership acceptance requires its exact-head native CI, release checks and review.
 [Preflight and fixture evidence](latest/LEDGER.md#r-fix-1b-adapter-ownership-preflight)
+
+R-FIX-1c qualified and merged the adapter PR into foundation. The three inherited full-release blockers remain mandatory. [Qualification](https://github.com/abouzoubaa/rustui2/pull/24#issuecomment-7452509222).
+
+PR #23 carries the mixed-direction repair on the qualified foundation. Closing R-FIX-1 requires the platform controls, P3 work counts, release gates and review of the same candidate. R-FIX-2 still owns the cosmic-text source decision.
+
+R-FIX-1c stopped on a consumer outside the approved map. Authorizing row-aware interactive hitboxes and the related retained measurements is an open owner decision. PR #23 stays a draft. [Scope finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181)
+
+R-FIX-1d authorizes the four consumer fixes, a native DirectWrite geometry oracle, a test-binary manifest and an OFL Arabic fixture. The owner still needs to decide how to handle the two preedit surfaces with changed mixed-direction tab placement. Continue tracking all inherited release and performance gates.
+
+R-FIX-1e authorizes wrapped-row and cluster-offset consumers. PR #23 carries the extraction and tab-placement repairs. Per-consumer regressions, owner review of two preedit triptychs and the inherited full-release gates are open. [Consumer audit and geometry](latest/r-fix-1e/README.md)
+
+R-FIX-1f retains native paragraph clusters through fallback reflow and exercises Kit’s complete library test target. The owner authorized the mechanical calendar test conversion. Final visual approval and all release, CI and independent review gates remain mandatory. [Implementation and Kit inventory](latest/LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)

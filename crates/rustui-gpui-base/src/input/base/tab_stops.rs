@@ -33,14 +33,50 @@ pub(crate) fn expand_tabs(line: &mut ShapedLine, stop: Pixels) {
 
 /// The width of `layout` (shaped from `text`) once its tabs are expanded.
 pub(crate) fn expanded_width(layout: &LineLayout, text: &str, stop: Pixels) -> Pixels {
-    if stop <= px(0.) {
+    if stop <= px(0.) || !text.contains('\t') {
         return layout.width;
+    }
+
+    if let Some(clusters) = layout.bidi_clusters.as_deref() {
+        return layout.width + visual_shifts(clusters, text, stop).1;
     }
 
     layout.width
         + tab_shifts(layout, text, stop)
             .last()
             .map_or(px(0.), |(_, shift)| shift)
+}
+
+struct ClusterShift {
+    bytes: std::ops::Range<usize>,
+    before: Pixels,
+    extra: Pixels,
+}
+
+fn visual_shifts(
+    clusters: &[gpui::WrappedGlyphCluster],
+    text: &str,
+    stop: Pixels,
+) -> (Vec<ClusterShift>, Pixels) {
+    let mut shift = 0.;
+    let mut placements: Vec<_> = clusters
+        .iter()
+        .map(|c| {
+            let before = px(shift as f32);
+            if text.as_bytes().get(c.bytes.start) == Some(&b'\t') {
+                let x = f64::from(f32::from(c.x));
+                let end = x + f64::from(f32::from(c.width));
+                shift = next_tab_stop(x + shift, f64::from(f32::from(stop))) - end;
+            }
+            ClusterShift {
+                bytes: c.bytes.clone(),
+                before,
+                extra: px(shift as f32) - before,
+            }
+        })
+        .collect();
+    placements.sort_unstable_by_key(|c| c.bytes.start);
+    (placements, px(shift as f32))
 }
 
 /// Cumulative shifts after each tab, in text order.
@@ -97,16 +133,32 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
         return None;
     }
 
-    let shifts: Vec<_> = tab_shifts(layout, text, stop).collect();
-    let shift = shifts.last().map_or(px(0.), |(_, shift)| *shift);
-
-    let shift_after = |index: usize| {
-        let tabs_before = shifts.partition_point(|&(tab, _)| tab < index);
-        tabs_before
-            .checked_sub(1)
-            .map_or(px(0.), |last| shifts[last].1)
+    let visual = layout
+        .bidi_clusters
+        .as_deref()
+        .map(|clusters| visual_shifts(clusters, text, stop));
+    let logical: Vec<_> = if visual.is_none() {
+        tab_shifts(layout, text, stop).collect()
+    } else {
+        Vec::new()
     };
-
+    let shift = match &visual {
+        Some((_, total)) => *total,
+        None => logical.last().map_or(px(0.), |(_, shift)| *shift),
+    };
+    let placement = |index| {
+        let (placements, _) = visual.as_ref()?;
+        placements
+            .get(placements.partition_point(|p| p.bytes.end <= index))
+            .filter(|p| p.bytes.contains(&index))
+    };
+    let shift_before = |index: usize| {
+        if let Some(p) = placement(index) {
+            return p.before;
+        }
+        let i = logical.partition_point(|&(tab, _)| tab < index);
+        i.checked_sub(1).map_or(px(0.), |j| logical[j].1)
+    };
     let runs = layout
         .runs
         .iter()
@@ -117,7 +169,7 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
                 .iter()
                 .map(|glyph| ShapedGlyph {
                     position: gpui::point(
-                        glyph.position.x + shift_after(glyph.index),
+                        glyph.position.x + shift_before(glyph.index),
                         glyph.position.y,
                     ),
                     ..glyph.clone()
@@ -127,6 +179,21 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
         .collect();
 
     Some(LineLayout {
+        bidi_clusters: layout.bidi_clusters.as_deref().map(|clusters| {
+            clusters
+                .iter()
+                .map(|c| {
+                    let p = placement(c.bytes.start).expect("every shaped cluster has a placement");
+                    let shift = p.before;
+                    let extra = p.extra;
+                    gpui::WrappedGlyphCluster {
+                        x: c.x + shift,
+                        width: c.width + extra,
+                        ..c.clone()
+                    }
+                })
+                .collect()
+        }),
         font_size: layout.font_size,
         width: layout.width + shift,
         ascent: layout.ascent,
@@ -159,6 +226,7 @@ mod tests {
             })
             .collect();
         LineLayout {
+            bidi_clusters: None,
             font_size: px(10.),
             width: px(x),
             ascent: px(8.),
@@ -214,7 +282,7 @@ mod tests {
                 let text = format!("{}\tx", "a".repeat(columns));
                 let shaped = layout(&text, advance, 0.);
                 let expanded = expanded_layout(&shaped, &text, px(stop)).unwrap();
-                let after_tab = f32::from(xs(&expanded)[columns + 1]);
+                let after_tab = xs(&expanded)[columns + 1];
                 let expected = advance * columns as f32 + stop;
                 assert!(
                     (after_tab - expected).abs() < 0.05,
@@ -228,7 +296,7 @@ mod tests {
     fn a_tab_one_column_before_a_stop_fills_only_that_column() {
         let text = format!("{}\tx", "a".repeat(199));
         let expanded = expanded_layout(&layout(&text, 6.6, 0.), &text, px(13.2)).unwrap();
-        let after_tab = f32::from(xs(&expanded)[200]);
+        let after_tab = xs(&expanded)[200];
         assert!((after_tab - 6.6 * 200.).abs() < 0.05, "{after_tab}");
     }
 
@@ -302,7 +370,13 @@ mod tests {
 
         assert_eq!(expanded.width, expected_width);
         assert_eq!(expanded_width(&shaped, &text, px(40.)), expected_width);
-        for (ix, glyphs) in expanded.runs[0].glyphs.chunks_exact(2).enumerate() {
+        for (ix, glyphs) in expanded.runs[0]
+            .glyphs
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .enumerate()
+        {
             let tab_start = if ix == 0 { 0. } else { ix as f32 * 40. + 10. };
             assert_eq!(glyphs[0].position.x, px(tab_start));
             assert_eq!(glyphs[1].position.x, px((ix + 1) as f32 * 40.));

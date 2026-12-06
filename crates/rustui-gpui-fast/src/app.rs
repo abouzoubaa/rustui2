@@ -3449,7 +3449,15 @@ impl App {
                 bounds: window.last_window_bounds(),
                 display_id: window.display_id(),
             });
-            update(Some((root_view, &mut window, cx)));
+            let counters = window
+                .text_system()
+                .line_layout_cache
+                .shaping
+                .counters
+                .clone();
+            crate::fast::text::with_window_shapes(counters, || {
+                update(Some((root_view, &mut window, cx)))
+            });
             fn trail(window_id: WindowId, window: Box<Window>, cx: &mut App) -> Option<()> {
                 cx.window_update_stack.pop();
 

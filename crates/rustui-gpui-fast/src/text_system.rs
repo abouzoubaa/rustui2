@@ -231,6 +231,7 @@ impl Drop for MissingGlyphReceiver {
 
 /// The GPUI text rendering sub system.
 pub struct TextSystem {
+    shape_counters: crate::fast::text::ShapeCounters,
     pub(crate) platform_text_system: Arc<dyn PlatformTextSystem>,
     pub(crate) font_ids_by_font: RwLock<FxHashMap<Font, CachedFont>>,
     font_metrics: RwLock<FxHashMap<FontId, FontMetrics>>,
@@ -255,6 +256,7 @@ impl TextSystem {
         let (sender, receiver) = async_channel::bounded(MAX_REPORTED_MISSING_GLYPHS);
         let missing_glyph_generation = Arc::<AtomicUsize>::default();
         TextSystem {
+            shape_counters: Default::default(),
             platform_text_system,
             font_metrics: RwLock::default(),
             raster_bounds: RwLock::default(),
@@ -409,21 +411,31 @@ impl TextSystem {
         Ok(result * font_size)
     }
 
+    pub(crate) fn shape_for_metrics(
+        &self,
+        text: &str,
+        size: Pixels,
+        runs: &[FontRun],
+    ) -> LineLayout {
+        crate::fast::text::measure_shared_shape(&self.shape_counters, || {
+            self.platform_text_system.layout_line(text, size, runs)
+        })
+    }
+
     // Consider removing this?
     /// Returns the shaped layout width of for the given character, in the given font and size.
     pub fn layout_width(&self, font_id: FontId, font_size: Pixels, ch: char) -> Pixels {
         let mut buffer = [0; 4];
         let buffer = ch.encode_utf8(&mut buffer);
-        self.platform_text_system
-            .layout_line(
-                buffer,
-                font_size,
-                &[FontRun {
-                    len: buffer.len(),
-                    font_id,
-                }],
-            )
-            .width
+        self.shape_for_metrics(
+            buffer,
+            font_size,
+            &[FontRun {
+                len: buffer.len(),
+                font_id,
+            }],
+        )
+        .width
     }
 
     /// Returns the width of an `em`.
@@ -791,7 +803,7 @@ impl WindowTextSystem {
                 wrap_width,
                 max_wrap_lines.map(|max| max.saturating_sub(wrapped_lines)),
             );
-            wrapped_lines += layout.wrap_boundaries.len();
+            wrapped_lines += layout.row_count() - 1;
 
             lines.push(WrappedLine {
                 layout,

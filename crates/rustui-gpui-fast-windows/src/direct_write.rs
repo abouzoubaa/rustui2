@@ -431,6 +431,7 @@ impl DirectWriteState {
             len: text.len(),
             ..Default::default()
         };
+        let mut clusters = Vec::new();
         let mut remaining_runs = font_runs;
         let mut run_offset = 0;
         let mut text_offset = 0;
@@ -459,6 +460,13 @@ impl DirectWriteState {
 
             let segment_layout =
                 self.layout_line_without_separators(components, segment, font_size, &segment_runs)?;
+            if let Some(geometry) = segment_layout.bidi_clusters {
+                clusters.extend(geometry.iter().map(|c| gpui::WrappedGlyphCluster {
+                    bytes: c.bytes.start + text_offset..c.bytes.end + text_offset,
+                    x: c.x + layout.width,
+                    ..c.clone()
+                }));
+            }
             for mut run in segment_layout.runs {
                 for glyph in &mut run.glyphs {
                     glyph.index += text_offset;
@@ -477,6 +485,7 @@ impl DirectWriteState {
             layout.descent = layout.descent.max(segment_layout.descent);
             text_offset += segment.len();
         }
+        layout.bidi_clusters = Some(clusters.into());
         Ok(layout)
     }
 
@@ -577,11 +586,13 @@ impl DirectWriteState {
             }
 
             let mut runs = Vec::new();
+            let mut clusters = Vec::new();
             let mut renderer_context = RendererContext {
                 text_system: self,
                 components,
                 index_converter: StringIndexConverter::new(text),
                 runs: &mut runs,
+                clusters: &mut clusters,
                 layout: &text_layout,
                 width: 0.0,
             };
@@ -594,6 +605,7 @@ impl DirectWriteState {
             let width = px(renderer_context.width);
 
             Ok(LineLayout {
+                bidi_clusters: Some(gpui::WrappedGlyphCluster::from_shaper(text, clusters)),
                 font_size,
                 width,
                 ascent,
@@ -1194,6 +1206,7 @@ struct RendererContext<'t, 'a, 'b> {
     components: &'a DirectWriteComponents,
     index_converter: StringIndexConverter<'a>,
     runs: &'b mut Vec<ShapedRun>,
+    clusters: &'b mut Vec<gpui::WrappedGlyphCluster>,
     layout: &'b IDWriteTextLayout,
     width: f32,
 }
@@ -1294,7 +1307,7 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
     fn DrawGlyphRun(
         &self,
         clientdrawingcontext: *const ::core::ffi::c_void,
-        _baselineoriginx: f32,
+        baselineoriginx: f32,
         _baselineoriginy: f32,
         _measuringmode: DWRITE_MEASURING_MODE,
         glyphrun: *const DWRITE_GLYPH_RUN,
@@ -1383,9 +1396,16 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
                     .advance_to_utf16_ix(position as usize);
                 glyphs.push(ShapedGlyph {
                     id: GlyphId(u32::from(space)),
-                    position: point(px(context.width), px(0.0)),
+                    position: point(px(metrics.left), px(0.0)),
                     index: context.index_converter.utf8_ix,
                     is_emoji: false,
+                });
+                let byte = context.index_converter.utf8_ix;
+                context.clusters.push(gpui::WrappedGlyphCluster {
+                    bytes: byte..byte + 1,
+                    x: px(metrics.left),
+                    width: px(metrics.width),
+                    rtl: metrics.bidiLevel & 1 != 0,
                 });
                 context.width += metrics.width;
             }
@@ -1424,13 +1444,29 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
                 )?
             };
 
+            let rtl = glyphrun.bidiLevel & 1 != 0;
+            let mut pen_x = baselineoriginx;
             let cluster_analyzer = ClusterAnalyzer::new(cluster_map, glyph_count);
             let mut utf16_idx = desc.textPosition as usize;
             let mut glyph_idx = 0;
             let mut glyphs = Vec::with_capacity(glyph_count);
             for (cluster_utf16_len, cluster_glyph_count) in cluster_analyzer {
                 context.index_converter.advance_to_utf16_ix(utf16_idx);
+                let start = context.index_converter.utf8_ix;
                 utf16_idx += cluster_utf16_len;
+                context.index_converter.advance_to_utf16_ix(utf16_idx);
+                let width: f32 = glyph_advances[glyph_idx..glyph_idx + cluster_glyph_count]
+                    .iter()
+                    .sum();
+                let left = if rtl { pen_x - width } else { pen_x };
+                context.clusters.push(gpui::WrappedGlyphCluster {
+                    bytes: start..context.index_converter.utf8_ix,
+                    x: px(left),
+                    width: px(width),
+                    rtl,
+                });
+                let mut glyph_pen = pen_x;
+                pen_x = if rtl { left } else { left + width };
                 for (cluster_glyph_idx, glyph_id) in glyph_ids
                     [glyph_idx..(glyph_idx + cluster_glyph_count)]
                     .iter()
@@ -1440,18 +1476,36 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
                     let is_emoji =
                         color_font && is_color_glyph(font_face, id, &context.components.factory);
                     let this_glyph_idx = glyph_idx + cluster_glyph_idx;
+                    let advance = glyph_advances[this_glyph_idx];
+                    let offset = glyph_offsets[this_glyph_idx].advanceOffset;
+                    let glyph_x = if rtl {
+                        glyph_pen -= advance;
+                        glyph_pen - offset
+                    } else {
+                        let origin = glyph_pen + offset;
+                        glyph_pen += advance;
+                        origin
+                    };
                     glyphs.push(ShapedGlyph {
                         id,
                         position: point(
-                            px(context.width + glyph_offsets[this_glyph_idx].advanceOffset),
+                            px(glyph_x),
                             px(-glyph_offsets[this_glyph_idx].ascenderOffset),
                         ),
-                        index: context.index_converter.utf8_ix,
+                        index: start,
                         is_emoji,
                     });
                     context.width += glyph_advances[this_glyph_idx];
                 }
                 glyph_idx += cluster_glyph_count;
+            }
+            if rtl {
+                // Reverse the order of clusters, retaining the native stacking of
+                // glyphs within each shaping cluster.
+                glyphs.reverse();
+                for cluster in glyphs.chunk_by_mut(|a, b| a.index == b.index) {
+                    cluster.reverse();
+                }
             }
             context.runs.push(ShapedRun { font_id, glyphs });
         }
@@ -1554,6 +1608,9 @@ impl<'a> StringIndexConverter<'a> {
     }
 
     fn advance_to_utf16_ix(&mut self, utf16_target: usize) {
+        if utf16_target < self.utf16_ix {
+            *self = Self::new(self.text);
+        }
         for (ix, c) in self.text[self.utf8_ix..].char_indices() {
             if self.utf16_ix >= utf16_target {
                 self.utf8_ix += ix;
@@ -1853,7 +1910,7 @@ mod tests {
                     "a\tאב\tb",
                 ] {
                     let mut native_metrics = DWRITE_TEXT_METRICS::default();
-                    unsafe {
+                    let native = unsafe {
                         let layout = platform_text_system.components.factory.CreateTextLayout(
                             &text.encode_utf16().collect::<Vec<_>>(),
                             &format,
@@ -1861,7 +1918,22 @@ mod tests {
                             f32::INFINITY,
                         )?;
                         layout.GetMetrics(&mut native_metrics)?;
-                    }
+                        layout
+                    };
+                    let native_edge = |utf16: usize, trailing: bool| -> Result<_> {
+                        let (mut x, mut y) = (0., 0.);
+                        let mut metrics = Default::default();
+                        unsafe {
+                            native.HitTestTextPosition(
+                                utf16 as u32,
+                                trailing,
+                                &mut x,
+                                &mut y,
+                                &mut metrics,
+                            )?;
+                        }
+                        Ok((px(x), metrics))
+                    };
                     for split_runs in [false, true] {
                         let runs = if split_runs {
                             text.chars()
@@ -1881,6 +1953,7 @@ mod tests {
                         let shaped = text_system.shape_line(text.into(), font_size, &runs, None);
                         let mut cursor = shaped.cursor();
                         let mut expected_x = px(0.0);
+                        let mut utf16 = 0;
                         for (index, character) in text.char_indices() {
                             let end = index + character.len_utf8();
                             let expected_end = if character == '\t' {
@@ -1901,17 +1974,38 @@ mod tests {
                                         )
                                         .width
                             };
+                            let (leading_edge, metrics) = native_edge(utf16, false)?;
+                            utf16 += character.len_utf16();
+                            let inside = if metrics.bidiLevel & 1 != 0 {
+                                leading_edge - px(0.01)
+                            } else {
+                                leading_edge + px(0.01)
+                            };
                             assert!(
-                                (shaped.x_for_index(index) - expected_x).abs() < px(0.001),
+                                (shaped.x_for_index(index) - leading_edge).abs() < px(0.001),
                                 "{family}, {font_size:?}, {text:?}, {split_runs}, index={index}: \
-                                 expected {expected_x:?}, got {:?}",
+                                 expected {leading_edge:?}, got {:?}",
                                 shaped.x_for_index(index)
                             );
                             assert_eq!(
-                                shaped.index_for_x(expected_x + px(0.01)),
+                                shaped.index_for_x(inside),
                                 Some(index),
                                 "{family}, {text:?}, index={index}"
                             );
+                            if text == "אב" {
+                                let glyph = shaped
+                                    .runs
+                                    .iter()
+                                    .flat_map(|run| &run.glyphs)
+                                    .find(|glyph| glyph.index == index)
+                                    .expect("painted Hebrew glyph");
+                                assert!(
+                                    (glyph.position.x - px(metrics.left)).abs() < px(0.001),
+                                    "{family}, {text:?}, glyph {index} at {:?}, native {}",
+                                    glyph.position.x,
+                                    metrics.left
+                                );
+                            }
                             let piece = cursor.take_until(end);
                             assert_eq!(piece.text.as_ref(), character.to_string());
                             assert!(
@@ -1926,7 +2020,8 @@ mod tests {
                                 .abs()
                                 < px(0.001)
                         );
-                        assert_eq!(shaped.x_for_index(text.len()), shaped.width);
+                        let (trailing_edge, _) = native_edge(utf16 - 1, true)?;
+                        assert!((shaped.x_for_index(text.len()) - trailing_edge).abs() < px(0.001));
                     }
                 }
             }

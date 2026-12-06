@@ -1,6 +1,6 @@
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     ops::Range,
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
@@ -487,6 +487,54 @@ fn project_ranges(
     }
 }
 
+// Cluster midpoints are stable at direction changes and inside ligatures, where
+// the following downstream caret may belong to an entirely different visual run.
+#[derive(Default)]
+pub(crate) struct DirectionalCells(BTreeMap<usize, (usize, Point<Pixels>, Pixels)>);
+
+impl DirectionalCells {
+    pub(crate) fn at(&self, byte: usize) -> Option<(Point<Pixels>, Pixels)> {
+        let (_, &(end, pos, width)) = self.0.range(..=byte).next_back()?;
+        (byte < end).then_some((pos, width))
+    }
+}
+
+pub(crate) fn directional_cells(
+    lines: &[std::sync::Arc<gpui::WrappedLineLayout>],
+    mut origin: Point<Pixels>,
+    height: Pixels,
+) -> DirectionalCells {
+    let mut cells = DirectionalCells::default();
+    let mut start = 0;
+    for line in lines {
+        let mut visit = |row: usize, clusters: &[gpui::WrappedGlyphCluster]| {
+            for c in clusters {
+                cells.0.insert(
+                    start + c.bytes.start,
+                    (
+                        start + c.bytes.end,
+                        origin + point(c.x, height * row),
+                        c.width,
+                    ),
+                );
+            }
+        };
+        if let Some(rows) = &line.backend_rows {
+            for (i, row) in rows.iter().enumerate() {
+                visit(i, &row.clusters);
+            }
+        } else if let Some(cs) = &line.unwrapped_layout.bidi_clusters
+            && line.wrap_boundaries.is_empty()
+            && cs.iter().any(|c| c.rtl)
+        {
+            visit(0, cs);
+        }
+        origin.y += line.size(height).height;
+        start += line.len() + 1;
+    }
+    cells
+}
+
 fn selection_range_for_run(
     run: &TextSelectionRun,
     selection_start: Point<Pixels>,
@@ -515,18 +563,27 @@ fn selection_range_for_run(
         return Some(0..run.text.len());
     }
 
+    let cells = directional_cells(
+        &run.layout.line_layouts(),
+        run.layout.bounds().origin,
+        line_height,
+    );
     let mut range = None;
     for (offset, character) in run.text.char_indices() {
         let next_offset = offset + character.len_utf8();
-        let Some(position) = run.layout.position_for_index(offset) else {
-            continue;
+        let (position, char_width) = if let Some(cell) = cells.at(offset) {
+            cell
+        } else {
+            let Some(position) = run.layout.position_for_index(offset) else {
+                continue;
+            };
+            let width = run
+                .layout
+                .position_for_index(next_offset)
+                .filter(|next| next.y == position.y)
+                .map_or_else(|| line_height.half(), |next| next.x - position.x);
+            (position, width)
         };
-
-        let char_width = run
-            .layout
-            .position_for_index(next_offset)
-            .filter(|next| next.y == position.y)
-            .map_or_else(|| line_height.half(), |next| next.x - position.x);
 
         if point_in_selection_band(
             position,
@@ -558,7 +615,7 @@ pub(crate) fn text_rows_extent(text_layout: &TextLayout, line_height: Pixels) ->
         last_line_top += line.size(layout_line_height).height;
     }
     let last_row_top = lines.last().map_or(top, |line| {
-        last_line_top + line.wrap_boundaries.len() as f32 * layout_line_height
+        last_line_top + (line.row_count() - 1) as f32 * layout_line_height
     });
     (top, last_row_top + line_height)
 }
