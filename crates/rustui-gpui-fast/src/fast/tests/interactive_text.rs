@@ -961,3 +961,92 @@ fn visually_reordered_glyphs_keep_their_logical_decoration() {
         draw(&mut cx, window.into());
     }
 }
+
+fn extraction_layout(lines: Vec<crate::WrappedLine>) -> TextLayout {
+    let handle = TextLayout::default();
+    *handle.0.borrow_mut() = Some(crate::TextLayoutInner {
+        len: lines.iter().map(|line| line.text.len()).sum::<usize>() + lines.len() - 1,
+        lines: lines.into_iter().collect(),
+        line_height: px(20.),
+        wrap_width: Some(px(24.)),
+        truncate_width: None,
+        size: None,
+        bounds: None,
+    });
+    handle
+}
+
+#[test]
+fn extract_two_backend_rows_and_a_hard_break() {
+    let text = "AאבגZ AאבגZ";
+    let split = "AאבגZ ".len();
+    let line = crate::WrappedLine {
+        text: text.into(),
+        layout: Arc::new(WrappedLineLayout {
+            unwrapped_layout: Arc::new(LineLayout {
+                len: text.len(),
+                ..Default::default()
+            }),
+            backend_rows: Some(
+                [0..split, split..text.len()]
+                    .into_iter()
+                    .map(|bytes| crate::BackendWrappedRow {
+                        bytes,
+                        layout: LineLayout::default(),
+                        clusters: vec![],
+                    })
+                    .collect(),
+            ),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let handle = extraction_layout(vec![line, crate::WrappedLine::default()]);
+    assert_eq!(handle.wrapped_text(), "AאבגZ \nAאבגZ\n");
+    assert_eq!(handle.text(), "AאבגZ AאבגZ\n");
+}
+
+#[test]
+fn extract_descending_rtl_visual_boundaries() {
+    let text = "אבגדהוזחטיכלמנסע";
+    let glyphs: Vec<_> = text
+        .char_indices()
+        .rev()
+        .enumerate()
+        .map(|(i, (index, _))| ShapedGlyph {
+            id: GlyphId(1),
+            position: point(px(8.) * i, px(0.)),
+            index,
+            is_emoji: false,
+        })
+        .collect();
+    let layout = LineLayout {
+        len: text.len(),
+        width: px(8.) * glyphs.len(),
+        runs: vec![ShapedRun {
+            font_id: FontId(1),
+            glyphs,
+        }],
+        ..Default::default()
+    };
+    let boundaries =
+        layout.compute_wrap_boundaries(text, px(24.), None, &mut crate::WrapScratch::default());
+    let indices: Vec<_> = boundaries
+        .iter()
+        .map(|b| layout.runs[b.run_ix].glyphs[b.glyph_ix].index)
+        .collect();
+    eprintln!("observed logical byte indices at visual wraps {indices:?}");
+    assert!(indices.len() > 1 && indices[1] < indices[0]);
+    let line = crate::WrappedLine {
+        layout: Arc::new(WrappedLineLayout {
+            unwrapped_layout: Arc::new(layout),
+            wrap_boundaries: boundaries,
+            wrap_width: Some(px(24.)),
+            backend_rows: None,
+        }),
+        text: text.into(),
+        decoration_runs: vec![],
+    };
+    let handle = extraction_layout(vec![line]);
+    assert_eq!(handle.wrapped_text(), "א\nבגד\nהוז\nחטי\nכלמ\nנסע");
+}

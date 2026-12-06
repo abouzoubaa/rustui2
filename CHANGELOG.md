@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve logical soft breaks in mixed text and keep the native ligature spacing when expanding a tab at a shared glyph origin.
+
 - Align DirectWrite glyphs with RTL hits and keep wrapped link hitboxes, alignment and intrinsic sizing consistent on Cosmic.
 
 - Preserve shaped cluster boundaries and direction for mixed-text carets, pointer hits and tab stops in owned Fast and Kit.

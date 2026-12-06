@@ -420,3 +420,71 @@ fn intrinsic_measure_after_narrow_mixed_rows_recovers_the_full_line() {
     let _ = app.add_window_view(|_, _| Probe(observed.clone()));
     assert!(observed.get());
 }
+
+#[test]
+fn native_soft_rows_partition_logical_source_without_splitting_clusters() {
+    let system = WindowTextSystem::new(Arc::new(TextSystem::new(native_fonts())));
+    for text in ["אבגדהוזחטיכלמנסע", "AאבגZ AאבגZ AאבגZ AאבגZ"] {
+        let run = TextRun {
+            len: text.len(),
+            font: font("Noto Sans Hebrew"),
+            ..Default::default()
+        };
+        let layout = system
+            .shape_text(text.into(), px(20.), &[run], Some(px(39.)), None)
+            .unwrap();
+        let line = &layout[0];
+        let rows = line.backend_rows.as_ref().expect("logical native rows");
+        assert!(rows.len() >= 3);
+        let mut end = 0;
+        for (i, row) in rows.iter().enumerate() {
+            assert_eq!(row.bytes.start, end);
+            assert!(!text[row.bytes.clone()].is_empty());
+            for c in &row.clusters {
+                assert!(row.bytes.start <= c.bytes.start && c.bytes.end <= row.bytes.end);
+                if c.width > px(0.) {
+                    let pos = point(c.x + c.width * 0.5, px(26.) * i + px(2.));
+                    assert_eq!(line.index_for_position(pos, px(26.)), Ok(c.bytes.start));
+                }
+            }
+            end = row.bytes.end;
+        }
+        assert_eq!(end, text.len());
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn wrapped_preedit_row_keeps_office_ligature_against_its_o_after_tab_expansion() {
+    // Third wrapped row of the fixed-clock fixture. Its first strong character
+    // is Hebrew. CoreText puts a zero-advance tab at the origin of an LTR word.
+    let text = format!(
+        "158\tאבג office 712 {}",
+        "🙂 ffi 158\tאבג office 712 ".repeat(7)
+    );
+    let system = WindowTextSystem::new(Arc::new(TextSystem::new(native_fonts())));
+    let run = TextRun {
+        len: text.len(),
+        font: font("Hoefler Text"),
+        ..Default::default()
+    };
+    let stop = tab_stops::tab_stop_width(&system, &run.font, px(13.), 2);
+    let mut row = system.shape_line(text.clone().into(), px(13.), &[run], None);
+    let native = row.bidi_clusters.clone().unwrap();
+    tab_stops::expand_tabs(&mut row, stop);
+    for (index, _) in text.match_indices("office") {
+        let clusters = row.bidi_clusters.as_deref().unwrap();
+        let cluster = |cs: &[gpui::WrappedGlyphCluster], byte| {
+            cs.iter().find(|c| c.bytes.start == byte).unwrap().clone()
+        };
+        let o = cluster(clusters, index);
+        let ffi = cluster(clusters, index + 1);
+        assert_eq!(&text[ffi.bytes.clone()], "ffi");
+        let old_o = cluster(&native, index);
+        let old_ffi = cluster(&native, index + 1);
+        assert!(
+            ((ffi.x - o.x) - (old_ffi.x - old_o.x)).abs() < px(0.001),
+            "o={o:?} ffi={ffi:?}"
+        );
+    }
+}

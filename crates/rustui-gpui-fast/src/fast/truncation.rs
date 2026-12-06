@@ -15,7 +15,7 @@
 //! which is most Latin text, is truncated exactly as the line wrapper did.
 
 use crate::text_system::{update_runs_after_middle_truncation, update_runs_after_truncation};
-use crate::{Pixels, SharedString, TextRun, TruncateFrom, Window, WrappedLine};
+use crate::{Pixels, SharedString, TextRun, TruncateFrom, Window};
 use gpui_util::ResultExt as _;
 use std::borrow::Cow;
 
@@ -168,30 +168,13 @@ fn fits(
             )
             .log_err()
             .is_none_or(|lines| {
-                let count: usize = lines
-                    .iter()
-                    .map(|line| line.wrap_boundaries.len() + 1)
-                    .sum();
+                let count: usize = lines.iter().map(|line| line.row_count()).sum();
                 count <= max_lines
                     && lines
                         .last()
-                        .is_none_or(|line| last_line_width(line) <= wrap_width)
+                        .is_none_or(|line| line.row_width(line.row_count() - 1) <= wrap_width)
             }),
     }
-}
-
-/// The width of the last line `line` wraps into.
-fn last_line_width(line: &WrappedLine) -> Pixels {
-    let layout = &line.unwrapped_layout;
-    let start = line
-        .wrap_boundaries
-        .last()
-        .map_or(Pixels::ZERO, |boundary| {
-            layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix]
-                .position
-                .x
-        });
-    layout.width - start
 }
 
 #[cfg(test)]

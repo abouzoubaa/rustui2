@@ -325,6 +325,9 @@ Exact-code source CI passed native release verification. `scripts/check.sh` fini
 
 ## R-FIX-1 — mixed-direction plain-line caret and hit testing
 
+**R-FIX-1e remains open.** The candidate handles the two extraction findings and the zero-advance tab that separated “o” from the “ffi” ligature. The candidate’s two preedit surfaces each differ from foundation at 38,632 pixels. The tag failed the Arabic preedit caret assertion. Additional Kit selection, editor range, IME/accessibility, truncation and shimmer regressions are pending. The staged Kit unit-test setup did not select tests. Keep the exact-head review, pixel decision and the three inherited full-release blockers mandatory. [R-FIX-1e audit, triptychs and geometry](r-fix-1e/README.md)
+
+
 **Open Stage R blocker; type: code / behavior regression.** PR #21 found that
 shipped Fast does not preserve the historical mixed-direction plain-line
 contract. Seven closest-hit probes and three caret positions differ on the

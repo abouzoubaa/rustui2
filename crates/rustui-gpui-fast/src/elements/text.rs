@@ -808,17 +808,44 @@ impl TextLayout {
         let mut accumulator = String::new();
 
         for wrapped in self.0.borrow().as_ref().unwrap().lines.iter() {
-            let mut seen = 0;
-            for boundary in wrapped.layout.wrap_boundaries.iter() {
-                let index = wrapped.layout.unwrapped_layout.runs[boundary.run_ix].glyphs
-                    [boundary.glyph_ix]
-                    .index;
-
-                accumulator.push_str(&wrapped.text[seen..index]);
-                accumulator.push('\n');
-                seen = index;
+            if let Some(rows) = &wrapped.backend_rows {
+                for (i, row) in rows.iter().enumerate() {
+                    if i > 0 {
+                        accumulator.push('\n');
+                    }
+                    accumulator.push_str(&wrapped.text[row.bytes.clone()]);
+                }
+            } else if wrapped.wrap_boundaries.is_empty() {
+                accumulator.push_str(&wrapped.text);
+            } else {
+                // Legacy shapers can emit a descending or mixed visual stream.
+                // Assign each shaped cluster to its painted row, then walk the
+                // original UTF-8 text. Ligature continuations stay with their start.
+                let mut breaks = wrapped.wrap_boundaries.iter().peekable();
+                let mut membership = collections::FxHashMap::default();
+                let mut row = 0;
+                for (run_ix, run) in wrapped.runs().iter().enumerate() {
+                    for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
+                        if breaks
+                            .next_if(|b| b.run_ix == run_ix && b.glyph_ix == glyph_ix)
+                            .is_some()
+                        {
+                            row += 1;
+                        }
+                        membership.insert(glyph.index, row);
+                    }
+                }
+                let mut previous = None;
+                for (index, ch) in wrapped.text.char_indices() {
+                    if let Some(&row) = membership.get(&index) {
+                        if previous.is_some_and(|old| old != row) {
+                            accumulator.push('\n');
+                        }
+                        previous = Some(row);
+                    }
+                    accumulator.push(ch);
+                }
             }
-            accumulator.push_str(&wrapped.text[seen..]);
             accumulator.push('\n');
         }
         // Remove trailing newline

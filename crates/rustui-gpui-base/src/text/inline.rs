@@ -36,7 +36,7 @@ use crate::{
     text::selection::word_range_at,
     text::state::LineSpan,
     text::text_view::{LinkClickHandlerFn, handle_link_click},
-    text_selection::text_rows_extent,
+    text_selection::{DirectionalCells, directional_cells, text_rows_extent},
 };
 
 /// The style applied to one range of inline text.
@@ -665,7 +665,7 @@ impl PaintedSelectionLayout {
             last_line_top += line.size(self.line_height).height;
         }
         let last_row_top = self.lines.last().map_or(top, |line| {
-            last_line_top + line.wrap_boundaries.len() as f32 * self.line_height
+            last_line_top + (line.row_count() - 1) as f32 * self.line_height
         });
         (top, last_row_top + self.line_height)
     }
@@ -1124,34 +1124,28 @@ impl Inline {
     ) -> Vec<Bounds<Pixels>> {
         let origin = text_layout.bounds.origin;
         let lines = &text_layout.lines;
-        let row_count: usize = lines
-            .iter()
-            .map(|line| line.wrap_boundaries.len() + 1)
-            .sum();
+        let row_count: usize = lines.iter().map(|line| line.row_count()).sum();
         let mut line_bounds = Vec::with_capacity(row_count);
         let mut row_ix = 0;
         let mut y = origin.y;
         for line in lines {
-            let layout = &line.unwrapped_layout;
-            let mut row_start = 0;
-            let row_ends = line
-                .wrap_boundaries
-                .iter()
-                .map(|boundary| layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index)
-                .chain([line.len()]);
-            for row_end in row_ends {
-                let mut width = layout.x_for_index(row_end) - layout.x_for_index(row_start);
+            for row in 0..line.row_count() {
+                let mut width = line.row_width(row);
+                let left = line
+                    .backend_rows
+                    .as_ref()
+                    .and_then(|rows| rows[row].clusters.first())
+                    .map_or(Pixels::ZERO, |c| c.x);
                 row_ix += 1;
                 if row_ix < row_count {
                     width += line_height.half();
                 }
-                let bounds = Bounds::new(point(origin.x, y), size(width, line_height))
+                let bounds = Bounds::new(point(origin.x + left, y), size(width, line_height))
                     .intersect(&mask_bounds);
                 if bounds.size.width > px(0.) && bounds.size.height > px(0.) {
                     line_bounds.push(bounds);
                 }
                 y += line_height;
-                row_start = row_end;
             }
         }
         line_bounds
@@ -1658,6 +1652,23 @@ fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) 
     let mut row = 0;
     let mut line_start = 0;
     for line in text_layout.line_layouts() {
+        if let Some(rows) = &line.backend_rows {
+            for native in rows {
+                let shift = native.alignment_shift(align, align_width);
+                let start = boxes.len();
+                boxes.extend(native.clusters.iter().map(|c| GlyphBox {
+                    text: line_start + c.bytes.start..line_start + c.bytes.end,
+                    row,
+                    left: shift + c.x,
+                    right: shift + c.x + c.width,
+                }));
+                // range_boxes performs binary searches in logical byte order.
+                boxes[start..].sort_by_key(|b| b.text.start);
+                row += 1;
+            }
+            line_start += line.len() + 1;
+            continue;
+        }
         let layout = &line.unwrapped_layout;
         let glyphs = layout
             .runs
@@ -1722,7 +1733,7 @@ fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) 
                 .unwrap_or(line_end);
         }
 
-        row += line.wrap_boundaries.len() + 1;
+        row += line.row_count();
         line_start = line_end + 1;
     }
     boxes
@@ -1807,6 +1818,7 @@ fn range_carets(
 }
 
 trait SelectionGeometry {
+    fn directional_cells(&self) -> DirectionalCells;
     fn len(&self) -> usize;
     fn line_height(&self) -> Pixels;
     fn rows_extent(&self) -> (Pixels, Pixels);
@@ -1814,6 +1826,13 @@ trait SelectionGeometry {
 }
 
 impl SelectionGeometry for TextLayout {
+    fn directional_cells(&self) -> DirectionalCells {
+        directional_cells(
+            &self.line_layouts(),
+            self.bounds().origin,
+            self.line_height(),
+        )
+    }
     fn len(&self) -> usize {
         TextLayout::len(self)
     }
@@ -1829,6 +1848,9 @@ impl SelectionGeometry for TextLayout {
 }
 
 impl SelectionGeometry for PaintedSelectionLayout {
+    fn directional_cells(&self) -> DirectionalCells {
+        directional_cells(&self.lines, self.bounds.origin, self.line_height())
+    }
     fn len(&self) -> usize {
         self.len
     }
@@ -1869,24 +1891,31 @@ fn project_selection(
         return Some((0..text.len()).into());
     }
 
+    let cells = text_layout.directional_cells();
     let row_left = text_layout.position_for_index(0).map(|origin| origin.x);
     let mut selection: Option<Selection> = None;
     for (offset, c) in text.char_indices() {
-        let Some(mut pos) = text_layout.position_for_index(offset) else {
-            continue;
-        };
         let next_offset = offset + c.len_utf8();
-        let mut char_width = line_height.half();
-        match (text_layout.position_for_index(next_offset), row_left) {
-            (Some(next_pos), _) if next_pos.y == pos.y => char_width = next_pos.x - pos.x,
-            // GPUI places a wrap boundary at the end of the row above, but its
-            // glyph starts the next row.
-            (Some(next_pos), Some(row_left)) if c != '\n' && next_pos.y > pos.y => {
-                pos = point(row_left, next_pos.y);
-                char_width = next_pos.x - row_left;
+        let (pos, char_width) = if let Some(cell) = cells.at(offset) {
+            cell
+        } else {
+            let Some(mut pos) = text_layout.position_for_index(offset) else {
+                continue;
+            };
+
+            let mut char_width = line_height.half();
+            match (text_layout.position_for_index(next_offset), row_left) {
+                (Some(next_pos), _) if next_pos.y == pos.y => char_width = next_pos.x - pos.x,
+                // GPUI places a wrap boundary at the end of the row above, but its
+                // glyph starts the next row.
+                (Some(next_pos), Some(row_left)) if c != '\n' && next_pos.y > pos.y => {
+                    pos = point(row_left, next_pos.y);
+                    char_width = next_pos.x - row_left;
+                }
+                _ => {}
             }
-            _ => {}
-        }
+            (pos, char_width)
+        };
         let selection_pos = selection_bounds.map_or(pos, |bounds| point(pos.x, bounds.top()));
         let selection_height = selection_bounds.map_or(line_height, |bounds| bounds.size.height);
         if point_in_text_selection(

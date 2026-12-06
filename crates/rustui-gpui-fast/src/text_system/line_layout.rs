@@ -100,7 +100,9 @@ impl WrappedGlyphCluster {
                 merged.push(glyph);
             }
         }
-        merged.sort_by_key(|g| g.x);
+        // A zero-advance tab and the next visible cluster can share an origin.
+        // Visit the tab before consuming the advance that starts there.
+        merged.sort_by_key(|g| (g.x, g.width > Pixels::ZERO));
         merged.into()
     }
 }
@@ -225,7 +227,8 @@ fn cluster_caret_x(
 impl BackendWrappedRow {
     /// Translate the native row (which may already be right-aligned) into the
     /// requested physical alignment. Bounds are measured in cluster advances.
-    pub(crate) fn alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels {
+    /// Readers of row glyphs use the same offset as the painter.
+    pub fn alignment_shift(&self, align: crate::TextAlign, width: Pixels) -> Pixels {
         let Some(first) = self.clusters.first() else {
             return Pixels::ZERO;
         };
@@ -560,6 +563,30 @@ impl LineLayout {
         (left, right)
     }
 
+    // A visual slice through an RTL run need not describe a contiguous slice of
+    // source text. Choose the soft breaks in logical cluster order, then shape
+    // each resulting row so painting and hit-testing share its source interval.
+    fn logical_wraps(
+        &self,
+        text: &str,
+        width: Pixels,
+        max_lines: Option<usize>,
+    ) -> SmallVec<[usize; 1]> {
+        let clusters = self.bidi_clusters.as_deref().unwrap();
+        let advances: FxHashMap<_, _> = clusters.iter().map(|c| (c.bytes.start, c.width)).collect();
+        let breaks: Vec<_> = LineWrapper::break_indices(text)
+            .filter(|i| advances.contains_key(i))
+            .collect();
+        let mut x = Pixels::ZERO;
+        let logical = text.char_indices().filter_map(|(i, _)| {
+            let advance = advances.get(&i)?;
+            let start = x;
+            x += *advance;
+            Some((i, i, start))
+        });
+        Self::wrap_segments(text, width, max_lines, self.width, &breaks, logical, 0)
+    }
+
     pub(crate) fn compute_wrap_boundaries(
         &self,
         text: &str,
@@ -567,15 +594,6 @@ impl LineLayout {
         max_lines: Option<usize>,
         scratch: &mut WrapScratch,
     ) -> SmallVec<[WrapBoundary; 1]> {
-        let mut boundaries = SmallVec::new();
-        let mut current_segment: Option<Range<usize>> = None;
-        let mut last_candidate_ix = None;
-        let mut last_candidate_x = px(0.);
-        let mut last_boundary = WrapBoundary {
-            run_ix: 0,
-            glyph_ix: 0,
-        };
-        let mut last_boundary_x = px(0.);
         // Shaping can combine characters across a line break opportunity, so we ignore those
         // break opportunities that would separate them.
         let WrapScratch {
@@ -591,7 +609,7 @@ impl LineLayout {
         break_indices.clear();
         break_indices
             .extend(LineWrapper::break_indices(text).filter(|index| glyph_indices.contains(index)));
-        let mut glyphs = self
+        let glyphs = self
             .runs
             .iter()
             .enumerate()
@@ -604,9 +622,40 @@ impl LineLayout {
                     )
                 })
             })
-            .dedup_by(|(_, previous_index, ..), (_, index, ..)| previous_index == index)
-            .peekable();
+            .dedup_by(|(_, previous_index, ..), (_, index, ..)| previous_index == index);
 
+        Self::wrap_segments(
+            text,
+            wrap_width,
+            max_lines,
+            self.width,
+            break_indices,
+            glyphs,
+            WrapBoundary {
+                run_ix: 0,
+                glyph_ix: 0,
+            },
+        )
+    }
+
+    // Both native visual glyphs and logical clusters use GPUI's break opportunities
+    // and line clamp. The marker identifies the first item on the following row.
+    fn wrap_segments<B: Ord + Copy>(
+        text: &str,
+        wrap_width: Pixels,
+        max_lines: Option<usize>,
+        line_width: Pixels,
+        break_indices: &[usize],
+        glyphs: impl Iterator<Item = (B, usize, Pixels)>,
+        first: B,
+    ) -> SmallVec<[B; 1]> {
+        let mut glyphs = glyphs.peekable();
+        let mut boundaries = SmallVec::new();
+        let mut current_segment: Option<Range<usize>> = None;
+        let mut last_candidate_ix = None;
+        let mut last_candidate_x = px(0.);
+        let mut last_boundary = first;
+        let mut last_boundary_x = px(0.);
         while let Some((boundary, index, x)) = glyphs.next() {
             let byte = text.as_bytes()[index];
             if byte == b'\n' {
@@ -635,7 +684,7 @@ impl LineLayout {
                 current_segment = Some(start..end);
             }
 
-            let next_x = glyphs.peek().map_or(self.width, |(_, _, x)| *x);
+            let next_x = glyphs.peek().map_or(line_width, |(_, _, x)| *x);
             let width = next_x - last_boundary_x;
 
             if width > wrap_width && boundary > last_boundary {
@@ -702,16 +751,42 @@ impl WrappedLineLayout {
             .min(self.unwrapped_layout.width)
     }
 
+    /// Number of visual rows, including a single empty hard line.
+    pub fn row_count(&self) -> usize {
+        self.backend_rows
+            .as_ref()
+            .map_or(self.wrap_boundaries.len() + 1, Vec::len)
+    }
+
+    /// Physical advance occupied by one painted row, independent of alignment.
+    pub fn row_width(&self, row: usize) -> Pixels {
+        if let Some(rows) = &self.backend_rows {
+            let clusters = &rows[row].clusters;
+            return clusters
+                .first()
+                .zip(clusters.last())
+                .map_or(Pixels::ZERO, |(a, b)| b.x + b.width - a.x);
+        }
+        let x = |boundary: &WrapBoundary| {
+            self.unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix]
+                .position
+                .x
+        };
+        let start = row
+            .checked_sub(1)
+            .map_or(Pixels::ZERO, |i| x(&self.wrap_boundaries[i]));
+        self.wrap_boundaries
+            .get(row)
+            .map_or(self.unwrapped_layout.width, x)
+            - start
+    }
+
     /// The size of the whole wrapped text, for the given line_height.
     /// can span multiple lines if there are multiple wrap boundaries.
     pub fn size(&self, line_height: Pixels) -> Size<Pixels> {
         Size {
             width: self.width(),
-            height: line_height
-                * self
-                    .backend_rows
-                    .as_ref()
-                    .map_or(self.wrap_boundaries.len() + 1, Vec::len),
+            height: line_height * self.row_count(),
         }
     }
 
@@ -1044,6 +1119,74 @@ impl LineLayoutCache {
         crate::fast::text::carry_over_line_layouts(previous_frame, current_frame);
     }
 
+    fn reordered_rows(
+        &self,
+        line: &LineLayout,
+        text: &str,
+        font_runs: &[FontRun],
+        width: Pixels,
+        max_lines: Option<usize>,
+    ) -> Option<Vec<BackendWrappedRow>> {
+        if line.width <= width
+            || max_lines.is_some_and(|n| n <= 1)
+            || !line
+                .bidi_clusters
+                .as_ref()?
+                .iter()
+                .any(|cluster| cluster.rtl)
+        {
+            return None;
+        }
+        let breaks = line.logical_wraps(text, width, max_lines);
+        if breaks.is_empty() {
+            return None;
+        }
+        let mut rows = Vec::with_capacity(breaks.len() + 1);
+        let mut fonts = font_runs.iter().cloned().peekable();
+        let mut start = 0;
+        for end in breaks.into_iter().chain([text.len()]) {
+            let mut row_runs = SmallVec::<[FontRun; 4]>::new();
+            let mut remaining = end - start;
+            while remaining > 0 {
+                let Some(run) = fonts.peek_mut() else { break };
+                let len = run.len.min(remaining);
+                row_runs.push(FontRun {
+                    font_id: run.font_id,
+                    len,
+                });
+                remaining -= len;
+                run.len -= len;
+                if run.len == 0 {
+                    fonts.next();
+                }
+            }
+            let mut layout =
+                self.platform_text_system
+                    .layout_line(&text[start..end], line.font_size, &row_runs);
+            let clusters: Vec<_> = layout
+                .bidi_clusters
+                .as_deref()?
+                .iter()
+                .map(|c| WrappedGlyphCluster {
+                    bytes: start + c.bytes.start..start + c.bytes.end,
+                    ..c.clone()
+                })
+                .collect();
+            for glyph in layout.runs.iter_mut().flat_map(|run| &mut run.glyphs) {
+                glyph.index += start;
+            }
+            layout.len = text.len();
+            layout.bidi_clusters = Some(clusters.clone().into());
+            rows.push(BackendWrappedRow {
+                layout,
+                bytes: start..end,
+                clusters,
+            });
+            start = end;
+        }
+        Some(rows)
+    }
+
     pub fn layout_wrapped_line<Text>(
         &self,
         text: Text,
@@ -1086,13 +1229,17 @@ impl LineLayoutCache {
             let text = SharedString::from(text);
             let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
             let backend_rows = wrap_width.and_then(|width| {
-                self.platform_text_system.layout_line_wrapped(
-                    text.as_ref(),
-                    font_size,
-                    runs,
-                    width,
-                    max_lines,
-                )
+                self.platform_text_system
+                    .layout_line_wrapped(text.as_ref(), font_size, runs, width, max_lines)
+                    .or_else(|| {
+                        self.reordered_rows(
+                            &unwrapped_layout,
+                            text.as_ref(),
+                            runs,
+                            width,
+                            max_lines,
+                        )
+                    })
             });
             let wrap_boundaries = if backend_rows.is_none()
                 && let Some(wrap_width) = wrap_width
