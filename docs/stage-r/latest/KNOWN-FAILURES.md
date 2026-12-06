@@ -346,6 +346,10 @@ R-FIX-1c remains open after independent review. Cosmic backend rows leave the le
 
 R-FIX-1d keeps this blocker open. The Arabic and Japanese IME fixtures draw different glyph positions on the same two wrapped rows of pre-existing tabbed text. The historical logical tab lookup can pick a glyph from a different visual cluster. Restoring that lookup in a diagnostic build reproduces both reference images byte-for-byte. The unchanged surface hashes remain mandatory pending an owner visual decision. PR #23 carries the two comparisons, native producer checks and independent review.
 
+The final R-FIX-1d product also restores the syntax colors assigned to logical byte ranges on those two mixed rows. Each preedit capture differs from its reference at 38,833 pixels. The pixel gate remains open for the owner to inspect the actual captures. [Arabic and Japanese comparisons and counts](LEDGER.md#r-fix-1d-remaining-blockers)
+
+`TextLayout::wrapped_text()` drops soft newlines from Cosmic backend rows. A two-row fixture with a final hard newline reproduced the defect. The row byte ranges already exist, but the public consumer reads only the legacy glyph-boundary list. Updating the method in `elements/text.rs` requires an owner scope decision. [Exact consumer](https://github.com/abouzoubaa/rustui2/blob/4cead2f906b3ed0fbf0888c56b77208073535041/crates/rustui-gpui-fast/src/elements/text.rs#L807) · [Open review finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815695603)
+
 
 The preserved Windows native tab control also expects byte zero of Hebrew `אב` at x = 0. The direction-aware result on Consolas at 12 px is 14.484375 px. This is an explicit conflict with the existing assertion, which starts its cursor at the visual left and adds each logical character's width. The new Windows integration executable separately failed to load before running its native controls. [Existing assertion](https://github.com/abouzoubaa/rustui2/blob/e6c7a24e0c35daf02d00c66136211b04e0ce847b/crates/rustui-gpui-fast-windows/src/direct_write.rs#L1942) · [Windows CI](https://github.com/abouzoubaa/rustui2/actions/runs/47615832402/job/145975699290)
 
