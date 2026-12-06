@@ -848,3 +848,116 @@ fn backend_row_clicks_and_hover_stretches_share_aligned_cluster_bounds() {
         px(40.)
     );
 }
+
+#[test]
+fn visually_reordered_glyphs_keep_their_logical_decoration() {
+    use super::oracle::GlyphBoxTextSystem;
+    use crate::{DecorationRun, StrikethroughStyle, TextAlign, UnderlineStyle, canvas, hsla};
+    struct PaintedText;
+    impl Render for PaintedText {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            canvas(
+                |_, _, _| {},
+                |_, _, window, cx| {
+                    let colors = [
+                        hsla(0., 1., 0.5, 1.),
+                        hsla(0.3, 1., 0.5, 1.),
+                        hsla(0.6, 1., 0.5, 1.),
+                    ];
+                    let decorations = colors.map(|color| DecorationRun {
+                        len: 2,
+                        color,
+                        background_color: Some(color),
+                        underline: Some(UnderlineStyle {
+                            thickness: px(1.),
+                            ..Default::default()
+                        }),
+                        strikethrough: Some(StrikethroughStyle {
+                            thickness: px(1.),
+                            color: None,
+                        }),
+                    });
+                    let line = crate::ShapedLine {
+                        layout: Arc::new(LineLayout {
+                            font_size: px(16.),
+                            width: px(24.),
+                            ascent: px(12.),
+                            descent: px(4.),
+                            len: 6,
+                            runs: vec![ShapedRun {
+                                font_id: FontId(1),
+                                glyphs: [4, 2, 0]
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, index)| ShapedGlyph {
+                                        id: GlyphId(1),
+                                        position: point(px(8.) * i, px(0.)),
+                                        index,
+                                        is_emoji: false,
+                                    })
+                                    .collect(),
+                            }],
+                            ..Default::default()
+                        }),
+                        text: "אבג".into(),
+                        decoration_runs: decorations.into_iter().collect(),
+                    };
+                    let origin = point(px(8.), px(8.));
+                    let align = TextAlign::Center;
+                    let width = Some(px(56.));
+                    let left = px(24.);
+                    let mut strokes = Vec::new();
+                    window.next_frame.scene.clear();
+                    line.paint_background(origin, px(24.), align, width, window, cx)
+                        .unwrap();
+                    line.paint_with_underline_handler(
+                        origin,
+                        px(24.),
+                        align,
+                        width,
+                        window,
+                        cx,
+                        |range, at, width, style, _| {
+                            strokes.push((range, at.x, width, style.color.unwrap()))
+                        },
+                    )
+                    .unwrap();
+                    let scene = &window.next_frame.scene;
+                    assert_eq!(strokes.len(), 3);
+                    assert_eq!(scene.underlines.len(), 3);
+                    assert_eq!(scene.quads.len(), 3);
+                    let scale = window.scale_factor();
+                    for (i, (range, x, width, color)) in strokes.into_iter().enumerate() {
+                        let byte = 4 - 2 * i;
+                        let expected = colors[byte / 2];
+                        assert_eq!(
+                            (range, x, width, color),
+                            (byte..byte + 2, left + px(8.) * i, px(8.), expected)
+                        );
+                        assert_eq!(scene.quads[i].bounds.left().0, f32::from(x) * scale);
+                        assert_eq!(scene.quads[i].bounds.size.width.0, 8. * scale);
+                        assert_eq!(scene.quads[i].background, crate::Background::from(expected));
+                        assert_eq!(scene.underlines[i].bounds.left().0, f32::from(x) * scale);
+                        assert_eq!(scene.underlines[i].bounds.size.width.0, 8. * scale);
+                        assert_eq!(scene.underlines[i].color, expected);
+                    }
+                    let painted: Vec<_> = scene
+                        .monochrome_sprites
+                        .iter()
+                        .map(|sprite| sprite.color)
+                        .chain(scene.subpixel_sprites.iter().map(|sprite| sprite.color))
+                        .collect();
+                    assert_eq!(painted, colors.into_iter().rev().collect::<Vec<_>>());
+                },
+            )
+            .size_full()
+        }
+    }
+    let mut cx =
+        TestAppContext::with_text_system(Arc::new(GlyphBoxTextSystem(crate::NoopTextSystem)));
+    let window = cx.add_window(|_, _| PaintedText);
+    for scale in [1., 1.25, 1.5, 2., 3.] {
+        cx.simulate_window_scale_factor_change(window.into(), scale);
+        draw(&mut cx, window.into());
+    }
+}
