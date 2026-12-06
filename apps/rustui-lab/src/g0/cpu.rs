@@ -5,6 +5,7 @@ pub(super) struct Snapshot {
     pub(super) sys_s: f64,
 }
 impl Snapshot {
+    #[cfg(unix)]
     pub(super) fn take() -> std::io::Result<Self> {
         let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
         // SAFETY: getrusage initializes this correctly aligned rusage on success.
@@ -19,6 +20,39 @@ impl Snapshot {
             sys_s: seconds(usage.ru_stime),
         })
     }
+
+    #[cfg(target_os = "windows")]
+    pub(super) fn take() -> std::io::Result<Self> {
+        use windows_sys::Win32::{
+            Foundation::FILETIME,
+            System::Threading::{GetCurrentProcess, GetProcessTimes},
+        };
+
+        let [mut created, mut exited, mut kernel, mut user] = [FILETIME::default(); 4];
+        // SAFETY: the current-process pseudo-handle is valid and all four
+        // output pointers refer to live and distinct FILETIMEs.
+        if unsafe {
+            GetProcessTimes(
+                GetCurrentProcess(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+        } == 0
+        {
+            return Err(std::io::Error::last_os_error());
+        }
+        let seconds = |time: FILETIME| {
+            let ticks = (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
+            ticks as f64 / 10_000_000.
+        };
+        Ok(Self {
+            user_s: seconds(user),
+            sys_s: seconds(kernel),
+        })
+    }
+
     pub(super) fn elapsed(self, end: Self) -> (f64, f64) {
         (end.user_s - self.user_s, end.sys_s - self.sys_s)
     }
@@ -89,7 +123,13 @@ mod tests {
     fn process_cpu_counts_both_user_and_system_without_sleep_wall_time() {
         let a = Snapshot::take().unwrap();
         let mut value = 1u64;
-        for i in 1..100_000 {
+        // Windows schedules CPU accounting in coarser ticks than getrusage.
+        let iterations = if cfg!(target_os = "windows") {
+            20_000_000
+        } else {
+            100_000
+        };
+        for i in 1..iterations {
             value = std::hint::black_box(value.wrapping_mul(31).wrapping_add(i));
         }
         std::hint::black_box(value);

@@ -1,6 +1,31 @@
 # Foundation known failures
 
-The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The remaining source failures are the two exact typing budgets. The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
+The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
+
+## R-PERF-3 log append
+
+All five log-append pairs qualified against v0.6.0. The median changes were +0.45% CPU and +0.26% wall p10 (NEUTRAL). The independent log ceiling returned PASS at 0.5570 ms CPU/append and 0.5165 ms wall p10. The retained-layer Metal oracle matched a full redraw on 141/141 frames. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. Open editor relative timings, GPU/energy parity and live text-plus-caret latency still block final validation. [Raw pairs and original limits](log-perf/MEASUREMENTS.md)
+
+## R-PERF-1f cold editor rows
+
+First-paint Immediate comparisons against v0.6.0 on the grouped-span build were PENDING (A/A) for middle Enter, INCONCLUSIVE for block close and INCONCLUSIVE for string close. Thirteen of fourteen original P3b rows passed. On middle Enter, 0.8266 ms CPU/key met the ticket target and 0.7798 ms wall p10 exceeded the original 0.7718545 ms ceiling. The qualified wall regression blocks acceptance. Log append and the text-plus-caret presentation gate retain their separate acceptance requirements. All nine injected-work controls still reject extra work.
+
+The original final ordinary and extended calendar rows retain their INCONCLUSIVE classifications and both meet NEUTRAL-OR-BETTER. The independent equal-action comparisons both earned GAIN. [Five-pair evidence and individual controls](editor-1f/MEASUREMENTS.md#results-from-the-frozen-builds)
+
+## R-LATEST-7 native platforms
+
+The first Ubuntu build succeeded with 15 RustUI library failures. All 1,470 library tests passed once the fixtures selected all with the host keymap. The Playground test `f0_tab_switch_keeps_rows_and_editor_text_and_caret` then failed with “editor text was not retained” under the macOS document-start shortcut. The fixture now sends Ctrl-Home on Linux and Windows. The next hosted Linux workspace test run passed with the original assertions.
+
+The Linux workspace build and tests pass. Both Wayland and X11 controls open and draw a native window on the tag and the R-LATEST-7 branch. The Wayland fixture runs Weston inside Xvfb for an input seat and starts RustUI with `DISPLAY` unset. It checks for a native output because neither Fast version designates a primary Wayland display.
+
+The Windows workspace build and tests pass on hosted Windows Server 2025. The Windows Lab counts kernel and user CPU through `GetProcessTimes` (L-0242), and rejects requests for the macOS-only native-event driver (L-0243). These paths have passing Windows tests.
+
+| Resolved Windows check | First error | Ledger |
+| --- | --- | --- |
+| Tagged Fast 0.1.14 library controls | The linked test executable exits `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) before running tests on both Server 2022 and Server 2025. | L-0238, L-0239 |
+| Current Fast 0.1.20 compositor and scheduling controls | The linked Fast 0.1.20 test executable exited with the same loader error on Server 2025. | L-0238, L-0239 |
+
+Both suites pass after the scratch test link embeds each release's application manifest for `TaskDialogIndirect` in Common Controls v6. Interactive DirectX pixel parity and first paint after idle remain PENDING. The relevant test requires an interactive desktop and was ignored in hosted CI. [Windows API requirement](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-taskdialogindirect)
 
 ## Resolved calendar library tests
 
@@ -13,6 +38,7 @@ Both original extreme-year tests now pass. The v0.6.0 keyboard fixture also pass
 
 ## Owner decisions
 
+- **L-0202, 5 Dec 2026.** The owner accepted the indent-guide difference against v0.6.0 and approved exact counts of 451 views, 4,045 layout nodes and 6,760 prepaints for both 200-key typing modes. The historical expectations were 452, 4,048 and 6,764. Both modes still require 223 frames. The earlier entries below retain the disposition at the time of each run. [Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [401-frame comparisons per mode and appearance](editor-1d/pixel-comparison.json)
 - **Levien shadows.** The light and dark pixel comparison still awaits owner review. [Rendering evidence](RENDERING.md)
 
 ## R-PERF-1 blockers for R-LATEST-V
@@ -34,6 +60,70 @@ The owner authorized PR #9’s merge into the foundation while performance remai
 
 The R-LATEST-6a rerun passed all 14 ceilings at v0.6.0. All 14 branch rows qualified their A/A control. Middle Enter Immediate, block-close Immediate and Total, string-close Immediate, log append and scroll exceeded an original ceiling. Five matched pairs also left start Enter Immediate and end Enter Total inconclusive. R-PERF-1 must clear those timings before final validation. The existing test and threshold files are unchanged.
 
+### R-PERF-1 five-pair disposition
+
+Five pairs against both baselines completed for all 14 rows. Against v0.6.0, three rows regressed, eight were inconclusive, one was neutral and two gained. Twelve of 14 still block on their five-pair verdict or their absolute ceiling. Both exact typing-work gates also remain open. [Pair-by-pair results](LEDGER.md#five-paired-runs-against-each-baseline)
+
+- **REGRESSION** `block-close.immediate`, `newline-middle.immediate`, `string-close.immediate`.
+- **INCONCLUSIVE** `block-close.total`, `log`, `newline-end.immediate`, `newline-end.total`, `newline-start.immediate`, `string-close.total`, `typing.immediate`, `typing.total`.
+- **NEUTRAL** `scroll`.
+- **GAIN** `newline-middle.total`, `newline-start.total`.
+
+Applying the same rule to the pre-ticket and tagged arms of these five blocks yields nine blocking rows before the changes and twelve after. Warm typing Total and start/end Enter Immediate moved from neutral to inconclusive. Log moved from regression to inconclusive and scroll became neutral, but both still miss an absolute ceiling. The two exact typing-work failures persist on both builds.
+
+### R-PERF-1 absolute ceilings
+
+The frozen release passed 14/14 rows. The pre-ticket build qualified all 14 and passed 8/14. The candidate passed 7/14, exceeded the same six qualified rows and left warm typing Immediate unqualified (CPU A/A −5.12%). P3b exited 1 on its qualified regressions before a retry. Each row must pass both its original CPU and wall-p10 ceilings. Values are milliseconds per operation.
+
+| Workload | CPU ceiling | Candidate CPU | Wall p10 ceiling | Candidate wall p10 |
+| --- | ---: | ---: | ---: | ---: |
+| newline-middle.immediate | 0.8505 | 0.9022 | 0.7719 | 0.8305 |
+| block-close.immediate | 0.8609 | 0.8631 | 0.7646 | 0.7867 |
+| block-close.total | 15.1841 | 15.3524 | 14.6996 | 14.7823 |
+| string-close.immediate | 0.8524 | 0.9097 | 0.7778 | 0.8264 |
+| scroll | 0.1490 | 0.1492 | 0.1343 | 0.1337 |
+| log | 0.5880 | 0.5971 | 0.5398 | 0.5493 |
+
+### R-PERF-1 typing work and pixel parity
+
+Both typing modes still require 452 view renders, 4,048 layout nodes and 6,764 prepaints for the scripted sequence. The candidate was compared with the recorded native v0.6.0 Metal oracle at startup and at the first painted revision and settlement of each of 200 keys. For each mode, text, selection, cursor offset and caret geometry matched on 401/401 captures. Full-frame RGBA matched on 0/401, including the initial frame. Against a fresh capture from the exact pre-ticket head, all 401 borrowed-mode RGBA hashes, text hashes and caret states matched the candidate. The tag difference predates these two changes. L-0202 stays open. The owner’s condition for a budget change has not been met.
+
+### R-PERF-1c startup pixel difference
+
+L-0202 stays open. Startup readback at 2,400 × 1,600 pixels differed from v0.6.0 at 5,900 pixels, all inside x=204…236, y=162…1461 (inclusive). Pre-ticket, candidate split and candidate unsplit images were byte-identical. Omitting only the editor indent-guide paint call on both versions eliminated the entire startup RGBA difference. No alpha pixels changed. Both typing budgets and the owner’s parity requirement still apply. [Measurements and primitive ownership](LEDGER.md#r-perf-1c-rounded-quad-split)
+
+The rounded diagnostic remains opt-in. Removing the split increased qualified GPU readback times during typing and middle Enter. The cached interior also regressed against the split on qualified first-paint GPU comparisons for typing (+11.55%) and string close (+10.53%). Warm typing with the cached interior was CPU-neutral against the shipping split. Cached string-close Immediate regressed against v0.6.0 by 8.51% CPU and 5.80% wall p10. The shipping split stays enabled. Energy per operation and cached scroll/log CPU comparisons against both reference releases remain pending. The cached-interior experiment and CPU qualifications are tracked in the [rounded-quad ledger](LEDGER.md#r-perf-1c-rounded-quad-split).
+
+The final shipping split passed 9/14 original P3b rows. Four had qualified ceiling failures: block-close Immediate (wall p10), block-close Total (CPU and wall p10), string-close Immediate (both), and log append (both). Middle Enter Immediate measured 0.8729 ms CPU/key against the 0.831 ms ticket target, but its +4.12% CPU A/A prevented qualification. [Per-row controls and five-pair results](LEDGER.md#isolated-paired-measurements)
+
+Exact-code CI first stopped at the formatting check in [rendering_parity.rs, line 103](https://github.com/abouzoubaa/rustui2/blob/c3f5666811d69b2be5cc82a801218817cba08dbf/crates/rustui/tests/rendering_parity.rs#L103). The pinned formatter wrapped the existing pixel equality assertion in a0a28a4d7. The complete workspace formatting command then exited 0 locally. Linux and Windows passed on the original code head. [Failed source step](https://github.com/abouzoubaa/rustui2/actions/runs/47420866625/job/145349122070)
+
+The additional Apple crate lib-test invocation stops before executing the pointer-identity unit test. `src/fast/layers/tests.rs:31` expects the upstream sibling `gpui` directory. Recreating the original Core and Linux source locations in a scratch tree exposed missing upstream test-font assets (`src/fast/color_bitmap_fonts.rs:51`, `src/fast/font_fallbacks.rs:95`). This is a test-fixture packaging failure. The normal native workspace fixture independently rendered and replayed the same scene with a real cached Metal buffer, checked byte-identical pixels, and verified the upload count stayed constant.
+
+### R-PERF-1d editor first paint
+
+L-0202 stays open for owner visual approval. In each of four 401-frame sequences (two typing modes, light and dark), the candidate matches the pre-ticket build on every full Metal frame. Against v0.6.0, text and caret match 401/401 and full-frame RGBA matches 0/401. Replaying the same scenes after removing only the indent-guide primitive yields 401/401 matching images per sequence. Both exact typing workloads remain at 451 views, 4,045 layout nodes and 6,760 prepaints against budgets of 452, 4,048 and 6,764. All nine injected-work controls still reject extra work.
+
+On the isolated tab-stop change, middle Enter Immediate remains PENDING for both comparisons. Identical candidate binaries differed by +3.97% CPU. The candidate’s descriptive median was 0.886 ms/key in the blocks collected for the qualified Total timer, above the 0.831 target. Middle Enter Total gained against v0.6.0. Block-close Immediate and Total were inconclusive against v0.6.0. Both string-close comparisons against v0.6.0 remain pending after failed A/A. Warm typing also remains pending because candidate Immediate failed its control. The native probe identified the eliminated space measurement on the tagged engine as well. The remaining window-only shape counts preserve the original gap. [Individual A/A and scored pairs](editor-1d/README.md#paired-headless-cpu-and-wall-results)
+
+The independent unmodified P3b gate qualified all 14 rows on its first control. Nine passed. The five qualified failures are middle Enter Immediate, block-close Immediate and Total, string-close Immediate and log append. Middle Enter measured 0.8908 ms CPU/key and 0.8189 ms wall p10. Both absolute limits and the owner’s 0.831 ms CPU target remain blocking. The isolated comparisons and the original absolute gate use independent binaries and controls. [Original limits and measurements](editor-1d/p3b.json)
+
+On the implementation head `ea8d92966`, hosted Linux and Windows passed. Source CI’s first real failure was the existing typing work assertion, 451 measured views against 452 required. The same check then reported both typing modes’ node and prepaint mismatches. All nine injected operations were rejected. This is a test failure. [Exact-head source job](https://github.com/abouzoubaa/rustui2/actions/runs/47437777338/job/145407475268) · [Budget assertion](../../../scripts/check_work_budgets.py#L39)
+
+[Light comparison](editor-1d/light-comparison.png) · [Dark comparison](editor-1d/dark-comparison.png) · [All frames and paint inputs](editor-1d/README.md) · [Timing disposition](LEDGER.md#r-perf-1d-editor-first-paint)
+
+### R-PERF-1e source rows and gutter probes
+
+The isolated source-row change passed 10 of the 14 original P3b ceilings. Middle Enter Immediate measured 0.8957 ms CPU/key against the owner’s 0.831 ms target. Block-close Total, string-close Immediate and log append also exceeded their original limits. No performance item closed on this result. [Source-change absolute readings](editor-1e/source-p3b.json)
+
+The final unfiltered binary qualified all 14 P3b rows on its first A/A. Ten passed. CPU results for the four misses were 0.8695 ms/key for middle Enter Immediate, 15.2172 ms/key for block-close Total, 0.8738 ms/key for string-close Immediate and 0.5902 ms/append for log. Block-close Immediate passed at 0.8337 ms/key. In the independent five-pair run, middle Enter Immediate was 0.8715 ms/key; the 0.831 target remains open. [Original limits and all final readings](editor-1e/gutter-p3b.json)
+
+The editor’s previous-row settings key records the font descriptor without a font-registration epoch. Fast’s lower exact and recent shape caches do invalidate on font registration. The edit fixtures held both epochs at zero. Reusing an otherwise identical row across a font installation remains unverified. [Cache keys and observed misses](editor-1e/source/README.md)
+
+L-0202 still requires the owner's indent-guide visual decision. Its normal and copy-text typing counts use their original budgets. Log append and both calendar navigation workloads retain their independent acceptance gates. [Isolated comparisons and P3b ceilings](editor-1e/MEASUREMENTS.md) · [Native first-paint and selection fixtures](editor-1e/README.md)
+
+On implementation commit `69adc672b`, hosted Linux and Windows passed. The source job’s first failing assertion was the L-0202 typing budget, 451 views against 452, followed by the previously recorded layout and prepaint mismatches. All nine injected controls rejected the extra work. Both conditional jobs were skipped. The code review completed on that commit with zero findings. [Source job and full log](https://github.com/abouzoubaa/rustui2/actions/runs/47457225674/job/145473780114) · [Failing assertion](https://github.com/abouzoubaa/rustui2/blob/69adc672b37c6dc92c085c86ee72dffe90e52a8a/scripts/check_work_budgets.py#L39)
+
 ## Calendar timing blockers for R-LATEST-V
 
 Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs against v0.6.0. The ordinary result also qualified as neutral against the last foundation commit before the ticket. [Calendar workload, controls and profiles](LEDGER.md#r-latest-6a-calendar-timing)
@@ -42,6 +132,16 @@ Both R-LATEST-6a calendar fixtures qualified A/A and regressed in all five pairs
 | --- | ---: | --- |
 | Ordinary picker navigation | +47.24% / +77.26% | Predates R-LATEST-6a. Window layout and prepaint dominate the profile. |
 | Extended-year picker navigation | +51.98% / +84.18% | The foundation had no active extended-year navigation to compare. The v0.6.0 regression remains open. |
+
+On R-PERF-2, removing the unchanged month-count notification reduced calendar grid builds from two to one per key. All five pairs improved against the preceding head. Against v0.6.0, the ordinary and extended comparisons both remain INCONCLUSIVE on the combined CPU and wall criteria. The historical page keys leave the month unchanged on v0.6.0 and change it on Kit 0.12.0. The original workload gates remain in force. [Per-key costs, work counts and all five pairs](calendar-perf/MEASUREMENTS.md)
+
+The bounded day-grid change removed all repeated date formatting from both warmed workloads. In its five qualified pairs against v0.6.0, ordinary median CPU / wall p10 changed by −11.73% / −4.33% and extended by −9.13% / −2.98%. Both remain **INCONCLUSIVE**. One ordinary and three extended wall readings missed the −3% gain threshold. The extended workload gained against the unchanged-count fix. Every original ceiling and both calendar gates remain in force. [Five pairs and control readings](calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
+
+The final candidate’s separate P3b run exited 2 after the Mac switched to battery during measurement. Zero of 14 ceilings qualified on that run. The switch followed completion of the paired calendar measurements. [Original ceiling readings and disqualification](calendar-perf/cell-p3b.json)
+
+On the authorized AC repeat, 11 of 14 ceilings passed. String-close Immediate exceeded CPU (0.8672 ms against 0.85235) and wall p10 (0.7957 against 0.77783375). Log append exceeded CPU (0.5896 against 0.5879775) and wall p10 (0.5468 against 0.5398225). Middle Enter Immediate remains PENDING at +3.02% CPU A/A. Both qualified overruns and the unqualified middle Enter remain blockers for R-LATEST-V. [Per-row controls and limits](calendar-perf/cell-p3b-ac.json)
+
+The final R-PERF-2 calendar workloads each meet the owner’s additional NEUTRAL-OR-BETTER rule. Their historical five-pair classifications remain INCONCLUSIVE. The largest unrounded changes across the ten scored values were −2.553% ordinary and −2.690% extended. The earlier extended month-count fix had a +3.956% reading and does not qualify against the tag. [All eight comparisons](calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
 
 ## Mandatory R-LATEST-3 release-source acceptance
 
@@ -211,3 +311,34 @@ Before the first edited revision was painted, both versions built two frames. Th
 P3b still fails string-close Immediate and log append against their original CPU and wall p10 ceilings. Five matched pairs retain the start and middle Enter Total gains, with middle Enter Immediate still regressing. Scroll stayed within its P3b ceilings and its five-pair result is inconclusive after one wall p10 pair exceeded +3%. Log append regressed in every pair (+4.39% CPU and +4.20% wall p10 at the median). [Focused comparison table](LEDGER.md#focused-matched-headless-comparisons)
 
 Exact-code source CI passed native release verification. `scripts/check.sh` finished with 1,921 passed, four failed and seven ignored across all groups. The two calendar cases and two exact typing budgets reproduced their known assertions. Idle stayed at 40 views and log stayed at 3,300 rows. Every one of the nine injected-work controls rejected the extra work, including the 3,333-row log sample. [Source CI](https://github.com/abouzoubaa/rustui2/actions/runs/47276830182)
+
+## R-FIX-1 — mixed-direction plain-line caret and hit testing
+
+**Open Stage R blocker; type: code / behavior regression.** PR #21 found that
+shipped Fast does not preserve the historical mixed-direction plain-line
+contract. Seven closest-hit probes and three caret positions differ on the
+historical geometry; both direct-hit controls match. Independently shaped
+`AאבגZ` also fails: byte 3's caret is at 12.84502 px instead of the shaped
+32.130203 px edge, and closest hit returns byte 1 where direct hit returns 3.
+The relevant implementation is
+`crates/rustui-gpui-fast/src/text_system/line_layout.rs`. The tagged individual
+bidi control passes; wrapped-row and pure RTL passing controls do not close
+this plain-line regression. R-CONSOLIDATE imports no PR #21 commit or test.
+[PR #21 evidence and exact probes](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#plain-mixed-direction-text).
+R-FIX-1 is proposed separately; no behavior fix or waiver occurs here.
+
+## R-FIX-2 — patched cosmic-text source ownership
+
+**Open Stage R blocker; type: source ownership / migration.** The active Darwin
+normal/build/dev graph selects `cosmic-text 0.19.0` through the root Cargo path
+override at `vendor/cosmic-text-0.19.0`. Its `src/shape.rs` contains the approved
+bidi postimage rather than pristine registry source. This patched dependency
+still needs ordinary owned-source migration, independently of the Fast
+plain-line behavior defect. Preserve the approved patch manifest and historic
+replay; do not edit vendor source by hand. A proposed R-FIX-2 would import the
+verified source under ordinary ownership, preserve behavior and provenance,
+and validate applicable graph, notice, native bidi and external-consumer gates.
+[PR #21 ownership evidence](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#dependency-ownership-follow-up).
+No dependency change is made in R-CONSOLIDATE. Every earlier open performance,
+presentation, input, GPU/energy, visual and migration gate above remains open
+unless its recorded owner decision explicitly closed it.

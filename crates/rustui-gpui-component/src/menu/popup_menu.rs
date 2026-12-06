@@ -1860,6 +1860,34 @@ mod tests {
     }
 
     #[gpui::test]
+    fn disabled_selected_popup_menu_item_ignores_confirm(cx: &mut gpui::TestAppContext) {
+        use std::cell::Cell;
+
+        cx.update(crate::init);
+        let activations = Rc::new(Cell::new(0));
+        let (menu, window) = cx.add_window_view({
+            let activations = activations.clone();
+            move |_, cx| {
+                let activations = activations.clone();
+                PopupMenu::new(cx).item(
+                    PopupMenuItem::new("Disabled")
+                        .disabled(true)
+                        .on_click(move |_, _, _| activations.set(activations.get() + 1)),
+                )
+            }
+        });
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            menu.update(cx, |menu, cx| {
+                menu.selected_index = Some(0);
+                menu.confirm(&Confirm { secondary: false }, window, cx);
+                assert_eq!(menu.selected_index, Some(0));
+            });
+        });
+        assert_eq!(activations.get(), 0);
+    }
+
+    #[gpui::test]
     fn custom_menu_item_preserves_mouse_event(cx: &mut gpui::TestAppContext) {
         use gpui::{Modifiers, MouseButton, MouseUpEvent};
         use std::cell::RefCell;

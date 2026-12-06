@@ -70,15 +70,9 @@ pub(crate) fn raster_transform(scale: f32, italic: bool) -> Transform2F {
     }
 }
 
-pub(crate) fn record_range(
-    ranges: &mut Vec<std::ops::Range<isize>>,
-    range: std::ops::Range<isize>,
-    font: &Font,
-    synthetic: bool,
-) {
-    if synthetic || crate::fast::font_traits::properties(font).style != Style::Normal {
-        ranges.push(range);
-    }
+/// Whether a CoreText fallback run should inherit italic styling.
+pub(crate) fn applies_to_fallback(font: &Font, synthetic: bool) -> bool {
+    synthetic || crate::fast::font_traits::properties(font).style != Style::Normal
 }
 
 #[cfg(test)]

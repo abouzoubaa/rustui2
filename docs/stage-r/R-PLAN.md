@@ -31,7 +31,7 @@ Each ticket's scope, done-when gate and reasons are in [IMPLEMENTATION-PLAN.md](
 | --- | --- |
 | Phase 0 Pre-R (done) | R-PRE-0, R-PRE-1, R-PRE-2, R-LATEST-PLAN |
 | Phase 1M Baselines on v0.6.0 (measurement only, alongside Phase 1) | P1M-01 GPU time/power/memory per scene (Instruments, powermetrics), P1M-02 count-based benches reusing upstream's instruction-count harness and adding allocations and context switches, P1M-03 T0 main-lag and input delay reusing GPUI Fast's input-latency histograms and frame telemetry, P1M-04 E1 typing profile, P1M-05 E2 kernel profile, P1M-06 binary size and clean build time |
-| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-LATEST-V final validation and owner-approved merge into main |
+| Phase 1 R-LATEST | R-LATEST-LEDGER, r-latest branch, R-LATEST-0 Foundation + R-LATEST-1 Build, R-LATEST-2 rendering + Stage G, R-LATEST-3 frame scheduling (RustUI's G5 path vs upstream CADisplayLink, CAMetalDisplayLink excluded), R-LATEST-4 editor/text, R-LATEST-5 accessibility/input/IME, R-LATEST-6 widgets/theme/RTL/visuals, R-LATEST-6a calendar and date picker (public chrono API, internal jiff boundary), R-LATEST-7 platform builds and remaining Zed-engine replacement, R-PERF-1 headless regressions, R-PERF-2 calendar navigation, R-PERF-1f middle Enter editor redesign, R-TOOLS-1 workflow acceleration, R-PERF-3, R-TOOLS-2 build acceleration, R-TOOLS-3 verification tooling, R-TOOLS-4 remaining workflow trials, R-TOOLS-5 historical CI coverage, R-LATEST-V final validation and owner-approved merge into main |
 | Phase 1U R-UNIFY | U-0 API snapshot; U-1 runtime ownership; U-2 public boundary (owner approval); U-3 one theme; U-4…U-n component families; U-Z closing check |
 | Phase 3 Editor redesign | R-DOC, R-SYNTAX, R-RENDER |
 | Phase 4 Features R1→R6 (fixed order) | R-SPECS, R1-1…R1-4, GX-1, P4-01 lab registry; R2-0 gate, R2-1…R2-4; R3-1…R3-3; R4-1, R4-2, E12; R5-1 (audit of the existing AccessKit integration), R5-2…R5-4+, E13; R6-0…R6-3 |
@@ -113,7 +113,7 @@ Build makes the minimum source changes for all workspace targets to build and te
 | R-LATEST-5 | Accessibility (AccessKit), input and IME. Kit opens a dialog on its first eligible child. Native Arabic and Japanese input-source and candidate-panel checks remain pending. [Ledger](latest/LEDGER.md#r-latest-5-accessibility-input-and-ime) |
 | R-LATEST-6 | Widgets, theme, RTL and visuals: select, slider, tree, menus, dialogs. Reuse the shared root, restore color-picker focus, and reduce editor fold and Fast scene-batch work. Both exact typing gates remain open (L-0202) because the tagged and migrated typing frames differ. Warm typing was neutral in round 2. In the focused follow-up, warm Total is neutral and Immediate is inconclusive. [P3b and paired performance](latest/LEDGER.md#focused-matched-headless-comparisons) still block acceptance. Owner visual review stays open. |
 | R-LATEST-6a | Calendar and date picker. Keep the public chrono API. Kit uses civil jiff dates where representable and checked chrono navigation elsewhere, with one picker and calendar grid. [Tests](latest/LEDGER.md#r-latest-6a-calendar). Both [calendar timing regressions](latest/KNOWN-FAILURES.md#calendar-timing-blockers-for-r-latest-v) block R-LATEST-V. |
-| R-LATEST-7 | Platform builds: Linux, Windows and wgpu; replace remaining Zed-engine edges on all supported targets, including the deferred wasm32 dependency graph. Archive retired Zed-engine folders, preserve Fast helper crates; web execution remains deferred until MVP. |
+| R-LATEST-7 | Hosted Linux and Windows builds, workspace tests and automated Fast controls pass. Interactive Windows redraw and first paint after idle remain pending. Retired Zed-engine folders are archived and the locked platform graphs use GPUI Fast only, including the deferred wasm32 graph. [Platform verification](latest/KNOWN-FAILURES.md#r-latest-7-native-platforms) |
 
 R-LATEST-2 rendering and R-LATEST-3 frame scheduling are implementation-complete. Their performance gates remain open. Run the deterministic Lab work budgets, warm headless bench and `scripts/check.sh --perf` on every porting ticket. Use the original v0.6.0 baseline for the headless comparison, with A/A first and five matched pairs, including typing. Reserve live GPU, energy and latency measurements for the quiet-Mac baseline tickets and R-LATEST-V, on a freshly restarted Mac on mains power with no other sessions or agents. Keep display qualification, A/A, five matched pairs, the 14.4 ms typing median and the ±3% thresholds. A performance ledger item stays open until its isolated comparison passes. [Measurement evidence](latest/RENDERING.md#r-latest-3-combined-measurement)
 
@@ -132,9 +132,45 @@ Each batch requires a passing full build, passing area and ledger tests, and evi
 
 ## R-PERF-1 Headless regressions before final validation
 
-PR #9 entered the foundation under the owner’s integration exception. Resolve [every open P3b and paired result](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Start by tracing why middle Enter shapes six lines before the first painted revision on the migration and one on v0.6.0, with six by settlement on both. Separately profile log append. Keep the original absolute ceilings and qualify all cases with A/A and five alternating matched pairs.
+PR #9 entered the foundation under the owner’s integration exception. Resolve [every open P3b and paired result](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Kit’s earlier caret reveal accounts for the five additional first-paint shapes on middle Enter. Measure the foreground cost and log append independently. [R-PERF-1 ledger](latest/LEDGER.md#r-perf-1-foreground-editing-and-log-append) Keep the original absolute ceilings and qualify all cases with A/A and five alternating matched pairs.
+
+R-PERF-1 compares each open headless workload against both v0.6.0 and the pre-ticket platform head. The two exact typing-work budgets retain their original counts until pixel, text and caret parity is demonstrated and the owner approves a change. R-PERF-1c found the shipping rounded split faster on the GPU for the first painted typing frame. Both unsplit quads and the cached Metal interior remain opt-in diagnostics. Any default change requires qualified CPU, GPU and energy evidence with pixel and damage parity. Energy per operation remains pending. R-PERF-1d traced the earlier caret reveal to source rows and gutter labels and removed an unused tab-stop shape from each tab-free edit. Its matched timing gate and L-0202 visual decision are tracked in the [editor first-paint ledger](latest/LEDGER.md#r-perf-1d-editor-first-paint). [Rounded-quad measurements and startup pixels](latest/LEDGER.md#r-perf-1c-rounded-quad-split) R-PERF-1e reduced row lookup allocations and gutter probe work. Middle Enter Immediate still measured 0.8715 ms/key against the 0.831 target in five qualified pairs. The original typing-work, middle Enter, block-close, string-close and log gates still apply. [Source-row and gutter results](latest/editor-1e/MEASUREMENTS.md)
+
+## R-PERF-2 Calendar navigation before final validation
+
+Ordinary and extended calendar navigation regressed against v0.6.0 by 47% and 52% CPU. Investigate layout and prepaint first. Preserve the full public chrono range and clear both paired performance gates before R-LATEST-V. [Original calendar timing](latest/LEDGER.md#r-latest-6a-calendar-timing) · [R-PERF-2 paired results](latest/calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
+
+## R-PERF-1f Middle Enter editor redesign
+
+The immutable-font and adjacent-span changes preserve the earlier reveal on all eleven compared frames. Both equal-action calendar workloads earned GAIN. Editor timing and the original ceilings remain separate gates. [R-PERF-1f results](latest/editor-1f/MEASUREMENTS.md#final-editor-gates)
+
+Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. R-PERF-3 tests log append independently of the editor. Apply the five-pair NEUTRAL-OR-BETTER rule separately to each row. Both final calendar workloads qualify on their original inputs. Test shared calendar actions independently. All 14 P3b limits, every outstanding relative timing row and the text-plus-caret live gate must pass before the main merge. [Original calendar classifications and additional acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs)
+
+## R-TOOLS-1 Workflow acceleration
+
+Use targeted Cargo screening, stable work-budget staging and verified frozen references to shorten iteration. Resolve all open editor gates before R-LATEST-V. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
+
+## R-TOOLS-2 Build acceleration
+
+Measure the native edit loop with pinned Cargo and isolated experimental targets. Keep the existing compiler, acceptance commands and scoring binaries. [WAL build-loop ledger](latest/LEDGER.md#r-tools-2-build-acceleration)
+
+On 5 Dec 2026 the owner accepted the L-0202 indent-guide difference against v0.6.0 and approved the two exact typing work-count updates. At that checkpoint log append, the remaining first-paint and timing rows, and the text-plus-caret presentation gate blocked final validation. [L-0202 owner decision](latest/KNOWN-FAILURES.md#owner-decisions)
+
+## R-PERF-3 Log append
+
+Log append met its v0.6.0 timing and pixel requirements on the existing renderer. Eleven of 14 P3b workloads passed. Middle Enter Immediate exceeded both ceilings. String-close Immediate and Total remain PENDING after unstable CPU controls. [R-PERF-3 results](latest/log-perf/MEASUREMENTS.md)
+
+## R-TOOLS-3 Verification tooling
+
+Use the exact-head CI register, shared host lock, guarded test selection and canonical reference cache. Preserve lossless frames and the original Cargo, source, API and scored product gates. Keep historical checks until the owner approves a change supported by equivalent coverage. [Workflow and audit](latest/LEDGER.md#r-tools-3-verification-tooling)
+
+## R-TOOLS-4 Native workflow handoff
+
+Use pinned Cargo for Lab screening. The WAL handoff records the verified standalone dependency fixture, compiler and cache trials, exact coverage proposal, reference reuse, and remaining decisions. [Results and evidence index](latest/LEDGER.md#r-tools-4-native-workflow-handoff)
 
 ## R-LATEST-V Final validation vs v0.6.0
+
+Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)
 
 Blocking, never waived. The known-failure list is empty, every active item has a passing test on the latest Fast and Kit base, and zero items are unverified. Prove functional parity with scripts/check.sh, Metal proofs, scene tests and external consumer defaults. For every screen-oracle difference identify the upstream commit or ledger item, present side-by-side light and dark comparisons vs v0.6.0 and obtain owner visual approval. Prove platform parity for in-scope builds. The dependency guard must reject any remaining Zed-engine crate in every supported platform graph; deferred web execution is not a completed runtime check. Confirm the public API snapshot matches the approved baseline with `scripts/public-api-snapshot.sh --gate`. Require NEUTRAL or GAIN against v0.6.0 on every scene and every proven optimization's own metric. Verify vendor origins, counts and checksums, disable replay for all migrated packages and check no patch applies twice.
 
@@ -286,3 +322,37 @@ presentation endpoints and NEUTRAL/GAIN verdicts against v0.6.0; the owner
 approves any default change.
 
 At MVP, the owner handles the planned repository renames (rustui → rustui0, then rustui2 → rustui). Preserve public license attribution and platform code. Do not register a self-hosted runner on the public repository.
+
+## R-TOOLS-5 Historical CI coverage
+
+Use the tagged assertion crosswalk to review the proposed split of the source job. Preserve the original historical selectors, live product checks and acceptance gates. [Coverage, costs and owner decision](latest/R-TOOLS-5-CI-COVERAGE.md)
+
+## R-CONSOLIDATE and proposed post-consolidation order
+
+R-CONSOLIDATE collects PRs #11–#20 into one review candidate targeting
+`r-latest-foundation`, starting at PR #20 head
+`0a9171afce6d7c688524424077628d20e563a219`. No merge is authorized by this
+ticket. Main and PR #8 remain untouched; PRs #11–#20 stay open until the owner
+approves a later merge and their closure as superseded. Codex owns the candidate
+and its related docs, Claude writes prompts, and Abium reviews. Only the owner
+approves merges. Preserve ADDONS.md, owner decisions, original tests,
+optimizations, historical proof and every migration gate.
+
+The following sequence is a **proposal**, not authorization to implement or a
+claim that any gate has passed:
+
+1. **R-FIX-1** — restore mixed-direction plain-line caret and hit-testing behavior
+   found by PR #21, retaining tagged, wrapped-row and pure RTL controls.
+2. **R-FIX-2** — move patched cosmic-text into ordinary owned source with
+   provenance, approved bidi behavior and historical replay preserved.
+3. **R-PERF-1g** — resolve the remaining editor performance rows under their
+   original ceilings, A/A controls and five matched pairs.
+4. **R-MEASURE-1** — complete P1M-01 through P1M-03 against v0.6.0.
+5. **R-MEASURE-2** — complete P1M-04 through P1M-06 against v0.6.0.
+6. **Owner native session** — resolve native/manual and visual decisions,
+   including outstanding input, presentation, GPU and energy evidence.
+7. **R-LATEST-V** — verify every migration gate and obtain owner approval for
+   integration into main; green consolidation CI alone does not close it.
+
+[Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
+[All retained blockers](latest/KNOWN-FAILURES.md).

@@ -3,8 +3,16 @@ use std::{
     ffi::{c_char, c_void},
     sync::OnceLock,
 };
+#[cfg(not(target_os = "windows"))]
 unsafe extern "C" {
     fn dlsym(handle: *mut c_void, name: *const c_char) -> *mut c_void;
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn dlsym(_: *mut c_void, _: *const c_char) -> *mut c_void {
+    // The optional probes are injected by the macOS diagnostic harness.
+    // Fail an explicit request rather than fabricate native input or timing.
+    panic!("the macOS native-event diagnostic helper cannot run on Windows");
 }
 pub fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -120,4 +128,11 @@ pub fn fullscreen_entered() -> bool {
         std::mem::transmute::<*mut c_void, F>(symbol)
     });
     unsafe { callback() > 0.0 }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+#[test]
+#[should_panic(expected = "macOS native-event diagnostic helper cannot run on Windows")]
+fn macos_native_input_is_rejected_on_windows() {
+    post_value(0, 0, 0.0, 0.0);
 }

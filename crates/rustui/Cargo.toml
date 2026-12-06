@@ -10,6 +10,7 @@ description = "Standalone declarative GUI framework built on GPUI"
 [features]
 p2-counters = ["gpui/p2-counters", "gpui-component/p2-counters"]
 test-support = ["gpui/test-support", "dep:gpui_apple"]
+x11 = ["gpui_platform/x11"]
 
 [dependencies]
 rustui-core.workspace = true
@@ -24,6 +25,9 @@ serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
 jiff = "=1.1.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform = { workspace = true, features = ["wayland"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 gpui_apple = { package = "gpui-fast-apple", path = "../rustui-gpui-fast-apple", features = ["test-support"], optional = true }

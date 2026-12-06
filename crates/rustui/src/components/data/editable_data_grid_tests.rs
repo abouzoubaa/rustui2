@@ -257,7 +257,7 @@ fn enter_commits_once_and_escape_cancels(cx: &mut gpui::TestAppContext) {
     window.simulate_keystrokes("enter");
     frame(window);
     window.update(|_, app| assert!(grid(&owner, app).read(app).edit.is_some()));
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Changed");
     draw(window);
     window.simulate_keystrokes("enter");
@@ -269,7 +269,7 @@ fn enter_commits_once_and_escape_cancels(cx: &mut gpui::TestAppContext) {
     });
     window.simulate_keystrokes("f2");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Discarded");
     draw(window);
     window.simulate_keystrokes("escape");
@@ -287,7 +287,7 @@ fn invalid_draft_blocks_commit_and_tab_then_correction_commits(cx: &mut gpui::Te
     window.simulate_keystrokes("right");
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("-1");
     frame(window);
     assert!(
@@ -303,7 +303,7 @@ fn invalid_draft_blocks_commit_and_tab_then_correction_commits(cx: &mut gpui::Te
         assert_eq!(owner.read(app).component().rows[0].quantity, 1);
         assert_eq!(owner.read(app).component().writes, 0);
     });
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("3");
     frame(window);
     assert!(
@@ -341,7 +341,7 @@ fn focus_leaving_commits_once_without_stealing_focus(cx: &mut gpui::TestAppConte
     let (owner, window, outside) = setup(cx);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Outside commit");
     frame(window);
     window.update(|window, app| outside.focus(window, app));
@@ -395,7 +395,7 @@ fn edit_follows_stable_row_id_after_owner_reorder(cx: &mut gpui::TestAppContext)
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Moved");
     frame(window);
     owner.update(window, |owner, cx| {
@@ -418,7 +418,7 @@ fn invalid_edit_restores_focus_when_leaving_and_escape_discards(cx: &mut gpui::T
     let (owner, window, outside) = setup(cx);
     window.simulate_keystrokes("right enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("-1");
     frame(window);
     window.update(|window, app| outside.focus(window, app));
@@ -478,7 +478,7 @@ fn double_click_starts_the_clicked_cell_editor(cx: &mut gpui::TestAppContext) {
         assert_eq!(edit.row.as_ref(), "b");
         assert_eq!(edit.column.as_ref(), "name");
     });
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Second");
     frame(window);
     window.simulate_keystrokes("enter");
@@ -494,7 +494,7 @@ fn shift_tab_commits_and_navigates_to_previous_cell(cx: &mut gpui::TestAppContex
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("right enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("7");
     frame(window);
     window.simulate_keystrokes("shift-tab");
@@ -513,7 +513,7 @@ fn parse_error_is_visible_and_keeps_draft_uncommitted(cx: &mut gpui::TestAppCont
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("right enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("abc");
     frame(window);
     assert!(
@@ -551,7 +551,7 @@ fn removing_an_edited_row_discards_draft_without_a_write(cx: &mut gpui::TestAppC
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("unsaved");
     frame(window);
     owner.update(window, |owner, cx| {
@@ -620,7 +620,7 @@ fn invalid_last_cell_tab_stays_in_edit_with_error(cx: &mut gpui::TestAppContext)
     frame(window);
     window.simulate_keystrokes("tab tab tab tab tab enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("");
     window.simulate_keystrokes("backspace");
     frame(window);
@@ -657,7 +657,7 @@ fn committing_last_cell_with_tab_moves_focus_outside(cx: &mut gpui::TestAppConte
     frame(window);
     window.simulate_keystrokes("tab tab tab tab tab enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("changed");
     frame(window);
     window.simulate_keystrokes("tab");
@@ -675,7 +675,7 @@ fn changing_row_identity_is_rejected_with_error(cx: &mut gpui::TestAppContext) {
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("change-id");
     frame(window);
     window.simulate_keystrokes("enter");
@@ -690,7 +690,7 @@ fn changing_row_identity_is_rejected_with_error(cx: &mut gpui::TestAppContext) {
         assert_eq!(owner.read(app).component().writes, 0);
         assert!(grid(&owner, app).read(app).edit.is_some());
     });
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("safe");
     frame(window);
     window.simulate_keystrokes("enter");
@@ -759,7 +759,7 @@ fn scrolling_away_and_back_preserves_the_active_draft(cx: &mut gpui::TestAppCont
     frame(window);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("pending");
     frame(window);
     window.update(|window, app| {
@@ -874,7 +874,7 @@ fn virtualized_scroll_preserves_editor_draft_focus_and_single_commit(
     frame(window);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("retained draft");
     frame(window);
     let (editor, focus) = window.update(|_, app| {
@@ -1048,7 +1048,7 @@ fn sort_freezes_during_edit_then_resorts_after_commit(cx: &mut gpui::TestAppCont
     });
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("Zulu");
     frame(window);
     owner.update(window, |owner, cx| {
@@ -1185,7 +1185,7 @@ fn external_cell_conflict_preserves_draft_and_enter_overwrites_escape_discards(
     let (owner, window, _) = setup(cx);
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("draft");
     frame(window);
     owner.update(window, |owner, cx| {
@@ -1214,7 +1214,7 @@ fn external_cell_conflict_preserves_draft_and_enter_overwrites_escape_discards(
     });
     window.simulate_keystrokes("enter");
     frame(window);
-    window.simulate_keystrokes("cmd-a");
+    window.simulate_keystrokes("secondary-a");
     window.simulate_input("discarded");
     frame(window);
     owner.update(window, |owner, cx| {

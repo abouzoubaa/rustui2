@@ -87,7 +87,28 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
                 let extent = size(side, side);
                 let scene = window.painted_scene();
                 assert!(!scene.shadows.is_empty(), "expected a real shadow draw");
+                let rounded_blue = scene
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.background.as_solid() == Some(rgb(0x0000ff).into()))
+                    .count();
+                let unsplit =
+                    std::env::var("RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED").as_deref() == Ok("1");
+                let cached =
+                    std::env::var("RUSTUI_DIAGNOSTIC_CACHED_ROUNDED").as_deref() == Ok("1");
+                assert_eq!(rounded_blue, if unsplit || cached { 1 } else { 5 });
+
                 let image = metal.render_scene_to_image(scene, extent).unwrap();
+                if cached {
+                    let uploaded = metal.cached_rounded_geometry_count();
+                    assert!(uploaded > 0, "the opaque interior pass must run");
+                    let replayed = metal.render_scene_to_image(scene, extent).unwrap();
+                    assert!(
+                        replayed.as_raw() == image.as_raw(),
+                        "cached replay changed pixels"
+                    );
+                    assert_eq!(metal.cached_rounded_geometry_count(), uploaded);
+                }
                 let pixel = |x: u32, y: u32| {
                     image
                         .get_pixel((x as f32 * scale) as u32, (y as f32 * scale) as u32)
@@ -124,20 +145,87 @@ fn metal_clip_overdraw_order_shadow_and_replay(cx: &mut TestAppContext) {
     }
 }
 
+#[test]
+fn rounded_split_and_unsplit_match_in_light_dark_and_scroll() {
+    // Each child starts with a fresh renderer and reads its diagnostic setting once.
+    let dir = std::env::temp_dir().join(format!(
+        "rustui-rounded-parity-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    let capture = |mode: &str| {
+        for probe in [
+            "metal_clip_overdraw_order_shadow_and_replay",
+            "rounded_list_layers_match_full_redraw_on_scroll",
+        ] {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", probe])
+                .env(
+                    "RUSTUI_DIAGNOSTIC_UNSPLIT_ROUNDED",
+                    if mode == "1" { "1" } else { "0" },
+                )
+                .env(
+                    "RUSTUI_DIAGNOSTIC_CACHED_ROUNDED",
+                    if mode == "cached" { "1" } else { "0" },
+                )
+                .env("RUSTUI_RENDER_PROOF_IMAGES", &dir)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{probe} (unsplit={mode}) failed:\n{}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        let mut names = vec!["light.png".to_owned(), "dark.png".to_owned()];
+        names.extend((0..8).map(|frame| format!("rounded-scroll-{frame}.png")));
+        names
+            .into_iter()
+            .map(|name| {
+                let path = dir.join(name);
+                let png = std::fs::read(&path).unwrap();
+                std::fs::remove_file(path).unwrap();
+                png
+            })
+            .collect::<Vec<_>>()
+    };
+    let split = capture("0");
+    let unsplit = capture("1");
+    let cached = capture("cached");
+    std::fs::remove_dir(dir).unwrap();
+    assert!(
+        split == unsplit && split == cached,
+        "rounded geometry changed the rendered pixels"
+    );
+}
+
 struct ListProbe {
+    radius: gpui::Pixels,
     built_rows: std::rc::Rc<std::cell::Cell<usize>>,
 }
 
 impl Render for ListProbe {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let built_rows = self.built_rows.clone();
+        let radius = self.radius;
         div().size_full().bg(white()).child(
             gpui::uniform_list("rows", 180, move |range, _, _| {
                 if range != (0..1) {
                     built_rows.set(built_rows.get() + range.len());
                 }
                 range
-                    .map(|row| div().w(px(80.)).h(px(16.)).bg(rgb(0x305000 + row as u32)))
+                    .map(|row| {
+                        div()
+                            .w(px(80.))
+                            .h(px(16.))
+                            .rounded(radius)
+                            .bg(rgb(0x305000 + row as u32))
+                    })
                     .collect()
             })
             .w(px(80.))
@@ -148,6 +236,15 @@ impl Render for ListProbe {
 
 #[gpui::test]
 fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppContext) {
+    compare_scrolling_list_with_full_redraw(cx, px(0.));
+}
+
+#[gpui::test]
+fn rounded_list_layers_match_full_redraw_on_scroll(cx: &mut TestAppContext) {
+    compare_scrolling_list_with_full_redraw(cx, px(5.));
+}
+
+fn compare_scrolling_list_with_full_redraw(cx: &mut TestAppContext, radius: gpui::Pixels) {
     use gpui::{PlatformInput, ScrollDelta, ScrollEvent, TouchPhase};
     let counts: [_; 2] = std::array::from_fn(|_| std::rc::Rc::new(std::cell::Cell::new(0)));
     let make = |cx: &mut TestAppContext, i: usize| {
@@ -155,6 +252,7 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
             app.open_window(Default::default(), |window, app| {
                 window.set_scroll_layers(i == 0);
                 app.new(|_| ListProbe {
+                    radius,
                     built_rows: counts[i].clone(),
                 })
             })
@@ -167,7 +265,7 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
         handles.map(|_| gpui_apple::metal_renderer::MetalHeadlessRenderer::new().unwrap());
     let mut reused_rows = false;
     let mut first_row = 0i32;
-    for dy in [0, -16, -16, -16, -16, -16, 16, 16] {
+    for (frame, dy) in [0, -16, -16, -16, -16, -16, 16, 16].into_iter().enumerate() {
         first_row -= dy / 16;
         for count in &counts {
             count.set(0);
@@ -217,6 +315,13 @@ fn metal_list_layers_match_independent_full_redraw_on_scroll(cx: &mut TestAppCon
             })
             .unwrap()
         });
+        if radius > px(0.)
+            && let Some(dir) = std::env::var_os("RUSTUI_RENDER_PROOF_IMAGES")
+        {
+            actual
+                .save(std::path::Path::new(&dir).join(format!("rounded-scroll-{frame}.png")))
+                .unwrap();
+        }
         reused_rows |= dy != 0 && counts[0].get() < counts[1].get();
         assert!(
             actual.as_raw() == expected.as_raw(),
@@ -775,4 +880,116 @@ fn ascii_source_runs_match_incremental_core_text_insertion() {
     assert_eq!(fully_covered.len, text.len());
     assert_eq!(fully_covered.width, actual.width);
     assert_eq!(glyphs(&fully_covered), glyphs(&actual));
+}
+
+#[test]
+fn gutter_digit_pair_probes_keep_native_positions_and_fallback_fonts() {
+    use gpui::{FontRun, PlatformTextSystem as _};
+    use std::sync::Arc;
+
+    let native = Arc::new(gpui_apple::AppleTextSystem::new());
+    let window = gpui::WindowTextSystem::new(Arc::new(gpui::TextSystem::new(native.clone())));
+    let mut fallback = gpui::font("Zapf Dingbats");
+    fallback.fallbacks = Some(gpui::FontFallbacks::from_fonts(vec!["Menlo".into()]));
+    let requests = [
+        gpui::font("Menlo"),
+        gpui::font("Hoefler Text"),
+        gpui::font("Times").italic(),
+        fallback,
+    ];
+    fn assert_layout_eq(actual: &gpui::LineLayout, reference: &gpui::LineLayout, label: &str) {
+        assert_eq!(actual.font_size, reference.font_size, "{label}");
+        assert_eq!(actual.width, reference.width, "{label}");
+        assert_eq!(
+            (actual.ascent, actual.descent, actual.len),
+            (reference.ascent, reference.descent, reference.len),
+            "{label}"
+        );
+        assert_eq!(actual.runs.len(), reference.runs.len(), "{label}");
+        for (a, b) in actual.runs.iter().zip(&reference.runs) {
+            assert_eq!(
+                (a.font_id, a.glyphs.len()),
+                (b.font_id, b.glyphs.len()),
+                "{label}"
+            );
+            for (a, b) in a.glyphs.iter().zip(&b.glyphs) {
+                assert_eq!(
+                    (a.id, a.index, a.position, a.is_emoji),
+                    (b.id, b.index, b.position, b.is_emoji),
+                    "{label}"
+                );
+            }
+        }
+    }
+    for (index, font) in requests.into_iter().enumerate() {
+        let id = native.font_id(&font).unwrap();
+        if index == 3 {
+            assert!(
+                native.glyph_for_char(id, '5').is_none(),
+                "fixture needs a native fallback"
+            );
+        }
+        for size in [13., 16.] {
+            for text in ["5", "05", "06", "07", "5005", "5006", "5007"] {
+                let run = gpui::TextRun {
+                    len: text.len(),
+                    font: font.clone(),
+                    ..Default::default()
+                };
+                let actual = window.layout_line(text, gpui::px(size), &[run], None);
+                // A zero-byte trailing run selects the generic native path without
+                // moving any glyph or changing the configured point size.
+                let generic = |s: &str| {
+                    native.layout_line(
+                        s,
+                        gpui::px(size),
+                        &[
+                            FontRun {
+                                len: s.len(),
+                                font_id: id,
+                            },
+                            FontRun {
+                                len: 0,
+                                font_id: id,
+                            },
+                        ],
+                    )
+                };
+                let mut reference = generic(text);
+                let probe = native.layout_line(
+                    text,
+                    gpui::px(size),
+                    &[FontRun {
+                        len: text.len(),
+                        font_id: id,
+                    }],
+                );
+                let label = format!("{text} at {size} in {font:?}");
+                assert_layout_eq(&probe, &reference, &label);
+                if index == 3 {
+                    assert!(reference.runs.iter().all(|run| run.font_id != id));
+                } else if text.len() > 2 {
+                    // The predecessor accumulates measured glyph advances and pair
+                    // adjustments in f32. CoreText sums the full line in f64.
+                    // Reconstruct the original x positions from independent native
+                    // measurements. The native IDs, fonts and other metrics stay exact.
+                    assert_eq!(reference.runs.len(), 1);
+                    let glyphs = &mut reference.runs[0].glyphs;
+                    assert_eq!(glyphs.len(), text.len());
+                    let mut x = 0.0_f32;
+                    for right in 1..text.len() {
+                        let left_advance = f32::from(generic(&text[right - 1..right]).width);
+                        let pair = generic(&text[right - 1..=right]);
+                        let native_x = f32::from(pair.runs[0].glyphs[1].position.x);
+                        let kern = native_x - left_advance;
+                        x += left_advance + kern;
+                        glyphs[right].position.x = gpui::px(x);
+                    }
+                    reference.width =
+                        gpui::px(x + f32::from(generic(&text[text.len() - 1..]).width));
+                }
+                assert_layout_eq(&actual, &reference, &label);
+            }
+        }
+    }
 }
