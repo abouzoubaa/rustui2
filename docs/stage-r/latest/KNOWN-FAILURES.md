@@ -346,3 +346,5 @@ unless its recorded owner decision explicitly closed it.
 ### R-FIX-1b ownership validation
 
 The Windows CI test fixture expects a registry lock entry and stages the vendored 0.1.20 adapter. With the owned path crate it exits during setup at `scripts/test_windows_platform.py:72`. No Windows unit test runs in that invocation. The original mixed-direction caret/hit blocker remains open pending adapter validation and a separate behavior change. [Initializer inventory and ownership proof](LEDGER.md#r-fix-1b-adapter-ownership-preflight)
+
+R-OWN-ADAPTERS addresses both the Windows fixture setup failure above and the stale external-consumer lock on PR #24. The revised setup passes locally for the tag, foundation and owned checkout. The native suite and release receipts are tracked in the [ownership ledger](LEDGER.md#r-own-adapters). The mixed-direction and cosmic-text ownership gates remain open.
