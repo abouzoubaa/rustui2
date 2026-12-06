@@ -1530,3 +1530,81 @@ The checkout used the historical source job at the R-TOOLS-2 base. The table map
 | `target/r-tools-3`, shared canonical cache | Keep this ticket’s raw timing, hashes, CI and acceptance receipts, capture files and diagnostic attempts. |
 
 Blaze remains blocked by the prior M1 SIGILL and Cranelift by the native build-script crash/Mach-O section. Ultrafast still lacks a matched same-task trial and sccache lacks measured evidence on the linked edit loop. Keep every original product acceptance gate, including all 14 P3b limits, unresolved relative rows, the presented text-plus-caret latency gate and GPU/energy parity. See [outstanding product results](KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) and [the historical WAL trials](#r-tools-2-build-acceleration).
+
+### R-TOOLS-4 Native workflow handoff
+
+The trial used R-TOOLS-3 at `1617263002e8f75f49f38ec6b0ca045d6dd1cd9f` on Apple Silicon. All build trials held the shared native lock. The raw commands, logs, identities and exit codes are under `target/r-tools-4/` on the trial host. The draft PR holds the final-head acceptance and CI handoff.
+
+#### Blaze and source identity
+
+Pinned Cargo 1.100.1 selected 464 distinct package/version pairs with `tree -p rustui-lab --features headless-bench --locked --offline --target aarch64-apple-darwin -e normal,build,dev --format "{p} [{f}]"`. The tree includes `block2 0.6.2`. Neither `block 0.1.6` nor the explicit `cosmic-text 0.19.0` path patch occurs in this selection. Both have other roles in the workspace. The package- and feature-labelled trees matched byte-for-byte after normalizing the checkout path.
+
+The base archive matched the checkout across 4,034 product, manifest and patch files, plus all 34 LFS payloads. Scanning 52,039 catalog entries found 37 differing file hashes in 11 packages. The existing origin verifier authenticated all 1,000 vendor directories against registry archives and approved patch streams. Only `block 0.1.6` overlapped the **838 locked registry identities**. The standalone fixture gave Cargo a separate directory source containing exactly those identities. Each retained its original catalog. For `block`, the fixture materialized the four catalogued files from the archive with lock SHA-256 `0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a` and checked each digest. Its upstream `src/lib.rs` starts with digest `eb31678a`; the approved `798f4b28` postimage, original path dependencies and patch stream remain in the snapshot. The root manifest and lockfile stayed byte-identical.
+
+The handoff's original Blaze run stopped at the block checksum in 45.43 s. This ticket's first fixture lived under the checkout. Cargo selected its local registry, but Blaze read the enclosing checkout's vendor file and stopped in 47.84 s. The second attempt used a standalone copy outside all Cargo ancestors. It cleared the checksum and compiled dependencies with the official arm64 Blaze v0.20261105.4 (`e930296`, archive SHA-256 `27da522a507cba1716ecbfbf91fc99546956b6a6f9da21c608539bb70c0da45b`). Its compiler identifies as Rust 1.101.0-nightly `16d1ffac`.
+
+In the standalone build, the `ULE` derive in `icu_provider 2.4.0` and `make_varule` in `icu_collections 2.4.0` failed. Blaze reported that `zerovec-derive 0.11.7` left a heap address in a `proc_macro2` static across fresh macro instances. It also failed to lower generated `multiversion_no_op 1.0.0` entry points, including calls to `ManuallyDrop::new` and `Vec::from_raw_parts`. The same cross-instance macro failure also appeared in Core Graphics and cbindgen. The trial stopped after those errors, at 284.80 s wall with client exit 101. The isolated daemon status then reported null. Lab linking and test execution remain unverified. Upstream can reproduce against the locked versions, implement correct macro instance state and generated entry-point lowering, then exercise these cases on M1 with a matching release toolchain. Pinned Cargo remains the screening path. The December 3 binary's SIGILL and November 22 release's missing toolchain manifest remain separate historical results.
+
+The fixture preparation and invocations are in `prepare-fixture.py` and `run-standalone.sh` in the evidence directory. See `vendor-audit.json`, `origins.log`, `fixture-identity.json`, `native-tree.txt`, `standalone-normalized-tree.txt`, `blaze-digests.json`, `blaze-toolchain.json`, and `standalone.out`. Preserve the standalone path in `external.path` and the archived release inputs.
+
+#### Historical CI coverage proposal
+
+The tagged workflow fixes v0.6.0 at `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. The following proposal uses its actual proof flags and the live test binaries selected by `scripts/check.sh` and `scripts/verify-release.sh source`. A matching test name alone does not prove the scope of a historical runner.
+
+| Tagged stage | Proposed live selection and remaining historical responsibility |
+| --- | --- |
+| Tag SHA, patch inventory, Kit/Fast reverse-replay and byte-identical owned copies | Keep these assertions on the tag. On the live tree keep `scripts/check_native_release.py --verify`, including `check_latest_gpui_sources.py`, the dependency boundary and full vendor-origin replay. The rejection test `VendorOriginTests.test_matching_local_catalog_cannot_authorize_a_missing_source_file` checks the independent source witness. |
+| Six G5 checks | The same six IDs run against live Fast in the source suite. Use `PYTHONPATH=scripts/tests python3 -m unittest test_g5_candidate.CandidateStateTests.test_exact_pool_and_scope_tests_and_default_off test_g5_draw_first test_g5_frame_sources test_g5_present_order_safety` on both trees and compare all six IDs and outcomes. [Six exact cases](KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) |
+| Fixture targets, source harness, core and family order | The four Python modules `test_fixture_target_dir`, `test_prepare_gpui_kit_09_fixture`, `test_check_kit09_core_stack` and `test_check_kit09_family_stack` are byte-identical to the tag. R-TOOLS-3's source log contains 4, 5, 2 and 16 passing cases respectively. The corresponding four scripts and pinned source manifest also match. Historical archive extraction, independent target directories, candidate locking/order and compiled proof on the old source remain tagged evidence. |
+| Core focus/bidi and family A | Live `animation::transition::focus_tests::inert_scope_skips_tab_and_rejects_direct_focus`, `backend_wrapped_rows_use_row_local_bidi_geometry_for_caret_and_hits`, `core_text_plain_line_hits_and_caret_follow_visual_rtl_edges`, `modal_scope::modal_scope_restores_focus_and_restricts_traversal`, `tracked_dialog::tracked_dialog_can_be_queried_and_closed_by_id` and `sheet_accessibility::named_sheet_close_button` cover the named behavior. Keep the historical `bidi_` group until every selected tagged ID is reconciled. `aria_disabled_tree::aria_disabled_sets_disabled_on_the_accessibility_tree_node` proves the live node result; retain the tagged writer-level assertion. |
+| B and C, menu, grid and tree | Live `overlay_focus_recovery_tests::popup_confirmation_without_selection_keeps_menu_open_and_arrows_skip_disabled_items`, `components::disabled_tests::menu_item::keys`, `components::data::editable_data_grid::tests::grid_accessibility_tree_exposes_readonly_sort_and_header_indices` and `components::data::tree::rendered_accessibility_tests::rendered_tree_projects_root_name_and_one_based_row_levels`. Keep the tagged disabled-confirm and wrap cases until the live suite exercises the same starting states. The tagged grid delegate test is listed twice for two historical labels. |
+| D, sliders and resize | Use the three `slider_accessibility::` tests for advertised actions, minimum-relative steps and pointer clamping, plus `resize_panel::resize_handle_applies_the_first_pointer_position_immediately` and `resize_panel::resize_drag_finishes_when_left_button_is_no_longer_pressed` in `native_release_controls`. The tagged zero-origin assertion and the owner's live minimum-origin decision each require their own expected value. |
+| E, F and G, calendar, input and toolbar | Select `calendar_date_picker::{calendar_catalog_has_french_and_arabic_months_and_weekdays,calendar_keyboard_cursor_stays_uncommitted_until_activation,date_picker_arrow_cursor_activates_only_on_confirm,rtl_multi_month_navigation_and_date_picker_accessibility_are_exposed,calendar_multi_month_count_stays_within_date_limits}`, `input_placeholder::{placeholder_override_survives_palette_resolution,validation_description_reaches_the_editor_accessibility_node}` and `toolbar_rtl::rtl_toolbar_arrows_follow_visual_order` in `native_release_controls`. |
+| H, I and Fast copies | The tagged compile command includes I and omits H. Propose explicit live selections in the excluded owned crates: the `gpui-component` test filters `json_string_content_is_string_context`, `test_changed_source_matches_fresh_provider`, `setting_or_clearing_a_syntax_highlighter_prepares_the_files_again` and `selection_recovery_skips_disabled_items_and_wraps`; the `gpui-fast-macos` filters `anchored_popup_placement_tests`, `nested_grabbing_popups_dismiss_leaf_before_parent` and `parent_close_only_dismisses_managed_grabbing_popups`. These require independent locked builds and nonzero selections before claiming equivalence. Live RustUI popup focus tests do not cover native placement. All 12 live `test_f0_fast_core_stack` cases still operate on historical fixture images; that module now materializes the images explicitly. |
+| Cleanup | Keep worktree and runner cache cleanup scoped to the historical job. Preserve the WAL evidence directories and shared reference entries. |
+
+In R-TOOLS-3 source job 145874649011, run 47583987302 attempt 1, preparation through the core proof took 234 s, including 187 s for the core proof. The cumulative-family proof was still running when the job record was read. These are observed CI costs. Realized CI savings are zero because all steps remain active. [Job steps](https://github.com/abouzoubaa/rustui2/actions/runs/47583987302/job/145874649011)
+
+Owner decision pending on separating the tagged provenance and compiled-fixture checks into a historical job. Keep the existing triggers and required checks until exact remaining selections, rejection controls and job policy have been reviewed.
+
+#### Local compiler cache
+
+Mozilla's official sccache v0.21.0 arm64 archive matched both the published release digest and its checksum file (`64d017986906adbec6cadbae46d3c43ede9ce9a330c5a79fc4f00aaa80abecb1`). The trial used a private Unix socket, an empty config, a private disk cache, independent Cargo targets and `CARGO_INCREMENTAL=0` in both arms. Each command used the standalone fixture, pinned compiler, same profile, five tests and one test thread. The edit changed the first-paint assertion's diagnostic, from file SHA-256 prefix `d901250340a0` to `e6384d127f59`, then restored the original bytes. [Official release](https://github.com/mozilla/sccache/releases/tag/v0.21.0)
+
+| Wall seconds, one run per cell | Fresh target and cache | Unchanged warm target | After the source edit | Fresh target with primed cache |
+| --- | ---: | ---: | ---: | ---: |
+| Pinned Cargo | 80.99 | 7.89 | 11.58 | — |
+| Pinned Cargo with sccache | 93.58 | 7.98 | 11.52 | 68.42 |
+
+All seven commands passed 5 tests with 8 filtered out. Each emitted the same 551 Cargo artifact records by package, target kind, enabled features and profile, including build scripts and proc macros. The linked Lab executables had the same dynamic libraries. The edit yielded zero cache hits. The primed fresh target hit 381 Rust and four C compilations and ran 12.56 s faster than the uncached clean build. The first cache fill cost 12.60 s more. The single 0.06 s edit difference provides no basis to change the daily loop. Keep sccache local to the trial. The server received a stop request after the last statistics capture. `compare-cache.py`, `cache-comparison/results.json`, per-phase Cargo output, timing, stats and `stop.log` preserve the comparison.
+
+#### Available model modes
+
+Codex CLI 0.173.0-alpha.4.1 listed both `fast_mode` and `ultrafast_mode` as enabled client features. The account catalog returned by `codex debug models` listed 12 entries, all advertising only the additional speed `fast` and service tier `priority` labelled **Fast**. No entry advertised an Ultrafast tier. See `client-features.txt` and `model-tiers.json`. A matched Ultrafast run and any speed or quality difference remain unverified. The owner can identify an available Ultrafast model/tier or explicitly select a Fast-versus-standard comparison as a different experiment. Preserve the same task, base, permissions, context, acceptance and clock for both arms. The catalog's advertised speed is not a timing sample.
+
+#### Reading the handoff on the trial host
+
+Use the PR head, base and draft CI receipt to identify this ticket. `target/r-tools-4/HANDOFF.md` indexes its exact commands, selection, timing, remaining decisions and raw files. For the incoming R-TOOLS-3 reference, read `target/r-tools-3/pr18-ci.json` and `ref-publish.path`, then check the recorded revision against the immutable reference's `identity.json`. Run `scripts/rustui-tools ref CHECKOUT` on the corresponding clean canonical checkout. Check the returned directory and both executable hashes. A prior CI receipt describes the time it was captured. Use the target PR's own receipt and source for new decisions.
+
+The exact Lab selector is `-p rustui-lab --lib --features headless-bench --locked --offline first_paint_tests -- --test-threads=1` with `RUSTUI_G5_PROFILE=1`. Under `g0::headless::warm::edits::first_paint_tests::`, the five required names are:
+
+```text
+cold_visible_source_rows_reach_the_native_shaper_before_first_paint
+first_and_settled_delimiter_frames_keep_text_and_visible_caret
+first_paint_of_tab_free_delimiters_does_not_shape_an_unused_space
+reversed_selection_and_caret_return_with_the_scrolled_source_row
+wrapped_mixed_script_preedit_keeps_its_text_caret_and_pixels
+```
+
+R-TOOLS-4 consumed the R-TOOLS-3 files on this host. `consume-handoff.py` checked the incoming exact head and reference revision, passed the canonical checkout to the normal cache verifier, and independently checked both binary hashes. Verified reuse took **3.60 s**. The earlier build reached verified binaries in 378.36 s before its publication error. The observed difference was **374.76 s**. This measures reuse of the existing Lab/F0 artifacts. Human handoff and model-token savings were not timed. `reuse.json` records the command, hashes and timings.
+
+| Remaining WAL item | Disposition at this checkpoint |
+| --- | --- |
+| Day-to-day screening | Pinned Cargo. The prior opt-in screening profile and type-check lane remain available. The original acceptance and scoring profiles still govern their respective gates. |
+| Toolchain and linker alternatives | Prior pinned/nightly and linker measurements retained. Nightly frontend gain was cold-only, Cranelift remains blocked, and the prior alternate-linker deferral stands. |
+| Blaze | Blocked at native dependency compilation. Both fixture attempts recorded, zero Lab tests executed. Requires upstream compiler fixes and an M1-compatible release/toolchain before comparison. |
+| sccache | Measured locally with identical tests. No adoption for the edit loop. |
+| Ultrafast | No advertised account tier for a matched trial. Needs an available model/tier or an explicitly different comparison. |
+| File handoff, shared references, screening selection, CI receipts, native lock and PNG evidence | Reference reuse exercised from the incoming handoff. Retain existing R-TOOLS-3 receipts, pixel captures and negative controls. The new draft carries its own exact-head receipt. |
+| Historical CI and scratch | Coverage proposal and observed job times recorded. Changing CI or deleting archived material needs an owner decision. |
+| Product and migration gates | No scored product run on this ticket. Outstanding relative and P3b rows, presented latency, GPU/energy and final migration approval remain with their product tickets. |

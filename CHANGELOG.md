@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.
+
 - Harden Stage R screening, shared native locking, frozen references, CI receipts and exact PNG evidence.
 
 - Add a reproducible native Cargo build-loop comparison for Stage R screening.
