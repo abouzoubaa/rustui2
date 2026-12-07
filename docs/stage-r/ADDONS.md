@@ -1,6 +1,6 @@
 # Stage R addons
 
-Dec 1, 2026 · Adil Bouzoubaa · Updated Dec 2, 2026 (Parts 0 and 5–8 added)
+Dec 1, 2026 · Adil Bouzoubaa · Updated Dec 2, 2026 (Parts 0 and 5–8 added); updated Dec 6, 2026 (Part 9 added)
 
 This document combines these parts, with nothing left out:
 
@@ -13,6 +13,8 @@ This document combines these parts, with nothing left out:
 - **Part 6 — xgpui: what RustUI can borrow:** a study of the xgpui GPUI fork (1 Dec 2026), how it compares to RustUI, and nine ideas to borrow, best first.
 - **Part 7 — Stage R decisions and backlog from other chats:** how the fork decision was reached, recommended order and exit gates, the R-DOC / R-SYNTAX / R-RENDER backlog, the upstream-to-spec pipeline run in Chorus, the Slint/egui reasoning, and the threading verdict.
 - **Part 8 — GPUI Fast on the GPU:** how GPUI Fast paints a frame today (commit `f0a91cf`), where the GPU still does extra work, when its savings switch off, 13 ranked techniques, new 2024–2026 techniques, Liquid Glass and Slug explained, what not to adopt, a suggested order, linked sources and a glossary.
+
+- **Part 9 — GPU architecture refinements and partial presentation:** owned-source audit, Stage G paint/present distinction, retained GPU records, compositor tiles, Metal corrections, native text, platform charter and measurement crosswalk.
 
 Naming: "Stage R" in the ticket and "rustui2" in the report are the same work: GPUI Fast and GPUI Kit merged into RustUI as RustUI-owned code. "The last pre-merge release" in the ticket is "frozen RustUI" in the report.
 
@@ -41,6 +43,8 @@ Added 2 Dec 2026. This part restructures the document without moving or changing
 | **Conditional / later** | Blur pyramid, lower shading rate under blur, immutable instance blocks, Fenwick index, Robius services, live preview, remote inspection | Part 3 §3, §3b, E11–E14; Part 8 new techniques; 5.8 |
 | **Do not adopt** | Splash runtime, turtle layout, full Makepad renderer, egui immediate mode, full Vello renderer, MetalFX interpolation, MSAA, indirect command buffers, linear-light blending by default, wide-gamut and custom shader pipeline for now, tile diffing for damage | Part 3 §3b "Don't borrow"; 7.5; Part 8 "What not to adopt"; 6.4; 5.8a |
 
+**Dec 6 priority refinement (Part 9):** after R-LATEST-V and subject to existing dependencies, measure first, audit paint/presentation and retained instance uploads, test small qualified improvements, then conditional structural experiments. This refines rather than replaces the order above; platform implementation deferrals remain.
+
 ## 0.2 By category
 
 | Category | Where |
@@ -63,6 +67,7 @@ Added 2 Dec 2026. This part restructures the document without moving or changing
 | Accessibility and agents | Part 1 R5; Part 3 §3b; 7.5 "AccessKit is more than accessibility"; 6.3 item 7 |
 | Platform ports and software rendering | Part 1 R6; 5.0 backend table, 5.3e, 5.9, 5.11, 5.13; 6.3 item 8; Part 8 ranked row 13 |
 | Studies of other projects | Part 3 (Makepad, Robius); Part 6 (xgpui); 7.5 (Slint, egui); Part 8 (Firefox, Skia, Rive, HarfBuzz, onedraw, Vello) |
+| Additional GPU architecture / partial presentation | Part 9 §§9.2–9.12; GX-2/3, P7-02, P7-06, GX-7/8/12, P7-04/05, E3/GX-9, GX-13–15 |
 
 ## 0.3 By concept
 
@@ -82,6 +87,9 @@ Added 2 Dec 2026. This part restructures the document without moving or changing
 | Retained vs immediate mode | Part 8 concept 12; 7.5 | Part 8 "When GPUI Fast's savings switch off"; R2 |
 | Threadgroups and hardware group width | 5.8a | 5.8, 5.8b, GX-11, GX-15 |
 | Paired measurements (five pairs) | Part 1 rule 4; Part 3 §6 | Every ticket; 5.12; Part 8 "Suggested order" |
+| Paint vs present vs scanout; compositor ownership | Part 9 §§9.2, 9.5 | GX-2/3, P7-02; do not reimplement Stage G |
+| GPU-resident damage-proportional records | Part 9 §9.4 | G2-8d-0, GX-6, P7-06 |
+| Native fast paths and six-platform measurement charter | Part 9 §§9.1, 9.10 | Existing platform roadmap; deferred ports documented only |
 
 ## 0.4 Overlaps and disagreements between parts
 
@@ -100,6 +108,8 @@ These notes connect the parts. They don't change the text; where a choice is nee
 | 9 | Small-animation frame rate | 5.10 and Part 8: let caret and spinner run at 30 Hz or less. Part 3 E3: Makepad pins the link at the panel maximum to avoid a 30 Hz throttle | Not a conflict: pin the rate during drag and scroll; lower it for slow animations. Measure both in E3 |
 | 10 | Atlas storage | 5.4e and GX-8: Private atlases. Part 8: atlases are Shared today; "Compressed atlases" | Same idea; GX-8 is that ticket |
 | 11 | Render thread | Part 3 §4b T3, 7.6 (only if T0 proves the need), Part 8 ranked row 9 | Same item; 7.6's condition applies |
+
+**Part 9 superseding clarifications:** macOS drawable buffer age is not a guaranteed public contract; Stage G already conditionally partial-paints RustUI; tile shaders do not expose discard_tile or a dirty input mask; memoryless is single-pass; half precision and batching are measured choices, not mandates. Original historical text remains. See §9.12 for the full ticket crosswalk.
 
 ### Part 5 tickets ↔ Part 8 rows
 
@@ -1052,6 +1062,8 @@ This is the most important item for Stage G on every platform. Metal, Vulkan and
 | B. Load + scissor | Load the drawable, draw only inside the damage rect | On tile GPUs, Load can read the **whole surface** into tile memory and store it all back | Measure; may be no better than A |
 | C. Buffer age (per-image damage history) | Remember the damage of the last N frames; for the image you got, redraw the union of everything changed since it was last shown | Only damaged pixels; no full copy | Best in theory. Linux names it `EGL_EXT_buffer_age`; Metal and DXGI flip model need you to track it yourself |
 
+**Superseded by Part 9 §9.5 (strategy C on macOS):** tracking a drawable identity alone is not evidence that clean pixels are preserved on acquire. Do not assume CAMetalLayer buffer age or use dirty-only copy into an arbitrary drawable. Audit documented native contracts elsewhere.
+
 **Ticket GX-2 first writes down which strategy Stage G actually uses** (file paths), then measures memory traffic with GPU counters. If it is A or B, strategy C is the next big battery win for typing and caret blink.
 
 ### e. Tell the compositor what changed
@@ -1140,6 +1152,8 @@ These save CPU encode time, which is RustUI's real bottleneck.
 5. **Metal residency sets** (macOS 15+) cut per-frame resource tracking cost. Keep the older path as a fallback, per the macOS-version fallback rule.
 
 ## 5.7 Cheaper shader work (last, and only after 5.3–5.6)
+
+**Part 9 update:** the following shader suggestions are candidates for measured, fidelity-preserving specialization, not universal mandates. See §9.8; no blanket half, discard or branch rule.
 
 - **Half precision on Apple and mobile.** Use `half` for colors and coverage in MSL fragment shaders. Apple GPUs run 16-bit math faster and with fewer registers, which lets more threads run at once (the same occupancy lesson as the CUDA video, Part 5.8). HLSL: `min16float`. WGSL: `f16` needs the `shader-f16` feature, so keep an `f32` fallback.
 - **No `discard`** in common shaders. It disables early depth reject and Apple's hidden-surface removal. Output alpha 0 instead, or split the quad (5.3b).
@@ -1757,6 +1771,8 @@ Atlases start at 1024 × 1024 and grow up to 16384, packed with etagere's bucket
 
 ## Where the GPU still does extra work
 
+**Superseded for owned RustUI with Stage G enabled:** the upstream full-window shading observation below does not describe all RustUI frame modes. See Part 9 §§9.2–9.5 for the verified opt-in partial-paint/shift/skip paths, fallbacks and the remaining presentation-copy audit.
+
 The CPU side of GPUI Fast is incremental; the GPU side mostly is not. Each gap below is read from the code, with the cost it causes.
 
 | Gap | Evidence in the code | What it costs |
@@ -1988,3 +2004,175 @@ Every term used in Part 8, in plain words (51 terms, from the original document)
 | Triple buffering | Rotating three drawables so the GPU can paint one while another is shown |
 | Winding | Counting curve crossings around a pixel to know if it is inside a path |
 | WindowServer | The macOS process that composites all windows to the screen |
+
+
+---
+
+# Part 9 — GPU architecture refinements: damage-proportional rendering and partial presentation
+
+2026-12-06 · Owner manifesto and technical review. Documentation-only proposal; no implementation, performance verdict, or change to operating defaults. Current-state code references are pinned to [foundation 44f728296](https://github.com/abouzoubaa/rustui2/tree/44f7282966fd8b7150868d0edd8cfcf91810912b). Recheck at execution time; R-FIX-1 remains active separately.
+
+## 9.1 Goal and non-negotiable constraints
+
+RustUI2 aims to surpass competing UI frameworks in speed, responsiveness, resource usage and energy efficiency on macOS, Windows, Linux, iOS/iPadOS, Android and WebAssembly. This is a **strategic objective, not a measured claim of current superiority**. GPUI Fast is our accelerated foundation, not a competitor to remove. Use one SwiftUI-like public RustUI API, one canonical component implementation and one state model; own all active modifications as ordinary source. A portable core handles scene identity, damage, measurement and text/layout contracts, with native fast paths in each backend. Preserve native OS-version visual fidelity, accessibility, RTL/LTR, ligatures, native IME, selection, and every original performance gate. Where widgets have no historic OS-native counterpart, apply that OS's native design language. Preparation of theme data should be performed at build time where feasible; runtime changes and startup are separate from steady-state drawing. Web may use one compiled appearance. Existing platform implementation deferrals (including wasm after MVP) remain; nothing here authorizes a port or changes the Stage R sequence.
+
+R0 migration and R-LATEST-V remain mandatory before new product optimization experiments. All R-FIX, R-PERF, R-TOOLS and R-UNIFY work and owner decisions stay intact. No lost tests, relaxed work budgets, rebaselined visuals, masked cost, or exceptions. This section refines existing GX/P7/E/T tickets instead of duplicating them.
+
+## 9.2 Painting, presentation and scanout are different
+
+Imagine a 1000 × 1000 pixel editor window. A blinking 2 × 20 pixel caret damages 40 pixels (actual dirty bounds may include old/new positions and AA margins).
+1. Painting produces the correct changed pixels in a retained GPU-accessible texture. Stage G already implements partial painting and retains everything else.
+2. Presentation publishes the completed content to the operating system. On the existing retained-texture path this can still require a full-window copy/composite into a drawable, even when only 40 pixels were painted.
+3. Scanout is the display controller reading the composited image to drive the physical panel. The OS/driver controls panel self refresh and partial update opportunities; RustUI cannot directly write arbitrary physical screen pixels.
+
+Apple Silicon uses unified memory. A private Metal texture is GPU-accessible in unified system memory, not a separate discrete VRAM pool. An uncompressed 3840 × 2160 BGRA8 image is 33,177,600 bytes (about 33 MB decimal); a full-image copy logically reads and writes that amount (~66 MB combined). Do not infer physical DRAM traffic from those numbers: compression, caching, blending, WindowServer and scanout alter actual traffic. No measured 60× saving is established. A full-image copy is not proven to explain historical input latency. Earlier approximately 50 ms observations remain unsourced for this document unless the exact Stage P/PX-2 evidence and latency definition are located; do not use that value as a baseline or acceptance target.
+
+The engineering opportunity is to make CPU changes, GPU uploads, painting and presentation cost follow *what changed*, not window size, while preserving the existing Direct path and every Stage G proof.
+
+## 9.3 Audited current state and implemented-versus-new matrix
+
+Paths below refer to owned source at the pinned foundation, not an assumed upstream state. “Implemented but unqualified” means implementation exists but the relevant performance, platform or owner gate is not independently closed. “Implemented and verified” is bounded to the cited correctness or isolated evidence only, never blanket Stage R validation.
+
+| Item | Status | Current finding / evidence | Related work |
+| --- | --- | --- | --- |
+| Procedural vertices | IMPLEMENTED BUT UNQUALIFIED | [shaders.metal:81–94](../../crates/rustui-gpui-fast-apple/src/shaders.metal#L81) uses vertex_id and instance ID, with repeated procedural unit-quad patterns | Preserve; GX-6 |
+| Instanced drawing and scene batching | IMPLEMENTED BUT UNQUALIFIED | [metal_renderer.rs:1088](../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L1088), texture binds at 1320/1382; native ordering tests in RENDERING.md | P7-05 |
+| Rounded box and analytic coverage/shadows | IMPLEMENTED BUT UNQUALIFIED | [shaders.metal](../../crates/rustui-gpui-fast-apple/src/shaders.metal) quad/shadow paths; ordinary analytic shadow does not require a general blur pass; Levien visual gate remains open | GX-4/5, P7-04 |
+| Rounded interior split | IMPLEMENTED AND VERIFIED (isolated correctness/GPU comparison only) | [R-PERF-1c](latest/LEDGER.md#r-perf-1c-rounded-quad-split); default interior and four strips, diagnostic unsplit/cached variants off, native light/dark/replay comparisons; retain exact original ledger verdicts | GX-4/5 |
+| Memoryless depth | IMPLEMENTED BUT UNQUALIFIED | [metal_renderer.rs:1048](../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L1048) Apple GPU memoryless, non-Apple private fallback; depth Clear and DontCare at 1527–1530 | GX-7 |
+| Stage G partial painting and shift | IMPLEMENTED AND VERIFIED (native pixel controls; energy unqualified) | [frame.rs:60](../../crates/rustui-gpui-fast-apple/src/fast/damage/frame.rs#L60) six modes; [RENDERING.md](latest/RENDERING.md) L-0119–L-0125 and 4,500 scroll-frame controls | GX-2/3 |
+| Stage G default | IMPLEMENTED BUT UNQUALIFIED | [frame.rs:30–52](../../crates/rustui-gpui-fast-apple/src/fast/damage/frame.rs#L30): RUSTUI_DAMAGE=1 / verify enable; other values Off. Opt-in does not mean universally enabled. Do not change default in docs ticket | GX-2, R-LATEST-V |
+| Retained texture to drawable | IMPLEMENTED BUT UNQUALIFIED | [frame.rs:822–902](../../crates/rustui-gpui-fast-apple/src/fast/damage/frame.rs#L822) Direct versus retained/copy/partial/shift paths, Same skips rendering; [metal_renderer.rs:1515–1523](../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L1515) Store and Clear/Load | GX-2/3, P7-02 |
+| Instance upload | IMPLEMENTED BUT UNQUALIFIED | [metal_renderer.rs:1649](../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L1649) write_instances; audit exact bytes for retained, partial and direct paths before changing | GX-6, P7-06 |
+| Atlas | IMPLEMENTED BUT UNQUALIFIED | [metal_atlas.rs:189–193](../../crates/rustui-gpui-fast-apple/src/metal_atlas.rs#L189) Shared or Managed; private/compressed atlas experiment not implemented by this observation | GX-8, P7-05 |
+| Recycling | IMPLEMENTED BUT UNQUALIFIED | [metal_renderer.rs:759](../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L759) completion handler; distinguish GPU completion from ownership by WindowServer | GX-6/9 |
+| Display link | IMPLEMENTED AND VERIFIED (sync observation only) | [display_link.rs:45–51](../../crates/rustui-gpui-fast-apple/src/display_link.rs#L45), [R-LATEST-3](latest/RENDERING.md#r-latest-3-combined-measurement): CADisplayLink on macOS 14+, CVDisplayLink fallback; all displayed samples aligned in combined capture, A/A and performance not qualified | E3, GX-9 |
+| GPU-resident retained records | ALREADY PLANNED | P7-06/G2-8d-0, only if measured upload bottleneck | §9.4 |
+| Independently published compositor tiles | ALREADY PLANNED / NEW EXPERIMENT (extend existing P7-02 from scrolling to window damage) | Public API publication and release contract unresolved; no claim current implementation | §9.5 |
+| Private atlas, argument buffers, shader specialization, selective half | ALREADY PLANNED | GX-8, P7-05, P7-04/GX-12 | §9.6–9.8 |
+| Native tile shaders for bounded effects | NEW EXPERIMENT | NOT FOUND as a qualified general damage solution; conditional on cost | §9.6 |
+| Dirty-only updates of arbitrary acquired CAMetalLayer drawable | REJECTED | Contents are not guaranteed to be the immediate preceding presented frame | §9.5 |
+| Input tile mask through visibilityResultBuffer / discard_tile() | REJECTED | Occlusion result output, not tile scheduling input; no documented discard_tile operation | §9.6 |
+| Memoryless intermediate sampled in next render pass | REJECTED | Does not retain contents after pass | §9.6 |
+| Universal GPU shaping, strict 2/3-flight mandate, all-glyph single draw | REJECTED | Native text correctness, ordering and latency require measured conditional approaches | §9.8–9.9 |
+
+Stage G modes must retain their separate meanings: Direct renders fresh to a drawable; Retained primes the persistent backing; Copy transfers valid backing for a required new presentation; Same skips an unchanged frame before drawable acquisition; Partial uses Load and a damage scissor; Shift uses verified scroll reuse and repairs revealed regions. Recheck the planner's compatibility/fallback conditions, size/scale/attachment changes, atlas observations, large/complex damage and fullscreen Direct before enabling new optimizations. A full-window redraw can still occur on fallbacks. No assertion that only 40 actual hardware pixels or tiles are transferred in a real scene.
+
+## 9.4 P7-06 / GX-6 / G2-8d-0 — GPU-resident instance records
+
+**Priority high, conditional on GX-0b/E1 upload profiling.** Audit actual write_instances calls and bytes for every frame mode; distinguish scene-building CPU costs from copying, driver state and GPU consumption. Use command identity and revision from G2-8d-0 so retained views and text can keep stable ranges in GPU-accessible arenas. Compare immutable per-view/scene-segment blocks, stable record IDs, incremental range uploads, dense dynamic/static separation, GPU blit or direct reference of reused ranges, and instance-struct diet (GX-6). Batch/compact dirty ranges; avoid copying unchanged geometry, transforms, clip/style and glyph sprite records. Cache per-line glyph runs where equivalent. A full buffer rebuilt each frame under a new API is not the goal.
+
+Design for splices, variable-sized ranges, revision/epoch, free-list reuse, bounded fragmentation, memory growth, compaction, resize and atlas/resource invalidation. Synchronize recycling with GPU consumption and resource ownership; do not alias live ranges. Preserve order for overlapping geometry and alpha, opaque/depth relationships, clip, paint/replay and damage identities. Keep portable command representation and backend-specific buffers. Avoid complex indirection for simple four-vertex quads unless measured.
+
+Experiment: current writer vs candidate with one feature flag; record bytes uploaded and copied per operation, changed vs unchanged records, range counts, host encode/copy and GPU cost, allocations, peak fragmentation/memory, real latency and total energy. Test sparse edits, dynamic UI changes, large scenes and full-damage fallbacks. Acceptance: original parity and performance gates plus qualified improvement in cost proportionality; no unqualified timing claim. Keep existing writer as fallback. Owner approves structural work following measurement.
+
+## 9.5 GX-2/GX-3 and P7-02 — partial presentation, not a new painter
+
+**Priority high investigation, structural implementation conditional.** Audit current Stage G modes, whole-window copies and CPU/GPU/compositor consequences. Compare full render, retained picture + full copy, skip, shifts, sparse/disjoint damage, multiple dirty regions and high-damage thresholds. A CAMetalLayer drawable is a pooled swapchain resource; its clean pixels cannot be assumed to represent the immediately prior frame. A dirty-only copy into it is unsafe. Per-drawable damage histories and buffer age are valid only where the backend provides a documented retained-content/age guarantee; otherwise copy/paint complete contents or choose a different path. Part 5.3d strategy C is not assumed available on macOS.
+
+**Compositor-retained tiles prototype** (P7-02 extends the existing scroll tile idea, not a duplicate damage system):
+- Stage G outputs exact damage; convert to dirty tile indices using old/new bounds, antialias, clipping and filter/shadow halos.
+- Maintain a window grid of independently retained CALayers with IOSurface-compatible published GPU textures; render only changed tiles or their subregions. Batch correct CA transactions (disable unintended implicit animation); publish completed surfaces, keep clean layers unchanged. Do not assume in-place mutation automatically invalidates a layer.
+- Compare 128/256/512 *device-pixel* sizes and adaptive policy. Tile dimensions are not assumed hardware tile sizes. Test coalesced patches and sparse region strategies, cost of layer count, per-tile render passes/submissions, memory, CPU encode and duplicate primitive processing. A single procedural quad is only four vertices; chopping backgrounds indiscriminately into many quads is not an optimization.
+- Keep exact integer pixel alignment and UVs, correct frame/scale/coordinate transforms, clip and transparency ordering and color space/HDR. Test resize, multi-monitor/scale changes, fractional coordinates, native-view integration, menus/overlays, occlusion, window movement and animation. No seams. If splitting layers requires overlapping content, preserve blending/order; avoid changing color or compositing semantics.
+- Explore surface-backed scroll tiles where applicable, using existing scroll layer policy and damage identity. Fullscreen and direct-to-display path remain Direct; tiled windowed composition is not universally faster. Add adaptive fallback for layer/compositor overhead, large damage, resize, memory pressure or unsupported features.
+- Keep surface pools bounded. Published IOSurface-backed textures must not be written while the compositor may sample them. GPU command completion means writes finished; it is not proof that Core Animation/WindowServer released that surface. Do not presume MTLSharedEvent automatically synchronizes CA, IOSurface unlock is a GPU fence, or a two-surface rotation alone prevents races. Establish supported publication, release and reuse lifetime protocol; immutable published surfaces and retirement/pooling if supported. No private OS API or guessed guarantees.
+- **Open questions:** public CALayer/IOSurface-compatible content publication, correct GPU-to-compositor synchronization, release observability, whether and when clean layers are reused, and the compositor's actual device/window behavior. Mark UNRESOLVED until established by authoritative Apple docs and source of production implementations such as Chromium/Firefox. Do not claim compositor performs only changed tiles or physical scanout only dirty pixels.
+- On Windows, audit documented flip-model Present1 dirty/scroll rectangles and exact swapchain-content semantics; on Linux, audit native damage/swapchain support and compositor behavior, not presumed Vulkan/wgpu retention. iOS/iPadOS and Android need platform-specific backend qualification; wasm/WebGPU is documented as future/deferred, not run in Stage R.
+
+**Decision gate:** measure GX-2 bandwidth and total-system cost first; prototype only if upload/copy/compositor evidence shows meaningful opportunity, not merely energy alone. Reference is *existing partial painting*, not a strawman full redraw. Capture total GPU and CPU time, bytes/counters, layer commit cost, WindowServer load, memory and energy/op, p50/p95/p99 actual presentation latency. Pixel parity against independent full redraw including seams/halo/transparent content and native input. A/B compositor grids vs existing retained/direct modes; compare both fullscreen and windowed where applicable. Keep existing default if results are neutral/negative/inconclusive or correctness/ownership unsolved. Owner approves prototype and any default change. No unsupported numeric promise such as 60× bandwidth reduction.
+
+## 9.6 GX-7 — TBDR attachments, passes, tile-local effects
+
+Apple GPUs use tile-based rendering. Keep transient data on chip where valid; memoryless is strictly for attachment contents within the same render pass, not retained offscreens, persistent caches, a texture sampled by a later pass, or scanout. Depth/stencil may be discarded when no later consumer exists (existing memoryless depth on Apple GPUs). Do not mandate Clear on all attachments; preserve persistent color with Load/Store when damage redraw needs previous pixels. DontCare must not invalidate pixels subsequently presented. Audit each attachment (producer/consumer, lifetime, dimensions/format/MSAA, usage, storage, load/store/resolve, bytes and dependency); compare full vs partial damage and native fallbacks. Scissor prevents out-of-region fragments but is not an API guarantee of zero tile memory or vertex cost; attachment load/store is not programmed per tile. Metal visibilityResultBuffer records query results from passing fragments, NOT a dirty-tile mask controlling a render pass. There is no documented discard_tile() operation; early-exiting a tile shader saves its own work, not prior scheduled geometry/tiles.
+
+Fuse compatible render/compute operations only when the measured bandwidth and correctness improve; ordinary rounded clip/shadow coverage already uses analytic math, no automatic need for a new pass or uber-shader. Explore bounded tile-local blending, clip/rounded coverage and shadows only for a proven hot effect. Check actual GPU family/OS capabilities (tile functions introduced on supported earlier Apple GPUs; no blanket M1-only or A14+ assumption). Imageblocks are tile local. Backdrop blur or neighborhood convolution requires cross-tile halo handling, valid larger intermediate textures, or correctly designed separate passes; compare separable, downsampled/blur pyramid, variable radius, cached shadows and native system glass where visual contract permits. Memoryless cannot be written in pass 1 and sampled in pass 2. Preserve painter ordering, depth, blend and gamma policy. Do not introduce arbitrary MRT formats, MSAA or full-screen composites without proof.
+
+Acceptance: attachment audit table and counter/timing/energy qualification against existing analytic paths at matched visual workload. Keep portable fallback; no change if savings unqualified. See GX-4/5, P7-04, GX-12, optional conditional blur techniques.
+
+## 9.7 P7-05, GX-10, P7-09, P7-07/08 — resource binding and submission
+
+Audit actual texture/atlas page transitions, pipeline switches, draw counts, CPU encoder/driver cost and GPU utilization. Evaluate texture arrays versus argument buffers (bind once/index many) for compatible glyph/image pages with capability-based fallback. Preserve separate glyph/image blend pipelines and paint order, clip boundaries and resource residency/lifetimes; reuse tables and update dirty entries, no giant rebuild each frame. Argument buffers need explicit residency and correct resource usage; no automatic guarantee of one draw for all widgets. Merge batches only when overlap/order and clipping equivalence proven. GPU sorting/culling is not automatically cheaper than CPU damage culling.
+
+Keep earlier decision not to adopt indirect command buffers for routine UI. If high draw/encode workload proves actual opportunity, compare direct instancing, retained CPU-encoded ICBs and optional GPU-driven binning/culling under one isolated feature flag; never reorder overlapping alpha draws incorrectly. No universal 100–200 draw limit or rule that CPU encode must exceed GPU draw time. P7-07 mesh shaders only for measured large geometry/glyph/charts case, with feature fallback; procedural instancing is already efficient for ordinary widgets. P7-08 Rive-style paths remain separate measured work. GX-10/E4 pipeline precreation and binary caching; P7-09 Metal argument tables/allocators/residency sets where OS and GPU support exist, older path retained. No universal Metal 4 migration or toolchain change. Measure cold/first-use stalls separately from steady state.
+
+Acceptance: fewer costly state changes or encode/copy work, qualified total latency/energy and identical output; maintain original ticket gates. Owner approves architecture only after measured win.
+
+## 9.8 GX-4/5, P7-04, GX-12, GX-8, GX-13–15 — shapes, precision, atlas and text
+
+**Shapes:** Preserve procedural instanced SDF/analytic rounded box and path rendering. Maintain verified rounded opaque interior/edge split and depth shortcuts. Expand opaque coverage only for actual opaque interiors/borders/images, verify painter order, seams, clipped alpha and overlapping translucent content. Do not tessellate rounded widgets on CPU just to match a proposed geometry design. Conditional mesh shaders for complex geometry only as P7-07/08.
+
+**Shaders:** specialize simple solid, rounded/border, gradient, image, text and optional expensive effect via function constants or separate pipelines as measured; compare branching, register occupancy and cost of additional pipeline switches. Half precision selectively for colors/suitable coverage, f32 where necessary for coordinate transforms, curve math, subpixel and HDR/precision-sensitive ops. No universal half-everywhere, branchless, no-discard or alpha=0 replacement rule: measure cost and prove blend/depth/fidelity parity. No universal register count, occupancy %, draw count or bandwidth limits; use GPU counters and actual bottleneck.
+
+**Atlas:** current Shared/Managed path already batches glyphs in atlases. GX-8 tests GPU-private/compressed texture storage, texture arrays / argument buffer binding, staged/batched dirty uploads with correct lifetime and residency; small updates may favor Shared; measure cache misses, uploads and first glyph latency, format/compression quality, eviction and memory budget. Preserve exact pixels. Distinguish native glyph bitmap from scalable fields.
+
+**Text:** preserve native CPU shaping, bidi paragraph/cluster context, fallback, ligature positioning, caret/selection, accessibility, wrapping, emoji/color fonts and Arabic/Japanese IME. Current R-FIX-1 and remaining correctness gates must finish before new text architecture. Do not port all layout/shaping to GPU. For small standard UI text retain native rasterized bitmap atlas and fractional glyph positions required for native fidelity. No blanket snapping or one draw for all text regardless of ordering/clipping. Hybrid SDF/MSDF/outline/Slug path for large text, zoom, canvas/node graph labels and animated scale only if exact contracts permit; GPU-assisted batched field generation from outlines conditional on measured CPU/GPU crossover, accurate curve math in f32 and compact validated storage, existing bounded atlas/cache and eviction. Keep CPU edge-color/outline preparation once per glyph when cheaper. Consider GPU-resident glyph-run records (P7-06/P7-07) rather than resending each sprite. Validate every language/ligature/combining/variable font/emoji/caret/selection/hit/IME test and native metrics, no baselining away defects. GX-13 CPU field baseline, GX-14 GPU batch, GX-15 supported group/curve culling sweep; keep their original precision/visual gates and objective.
+
+## 9.9 E3/GX-9, GX-6, T0–T8 — scheduling and memory
+
+Measure input event arrival → layout → paint → encode → submit → GPU start/end → drawable acquisition/queue → actual first presented image with *correct text AND caret*. Record p50/p95/p99, dropped/unmatched inputs, missed deadlines, scheduling gaps, compositor, refresh rate, wait/idle and queue depth. Actual presentedTime and independent refresh evidence per RENDERING.md; independent high-speed camera/photodiode where practical to distinguish presented timestamp and physical input-to-photon. Existing 14.4 ms typing-to-screen median gate (not a new P99 limit), original A/A, P3b and visual/work controls unchanged. No historical 50 ms attribution to copy/queue without exact artifact. Do not assume a fixed 60 Hz refresh or next-vsync guarantee.
+
+Evaluate CADisplayLink, CAMetalDisplayLink deadline-aware scheduling and older supported fallback; preserve prior upstream observations and G5. Late input sampling/late drawable acquire only when correct region, selection/caret, state and deadline all preserved. Distinguish drawable pool depth from number of submitted/in-flight frames; keep 3 default until qualified owner decision, measure two/three/adaptive without rigid law. Avoid tiny isolated typed-character command buffers bypassing correct scene/layout and unsupported queue priority APIs. Full affected region must be correct when shown. Avoid unnecessary waits/spin polling; use appropriate completion and event/fence APIs, correct pass/queue dependencies (GPU producer completion distinct from CA release). Track errors and recover correctly. Render thread/parallel work only if T0 reveals bottleneck; no speculative threading or redundant queue.
+
+Audit persistent shared/write-combined buffer pools, ring arenas, heaps and pipeline precreation. Reuse allocations and records with bounded memory and correct GPU lifetime. Untracked hazard tracking only for explicitly owned synchronization with proven correctness; never globally. GPU-private vs shared depends on access and workload, not “zero memcpy” guarantee. Measure real memory/CPU/GPU and energy. Demand-driven idle/no-change frames; adaptive slow-animation refresh/wakeups versus full-rate drag/scroll/typing with actual responsiveness. Native theme and startup preparation separately measured.
+
+## 9.10 Measurement, qualification and platform charter
+
+P1M-01/GX-0 and GX-0b measure before implementation. Use exact pinned source/binary SHA, compiler/toolchain and features, frozen v0.6.0 and pre-ticket references, identical hardware/OS/display/scale/theme/inputs, warmup/thermal conditions/no competing builds, original measurement rules. Qualify A/A; five matched A/B pairs; preserve raw data and counts. No retry of qualified regression merely to obtain favorable result. Report GAIN, NEUTRAL, owner-approved NEUTRAL-OR-BETTER, REGRESSION, INCONCLUSIVE or PENDING honestly; no change to original thresholds. Modes disabled must have no unexpected overhead. Isolate each proposed change; prove independently rather than several simultaneous switches.
+
+Required metrics: CPU phase and operations/work counts, input processing, encode, GPU elapsed times and reliable device-supported counters, bytes uploaded/copied and external memory traffic (when supported), draw calls, pipeline switches, cache hit/miss, render passes/tile storage, memory footprint/peak and allocations, package/CPU/GPU power and energy/op, WindowServer/compositor cost, idle wakeups, sustained temperatures/thermal throttling, actual p50/p95/p99 presentation latency, missed/dropped/unmatched frames and correct text/caret. Separate logical transferred bytes from measured physical traffic, application GPU time from total system energy. Do not invent universal 1–2 GB/frame, register, GPU utilization or tile occupancy thresholds.
+
+Scenarios: idle/caret, spinner/animation, middle Enter, opening/closing delimiters, native mixed bidi and IME, scroll/reversal/jump, drag, log append, editor, dense grid/streaming table, form, image gallery, vector canvas and charts, split views, gradients/glass/rounded clipping/shadows, sparse/disjoint and high damage, resize, fullscreen/direct vs windows, native overlays, multiple monitors/scale/color/HDR, cold startup/first-use glyphs, device loss/memory pressure. Test native appearance/settings changes, contrast/font scale, accessibility. Pixel oracle independent full redraw, preserved historical hashes and owner approval for intentional visual changes; all nine work scenes/injected controls, L-0202, API/dependency gates and native IME remain mandatory.
+
+Platform applicability:
+| Target | Strategy | Qualification / limits |
+| --- | --- | --- |
+| macOS | Metal/TBDR and native CA, current direct/retained modes | Existing macOS support and current open gates; Intel/older paths retain correct fallback |
+| Windows | Owned DirectX backend, documented dirty/scroll rects, flip model; native DirectWrite | Test actual backend capabilities, display/idle/redraw, GPU energy and correct lifetime; no false claim all new paths exist |
+| Linux | Owned WGPU/native supported graphics backend; compositor damage where documented; Cosmic native shaping | Audit Wayland/X11, device/fallback and actual guarantees |
+| iOS/iPadOS | Future owned native Metal backend, tile GPU/native appearance and input | Needs port and real-device qualification; no current support claim |
+| Android | Future supported Vulkan/wgpu/native compositor path, tile GPU | Needs port and real-device qualification; no current support claim |
+| wasm | Future portable WebGPU/available graphics path, compiled appearance allowed | Deferred per Stage R/MVP; design documented only, no new web checks or coding now |
+
+Competitive benchmarking charter: design equivalent workload suite in documentation now; full comparative campaign after MVP (owner decision), independent same-hardware measurements and qualified pairs. Compare RustUI2, v0.6.0, GPUI Fast baseline, Makepad, Slint, SwiftUI/AppKit and relevant native equivalents, Qt Quick, egui/iced, Flutter and other platform rivals as appropriate. Do not treat upstream GPUI as a replacement for our owned framework. Potential reference workload starter: [workbench_mem_bench](https://github.com/mizugeek/workbench_mem_bench); audit license, actual implementations, feature/visual equivalence, raw artifacts and methodology before reuse; no current ranking from RSS or different-device data. Compare equivalent native visual and functional quality, interaction/accessibility, startup vs steady-state, latency, CPU/GPU/energy/memory. No superiority claim until independently reproduced on all claimed platforms.
+
+## 9.11 Primary references and unresolved questions
+
+- [Apple GPUs and TBDR](https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering)
+- [Metal Shading Language Specification](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf)
+- [Memoryless storage](https://developer.apple.com/documentation/metal/mtlstoragemode/memoryless)
+- [Visibility result buffer](https://developer.apple.com/documentation/metal/mtlrenderpassdescriptor/visibilityresultbuffer)
+- [Argument buffers](https://developer.apple.com/documentation/metal/improving-cpu-performance-by-using-argument-buffers)
+- [Fence synchronization](https://developer.apple.com/documentation/metal/synchronizing-passes-with-a-fence)
+- [GPU performance profiling](https://developer.apple.com/documentation/xcode/optimizing-gpu-performance)
+- [CAMetalLayer](https://developer.apple.com/documentation/quartzcore/cametallayer)
+- [CAMetalDisplayLink](https://developer.apple.com/documentation/quartzcore/cametaldisplaylink)
+- [Apple tile shading](https://developer.apple.com/videos/play/tech-talks/604/)
+- [Apple scissor test](https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setscissorrect%28_%3A%29)
+
+Production references consulted: [Apple IOSurface](https://developer.apple.com/documentation/iosurface) establishes shareable framebuffer storage; [Metal texture creation with IOSurface](https://developer.apple.com/documentation/metal/mtldevice/maketexture%28descriptor%3Aiosurface%3Aplane%3A%29) establishes a texture backed by that surface. [Chromium CALayer tree header (pinned)](https://chromium.googlesource.com/chromium/src/+/710f585b392510b7a66772926386193fffc82965/ui/accelerated_widget_mac/ca_renderer_layer_tree.h) describes reuse of CALayers with IOSurface contents; [Chromium renderer implementation](https://chromium.googlesource.com/chromium/src/+/master/ui/accelerated_widget_mac/ca_renderer_layer_tree.mm) assigns IOSurface contents to CALayer. This corroborates feasibility of publishing surfaces but is not a documented synchronization/release guarantee for RustUI. Audit the implementation and Firefox NativeLayerCA before choosing a production protocol.
+
+Unresolved: IOSurface/CALayer public publication/release contract, GPU-to-compositor synchronization, whether unchanged content and direct mode can be retained without extra WindowServer cost, buffer-age guarantees per native backend. Consult authoritative Apple docs plus production open-source Chromium/Firefox compositor paths before specifying lifetime implementation; mark UNRESOLVED if not demonstrated. Do not ship an experiment relying on private API, undocumented behavior or assumption. Windows and Linux owned backend code audit remains pending for these specific new proposals; do not infer Metal mechanisms exist verbatim.
+
+## 9.12 Crosswalk and proposed sequencing (no active ticket schedule change)
+
+This Part is the normative clarification for future GPU experiments; older wording is preserved for provenance. No new GX identifiers needed at this stage. Keep IMPLEMENTATION-PLAN and R-PLAN synchronized when the active R-FIX branch is integrated; the active ticket modifies both plan files, so this isolated ADDONS revision deliberately leaves them untouched to avoid competing edits. Apply narrow acceptance clarifications, not a second implementation roadmap.
+
+| Existing ticket | Clarification / extra acceptance | Priority, dependencies |
+| --- | --- | --- |
+| P1M-01/GX-0, GX-0b, E1/T0 | Full CPU/GPU/bandwidth/energy/latency audit and instrumented counters, exact frozen binaries | First, quiet-machine qualification |
+| GX-2 | Audit *paint vs present*, six modes and defaults, full copies and fallback; actual system cost | First after measurement |
+| GX-3, P7-02 | Existing retained path and conditional independently retained compositor surface grid, lifetime proof, tile sizes/adaptive/direct fallback, cross-platform contracts | Conditional on GX-2; owner decision |
+| G2-8d-0, GX-6, P7-06 | Stable command identity/revision, retained GPU ranges, dirty-only upload and instance diet, bounded lifetime | Conditional on measured upload cost |
+| GX-4/5 | Preserve proven rounded split; measured opaque/analytic effects; native visual proof | Existing order |
+| GX-7 | Attachment lifetime audit, safe pass fusion/memoryless, tile-local optional effects | Audit then measured experiment |
+| GX-8 | Private/compressed atlas/staged uploads, cache/latency/fidelity | Small experiment |
+| P7-05 | Texture arrays vs argument buffers, resource residency and order | Small experiment |
+| P7-04/GX-12 | Specialized shaders and selective half precision, no blanket discard/branch rules | Small experiment |
+| GX-10/E4, P7-09 | Native Metal pipeline caching/command model/residency, fallback | Conditional on startup/encode cost |
+| P7-07/08, GX-11 | Mesh/path/compute and tuning only proven workloads | Conditional |
+| GX-13–15 | Hybrid native text and large/zoomable outline fields, no GPU shaping replacement | After text correctness; conditional |
+| E3/GX-9, T0–T8 | Deadline-aware scheduling, separate queue depth from drawable count, synchronized reuse, responsive/idle energy | Measured, keep existing gates |
+| Platform ports, R4/R5, competitive suite | Native fidelity and appearance/accessibility benchmarks, all six platform goals; implementation deferrals unchanged | Full comparative campaign after MVP (owner decision) |
+
+Recommendation: after R-LATEST-V, first establish measurement evidence, then GX-2 and P7-06 upload audits; test small high-value GX-8/P7-05/P7-04/GX-12 candidates, then conditional structural experiments (compositor tiles and GPU-resident instance arenas) based on measured bottlenecks. Preserve current R-UNIFY requirements and all existing dependencies. Do not replace the 14.4 ms gate or accept regressions. This is a proposal for owner confirmation, not authorization to implement or merge.
