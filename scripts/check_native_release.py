@@ -14,7 +14,7 @@ from check_latest_gpui_sources import imports
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     ("scripts/check_latest_gpui_sources.py",),
-    ("scripts/apply_cosmic_bidi_initial_span_patch.py", "--check"),
+    ("scripts/check_cosmic_bidi_source.py",),
     ("scripts/verify_dependency_boundary.py",),
     ("scripts/check_vendor_origins.py",),
 )
@@ -109,7 +109,7 @@ def preflight():
             if "vendor/cosmic-text-0.19.0/src/shape.rs" not in cosmic["files"]:
                 raise ValueError("cosmic-text proof lost its approved source")
             check_identity(dependencies(graph, rustui["id"], include_dev=True), ROOT, "cosmic-text",
-                           "0.19.0", None, "vendor/cosmic-text-0.19.0")
+                           "0.19.0", None, "crates/cosmic-text")
         print(f"{app}: locked Darwin graph uses verified owned Fast 0.1.20 and Kit 0.12.0", flush=True)
 
 

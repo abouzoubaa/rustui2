@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = [
+    "crates/cosmic-text",
     "crates/rustui-gpui-fast-wgpu",
     "crates/rustui-gpui-fast-windows",
     "crates/rustui-gpui-fast-macros",
@@ -62,7 +63,7 @@ gpui-fast-platform = { path = "crates/rustui-gpui-fast-platform" }
 gpui-fast-macos = { path = "crates/rustui-gpui-fast-macos" }
 gpui-fast-apple = { path = "crates/rustui-gpui-fast-apple" }
 gpui-fast-macros = { path = "crates/rustui-gpui-fast-macros" }
-cosmic-text = { path = "vendor/cosmic-text-0.19.0" }
+cosmic-text = { path = "crates/cosmic-text" }
 
 [profile.release]
 lto = "thin"

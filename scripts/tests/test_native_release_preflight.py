@@ -19,7 +19,7 @@ class NativeReleasePreflightTests(unittest.TestCase):
     def test_ci_and_native_run_catalog_rejection(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("run: python3 scripts/check_native_release.py --verify", workflow)
-        self.assertIn(("scripts/apply_cosmic_bidi_initial_span_patch.py", "--check"), native.CHECKS)
+        self.assertIn(("scripts/check_cosmic_bidi_source.py",), native.CHECKS)
         self.assertIn(("scripts/check_vendor_origins.py",), native.CHECKS)
         self.assertIn(("scripts/check_latest_gpui_sources.py",), native.CHECKS)
 
