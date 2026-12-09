@@ -360,16 +360,7 @@ The behavioral preedit fixtures pass on macOS. The independent pixel oracle diff
 
 ## R-FIX-2 — patched cosmic-text source ownership
 
-**Open Stage R blocker; type: source ownership / migration.** The active Darwin
-normal/build/dev graph selects `cosmic-text 0.19.0` through the root Cargo path
-override at `vendor/cosmic-text-0.19.0`. Its `src/shape.rs` contains the approved
-bidi postimage rather than pristine registry source. This patched dependency
-still needs ordinary owned-source migration, independently of the Fast
-plain-line behavior defect. Preserve the approved patch manifest and historic
-replay; do not edit vendor source by hand. A proposed R-FIX-2 would import the
-verified source under ordinary ownership, preserve behavior and provenance,
-and validate applicable graph, notice, native bidi and external-consumer gates.
-[PR #21 ownership evidence](https://github.com/abouzoubaa/rustui2/blob/cf391cb7e00b38310042a2447c489ff749b3bfe0/docs/stage-r/latest/R-TOOLS-6-CI-EQUIVALENCE.md#dependency-ownership-follow-up).
+**Stage R migration acceptance remains open.** R-FIX-2 imports cosmic-text 0.19.0 under `crates/cosmic-text` and checks its approved initial-span bidi postimage in place. The archived verifier and registry origin audit preserve the historical replay. The [ownership ledger](LEDGER.md#r-fix-2--cosmic-text-source-ownership) records the candidate.
 No dependency change is made in R-CONSOLIDATE. Every earlier open performance,
 presentation, input, GPU/energy, visual and migration gate above remains open
 unless its recorded owner decision explicitly closed it.

@@ -208,7 +208,7 @@ PY
     python3 scripts/apply_gpui_web_noopener_patch.py --check
     python3 scripts/apply_gpui_component_web_syntax_patch.py --check
     python3 scripts/apply_gpui_component_web_syntax_runtime_patch.py --check
-    python3 scripts/apply_cosmic_bidi_initial_span_patch.py --check
+    python3 scripts/check_cosmic_bidi_source.py
     python3 -m unittest discover -s scripts/tests -p 'test_apply_gpui_web_*.py'
     python3 -m unittest discover -s scripts/tests -p 'test_cosmic_bidi_patch.py'
     python3 -m unittest discover -s scripts/tests -p 'test_gpui_web_*.py'

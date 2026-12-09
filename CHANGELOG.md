@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move cosmic-text 0.19.0 to owned source and verify its approved bidi fix without replaying it in the checkout.
+
 - Document the Stage R foundation integration candidate and its inherited acceptance blockers.
 
 - Add coordinator-owned parallel ticket assignments and bounded, isolated core and macro test builds.

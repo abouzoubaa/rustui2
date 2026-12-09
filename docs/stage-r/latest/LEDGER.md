@@ -2079,3 +2079,7 @@ Receipt #2 (20:22:09.456 UTC) accepts these three additive Fast methods.
 - `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
 
 Final-head qualification and the separate owner merge decision remain pending.
+
+## R-FIX-2 — cosmic-text source ownership
+
+The workspace and external consumer resolve cosmic-text 0.19.0 from `crates/cosmic-text`. The move keeps the approved initial-span bidi postimage, pristine upstream checksum catalog, package licenses and lockfiles. The native release verifier checks the owned postimage directly. The origin audit retains its registry archive and scratch replay checks, and the retired helper and tests are in [historical scripts](../../../scripts/historical/cosmic-text-0.19.0). Acceptance still requires the native behavior, locked graph, oracle, release and review receipts for the final PR head.
