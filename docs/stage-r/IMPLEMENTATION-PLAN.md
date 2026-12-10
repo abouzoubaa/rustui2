@@ -673,3 +673,11 @@ R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate
 PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [frozen residual](latest/PATCH-AUDIT-RESIDUAL.md) into PATCH-CLOSURE with the existing gates intact.
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
+
+### METAL-FIX and CI-R2 qualification
+
+1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. Hosted Source, Linux, Windows and exact-head review are required before the owner's merge decision. A hosted runner acquisition failure leaves the PR prepared and the Source gate open.
+2. After METAL-FIX merges to foundation, merge the new foundation into CI-R2 and review and re-qualify that exact head under the existing gates.
+3. Resume PC-2 after CI-R2 re-qualification. The patch disposition and migration gates above still apply.
+
+[Metal upload order and regression tests](latest/LEDGER.md#metal-fix--pending-texture-upload-ordering)
