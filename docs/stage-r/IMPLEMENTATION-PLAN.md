@@ -673,3 +673,8 @@ R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate
 PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [frozen residual](latest/PATCH-AUDIT-RESIDUAL.md) into PATCH-CLOSURE with the existing gates intact.
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
+
+
+### CI-R2 — NoMac Source fallback
+
+Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
