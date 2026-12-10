@@ -11,7 +11,7 @@ The proposed explicit PATCH-CLOSURE checkpoint is mapped to existing LEDGER-2b/3
 | 1 | Foundation, owned imports and patch inventory | ✅ Established | Initial history, dependencies, provenance and build acceptance recorded; not final migration validation |
 | 2 | R-FIX-1 / 1f | 🔧 Open | Correct bidi paragraph context, all shaping counted, runnable consumer tests, approved final pixels, clean exact-head CI/review |
 | 3 | R-FIX-2 | ⬜ Pending | Active locally modified cosmic-text source becomes owned ordinary code; full source/behavior/graph equivalence |
-| 4 | **PATCH-CLOSURE — ALL historical patches into regular source** | PATCH-AUDIT-D5 **FAIL**, with the [residual carried forward](latest/PATCH-AUDIT-RESIDUAL.md) ([audit disposition](IMPLEMENTATION-PLAN.md?plain=1#L673)). PATCH-CLOSURE-1 implemented in [PR #30](https://github.com/abouzoubaa/rustui2/pull/30), awaiting owner merge ([closure sequence](IMPLEMENTATION-PLAN.md?plain=1#L675)). | Audit every one of 187 paths (148 unique content groups plus 39 duplicates), exact disposition and owned path/test, integrate remaining active patches, prove no active replay or double application; enumerate outstanding verification only |
+| 4 | **PATCH-CLOSURE — ALL historical patches into regular source** | PATCH-AUDIT-D5 **FAIL**, with the [residual carried forward](latest/PATCH-AUDIT-RESIDUAL.md) ([audit disposition](IMPLEMENTATION-PLAN.md?plain=1#L673)). PATCH-CLOSURE-1 merged in [PR #30](https://github.com/abouzoubaa/rustui2/pull/30). [METAL-FIX](IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification) adds the deterministic upload-order test and fix. CI-R2 must update and re-qualify before PC-2. | Audit every one of 187 paths (148 unique content groups plus 39 duplicates), exact disposition and owned path/test, integrate remaining active patches, prove no active replay or double application; enumerate outstanding verification only |
 | 5 | Remaining release blockers and R-PERF-1g | ⬜ Pending | Resolve inherited macOS release failures and all outstanding performance regressions |
 | 6 | R-MEASURE-1 / 2 and owner native session | ⬜ Pending | Qualified baseline and paired CPU/GPU/energy/latency, native input and visual checks; no open original gates |
 | 7 | R-LATEST-V | ⬜ Pending | Zero unverified ledger entries, zero unresolved failures, final exact-head acceptance and owner-approved main merge |
@@ -82,7 +82,7 @@ Patch integration itself finishes before final performance qualification; proof 
 - ⏸ Blaze/Cranelift and speculative compiler changes not adopted; Ultrafast unavailable; optional CI split deferred. No change to original acceptance toolchain.
 - ✅ Green consolidation CI and local acceptance on #22: 1,936 checks, 0 failures, seven ignored; source/API/dependency gates. That was integration evidence, not full migration acceptance.
 
-## E. [PC-2 next](IMPLEMENTATION-PLAN.md?plain=1#L675) — R-FIX-1f status snapshot
+## E. [METAL-FIX → CI-R2 re-qualification → PC-2](IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification) — R-FIX-1f status snapshot
 - ✅ R-FIX-1/1a: diagnosed missing per-cluster direction and scoped required shaping producers/consumers.
 - ✅ R-FIX-1b/1c: import adapters, restore original PR #21 geometry contract, establish native producer tests.
 - ✅ R-FIX-1d: glyph placement in DirectWrite, wrapped-row alignment and hitboxes, intrinsic sizing, correct decorations.

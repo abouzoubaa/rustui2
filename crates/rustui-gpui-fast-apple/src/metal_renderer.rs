@@ -726,6 +726,7 @@ impl MetalRenderer {
         instance_bindings: InstanceBindings,
         command: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+        crate::fast::dynamic_textures::submit_uploads(&self.command_queue)?;
         let mut surface_textures = Vec::new();
         let command = match command {
             Some(command) => command,
@@ -908,7 +909,6 @@ impl MetalRenderer {
         viewport_size: Size<DevicePixels>,
         surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
-        crate::fast::dynamic_textures::encode_uploads(&command_buffer);
         let alpha = if self.opaque { 1. } else { 0. };
         let depth_texture = self.depth_texture_matching(texture)?;
 
@@ -1877,6 +1877,64 @@ pub struct MetalHeadlessRenderer {
 
 #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
 impl MetalHeadlessRenderer {
+    #[cfg(all(target_os = "macos", feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn test_upload_setup_failure_preserves_pending() -> Result<()> {
+        crate::fast::dynamic_textures::test_upload_setup_failure_preserves_pending()
+    }
+
+    #[cfg(feature = "test-support")]
+    #[doc(hidden)]
+    pub fn test_readback_before_peer_submit(
+        &mut self,
+        peer: &mut Self,
+        scene: &Scene,
+        extent: Size<DevicePixels>,
+    ) -> Result<RgbaImage> {
+        anyhow::ensure!(
+            self.renderer.device.registryID() == peer.renderer.device.registryID()
+                && ptr::eq(&*self.renderer.command_queue, &*peer.renderer.command_queue),
+            "the renderers must share a Metal device and queue"
+        );
+        objc2::rc::autoreleasepool(|_| {
+            use objc2_metal::MTLCommandBufferStatus;
+
+            let descriptor = MTLTextureDescriptor::new();
+            // SAFETY: The test uses a positive 1x1 render target.
+            unsafe {
+                descriptor.setWidth(1);
+                descriptor.setHeight(1);
+            }
+            descriptor.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+            descriptor.setStorageMode(MTLStorageMode::Private);
+            descriptor.setUsage(MTLTextureUsage::RenderTarget);
+            let target = peer
+                .renderer
+                .device
+                .newTextureWithDescriptor(&descriptor)
+                .context("allocating peer render target")?;
+            let peer_frame = peer.renderer.render_frame(
+                &Scene::default(),
+                &target,
+                size(DevicePixels(1), DevicePixels(1)),
+            )?;
+
+            // Let the reader submit and complete while the peer's frame is still unsubmitted.
+            let pixels = self.renderer.render_scene_to_image(scene, extent);
+            anyhow::ensure!(
+                peer_frame.status() == MTLCommandBufferStatus::NotEnqueued,
+                "the peer frame must remain unsubmitted through readback"
+            );
+            peer_frame.commit();
+            peer_frame.waitUntilCompleted();
+            anyhow::ensure!(
+                peer_frame.status() == MTLCommandBufferStatus::Completed,
+                "the peer frame did not complete successfully"
+            );
+            pixels
+        })
+    }
+
     /// Number of immutable rounded-interior buffers uploaded by this test renderer.
     #[cfg(feature = "test-support")]
     #[doc(hidden)]

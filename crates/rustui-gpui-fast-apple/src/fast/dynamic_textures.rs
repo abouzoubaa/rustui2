@@ -8,11 +8,9 @@
 //! dynamic texture id through [`metal_texture`] before it consults the atlas.
 //!
 //! Updates never overwrite a texture on the CPU: [`update_texture`] stages
-//! the rows in a buffer, and [`encode_uploads`] copies them into the texture
-//! with a blit on the sampling frame's own command buffer. Encoders on a
-//! command buffer run in order, and command buffers on one queue run in the
-//! order committed, so a frame never samples a region an in-flight
-//! predecessor is still overwriting.
+//! the rows in a buffer, and [`submit_uploads`] commits their blit on the
+//! shared queue before the sampling frame. The pending list stays locked
+//! until that commit so another renderer cannot submit ahead of the blit.
 
 use std::{collections::HashMap, ffi::c_void, ptr::NonNull, sync::Arc};
 
@@ -67,9 +65,7 @@ pub(crate) fn init(device: Device, supports_shared_storage: bool) {
 /// Each renderer used to own a queue, which left an upload staged for one
 /// window unordered against another window's committed frames sampling the
 /// same texture: queues only order their own command buffers. One process
-/// queue restores the order — buffers run in the order committed, and a
-/// frame's blits precede its passes in the same buffer — so no frame samples
-/// a region an in-flight upload is overwriting, whatever window encodes it.
+/// queue lets uploads submit ahead of the frames that depend on them.
 pub(crate) fn command_queue(device: &ProtocolObject<dyn MTLDevice>) -> Result<CommandQueue> {
     static SHARED_QUEUE: RwLock<Option<(u64, CommandQueue)>> = RwLock::new(None);
     let registry_id = device.registryID();
@@ -102,75 +98,31 @@ pub(crate) fn metal_texture(
         .map(|(texture, _)| texture.clone())
 }
 
-/// Copies the staged texture updates into their textures on `command_buffer`.
-///
-/// Called with each frame's command buffer, before the frame encodes any
-/// pass that samples the textures. A staged update whose texture is gone is
-/// dropped with its buffer; the command buffer retains the rest until it
-/// completes, so the buffers may be released here.
-pub(crate) fn encode_uploads(command_buffer: &ProtocolObject<dyn MTLCommandBuffer>) {
+/// Submits staged texture updates on the shared queue before encoding a frame.
+pub(crate) fn submit_uploads(queue: &ProtocolObject<dyn MTLCommandQueue>) -> Result<()> {
     let Some(textures) = METAL_TEXTURES.read().clone() else {
-        return;
+        return Ok(());
     };
-    // Most frames stage nothing, and most apps never create a dynamic
-    // texture, so the empty check comes before the encoder: a blit encoder
-    // with no work is still a real object Metal allocates and validates,
-    // and the frame's passes would wait behind it for nothing. A staged
-    // upload that slips in after the check stays queued for the next frame.
     if textures.pending_uploads.lock().is_empty() {
-        return;
+        return Ok(());
     }
-    // The staged updates stay queued when the buffer cannot hand out an
-    // encoder, so nothing a caller was told had reached the GPU is lost;
-    // the next frame tries again.
-    let Some(encoder) = command_buffer.blitCommandEncoder() else {
-        return;
-    };
-    let pending = textures
-        .pending_uploads
-        .lock()
-        .drain(..)
-        .collect::<Vec<_>>();
-    for upload in pending {
-        let Some((texture, _)) = textures.textures.lock().get(&upload.id).cloned() else {
-            continue;
-        };
-        // SAFETY: the region lies inside the texture (checked when the upload
-        // was staged), the source buffer holds exactly the region's rows
-        // tightly packed, and both outlive the command buffer.
-        unsafe {
-            encoder.copyFromBuffer_sourceOffset_sourceBytesPerRow_sourceBytesPerImage_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin_options(
-                &upload.buffer,
-                0,
-                upload.bytes_per_row,
-                0,
-                MTLSize {
-                    width: upload.region.size.width,
-                    height: upload.region.size.height,
-                    depth: 1,
-                },
-                &texture,
-                0,
-                0,
-                MTLOrigin {
-                    x: upload.region.origin.x,
-                    y: upload.region.origin.y,
-                    z: 0,
-                },
-                MTLBlitOption::None,
-            );
-        }
-    }
-    encoder.endEncoding();
+    textures.submit_pending_uploads(|| {
+        let command_buffer = queue
+            .commandBuffer()
+            .context("creating texture upload command buffer")?;
+        let encoder = command_buffer
+            .blitCommandEncoder()
+            .context("creating texture upload blit encoder")?;
+        Ok((command_buffer, encoder))
+    })
 }
 
 struct MetalDynamicTextures {
     device: Device,
     supports_shared_storage: bool,
     textures: Mutex<HashMap<DynamicTextureId, (Texture, Size<DevicePixels>)>>,
-    /// Updates staged by [`update_texture`], copied into their textures by
-    /// the frame that samples them (see [`encode_uploads`]). Bounded per
-    /// texture by bytes; see the budget in [`update_texture`].
+    /// Updates staged by [`update_texture`] and submitted before rendering.
+    /// Bounded per texture by bytes; see the budget in [`update_texture`].
     pending_uploads: Mutex<Vec<PendingUpload>>,
 }
 
@@ -207,6 +159,48 @@ fn region(origin: (i32, i32), width: i32, height: i32) -> MTLRegion {
 }
 
 impl MetalDynamicTextures {
+    fn submit_pending_uploads(
+        &self,
+        prepare: impl FnOnce() -> Result<(
+            Retained<ProtocolObject<dyn MTLCommandBuffer>>,
+            Retained<ProtocolObject<dyn MTLBlitCommandEncoder>>,
+        )>,
+    ) -> Result<()> {
+        // A full Metal queue can block command-buffer allocation. Prepare
+        // outside the lock and leave the list untouched if setup fails.
+        let (command_buffer, encoder) = prepare()?;
+        let mut pending = self.pending_uploads.lock();
+        for upload in pending.iter() {
+            let Some((texture, _)) = self.textures.lock().get(&upload.id).cloned() else {
+                continue;
+            };
+            // SAFETY: staging validated the region and packed row lengths.
+            // Metal retains the source buffer and destination texture.
+            unsafe {
+                encoder.copyFromBuffer_sourceOffset_sourceBytesPerRow_sourceBytesPerImage_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin_options(
+                    &upload.buffer,
+                    0,
+                    upload.bytes_per_row,
+                    0,
+                    upload.region.size,
+                    &texture,
+                    0,
+                    0,
+                    upload.region.origin,
+                    MTLBlitOption::None,
+                );
+            }
+        }
+        encoder.endEncoding();
+        if !pending.is_empty() {
+            // Other renderers may observe an empty list only after this batch
+            // has a place on the shared queue. GPU execution stays asynchronous.
+            command_buffer.commit();
+            pending.clear();
+        }
+        Ok(())
+    }
+
     /// A standalone BGRA8 texture, shared storage when the device allows it.
     fn new_texture(&self, size: Size<DevicePixels>) -> Option<Texture> {
         let descriptor = MTLTextureDescriptor::new();
@@ -367,6 +361,53 @@ impl DynamicTexturePlatform for MetalDynamicTextures {
         // would otherwise wait for a frame that will never sample them.
         self.pending_uploads.lock().retain(|upload| upload.id != id);
     }
+}
+
+#[cfg(all(target_os = "macos", feature = "test-support"))]
+pub(crate) fn test_upload_setup_failure_preserves_pending() -> Result<()> {
+    use gpui::{AtlasTextureId, AtlasTextureKind, point, size};
+
+    let device = objc2_metal::MTLCreateSystemDefaultDevice().context("creating test device")?;
+    let textures = MetalDynamicTextures {
+        device,
+        supports_shared_storage: false,
+        textures: Mutex::new(HashMap::new()),
+        pending_uploads: Mutex::new(Vec::new()),
+    };
+    let id = DynamicTextureId::from_atlas_texture_id(AtlasTextureId {
+        index: 0xE000_0000,
+        kind: AtlasTextureKind::Polychrome,
+    })
+    .context("creating test texture ID")?;
+    textures.create_texture(id, size(DevicePixels(4), DevicePixels(4)), &[0; 64])?;
+    let bounds = Bounds::new(
+        point(DevicePixels(1), DevicePixels(2)),
+        size(DevicePixels(2), DevicePixels(1)),
+    );
+    let bytes = [1, 2, 3, 255, 4, 5, 6, 255];
+    textures.update_texture(id, bounds, &bytes)?;
+
+    let error = textures
+        .submit_pending_uploads(|| anyhow::bail!("injected upload setup failure"))
+        .expect_err("setup failure must reach the caller");
+    assert_eq!(error.to_string(), "injected upload setup failure");
+    let pending = textures.pending_uploads.lock();
+    assert_eq!(pending.len(), 1);
+    let upload = &pending[0];
+    assert_eq!(upload.id, id);
+    assert_eq!(upload.bytes_per_row, 8);
+    assert_eq!((upload.region.origin.x, upload.region.origin.y), (1, 2));
+    assert_eq!(
+        (upload.region.size.width, upload.region.size.height),
+        (2, 1)
+    );
+    assert_eq!(upload.buffer.length(), bytes.len());
+    // SAFETY: the retained staging buffer has the initialized byte length checked above.
+    let staged = unsafe {
+        std::slice::from_raw_parts(upload.buffer.contents().as_ptr().cast::<u8>(), bytes.len())
+    };
+    assert_eq!(staged, bytes);
+    Ok(())
 }
 
 #[cfg(test)]
