@@ -338,6 +338,18 @@ mod tests {
     }
 
     #[test]
+    fn rtl_glyphs_move_with_expanded_tab_stops() {
+        let text = "\tאב";
+        let mut shaped = layout(text, 1., 1.);
+        // Preserve logical byte order while placing the RTL glyphs right to left.
+        shaped.runs[0].glyphs[1].position.x = px(2.);
+        shaped.runs[0].glyphs[2].position.x = px(1.);
+
+        let expanded = expanded_layout(&shaped, text, px(4.)).unwrap();
+        assert_eq!(xs(&expanded), vec![0., 4., 3.]);
+    }
+
+    #[test]
     fn tab_stops_cross_shaped_runs_and_multibyte_characters() {
         let text = "é\t中\t\tz\t";
         let mut shaped = layout(text, 10., 28.);
