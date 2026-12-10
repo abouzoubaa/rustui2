@@ -9,6 +9,11 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+if __package__:
+    from .patch_replay_fixture import fixture_git_environment, fixture_target, isolated_fixture_root
+else:
+    from patch_replay_fixture import fixture_git_environment, fixture_target, isolated_fixture_root
+
 ROOT = Path(__file__).resolve().parents[1]
 
 def digest(data: bytes) -> str:
@@ -22,8 +27,11 @@ def read_target(path: Path) -> bytes | None:
 def state(data: bytes | None) -> str | None:
     return digest(data) if data is not None else None
 
-def run(manifest_path: Path, action: str, root: Path = ROOT) -> None:
-    root = root.resolve()
+def run(manifest_path: Path, action: str, root: Path | None = None) -> None:
+    if action == "--check":
+        root = (root if root is not None else ROOT).resolve()
+    else:
+        root = isolated_fixture_root(root, ROOT)
     manifest_path = manifest_path.resolve()
     manifest = json.loads(manifest_path.read_text())
     patch = manifest_path.parent / manifest["patch"]
@@ -37,7 +45,7 @@ def run(manifest_path: Path, action: str, root: Path = ROOT) -> None:
             raise ValueError(f"unsafe target: {relative}")
         if hashes["post_sha256"] is None:
             raise ValueError(f"postimage must be a file: {relative}")
-        path = root / relative
+        path = root / relative if action == "--check" else fixture_target(root, relative)
         data = read_target(path)
         actual = state(data)
         if actual not in (hashes["pre_sha256"], hashes["post_sha256"]):
@@ -55,7 +63,8 @@ def run(manifest_path: Path, action: str, root: Path = ROOT) -> None:
     if any(state(data) != files[name][expected] for name, data in current.items()):
         raise ValueError("mixed patch states")
     with tempfile.TemporaryDirectory(prefix="f0-fast-patch-") as temp:
-        stage = Path(temp)
+        stage = isolated_fixture_root(Path(temp), ROOT)
+        env = fixture_git_environment()
         for relative, data in current.items():
             if data is None:
                 continue
@@ -65,8 +74,8 @@ def run(manifest_path: Path, action: str, root: Path = ROOT) -> None:
         command = ["git", "apply", "--whitespace=nowarn"]
         if reverse:
             command.append("--reverse")
-        subprocess.run(command + ["--check", str(patch)], cwd=stage, check=True, capture_output=True)
-        subprocess.run(command + [str(patch)], cwd=stage, check=True, capture_output=True)
+        subprocess.run(command + ["--check", str(patch)], cwd=stage, env=env, check=True, capture_output=True)
+        subprocess.run(command + [str(patch)], cwd=stage, env=env, check=True, capture_output=True)
         for relative, hashes in files.items():
             target = stage / relative
             if state(read_target(target)) != hashes[result]:
@@ -75,26 +84,32 @@ def run(manifest_path: Path, action: str, root: Path = ROOT) -> None:
         inverse = ["git", "apply", "--whitespace=nowarn"]
         if not reverse:
             inverse.append("--reverse")
-        subprocess.run(inverse + [str(patch)], cwd=stage, check=True, capture_output=True)
+        subprocess.run(inverse + [str(patch)], cwd=stage, env=env, check=True, capture_output=True)
         if any(read_target(stage / name) != data for name, data in current.items()):
             raise ValueError("reverse did not restore exact preimage (including file absence)")
         if action != "--check":
             for relative in files:
-                path = root / relative
+                path = fixture_target(root, relative)
                 if result_data[relative] is None:
                     path.unlink()
                     continue
                 path.parent.mkdir(parents=True, exist_ok=True)
-                temporary = path.with_suffix(path.suffix + ".f0-tmp")
-                temporary.write_bytes(result_data[relative])
-                os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o644)
-                os.replace(temporary, path)
+                mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
+                staged = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".f0-", delete=False)
+                temporary = Path(staged.name)
+                try:
+                    with staged:
+                        staged.write(result_data[relative])
+                    os.chmod(temporary, mode)
+                    os.replace(temporary, path)
+                finally:
+                    temporary.unlink(missing_ok=True)
     print(f"F0 Fast candidate {action}: {manifest.get('name')}; files={len(files)}; hashes=PASS")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--root", type=Path, help="explicit isolated temporary fixture for apply or reverse")
     group = parser.add_mutually_exclusive_group(required=True)
     for action in ("--apply", "--check", "--reverse"):
         group.add_argument(action, action="store_true")
