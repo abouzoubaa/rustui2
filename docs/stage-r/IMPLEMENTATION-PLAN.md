@@ -673,3 +673,8 @@ R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate
 PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [frozen residual](latest/PATCH-AUDIT-RESIDUAL.md) into PATCH-CLOSURE with the existing gates intact.
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
+
+
+### CI-R1 — Source runner fallback
+
+Adil approved a machine fallback for Source when a hosted runner is not acquired. Source still defaults to hosted, and fallback requires exact-head self-hosted qualification against the hosted baseline. Hosted Linux and Windows remain required. The Source checks and pass criteria stay intact. Abium verifies approval for all external contributors, runner isolation and the shared host lock before Adil enables the runner. The owner approves fork workflows only after verifying the exact head leaves `.github/` unchanged. [Source runner protocol](latest/CI-SOURCE.md)
