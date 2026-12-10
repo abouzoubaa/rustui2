@@ -11,7 +11,7 @@ The proposed explicit PATCH-CLOSURE checkpoint is mapped to existing LEDGER-2b/3
 | 1 | Foundation, owned imports and patch inventory | ✅ Established | Initial history, dependencies, provenance and build acceptance recorded; not final migration validation |
 | 2 | R-FIX-1 / 1f | 🔧 Open | Correct bidi paragraph context, all shaping counted, runnable consumer tests, approved final pixels, clean exact-head CI/review |
 | 3 | R-FIX-2 | ⬜ Pending | Active locally modified cosmic-text source becomes owned ordinary code; full source/behavior/graph equivalence |
-| 4 | **PATCH-CLOSURE — ALL historical patches into regular source** | PATCH-AUDIT-D5 **FAIL**, with the [residual carried forward](latest/PATCH-AUDIT-RESIDUAL.md) ([audit disposition](IMPLEMENTATION-PLAN.md?plain=1#L673)). PATCH-CLOSURE-1 implemented in [PR #30](https://github.com/abouzoubaa/rustui2/pull/30), merged at `5340b5fc`. [Foundation Source qualification](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667) remains pending. PC-2 in progress (16/16 paths, qualification pending). [Closure sequence](IMPLEMENTATION-PLAN.md?plain=1#L677). | Audit every one of 187 paths (148 unique content groups plus 39 duplicates), exact disposition and owned path/test, integrate remaining active patches, prove no active replay or double application; enumerate outstanding verification only |
+| 4 | **PATCH-CLOSURE — ALL historical patches into regular source** | PATCH-AUDIT-D5 **FAIL**, with the [residual carried forward](latest/PATCH-AUDIT-RESIDUAL.md) ([audit disposition](IMPLEMENTATION-PLAN.md?plain=1#L673)). PATCH-CLOSURE-1 implemented in [PR #30](https://github.com/abouzoubaa/rustui2/pull/30), merged at `5340b5fc`. [PC-2](https://github.com/abouzoubaa/rustui2/pull/31) records 16/16 paths (3 integrated, 8 superseded, 5 already present). The 40 ambiguous prior rows remain in the frozen residual. PC-3 is next with 45 paths remaining. [Closure sequence](IMPLEMENTATION-PLAN.md?plain=1#L677). | Audit every one of 187 paths (148 unique content groups plus 39 duplicates), exact disposition and owned path/test, integrate remaining active patches, prove no active replay or double application; enumerate outstanding verification only |
 | 5 | Remaining release blockers and R-PERF-1g | ⬜ Pending | Resolve inherited macOS release failures and all outstanding performance regressions |
 | 6 | R-MEASURE-1 / 2 and owner native session | ⬜ Pending | Qualified baseline and paired CPU/GPU/energy/latency, native input and visual checks; no open original gates |
 | 7 | R-LATEST-V | ⬜ Pending | Zero unverified ledger entries, zero unresolved failures, final exact-head acceptance and owner-approved main merge |
@@ -20,6 +20,10 @@ The proposed explicit PATCH-CLOSURE checkpoint is mapped to existing LEDGER-2b/3
 | 10 | Upstream update pipeline and deferred platform/competitive qualification | ⬜ Pending | After MVP as documented; six-platform leadership goal remains |
 
 Patch integration itself finishes before final performance qualification; proof of every item closes before R-LATEST-V. No reliable completion date or exact completed patch count until the ledger disposition audit. Each next Codex prompt must name current STAR milestone, verified progress, outstanding work, why the next ticket is necessary, and which milestone it closes.
+
+Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity in all three attempts of run 48589479667. **Owner decision.** Adil approved merging PC-2 into foundation after exact-head PR CI and review, then requiring Source, Linux and Windows to pass on the resulting foundation merge commit. [Run 48589479667](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667) · [Gate order](IMPLEMENTATION-PLAN.md#owner-approved-pc-2-gate-order)
+
+**OUTSTANDING.** The legacy Block replay fixture fails checksum setup. The source-release gate excludes the fixture. A later deferred release gate still invokes the check. **NOT PASSED.** The check is retained. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Source exclusion](../../scripts/verify-release.sh#L35) · [Deferred invocation](../../scripts/verify-release.sh#L201) · [Ledger evidence](latest/LEDGER.md#legacy-block-replay-qualification) · [Qualification disposition](IMPLEMENTATION-PLAN.md#outstanding-qualification-blocker)
 
 ## Detailed status by area
 
@@ -82,7 +86,7 @@ Patch integration itself finishes before final performance qualification; proof 
 - ⏸ Blaze/Cranelift and speculative compiler changes not adopted; Ultrafast unavailable; optional CI split deferred. No change to original acceptance toolchain.
 - ✅ Green consolidation CI and local acceptance on #22: 1,936 checks, 0 failures, seven ignored; source/API/dependency gates. That was integration evidence, not full migration acceptance.
 
-## E. [PC-3 next after PC-2](IMPLEMENTATION-PLAN.md?plain=1#L677) — R-FIX-1f status snapshot
+## E. [PC-3 next (45 paths remaining)](IMPLEMENTATION-PLAN.md?plain=1#L677) — R-FIX-1f status snapshot
 - ✅ R-FIX-1/1a: diagnosed missing per-cluster direction and scoped required shaping producers/consumers.
 - ✅ R-FIX-1b/1c: import adapters, restore original PR #21 geometry contract, establish native producer tests.
 - ✅ R-FIX-1d: glyph placement in DirectWrite, wrapped-row alignment and hitboxes, intrinsic sizing, correct decorations.

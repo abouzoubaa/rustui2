@@ -674,4 +674,12 @@ PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [froz
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
 
-PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on the foundation. Source remains pending after two cancellations before runner assignment and must pass on that foundation before PC-2 can merge. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. PC-3 follows PC-2. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
+PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on that foundation. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. The batch has 3 integrated, 8 superseded and 5 already-present paths. The 40 ambiguous prior rows remain in the frozen residual. PC-3 follows with 45 paths remaining. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
+
+#### Owner-approved PC-2 gate order
+
+Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity in all three attempts of run 48589479667. **Owner decision.** Adil approved merging PC-2 into foundation after exact-head PR CI and review, then requiring Source, Linux and Windows to pass on the resulting foundation merge commit. [Run 48589479667](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667) · [PC-2 PR](https://github.com/abouzoubaa/rustui2/pull/31)
+
+#### Outstanding qualification blocker
+
+**OUTSTANDING.** The legacy Block replay fixture fails checksum setup. The source-release gate excludes the fixture. A later deferred release gate still invokes the check. **NOT PASSED.** The check is retained. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Source exclusion](../../scripts/verify-release.sh#L35) · [Deferred invocation](../../scripts/verify-release.sh#L201) · [Ledger evidence](latest/LEDGER.md#legacy-block-replay-qualification)

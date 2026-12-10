@@ -2120,3 +2120,7 @@ The approved patches remain as historical evidence. PC-2 integrates the two comp
 Pinned locked and offline Cargo trees for the default members and all workspace members are byte-identical before and after the paired feature change for macOS, Linux and Windows. The nine receipts include a standalone Component consumer with default features on each platform. All six shipping graphs exclude platform `test-support`. The isolated Component consumer enables the owned platform feature when it explicitly enables `test-support`. Raw trees and the feature-test reproduction are under `target/patch-closure-2/`.
 
 The scoped prior-row crosswalk in `target/patch-closure-2/prior-reconciliation.csv` covers 48 relevant rows, including 40 with explicit shared-target or multi-target ambiguities. The other eight rows have exact caller bindings and fixture or target citations. It preserves the original D5 dispositions. [Carried audit residual](PATCH-AUDIT-RESIDUAL.md)
+
+### Legacy Block replay qualification
+
+**OUTSTANDING.** The inherited fixture fails its vendor checksum setup. The exact Block source postimages are recorded in the PC-2 table. The later deferred release check is retained and remains **NOT PASSED**. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Block postimage](LEDGER.md?plain=1#L2116) · [Qualification disposition](../IMPLEMENTATION-PLAN.md#outstanding-qualification-blocker)
