@@ -25,11 +25,34 @@ concurrency:
 jobs:
   source:
     if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
-    runs-on: macos-15
+    # Defense in depth. Fork workflow execution is controlled by repository approval.
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+          && vars.SOURCE_RUNNER == 'rustui2-source'
+          && fromJSON('["self-hosted","macOS","ARM64","rustui2-source"]')
+          || 'macos-15' }}
     timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: 0
     steps:
+      - name: Reserve the native host and prepare isolated Source paths
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REPOSITORY" != abouzoubaa/rustui2 || ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ || "$(id -un)" != rustui2-ci ]]; then
+            echo "Source setup requires the pinned RustUI2 revision and dedicated runner account." >&2
+            exit 1
+          fi
+          root="$(mktemp -d "$RUNNER_TEMP/rustui-source.XXXXXXXX")"
+          root="$(cd "$root" && pwd -P)"
+          trap 'rm -rf -- "$root"' EXIT
+          for helper in ci_source_runner.py rustui_native.py; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 \
+              "https://raw.githubusercontent.com/abouzoubaa/rustui2/$GITHUB_SHA/scripts/$helper" \
+              --output "$root/$helper"
+          done
+          python3 -B "$root/ci_source_runner.py" start "$root"
+          trap - EXIT
       - name: Report disk space at job start
         run: df -h
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -37,6 +60,14 @@ jobs:
           fetch-depth: 0
           lfs: true
           persist-credentials: false
+      - name: Verify the isolated checkout and lock helpers
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cmp "$SOURCE_RUN_ROOT/ci_source_runner.py" scripts/ci_source_runner.py
+          cmp "$SOURCE_RUN_ROOT/rustui_native.py" scripts/rustui_native.py
+          python3 -B scripts/rustui_native.py --held
       - name: Normalize tracked file mtimes from Git history
         shell: bash
         run: |
@@ -97,6 +128,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           printf 'Caching paths:\n%s\n' "$paths"
       - name: Cache Cargo build artifacts
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ${{ steps.cargo-cache-paths.outputs.paths }}
@@ -193,12 +225,23 @@ jobs:
       - name: Remove Kit 0.9 fixture build outputs after verification
         run: rm -rf "$HOME/.cache/rustui-target-fixture-kit9" "$RUNNER_TEMP/gpui-kit-0.9.1-fixture"
       - name: Stable Rust formatting, workspace check, Clippy (-D warnings), and library tests
+        shell: bash scripts/ci-source-check.sh {0}
         run: ./scripts/check.sh
       - name: Check Stage P performance lints in the RustUI-owned crates
         run: ./scripts/check-owned-perf-lints.sh
       - name: Report disk space at job end
         if: always()
         run: df -h
+      - name: Record Source runner and check counts
+        if: always()
+        continue-on-error: true
+        env:
+          SOURCE_REQUESTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_REQUESTED_LABELS: ${{ runner.environment == 'self-hosted' && 'self-hosted, macOS, ARM64, rustui2-source' || 'macos-15' }}
+        run: python3 -B scripts/ci_source_runner.py summary
+      - name: Clean isolated Source paths and release the host lock
+        if: ${{ always() && runner.environment == 'self-hosted' && env.SOURCE_RUN_ROOT != '' }}
+        run: python3 -B "$SOURCE_RUN_ROOT/ci_source_runner.py" finish "$SOURCE_RUN_ROOT"
 
   linux:
     if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
