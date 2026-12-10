@@ -606,7 +606,7 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | The latest base does not compile with RustUI for a while | Foundation and build on one branch with checkpoints; merge into r-latest only when it builds; known-failure list |
 | A regression cannot be pinned to one upstream release | 411-commit inventory and vendor-crates history allow bisecting to one upstream commit |
 | A RustUI fix silently lost in migration | Ledger with a test per item, proven on v0.6.0 first; zero unverified items at R-LATEST-V |
-| Patches applied twice | Patch replay disabled per migrated package; checked at R-LATEST-V |
+| Patches applied twice | Patch replay disabled per migrated package; checked at R-LATEST-V. [PATCH-AUDIT residual](latest/PATCH-AUDIT-RESIDUAL.md) |
 | Upstream redid a RustUI optimization worse or better | Prefer upstream only when five pairs show NEUTRAL or GAIN and the item's test passes without RustUI's change |
 | Noisy measurements on the Mac | Warm headless bench, counts first, A/A controls, one measurer at a time |
 | Future upstream releases get hard to absorb | Paths and names kept, upstream ancestry recorded, release-sync tool, Chorus mission |
@@ -666,3 +666,10 @@ R-FIX-1e authorizes wrapped-row and cluster-offset consumers. PR #23 carries the
 R-FIX-1f retains native paragraph clusters through fallback reflow and exercises Kit’s complete library test target. The owner authorized the mechanical calendar test conversion. Final visual approval and all release, CI and independent review gates remain mandatory. [Implementation and Kit inventory](latest/LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)
 
 R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate. The preedit visual decision, additive Fast API decision, merge approval and all remaining Stage R gates are open. [Candidate scope and blockers](latest/LEDGER.md#r-integrate-1-foundation-candidate)
+
+
+### PATCH-AUDIT and PATCH-CLOSURE
+
+PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [frozen residual](latest/PATCH-AUDIT-RESIDUAL.md) into PATCH-CLOSURE with the existing gates intact.
+
+PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
