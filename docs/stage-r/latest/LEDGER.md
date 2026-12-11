@@ -2367,3 +2367,11 @@ The frozen quiet-Mac session stopped at the first identical-build control's pre-
 #### Path 60 offline lock regeneration
 
 **OUTSTANDING.** Offline regeneration stopped at the optional hdrhistogram 7 dependency in `crates/rustui-gpui-fast/Cargo.toml:164`. Vendor has no matching package. Cargo produced no regenerated lock and the full lock diff is empty (zero changed packages). The single locked test invocation selected all 17 exact names from `path-60-trial/expected-tests.txt` and stopped on the original anyhow pin before test execution. Neither fixture include edit was applied to the phase branch. The workspace lock and the complete vendor file-tree hashes matched before and after. Raw Cargo diagnostics, the lock diff and hashes are in `target/patch-closure-9/path-60-regen/`.
+
+#### Second quiet-Mac session
+
+The binaries, script, 37 repository inputs and comparison matrix verified. The five-minute background samples were 73.62%, 21.25%, 26.44% and 22.54%. The last three admitted the run at 21:40:49 UTC on 11 December. The first identical-build control warmup started at 20.52% background load. Its postflight reached 59.70% against the 30% ceiling. The script stopped **INCONCLUSIVE** before the first scored arm. The largest counted processes in that sample were bird (14.70%), WidgetRenderer_Activities (8.14%) and fileproviderd (6.16%). The raw samples and stop record are in `target/patch-closure-9/quiet-session-2/`.
+
+| Paths | Matched pairs per path | Median CPU / wall delta | Identical-build control | Disposition |
+| --- | --- | --- | --- | --- |
+| 35, 36, 38, 39, 42, 44, 45, 59 | 0/5 | Unavailable | Zero completed | MEASUREMENT-OWED |

@@ -791,7 +791,7 @@ PC-9 stages eight hot-path changes for a single later quiet-host session and kee
 
 The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. Each result and the phase close remain open until the required measurements pass. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
 
-The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. All eight measurements remain **OWED**. Phase close remains blocked on qualification and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
+The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. A second session passed the three-sample quiet gate and stopped immediately after the first control warmup at 59.70%. No control completed in either session. All eight measurements remain **OWED**. Phase close remains blocked on qualification and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
 
 #### Other dispositions
 

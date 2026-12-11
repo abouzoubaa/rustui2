@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration.
+- Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration and the second inconclusive timing session.
 
 - Record the standalone Apple fixture blocker and the quiet-Mac preflight that stopped timing qualification.
 
