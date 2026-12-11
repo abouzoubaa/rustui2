@@ -2124,3 +2124,11 @@ The scoped prior-row crosswalk in `target/patch-closure-2/prior-reconciliation.c
 ### Legacy Block replay qualification
 
 **OUTSTANDING.** The inherited fixture fails its vendor checksum setup. The exact Block source postimages are recorded in the PC-2 table. The later deferred release check is retained and remains **NOT PASSED**. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Block postimage](LEDGER.md?plain=1#L2116) · [Qualification disposition](../IMPLEMENTATION-PLAN.md#outstanding-qualification-blocker)
+
+### METAL-FIX — pending texture upload ordering
+
+One renderer could remove an update from the shared pending list before submitting its command buffer. A second renderer could then submit first and sample the previous texture content. The Metal backend submits pending blits on the shared queue before releasing the pending-list lock. The empty list returns before Metal allocation, and failed setup leaves pending bytes available. The renderer does not wait for GPU completion under that lock.
+
+`metal_texture_upload_precedes_other_renderer_readback` holds the other renderer's frame unsubmitted and checks exact pixels. `metal_texture_upload_setup_failure_preserves_pending_data` verifies that a setup error keeps the queued upload's identity, region, stride and bytes. [Historical failure record](KNOWN-FAILURES.md?plain=1#L390) · [Qualification sequence](../IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification)
+
+The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** as a release blocker in the existing performance-qualification phase. [METAL-FIX disposition](../IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification)

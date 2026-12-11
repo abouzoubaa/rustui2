@@ -31,7 +31,6 @@ impl MetalRenderer {
             );
         }
         let alpha = if self.opaque { 1. } else { 0. };
-        crate::fast::dynamic_textures::encode_uploads(&command_buffer);
         self.encode_fast_scene(
             scene,
             instance_bindings,

@@ -90,10 +90,10 @@ fn encode(
         renderer.is_unified_memory,
     )?;
     let command_queue = renderer.command_queue.clone();
+    crate::fast::dynamic_textures::submit_uploads(&command_queue)?;
     let command_buffer = command_queue
         .commandBuffer()
         .context("creating command buffer")?;
-    crate::fast::dynamic_textures::encode_uploads(&command_buffer);
     command_buffer.setLabel(Some(&NSString::from_str("scroll_layer_tiles")));
 
     let mut surface_textures: Vec<CFRetained<CVMetalTexture>> = Vec::new();
