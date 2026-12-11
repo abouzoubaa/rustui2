@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify that native Rust highlighting clears styles from removed macros with scoped indexing enabled or disabled.
+
 - Verify that native diff syntax preparation runs on the background executor for each hunk side.
 
 - Attribute timer-driven caret blinks to their own scheduler wake cause.

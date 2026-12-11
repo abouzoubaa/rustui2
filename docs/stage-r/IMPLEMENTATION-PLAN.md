@@ -744,10 +744,12 @@ The eight R-UNIFY obligations stay separate under the existing [R-UNIFY sequence
 
 #### Deferred phase obligations
 
-These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expansion-and-product-tooling-phase-9). The three ledger paths carry `VENDOR-ONLY-POSTIMAGE` dispositions and leave the active PATCH-CLOSURE queue.
+These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expansion-and-product-tooling-phase-9). Paths 53, 57 and 58 retain their vendor-only dispositions. Paths 52 and 56 remain outstanding in this deferred phase. All five are outside the active PATCH-CLOSURE queue.
 
 - **Paths 53 and 57, one canonical group `01e34f34`.** Deferred syntax equivalence proof is owed once for the shared syntax-context clock. Native cache reuse and reparsing were verified in PC-5. The separately recorded syntax obligation for paths 8 and 12 remains owed.
 - **Path 58.** Verify that the Web IME mirror sets `aria-label` for a named control and clears the prior label when no name is supplied. The PC-5 native AX proof remains recorded separately.
+
+- **Paths 52 and 56, one canonical group `22ccf3cf`.** The Kit stack’s v2 layer restores the registry hash from before v1. Carry forward one deferred proof for syntax query behavior, timing and diff preparation. The PC-7 native background-executor test remains evidence for native scheduling. [Kit stack v1](../../patches/approved/kit09/kit09-stack.json#L729) · [Registry reversal in v2](../../patches/approved/kit09/kit09-stack.json#L747)
 
 #### Dependency decisions for Adil at phase close
 
@@ -760,3 +762,19 @@ These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expa
 PC-7 verified an owned replacement for 1 of 16 actionable paths. Path 50’s editor observer removal is present in owned code, with the editor and highlighter behavior covered by focused tests. The 15 remaining actionable paths carry into PC-8 in frozen order. Path 60 stays separate on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close). [PC-7 ledger](latest/LEDGER.md#patch-closure-7--serial-checkpoint)
 
 The hot-path preflight measured 36.54% background load against the 30% ceiling. Paired qualification and production frame edits remain pending. The eight [R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and the [deferred-phase obligations](#deferred-phase-obligations) retain separate records. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close qualification remain open.
+
+### PATCH-CLOSURE-8 serial checkpoint
+
+PC-8 completed five focused proof actions in the 15-path queue. Paths 52 and 56 now share one existing deferred-phase obligation. Thirteen active dispositions remain for PC-9 in frozen order. Path 60 stays OUTSTANDING on the separate dependency decision list. [PC-8 ledger](latest/LEDGER.md#patch-closure-8--serial-checkpoint)
+
+The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and [deferred-phase obligations](#deferred-phase-obligations) remain separate. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the legacy Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close gates remain open.
+
+#### MEASUREMENT-PENDING
+
+Adil’s timing decision is pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. Each remains OUTSTANDING and needs five matched pairs under the existing protocol.
+
+#### PC-9 scope and compatibility decisions
+
+- **Path 47.** Decide how the historical Component trim and Rust-empty switches must behave. The native scoped-index output comparison has passed.
+- **Paths 51, 54 and 55.** Decide how to carry the remaining historical auxiliary backend/API obligations after the named native Bidi proofs. The current patch dispositions remain open.
+- **Path 61.** All 39 tagged before/after Rust targets canonicalize identically. Decide whether to normalize the five live files with formatting drift and how to record the five absent historical paths. The owned files and historical paths remain unchanged.

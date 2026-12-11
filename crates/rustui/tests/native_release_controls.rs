@@ -262,3 +262,28 @@ fn native_diff_prepares_each_hunk_side_on_the_background_executor(cx: &mut gpui:
     observed.sort();
     assert_eq!(observed, ["last", "new", "next", "old"]);
 }
+
+#[cfg(not(target_family = "wasm"))]
+#[test]
+fn native_rust_highlighting_clears_removed_macro_styles() {
+    use gpui_base::input::Rope;
+    use gpui_component::highlighter::{HighlightTheme, SyntaxHighlighter};
+
+    let plain = "fn main() { let value = 1; }";
+    let with_macro = r#"fn main() { println!("value {}", nested!(1)); }"#;
+    let theme = HighlightTheme::default_dark();
+    let mut reused = SyntaxHighlighter::new("rust");
+
+    for source in [plain, with_macro, plain] {
+        let text = Rope::from_str(source);
+        let range = 0..source.len();
+        assert!(reused.update(None, &text, None));
+        assert!(!reused.tree().unwrap().root_node().has_error());
+
+        let mut fresh = SyntaxHighlighter::new("rust");
+        assert!(fresh.update(None, &text, None));
+        let styles = reused.styles(&range, theme.as_ref());
+        assert!(!styles.is_empty());
+        assert_eq!(styles, fresh.styles(&range, theme.as_ref()));
+    }
+}
