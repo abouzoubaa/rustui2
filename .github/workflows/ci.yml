@@ -2,7 +2,7 @@ name: RustUI checks
 
 on:
   push:
-    branches: [main, g5-integration, r-latest]
+    branches: [main, g5-integration, r-latest, r-latest-foundation]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -23,10 +23,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  source-routing:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    outputs:
+      runner: ${{ steps.select.outputs.runner }}
+    steps:
+      - name: Select the authorized Source runner
+        id: select
+        shell: bash
+        env:
+          NOMAC_APPROVED_REF: ${{ vars.NOMAC_APPROVED_REF }}
+          NOMAC_APPROVED_SHA: ${{ vars.NOMAC_APPROVED_SHA }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+        run: |
+          # GitHub expression string equality ignores case. Git refs need exact equality.
+          shopt -u nocasematch
+          runner=macos-15
+          if [[ -n "$NOMAC_APPROVED_REF" && -n "$NOMAC_APPROVED_SHA" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch &&
+                  "$GITHUB_REF_NAME" == "$NOMAC_APPROVED_REF" && "$GITHUB_SHA" == "$NOMAC_APPROVED_SHA" ]]; then
+              runner=nomac
+            elif [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$PR_HEAD_REPO_ID" &&
+                    "$PR_HEAD_REPO_ID" == "$GITHUB_REPOSITORY_ID" &&
+                    "$PR_HEAD_REF" == "$NOMAC_APPROVED_REF" && "$PR_HEAD_SHA" == "$NOMAC_APPROVED_SHA" ]]; then
+              runner=nomac
+            fi
+          fi
+          printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
+
   source:
-    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
-    runs-on: macos-15
-    timeout-minutes: 45
+    needs: source-routing
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only) }}
+    runs-on: ${{ needs.source-routing.outputs.runner == 'nomac' && 'nomac' || 'macos-15' }}
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: 0
     steps:
@@ -107,6 +142,23 @@ jobs:
         run: df -h
       - name: Remove stale fixture caches from restored artifacts
         run: rm -rf "$HOME/.cache/rustui-target-fixture-kit8" "$HOME/.cache/rustui-target-fixture-kit9"
+      - name: Provision Rustup on NoMac
+        if: ${{ needs.source-routing.outputs.runner == 'nomac' }}
+        shell: bash
+        run: |
+          if command -v rustup; then
+            exit 0
+          fi
+          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+          if [[ ! -x "$cargo_bin/rustup" ]]; then
+            installer="$(mktemp "$RUNNER_TEMP/rustup-init.XXXXXX")"
+            trap 'rm -f "$installer"' EXIT
+            curl --proto '=https' --tlsv1.2 -sSf --output "$installer" https://sh.rustup.rs
+            sh "$installer" -y --default-toolchain none --no-modify-path
+          fi
+          export PATH="$cargo_bin:$PATH"
+          command -v rustup
+          printf '%s\n' "$cargo_bin" >> "$GITHUB_PATH"
       - name: Install and verify the repository toolchain
         run: |
           rustup toolchain install
@@ -130,24 +182,66 @@ jobs:
           else
             ./scripts/verify-release.sh source
           fi
+      - name: Prepare the immutable v0.6.0 patch fixture
+        run: |
+          baseline="$(git rev-parse 'v0.6.0^{commit}')"
+          test "$baseline" = b9a7a5040188eb7ff44677c3e7476fdb8022e594
+          git diff --exit-code "$baseline" HEAD -- patches/
+          git -C "$GITHUB_WORKSPACE" worktree add --detach "$RUNNER_TEMP/rustui-v060" "$baseline"
+      - name: Verify historical Fast and Kit replay against v0.6.0
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 scripts/apply_gpui_kit_09_stack.py --check
+          python3 scripts/check_fast_patch_stack.py --verify --stack patches/approved/v060-fast/stack.json
+          python3 scripts/verify_owned_gpui_sources.py --fast-stack patches/approved/v060-fast/stack.json
+      - name: Run the six historical G5 scheduling checks on v0.6.0
+        working-directory: ${{ runner.temp }}/rustui-v060
+        run: |
+          PYTHONPATH=scripts/tests python3 -m unittest \
+            test_g5_candidate.CandidateStateTests.test_exact_pool_and_scope_tests_and_default_off \
+            test_g5_draw_first test_g5_frame_sources test_g5_present_order_safety
       - name: Test isolated GPUI fixture build targets
-        run: python3 -m unittest scripts.tests.test_fixture_target_dir -v
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 -m unittest scripts.tests.test_fixture_target_dir -v
       - name: Test the GPUI Kit 0.9.1 source fixture harness
-        run: python3 -m unittest discover -s scripts/tests -p 'test_prepare_gpui_kit_09_fixture.py' -v
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 -m unittest discover -s scripts/tests -p 'test_prepare_gpui_kit_09_fixture.py' -v
       - name: Verify the pinned GPUI Kit 0.9.1 source fixture
-        run: python3 scripts/prepare_gpui_kit_09_fixture.py --fixture-dir "$RUNNER_TEMP/gpui-kit-0.9.1-fixture" --extract-crates
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 scripts/prepare_gpui_kit_09_fixture.py --fixture-dir "$RUNNER_TEMP/gpui-kit-0.9.1-fixture" --extract-crates
       - name: Test the GPUI Kit 0.9 core candidate stack
-        run: python3 -m unittest scripts.tests.test_check_kit09_core_stack -v
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 -m unittest scripts.tests.test_check_kit09_core_stack -v
       - name: Verify the GPUI Kit 0.9 core candidate stack
-        run: python3 scripts/check_kit09_core_stack.py --compile-online --proof-core
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 scripts/check_kit09_core_stack.py --compile-online --proof-core
       - name: Test the GPUI Kit 0.9 cumulative family stack
-        run: python3 -m unittest scripts.tests.test_check_kit09_family_stack -v
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 -m unittest scripts.tests.test_check_kit09_family_stack -v
       - name: Verify the GPUI Kit 0.9 cumulative family stack
-        run: python3 scripts/check_kit09_family_stack.py --compile-online --proof-a3-4a --proof-a3-4b --proof-a3-4c --proof-a3-4d --proof-a3-4e --proof-a3-4f --proof-a3-4g --proof-a3-4i
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 scripts/check_kit09_family_stack.py --compile-online --proof-a3-4a --proof-a3-4b --proof-a3-4c --proof-a3-4d --proof-a3-4e --proof-a3-4f --proof-a3-4g --proof-a3-4i
       - name: Test the GPUI Fast candidate core and copied menu/select/tree/list/grid/slider/resize/calendar/date/input/text/toolbar/syntax/diff/native-popup patches
-        run: python3 -m unittest scripts.tests.test_f0_fast_core_stack -v
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 -m unittest scripts.tests.test_f0_fast_core_stack -v
       - name: Verify the GPUI Fast candidate core patch stack
-        run: python3 scripts/check_f0_fast_core_stack.py --check
+        run: |
+          cd "$RUNNER_TEMP/rustui-v060"
+          python3 scripts/check_f0_fast_core_stack.py --check
+      - name: Remove the historical worktree
+        if: always()
+        run: |
+          if test -e "$RUNNER_TEMP/rustui-v060/.git"; then
+            git -C "$GITHUB_WORKSPACE" worktree remove "$RUNNER_TEMP/rustui-v060"
+          fi
       - name: Remove Kit 0.9 fixture build outputs after verification
         run: rm -rf "$HOME/.cache/rustui-target-fixture-kit9" "$RUNNER_TEMP/gpui-kit-0.9.1-fixture"
       - name: Stable Rust formatting, workspace check, Clippy (-D warnings), and library tests
@@ -157,6 +251,206 @@ jobs:
       - name: Report disk space at job end
         if: always()
         run: df -h
+      - name: Summarize Source runner and verification
+        if: always()
+        continue-on-error: true
+        env:
+          SOURCE_ROUTED_LABEL: ${{ needs.source-routing.outputs.runner == 'nomac' && 'nomac' || 'macos-15' }}
+          SOURCE_LOG_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tomllib
+          from urllib.request import Request, urlopen
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          pull = event.get("pull_request") or {}
+          repo = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}"
+          run = os.environ["GITHUB_RUN_ID"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+
+          def fetch(path):
+              request = Request(repo + path, headers={"X-GitHub-Api-Version": "2026-03-10"})
+              # The API redirects log downloads to signed storage URLs.
+              request.add_unredirected_header("Authorization", f"Bearer {os.environ['SOURCE_LOG_TOKEN']}")
+              try:
+                  with urlopen(request, timeout=8) as response:
+                      return response.read().decode(errors="replace")
+              except OSError:
+                  return ""
+
+          def command(*args):
+              try:
+                  return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL,
+                                                 timeout=8).strip().replace("\n", ", ")
+              except (OSError, subprocess.SubprocessError):
+                  return "unavailable"
+
+          jobs = json.loads(fetch(f"/actions/runs/{run}/attempts/{attempt}/jobs") or "{}")
+          source = next((job for job in jobs.get("jobs", []) if job["name"] == "source"), {})
+          steps = {step["name"]: step for step in source.get("steps", [])}
+
+          def step_log(name):
+              step = steps.get(name)
+              if not step or step["status"] != "completed":
+                  return ""
+              return fetch(f"/actions/jobs/{source['id']}/steps/{step['number']}/logs")
+
+          summary = [
+              "## Source runner and verification",
+              "",
+              f"- Event: {os.environ['GITHUB_EVENT_NAME']} {event.get('action', '')}".rstrip(),
+              f"- Ref: {os.environ.get('GITHUB_HEAD_REF') or os.environ['GITHUB_REF_NAME']}",
+              f"- PR head SHA: {(pull.get('head') or {}).get('sha', 'not applicable')}",
+              f"- GitHub test SHA: {os.environ['GITHUB_SHA']}",
+              f"- Base SHA: {(pull.get('base') or {}).get('sha') or event.get('before') or 'unavailable'}",
+              f"- Runner label: {', '.join(source.get('labels') or [os.environ['SOURCE_ROUTED_LABEL']])}",
+              f"- Runner name: {os.environ.get('RUNNER_NAME', 'unavailable')}",
+              f"- macOS: {command('sw_vers', '-productVersion')}",
+              f"- Xcode: {command('xcodebuild', '-version')}",
+              f"- Architecture: {command('uname', '-m')}",
+          ]
+          toolchain = Path("rust-toolchain.toml")
+          if toolchain.is_file():
+              channel = tomllib.loads(toolchain.read_text())["toolchain"]["channel"]
+              summary.extend([
+                  f"- Pinned toolchain: {channel}",
+                  f"- Rust: {command('rustup', 'run', channel, 'rustc', '--version')}",
+                  f"- Cargo: {command('rustup', 'run', channel, 'cargo', '--version')}",
+              ])
+          if source.get("started_at"):
+              started = datetime.datetime.fromisoformat(source["started_at"])
+              elapsed = int((datetime.datetime.now(datetime.timezone.utc) - started).total_seconds())
+              summary.append(f"- Source elapsed at summary: {elapsed // 60}m {elapsed % 60:02d}s")
+
+          results = re.findall(r"test result: (?:ok|FAILED|ignored)\. (\d+) passed; (\d+) failed; (\d+) ignored;",
+                               step_log("Stable Rust formatting, workspace check, Clippy (-D warnings), and library tests"))
+          if results:
+              passed, failed, ignored = [sum(map(int, counts)) for counts in zip(*results)]
+              summary.append(f"- check.sh counts: {passed} passed, {failed} failed, {ignored} ignored, {len(results)} groups")
+          else:
+              summary.append("- check.sh counts: unavailable")
+
+          for point in ("start", "end"):
+              log = step_log(f"Report disk space at job {point}")
+              lines = [line.partition(" ")[2] for line in log.splitlines()]
+              disk_rows = [line for line in lines if line.startswith(("Filesystem", "/dev/", "map "))]
+              summary.extend(["", f"### Disk at job {point}", ""])
+              summary.extend(["```text", *disk_rows, "```"] if disk_rows else ["Unavailable"])
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as receipt:
+              receipt.write("\n".join(summary) + "\n")
+          PY
+
+  linux:
+    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install Linux windowing and font libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libwayland-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev mesa-vulkan-drivers weston xvfb
+      - name: Install the repository toolchain
+        run: |
+          rustup toolchain install
+          rustc -vV
+      - name: Verify the locked platform dependency graphs
+        id: linux-graph
+        run: python scripts/check_platform_dependency_graphs.py
+      - name: Run the same native window controls at v0.6.0
+        if: ${{ !cancelled() && steps.linux-graph.outcome == 'success' }}
+        run: |
+          git fetch --depth 1 origin tag v0.6.0
+          baseline="$(git rev-parse 'v0.6.0^{commit}')"
+          test "$baseline" = b9a7a5040188eb7ff44677c3e7476fdb8022e594
+          worktree="$RUNNER_TEMP/rustui-v060-linux"
+          git -C "$GITHUB_WORKSPACE" worktree add --detach "$worktree" "$baseline"
+          trap 'rm -f "$worktree/crates/rustui/tests/linux_platform.rs"; git -C "$GITHUB_WORKSPACE" worktree remove "$worktree"' EXIT
+          cp crates/rustui/tests/linux_platform.rs "$worktree/crates/rustui/tests/linux_platform.rs"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/rustui-v060-linux-target"
+          cd "$worktree"
+          status=0
+          xvfb-run -a bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" wayland --features gpui_platform/wayland,gpui_platform/x11 || status=$?
+          bash "$GITHUB_WORKSPACE/scripts/run-linux-platform-window.sh" x11 --features gpui_platform/wayland,gpui_platform/x11 || status=$?
+          exit "$status"
+      - name: Build the Linux workspace
+        if: ${{ !cancelled() && steps.linux-graph.outcome == 'success' }}
+        id: linux-build
+        run: cargo build --workspace --all-targets --locked --offline
+      - name: Test the Linux workspace
+        if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
+        run: xvfb-run -a cargo test --workspace --locked --offline --no-fail-fast
+      - name: Draw a window on the default Wayland backend
+        if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
+        run: xvfb-run -a bash scripts/run-linux-platform-window.sh wayland
+      - name: Build and draw a window with the optional X11 backend
+        if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
+        run: bash scripts/run-linux-platform-window.sh x11 --features x11
+
+  windows:
+    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - name: Materialize the Windows-compatible paths from the exact revision
+        shell: bash
+        run: |
+          git init
+          git config --local core.longpaths true
+          git config --local core.autocrlf false
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth 1 origin "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git update-ref --no-deref HEAD "$GITHUB_SHA"
+          git lfs install --local
+          git lfs fetch origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:scripts/materialize_windows_ci_checkout.py" |
+            python - "$GITHUB_WORKSPACE" "$GITHUB_SHA"
+          git lfs checkout
+      - name: Install the repository toolchain
+        id: windows-toolchain
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustc -vV
+      - name: Verify the locked platform dependency graphs
+        run: python scripts/check_platform_dependency_graphs.py
+      - name: Run the v0.6.0 Windows frame and compositor controls
+        if: ${{ !cancelled() && steps.windows-toolchain.outcome == 'success' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git fetch --depth 1 origin tag v0.6.0
+          $commit = git rev-parse 'v0.6.0^{commit}'
+          if ($commit -ne 'b9a7a5040188eb7ff44677c3e7476fdb8022e594') { throw 'v0.6.0 commit mismatch' }
+          git lfs fetch origin $commit
+          python scripts/test_windows_platform.py $commit 0.1.14
+      - name: Build the Windows workspace
+        if: ${{ !cancelled() && steps.windows-toolchain.outcome == 'success' }}
+        id: windows-build
+        run: cargo build --workspace --all-targets --locked --offline
+      - name: Test the Windows workspace
+        if: ${{ !cancelled() && steps.windows-build.outcome == 'success' }}
+        run: cargo test --workspace --locked --offline --no-fail-fast
+      - name: Test Fast's Windows redraw and frame scheduling
+        if: ${{ !cancelled() && steps.windows-build.outcome == 'success' }}
+        run: python scripts/test_windows_platform.py $env:GITHUB_SHA 0.1.20
 
   # Run only after a maintainer selects a trusted revision. Never execute PR
   # code automatically on the persistent runner/toolchain cache.
@@ -167,6 +461,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           lfs: true
           persist-credentials: false
           clean: false

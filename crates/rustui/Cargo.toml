@@ -8,8 +8,9 @@ publish.workspace = true
 description = "Standalone declarative GUI framework built on GPUI"
 
 [features]
-p2-counters = ["gpui/test-support"]
-test-support = ["gpui/test-support"]
+p2-counters = ["gpui/p2-counters", "gpui-component/p2-counters"]
+test-support = ["gpui/test-support", "dep:gpui_apple"]
+x11 = ["gpui_platform/x11"]
 
 [dependencies]
 rustui-core.workspace = true
@@ -23,13 +24,23 @@ gpui-kit-assets.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
+jiff = "=1.1.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform = { workspace = true, features = ["wayland"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_apple = { package = "gpui-fast-apple", path = "../rustui-gpui-fast-apple", features = ["test-support"], optional = true }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
-gpui_web = { package = "gpui-pre-web", path = "../rustui-gpui-web", version = "=0.3.12", default-features = false }
+gpui_web = { package = "gpui-fast-web", version = "=0.1.20", default-features = false }
 
 [dev-dependencies]
 cosmic-text = "=0.19.0"
 gpui = { workspace = true, features = ["test-support"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_apple = { package = "gpui-fast-apple", path = "../rustui-gpui-fast-apple", features = ["test-support"] }
 
 [lints]
 workspace = true

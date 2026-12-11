@@ -155,6 +155,7 @@ impl RenderOnce for ResizablePanelGroup {
         let panels_count = self.children.len();
         state.update(cx, |state, cx| {
             state.sync_panels_count(self.axis, panels_count, cx);
+            state.sync_panel_visibility(self.children.iter().map(|panel| panel.visible), cx);
         });
 
         container
@@ -344,7 +345,7 @@ impl RenderOnce for ResizablePanel {
         let size_range = self.size_range.clone();
         // A fixed panel needs a size to keep; without one it lays out as usual.
         let fixed = self.fixed && self.initial_size.is_some();
-        let axis = self.axis;
+        let previous_panel = state.read(cx).previous_visible_panel(self.panel_ix);
 
         div()
             .id(("resizable-panel", self.panel_ix))
@@ -404,8 +405,8 @@ impl RenderOnce for ResizablePanel {
                 }
             })
             .children(self.children)
-            .when(self.panel_ix > 0, |this| {
-                let ix = self.panel_ix - 1;
+            .when_some(previous_panel, |this, ix| {
+                let axis = self.axis;
                 this.child(
                     resize_handle(("resizable-handle", ix), self.axis)
                         .when_some(self.handle_appearance.clone(), |handle, appearance| {
@@ -413,16 +414,17 @@ impl RenderOnce for ResizablePanel {
                         })
                         .on_drag(DragPanel, move |drag_panel, _, window, cx| {
                             cx.stop_propagation();
-                            let position = window.mouse_position();
                             state.update(cx, |state, cx| {
                                 state.resizing_panel_ix = Some(ix);
-                                let bounds = state.panels[ix].bounds;
-                                let size = match axis {
-                                    Axis::Horizontal => position.x - bounds.left(),
-                                    Axis::Vertical => position.y - bounds.top(),
+                                let Some(panel) = state.panels.get(ix) else {
+                                    return;
                                 };
-                                state.resize_panel_at_handle(ix, size, window, cx);
-                                cx.notify();
+                                let pointer = window.mouse_position();
+                                let requested_size = match axis {
+                                    Axis::Horizontal => pointer.x - panel.bounds.left(),
+                                    Axis::Vertical => pointer.y - panel.bounds.top(),
+                                };
+                                state.resize_panel_at_handle(ix, requested_size, window, cx);
                             });
                             cx.new(|_| drag_panel.clone())
                         }),
@@ -436,14 +438,6 @@ struct ResizePanelGroupElement {
     on_resize: Rc<dyn Fn(&Entity<ResizableState>, &mut Window, &mut App)>,
     axis: Axis,
     finish_without_final_resize: bool,
-}
-
-impl IntoElement for ResizePanelGroupElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for ResizePanelGroupElement {
@@ -488,8 +482,25 @@ impl Element for ResizePanelGroupElement {
         _: &mut Self::RequestLayoutState,
         _: &mut Self::PrepaintState,
         window: &mut Window,
-        _: &mut App,
+        cx: &mut App,
     ) {
+        // A drag cancelled with `cx.stop_active_drag` gets no mouse up, so end
+        // it after this frame instead of leaving `is_resizing()` stuck.
+        if self.state.read(cx).resizing_panel_ix.is_some() && !cx.has_active_drag() {
+            let state = self.state.clone();
+            let on_resize = self.on_resize.clone();
+            window.defer(cx, move |window, cx| {
+                if state.read(cx).resizing_panel_ix.is_none() || cx.has_active_drag() {
+                    return;
+                }
+                state.update(cx, |state, cx| {
+                    state.done_resizing(cx);
+                    cx.notify();
+                });
+                on_resize(&state, window, cx);
+            });
+        }
+
         window.on_mouse_event({
             let state = self.state.clone();
             let axis = self.axis;
@@ -508,16 +519,10 @@ impl Element for ResizePanelGroupElement {
                             let bounds = state.panels[ix].bounds;
                             match axis {
                                 Axis::Horizontal => state.resize_panel_at_handle(
-                                    ix,
-                                    e.position.x - bounds.left(),
-                                    window,
-                                    cx,
+                                    ix, e.position.x - bounds.left(), window, cx,
                                 ),
                                 Axis::Vertical => state.resize_panel_at_handle(
-                                    ix,
-                                    e.position.y - bounds.top(),
-                                    window,
-                                    cx,
+                                    ix, e.position.y - bounds.top(), window, cx,
                                 ),
                             }
                         }
@@ -527,6 +532,11 @@ impl Element for ResizePanelGroupElement {
                     return;
                 }
 
+                // The handle can cancel the GPUI drag during capture on button release.
+                // Apply that final position above, but ignore held moves after cancellation.
+                if !cx.has_active_drag() {
+                    return;
+                }
                 state.update(cx, |state, cx| {
                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");
 

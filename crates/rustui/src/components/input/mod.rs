@@ -3,6 +3,7 @@
 pub mod checkbox;
 pub mod color_picker;
 pub mod combo_box;
+mod date_boundary;
 pub mod date_picker;
 pub mod picker;
 pub mod radio;

@@ -1,13 +1,12 @@
 // RustUI G5-2: at most one command buffer awaiting system scheduling.
 use block2::RcBlock;
-use objc2::{Encode, Encoding, msg_send, runtime::ProtocolObject};
+use objc2::runtime::ProtocolObject;
 use objc2_metal::MTLCommandBuffer;
-use objc2_quartz_core::CAMetalDisplayLink;
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},
 };
-use std::{cell::Cell, ptr::NonNull};
+use std::ptr::NonNull;
 
 #[derive(Default)]
 struct Gate {
@@ -66,41 +65,6 @@ impl State {
             buffer.addScheduledHandler(RcBlock::as_ptr(&scheduled));
             buffer.addCompletedHandler(RcBlock::as_ptr(&completed));
         }
-    }
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct RateRange {
-    minimum: f32,
-    maximum: f32,
-    preferred: f32,
-}
-unsafe impl Encode for RateRange {
-    const ENCODING: Encoding = Encoding::Struct(
-        "CAFrameRateRange",
-        &[Encoding::Float, Encoding::Float, Encoding::Float],
-    );
-}
-pub(crate) fn configure(
-    link: &CAMetalDisplayLink,
-    last: &Cell<Option<bool>>,
-    window: gpui::WindowId,
-) {
-    if !gpui::fast_frame_ahead_enabled() {
-        return;
-    }
-    let active = gpui::fast_frame_input_active(window);
-    if last.replace(Some(active)) == Some(active) {
-        return;
-    }
-    link.setPreferredFrameLatency(1.);
-    let (minimum, maximum, preferred) = if active {
-        (80., 120., 120.)
-    } else {
-        (0., 0., 0.)
-    };
-    unsafe {
-        let _: () = msg_send![link,setPreferredFrameRateRange:RateRange{minimum,maximum,preferred}];
     }
 }
 #[cfg(test)]

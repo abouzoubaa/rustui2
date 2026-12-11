@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One ordered command buffer blits retained A into B, repairs B, then presents it.
+//! Copy retained pixels between distinct targets, then repair exposed and dirty regions.
 use super::{
     frame::Mode,
-    partial,
-    plan::{Area, Sig, scroll::ScrollPlan},
+    plan::{Sig, scroll::ScrollPlan},
     retained::Target,
 };
+use super::{partial, plan::Area, shaders::Pipelines};
 use crate::metal_renderer::MetalRenderer;
 use anyhow::{Context as _, Result, ensure};
 use gpui::{DevicePixels, Scene, Size};
@@ -14,24 +14,10 @@ use objc2_metal::{
     MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue, MTLOrigin,
     MTLSize, MTLTexture,
 };
-use std::cell::RefCell;
+
 type Command = Retained<ProtocolObject<dyn MTLCommandBuffer>>;
 type Texture = Retained<ProtocolObject<dyn MTLTexture>>;
-thread_local! {static ACTIVE:RefCell<Option<(Texture,Command)>>=const{RefCell::new(None)};}
-pub(crate) fn command_for(target: &ProtocolObject<dyn MTLTexture>) -> Option<Command> {
-    ACTIVE.with_borrow(|active| {
-        active
-            .as_ref()
-            .filter(|(t, _)| std::ptr::eq(&**t, target))
-            .map(|(_, c)| c.clone())
-    })
-}
-struct Restore(Option<(Texture, Command)>);
-impl Drop for Restore {
-    fn drop(&mut self) {
-        ACTIVE.replace(self.0.take());
-    }
-}
+
 fn blit(
     command: &Command,
     source: &Texture,
@@ -42,6 +28,23 @@ fn blit(
         !std::ptr::eq(&**source, &**dest),
         "aliased retained scroll surfaces"
     );
+    for &(from, to) in copies {
+        let fits = |r: Area, t: &Texture| {
+            r.pixels() == r
+                && !r.is_empty()
+                && r.x0 >= 0.
+                && r.y0 >= 0.
+                && r.x1 <= t.width() as f32
+                && r.y1 <= t.height() as f32
+        };
+        ensure!(
+            fits(from, source)
+                && fits(to, dest)
+                && from.x1 - from.x0 == to.x1 - to.x0
+                && from.y1 - from.y0 == to.y1 - to.y0,
+            "invalid scroll copy geometry"
+        );
+    }
     let encoder = command
         .blitCommandEncoder()
         .context("creating scroll blit encoder")?;
@@ -64,6 +67,45 @@ fn blit(
     encoder.endEncoding();
     Ok(())
 }
+
+#[cfg(any(test, feature = "test-support"))]
+pub(super) fn encode(
+    renderer: &mut MetalRenderer,
+    scene: &Scene,
+    source: &Texture,
+    destination: &Texture,
+    copies: &[(Area, Area)],
+    dirty: &[Area],
+    pipelines: &Pipelines,
+) -> Result<Command> {
+    ensure!(
+        source.width() == destination.width() && source.height() == destination.height(),
+        "retained scroll surfaces differ in size"
+    );
+    let size = gpui::size(
+        DevicePixels(i32::try_from(destination.width())?),
+        DevicePixels(i32::try_from(destination.height())?),
+    );
+    let command = renderer
+        .command_queue
+        .commandBuffer()
+        .context("scroll command buffer")?;
+    blit(&command, source, destination, copies)?;
+    for &area in dirty {
+        let scope = partial::Scope::new(destination.clone(), area, pipelines.clone(), true)?;
+        renderer.render_frame_on(scene, destination, size, Some(command.clone()))?;
+        let pass = scope.finish();
+        ensure!(
+            pass.encoders == 1 && pass.prefills == 1,
+            "each tiled repair requires one scissored, prefilled scene pass"
+        );
+    }
+    Ok(command)
+}
+
+#[cfg(any(test, feature = "test-support"))]
+mod proof;
+
 // Fast scrolling lists consist of quads and monochrome glyphs. Preserve the
 // original finished batch order, and upload just the instances the scissor can
 // see. A complex scene still uses the ordinary renderer with the same scissor.
@@ -153,9 +195,8 @@ pub(super) fn render(
         .command_queue
         .commandBuffer()
         .context("creating retained scroll command")?;
-    let _restore = Restore(ACTIVE.replace(Some((next.texture.clone(), cmd.clone()))));
     if mode == Mode::Retained {
-        renderer.render_frame(scene, &next.texture, size)?;
+        renderer.render_frame_on(scene, &next.texture, size, Some(cmd.clone()))?;
     } else {
         ensure!(current.valid, "scroll copy from invalid retained frame");
         let full = Area {
@@ -180,7 +221,7 @@ pub(super) fn render(
             let scope = partial::Scope::new(
                 next.texture.clone(),
                 area,
-                renderer.damage_pipelines.clone(),
+                renderer.damage_pipelines()?,
                 magenta,
             )?;
             let sub = if plan.is_some()
@@ -190,18 +231,14 @@ pub(super) fn render(
             } else {
                 scene
             };
-            renderer.render_frame(sub, &next.texture, size)?;
+            renderer.render_frame_on(sub, &next.texture, size, Some(cmd.clone()))?;
             let encoders = scope.finish().encoders;
             ensure!(encoders > 0, "missing scroll repair encoder");
         }
     }
-    renderer.damage_pipelines.copy(
-        &cmd,
-        &next.texture,
-        drawable,
-        size,
-        matches!(mode, Mode::Partial(_) | Mode::Shift),
-    )?;
+    renderer
+        .damage_pipelines()?
+        .copy(&cmd, &next.texture, drawable)?;
     next.valid = true;
     Ok(cmd)
 }

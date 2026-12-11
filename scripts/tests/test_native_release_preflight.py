@@ -19,11 +19,12 @@ class NativeReleasePreflightTests(unittest.TestCase):
     def test_ci_and_native_run_catalog_rejection(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("run: python3 scripts/check_native_release.py --verify", workflow)
-        self.assertIn(("scripts/apply_cosmic_bidi_initial_span_patch.py", "--check"), native.CHECKS)
+        self.assertIn(("scripts/check_cosmic_bidi_source.py",), native.CHECKS)
         self.assertIn(("scripts/check_vendor_origins.py",), native.CHECKS)
+        self.assertIn(("scripts/check_latest_gpui_sources.py",), native.CHECKS)
 
     def test_same_package_name_requires_the_approved_version_source_and_directory(self):
-        name, pin, directory = "gpui-component", "0.9.1", "crates/rustui-gpui-component"
+        name, pin, directory = "gpui-component", "0.12.0", "crates/rustui-gpui-component"
         pkg = dict(name=name, version=pin, source=None, manifest_path=str(ROOT / directory / "Cargo.toml"))
         native.check_identity([pkg], ROOT, name, pin, None, directory)
         for changes in [dict(version="0.7.3"), dict(source="registry+https://github.com/rust-lang/crates.io-index"),
@@ -40,3 +41,14 @@ class NativeReleasePreflightTests(unittest.TestCase):
         self.assertEqual({p["id"] for p in native.dependencies(graph, "lab")}, {"lab", "kit"})
         self.assertEqual({p["id"] for p in native.dependencies(graph, "lab", include_dev=True)},
                          {"lab", "kit", "old"})
+
+    def test_import_must_keep_the_verified_vendor_parent_and_tree(self):
+        from tempfile import TemporaryDirectory
+        from check_latest_gpui_sources import check_import, imports
+
+        row = next(r for r in imports() if r["name"] == "gpui-base")
+        with TemporaryDirectory() as cache:
+            for key, value, reason in [("parent", row["import"], "second parent"),
+                                       ("tree", "0" * 40, "subtree")]:
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                    check_import({**row, key: value}, Path(cache))

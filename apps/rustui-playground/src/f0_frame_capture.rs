@@ -122,12 +122,6 @@ struct Probe {
     panel: String,
     child: gpui::AnyElement,
 }
-impl gpui::IntoElement for Probe {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
 impl gpui::Element for Probe {
     type RequestLayoutState = ();
     type PrepaintState = ();

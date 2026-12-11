@@ -1,7 +1,48 @@
 //! Run the original control assertions through RustUI’s shipped Fast and Kit dependencies.
 
+#[gpui::test]
+fn test_window_accessibility_opt_in(cx: &mut gpui::TestAppContext) {
+    let ordinary = cx.add_window(|_, _| gpui::Empty);
+    ordinary
+        .update(cx, |_, window, _| {
+            assert!(!window.is_a11y_active());
+            assert!(window.debug_a11y_tree_json().is_none());
+        })
+        .unwrap();
+
+    let accessible = cx.add_window_with_accessibility(|_, _| gpui::Empty);
+    accessible
+        .update(cx, |_, window, _| {
+            assert!(window.is_a11y_active());
+            assert!(window.debug_a11y_tree_json().is_some());
+        })
+        .unwrap();
+}
+
 mod aria_disabled_tree {
     include!("../../../scripts/kit08_family_proofs/tests/aria_disabled_tree.rs");
+
+    #[test]
+    fn test_write_a11y_info_disabled_state() {
+        use gpui::{Element as _, accesskit::Node};
+
+        let mut node = Node::new(Role::TreeItem);
+        div()
+            .id("disabled")
+            .aria_disabled(true)
+            .write_a11y_info(&mut node);
+        assert!(node.is_disabled());
+
+        div()
+            .id("enabled")
+            .aria_disabled(false)
+            .write_a11y_info(&mut node);
+        assert!(!node.is_disabled());
+    }
+}
+
+mod grid_delegation {
+    include!("../../../scripts/kit08_family_proofs/tests/grid_delegation.rs");
 }
 
 mod modal_scope {
@@ -52,18 +93,100 @@ mod tracked_dialog {
     include!("../../../scripts/kit08_family_proofs/tests/tracked_dialog.rs");
 }
 
-mod slider_accessibility {
-    include!("../../../scripts/kit08_family_proofs/tests/slider_accessibility.rs");
+mod tree_accessibility {
+    use gpui::{
+        AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+        TestAppContext, Window, div,
+    };
+    use gpui_component::{
+        list::ListItem,
+        tree::{Tree, TreeItem, TreeState},
+    };
+
+    struct NamedTree(Entity<TreeState>);
+
+    impl Render for NamedTree {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(
+                Tree::new(&self.0, |_, entry, _, _, _| {
+                    ListItem::new(entry.item().id.clone()).child(entry.item().label.clone())
+                })
+                .accessibility_label("Workspace files"),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn tree_accessibility_label_and_levels_reach_the_tree_nodes(cx: &mut TestAppContext) {
+        cx.update(gpui_component::init);
+        let (_, window) = cx.add_window_view(|_, cx| {
+            let root = TreeItem::new("root", "Root")
+                .expanded(true)
+                .child(
+                    TreeItem::new("branch", "Branch")
+                        .expanded(true)
+                        .child(TreeItem::new("leaf", "Leaf")),
+                )
+                .child(TreeItem::new("disabled", "Disabled").disabled(true));
+            NamedTree(cx.new(|cx| TreeState::new(cx).items(vec![root])))
+        });
+        let tree = window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            window.debug_a11y_tree_json().unwrap()
+        });
+        let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+        let nodes = tree["nodes"].as_object().unwrap();
+        let root = nodes
+            .values()
+            .find(|node| node["aria"]["role"] == "Tree")
+            .unwrap();
+        assert_eq!(root["aria"]["label"], "Workspace files");
+
+        let mut items = nodes
+            .values()
+            .filter(|node| node["aria"]["role"] == "TreeItem")
+            .map(|node| {
+                let aria = &node["aria"];
+                (
+                    aria["level"].as_u64().unwrap(),
+                    aria["label"].as_str().unwrap(),
+                    aria["disabled"].as_bool().unwrap_or(false),
+                )
+            })
+            .collect::<Vec<_>>();
+        items.sort_unstable();
+        assert_eq!(
+            items,
+            [
+                (1, "Root", false),
+                (2, "Branch", false),
+                (2, "Disabled", true),
+                (3, "Leaf", false),
+            ],
+        );
+    }
 }
+
+#[path = "native_release_controls/slider_accessibility.rs"]
+mod slider_accessibility;
 
 mod resize_panel {
     include!("../../../scripts/kit08_family_proofs/tests/resize_panel.rs");
 }
 
-mod calendar_date_picker {
-    include!("../../../scripts/kit08_family_proofs/tests/calendar_date_picker.rs");
-}
+#[path = "native_release_controls/calendar_date_picker.rs"]
+mod calendar_date_picker;
 
 mod input_placeholder {
     include!("../../../scripts/kit08_family_proofs/tests/input_placeholder.rs");
+}
+
+#[path = "native_release_controls/root_overlays.rs"]
+mod root_overlays;
+
+#[path = "native_release_controls/select_rtl.rs"]
+mod select_rtl;
+
+mod toolbar_rtl {
+    include!("../../../scripts/kit08_family_proofs/tests/toolbar_rtl.rs");
 }

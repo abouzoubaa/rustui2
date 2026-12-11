@@ -1,0 +1,764 @@
+{
+  "dark": {
+    "comparisons": {
+      "tag..before/borrow": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "before..after/borrow": {
+        "frames": 401,
+        "rgba_equal": 401,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..after/borrow": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..before/copy": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "before..after/copy": {
+        "frames": 401,
+        "rgba_equal": 401,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..after/copy": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      }
+    },
+    "startup": {
+      "tag..before": {
+        "pixels": 5900,
+        "rgba": [
+          2360,
+          2360,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 3
+      },
+      "before..after": {
+        "pixels": 0,
+        "rgba": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bbox": null,
+        "x_ranges": [],
+        "abs_max": 0
+      },
+      "tag..after": {
+        "pixels": 5900,
+        "rgba": [
+          2360,
+          2360,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 3
+      },
+      "tag..clipped-tag": {
+        "pixels": 1180,
+        "rgba": [
+          1180,
+          1180,
+          1180,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          204,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            204
+          ]
+        ],
+        "abs_max": 6
+      },
+      "clipped-tag..after": {
+        "pixels": 5900,
+        "rgba": [
+          3540,
+          3540,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 7
+      }
+    },
+    "inputs": {
+      "tag": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.6666667, s: 0.023255812, l: 0.16862746, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 33px, y: 33px }, size: Size { 1134px \u00d7 698px } } }"
+        ]
+      },
+      "before": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.6666667, s: 0.023255812, l: 0.16862746, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 102.1333px, y: 33px }, size: Size { 1064.8667px \u00d7 698px } } }"
+        ]
+      },
+      "after": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.6666667, s: 0.023255812, l: 0.16862746, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 102.1333px, y: 33px }, size: Size { 1064.8667px \u00d7 698px } } }"
+        ]
+      }
+    }
+  },
+  "light": {
+    "comparisons": {
+      "tag..before/borrow": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "before..after/borrow": {
+        "frames": 401,
+        "rgba_equal": 401,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..after/borrow": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..before/copy": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "before..after/copy": {
+        "frames": 401,
+        "rgba_equal": 401,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      },
+      "tag..after/copy": {
+        "frames": 401,
+        "rgba_equal": 0,
+        "text_equal": 401,
+        "geometry_equal": 401,
+        "without_guide_equal": 401,
+        "residual": []
+      }
+    },
+    "startup": {
+      "tag..before": {
+        "pixels": 5900,
+        "rgba": [
+          5900,
+          5900,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 3
+      },
+      "before..after": {
+        "pixels": 0,
+        "rgba": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bbox": null,
+        "x_ranges": [],
+        "abs_max": 0
+      },
+      "tag..after": {
+        "pixels": 5900,
+        "rgba": [
+          5900,
+          5900,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 3
+      },
+      "tag..clipped-tag": {
+        "pixels": 1180,
+        "rgba": [
+          1180,
+          1180,
+          1180,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          204,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            204
+          ]
+        ],
+        "abs_max": 8
+      },
+      "clipped-tag..after": {
+        "pixels": 5900,
+        "rgba": [
+          5900,
+          5900,
+          5900,
+          0
+        ],
+        "bbox": [
+          204,
+          162,
+          236,
+          1461
+        ],
+        "x_ranges": [
+          [
+            204,
+            205
+          ],
+          [
+            234,
+            236
+          ]
+        ],
+        "abs_max": 7
+      }
+    },
+    "inputs": {
+      "tag": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.0, s: 0.0, l: 0.8509804, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 33px, y: 33px }, size: Size { 1134px \u00d7 698px } } }"
+        ]
+      },
+      "before": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.0, s: 0.0, l: 0.8509804, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 102.1333px, y: 33px }, size: Size { 1064.8667px \u00d7 698px } } }"
+        ]
+      },
+      "after": {
+        "unique_segments": [
+          "Point { x: 63.1333px, y: 100px } Point { x: 63.1333px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 120px } Point { x: 63.1333px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 140px } Point { x: 63.1333px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 160px } Point { x: 63.1333px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 180px } Point { x: 63.1333px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 200px } Point { x: 63.1333px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 220px } Point { x: 63.1333px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 240px } Point { x: 63.1333px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 260px } Point { x: 63.1333px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 280px } Point { x: 63.1333px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 300px } Point { x: 63.1333px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 320px } Point { x: 63.1333px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 340px } Point { x: 63.1333px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 360px } Point { x: 63.1333px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 40px } Point { x: 63.1333px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 440px } Point { x: 63.1333px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 460px } Point { x: 63.1333px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 480px } Point { x: 63.1333px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 500px } Point { x: 63.1333px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 520px } Point { x: 63.1333px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 540px } Point { x: 63.1333px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 560px } Point { x: 63.1333px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 580px } Point { x: 63.1333px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 600px } Point { x: 63.1333px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 60px } Point { x: 63.1333px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 620px } Point { x: 63.1333px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 640px } Point { x: 63.1333px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 660px } Point { x: 63.1333px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 680px } Point { x: 63.1333px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 700px } Point { x: 63.1333px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 720px } Point { x: 63.1333px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 63.1333px, y: 80px } Point { x: 63.1333px, y: 100px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 100px } Point { x: 78.78662px, y: 120px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 120px } Point { x: 78.78662px, y: 140px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 140px } Point { x: 78.78662px, y: 160px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 160px } Point { x: 78.78662px, y: 180px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 180px } Point { x: 78.78662px, y: 200px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 200px } Point { x: 78.78662px, y: 220px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 220px } Point { x: 78.78662px, y: 240px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 240px } Point { x: 78.78662px, y: 260px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 260px } Point { x: 78.78662px, y: 280px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 280px } Point { x: 78.78662px, y: 300px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 300px } Point { x: 78.78662px, y: 320px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 320px } Point { x: 78.78662px, y: 340px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 340px } Point { x: 78.78662px, y: 360px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 360px } Point { x: 78.78662px, y: 380px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 40px } Point { x: 78.78662px, y: 60px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 440px } Point { x: 78.78662px, y: 460px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 460px } Point { x: 78.78662px, y: 480px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 480px } Point { x: 78.78662px, y: 500px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 500px } Point { x: 78.78662px, y: 520px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 520px } Point { x: 78.78662px, y: 540px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 540px } Point { x: 78.78662px, y: 560px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 560px } Point { x: 78.78662px, y: 580px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 580px } Point { x: 78.78662px, y: 600px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 600px } Point { x: 78.78662px, y: 620px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 60px } Point { x: 78.78662px, y: 80px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 620px } Point { x: 78.78662px, y: 640px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 640px } Point { x: 78.78662px, y: 660px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 660px } Point { x: 78.78662px, y: 680px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 680px } Point { x: 78.78662px, y: 700px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 700px } Point { x: 78.78662px, y: 720px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 720px } Point { x: 78.78662px, y: 740px } Point { x: 39px, y: 41px }",
+          "Point { x: 78.78662px, y: 80px } Point { x: 78.78662px, y: 100px } Point { x: 39px, y: 41px }"
+        ],
+        "color_scale_mask": [
+          "Hsla { h: 0.0, s: 0.0, l: 0.8509804, a: 0.85 } scale=2 mask=ContentMask { bounds: Bounds { origin: Point { x: 102.1333px, y: 33px }, size: Size { 1064.8667px \u00d7 698px } } }"
+        ]
+      }
+    }
+  }
+}

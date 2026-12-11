@@ -330,6 +330,7 @@ fn line(
         .collect();
     WrappedLineLayout {
         unwrapped_layout: Arc::new(LineLayout {
+            bidi_clusters: None,
             font_size: px(10.),
             width: px(width),
             ascent: px(8.),
@@ -339,6 +340,7 @@ fn line(
         }),
         wrap_boundaries,
         wrap_width: Some(px(width)),
+        backend_rows: None,
     }
 }
 
@@ -761,4 +763,290 @@ fn the_hand_follows_rows_the_wheel_scrolls_under_a_still_pointer() {
             }
         }
     }
+}
+
+#[test]
+fn backend_row_clicks_and_hover_stretches_share_aligned_cluster_bounds() {
+    use crate::{BackendWrappedRow, TextAlign, WrappedGlyphCluster, WrappedLine};
+
+    // Each row has one two-byte RTL cluster followed visually by one ASCII
+    // cluster. The shaper right-aligned the rows in a 70px viewport.
+    let rows = (0..3)
+        .map(|i| {
+            let start = i * 3;
+            BackendWrappedRow {
+                layout: LineLayout {
+                    width: px(70.),
+                    ..Default::default()
+                },
+                bytes: start..start + 3,
+                clusters: vec![
+                    WrappedGlyphCluster {
+                        bytes: start..start + 2,
+                        x: px(40.),
+                        width: px(20.),
+                        rtl: true,
+                    },
+                    WrappedGlyphCluster {
+                        bytes: start + 2..start + 3,
+                        x: px(60.),
+                        width: px(10.),
+                        rtl: false,
+                    },
+                ],
+            }
+        })
+        .collect();
+    let native = Arc::new(WrappedLineLayout {
+        unwrapped_layout: Arc::new(LineLayout {
+            len: 9,
+            width: px(90.),
+            ..Default::default()
+        }),
+        wrap_width: Some(px(70.)),
+        backend_rows: Some(rows),
+        ..Default::default()
+    });
+    let mut line = WrappedLine {
+        layout: native.clone(),
+        text: "אAבBגC".into(),
+        ..Default::default()
+    };
+    assert!(!line.can_reuse_unconstrained_size());
+    assert!(WrappedLineLayout::default().can_reuse_unconstrained_size());
+    for (align, left) in [
+        (TextAlign::Right, 40.),
+        (TextAlign::Center, 20.),
+        (TextAlign::Left, 0.),
+    ] {
+        line.align_backend_hits(align, px(70.));
+        let clickable = |byte| byte == 3 || byte == 8;
+        let mut hover = Vec::new();
+        clickable_stretches(&line, px(20.), clickable, |b| hover.push(b));
+        assert_eq!(
+            hover,
+            [
+                Bounds::new(point(px(left), px(20.)), crate::size(px(20.), px(20.))),
+                Bounds::new(
+                    point(px(left + 20.), px(40.)),
+                    crate::size(px(10.), px(20.))
+                ),
+            ]
+        );
+        for row in 0..3 {
+            for x in 0..70 {
+                let position = point(px(x as f32 + 0.5), px(20.) * row + px(5.));
+                let clicked = line
+                    .index_for_position(position, px(20.))
+                    .is_ok_and(clickable);
+                assert_eq!(clicked, hover.iter().any(|b| b.contains(&position)));
+            }
+        }
+    }
+    assert_eq!(
+        native.backend_rows.as_ref().unwrap()[0].clusters[0].x,
+        px(40.)
+    );
+}
+
+#[test]
+fn visually_reordered_glyphs_keep_their_logical_decoration() {
+    use super::oracle::GlyphBoxTextSystem;
+    use crate::{DecorationRun, StrikethroughStyle, TextAlign, UnderlineStyle, canvas, hsla};
+    struct PaintedText;
+    impl Render for PaintedText {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            canvas(
+                |_, _, _| {},
+                |_, _, window, cx| {
+                    let colors = [
+                        hsla(0., 1., 0.5, 1.),
+                        hsla(0.3, 1., 0.5, 1.),
+                        hsla(0.6, 1., 0.5, 1.),
+                    ];
+                    let decorations = colors.map(|color| DecorationRun {
+                        len: 2,
+                        color,
+                        background_color: Some(color),
+                        underline: Some(UnderlineStyle {
+                            thickness: px(1.),
+                            ..Default::default()
+                        }),
+                        strikethrough: Some(StrikethroughStyle {
+                            thickness: px(1.),
+                            color: None,
+                        }),
+                    });
+                    let line = crate::ShapedLine {
+                        layout: Arc::new(LineLayout {
+                            font_size: px(16.),
+                            width: px(24.),
+                            ascent: px(12.),
+                            descent: px(4.),
+                            len: 6,
+                            runs: vec![ShapedRun {
+                                font_id: FontId(1),
+                                glyphs: [4, 2, 0]
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, index)| ShapedGlyph {
+                                        id: GlyphId(1),
+                                        position: point(px(8.) * i, px(0.)),
+                                        index,
+                                        is_emoji: false,
+                                    })
+                                    .collect(),
+                            }],
+                            ..Default::default()
+                        }),
+                        text: "אבג".into(),
+                        decoration_runs: decorations.into_iter().collect(),
+                    };
+                    let origin = point(px(8.), px(8.));
+                    let align = TextAlign::Center;
+                    let width = Some(px(56.));
+                    let left = px(24.);
+                    let mut strokes = Vec::new();
+                    window.next_frame.scene.clear();
+                    line.paint_background(origin, px(24.), align, width, window, cx)
+                        .unwrap();
+                    line.paint_with_underline_handler(
+                        origin,
+                        px(24.),
+                        align,
+                        width,
+                        window,
+                        cx,
+                        |range, at, width, style, _| {
+                            strokes.push((range, at.x, width, style.color.unwrap()))
+                        },
+                    )
+                    .unwrap();
+                    let scene = &window.next_frame.scene;
+                    assert_eq!(strokes.len(), 3);
+                    assert_eq!(scene.underlines.len(), 3);
+                    assert_eq!(scene.quads.len(), 3);
+                    let scale = window.scale_factor();
+                    for (i, (range, x, width, color)) in strokes.into_iter().enumerate() {
+                        let byte = 4 - 2 * i;
+                        let expected = colors[byte / 2];
+                        assert_eq!(
+                            (range, x, width, color),
+                            (byte..byte + 2, left + px(8.) * i, px(8.), expected)
+                        );
+                        assert_eq!(scene.quads[i].bounds.left().0, f32::from(x) * scale);
+                        assert_eq!(scene.quads[i].bounds.size.width.0, 8. * scale);
+                        assert_eq!(scene.quads[i].background, crate::Background::from(expected));
+                        assert_eq!(scene.underlines[i].bounds.left().0, f32::from(x) * scale);
+                        assert_eq!(scene.underlines[i].bounds.size.width.0, 8. * scale);
+                        assert_eq!(scene.underlines[i].color, expected);
+                    }
+                    let painted: Vec<_> = scene
+                        .monochrome_sprites
+                        .iter()
+                        .map(|sprite| sprite.color)
+                        .chain(scene.subpixel_sprites.iter().map(|sprite| sprite.color))
+                        .collect();
+                    assert_eq!(painted, colors.into_iter().rev().collect::<Vec<_>>());
+                },
+            )
+            .size_full()
+        }
+    }
+    let mut cx =
+        TestAppContext::with_text_system(Arc::new(GlyphBoxTextSystem(crate::NoopTextSystem)));
+    let window = cx.add_window(|_, _| PaintedText);
+    for scale in [1., 1.25, 1.5, 2., 3.] {
+        cx.simulate_window_scale_factor_change(window.into(), scale);
+        draw(&mut cx, window.into());
+    }
+}
+
+fn extraction_layout(lines: Vec<crate::WrappedLine>) -> TextLayout {
+    let handle = TextLayout::default();
+    *handle.0.borrow_mut() = Some(crate::TextLayoutInner {
+        len: lines.iter().map(|line| line.text.len()).sum::<usize>() + lines.len() - 1,
+        lines: lines.into_iter().collect(),
+        line_height: px(20.),
+        wrap_width: Some(px(24.)),
+        truncate_width: None,
+        size: None,
+        bounds: None,
+    });
+    handle
+}
+
+#[test]
+fn extract_two_backend_rows_and_a_hard_break() {
+    let text = "AאבגZ AאבגZ";
+    let split = "AאבגZ ".len();
+    let line = crate::WrappedLine {
+        text: text.into(),
+        layout: Arc::new(WrappedLineLayout {
+            unwrapped_layout: Arc::new(LineLayout {
+                len: text.len(),
+                ..Default::default()
+            }),
+            backend_rows: Some(
+                [0..split, split..text.len()]
+                    .into_iter()
+                    .map(|bytes| crate::BackendWrappedRow {
+                        bytes,
+                        layout: LineLayout::default(),
+                        clusters: vec![],
+                    })
+                    .collect(),
+            ),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let handle = extraction_layout(vec![line, crate::WrappedLine::default()]);
+    assert_eq!(handle.wrapped_text(), "AאבגZ \nAאבגZ\n");
+    assert_eq!(handle.text(), "AאבגZ AאבגZ\n");
+}
+
+#[test]
+fn extract_descending_rtl_visual_boundaries() {
+    let text = "אבגדהוזחטיכלמנסע";
+    let glyphs: Vec<_> = text
+        .char_indices()
+        .rev()
+        .enumerate()
+        .map(|(i, (index, _))| ShapedGlyph {
+            id: GlyphId(1),
+            position: point(px(8.) * i, px(0.)),
+            index,
+            is_emoji: false,
+        })
+        .collect();
+    let layout = LineLayout {
+        len: text.len(),
+        width: px(8.) * glyphs.len(),
+        runs: vec![ShapedRun {
+            font_id: FontId(1),
+            glyphs,
+        }],
+        ..Default::default()
+    };
+    let boundaries =
+        layout.compute_wrap_boundaries(text, px(24.), None, &mut crate::WrapScratch::default());
+    let indices: Vec<_> = boundaries
+        .iter()
+        .map(|b| layout.runs[b.run_ix].glyphs[b.glyph_ix].index)
+        .collect();
+    eprintln!("observed logical byte indices at visual wraps {indices:?}");
+    assert!(indices.len() > 1 && indices[1] < indices[0]);
+    let line = crate::WrappedLine {
+        layout: Arc::new(WrappedLineLayout {
+            unwrapped_layout: Arc::new(layout),
+            wrap_boundaries: boundaries,
+            wrap_width: Some(px(24.)),
+            backend_rows: None,
+        }),
+        text: text.into(),
+        decoration_runs: vec![],
+    };
+    let handle = extraction_layout(vec![line]);
+    assert_eq!(handle.wrapped_text(), "א\nבגד\nהוז\nחטי\nכלמ\nנסע");
 }

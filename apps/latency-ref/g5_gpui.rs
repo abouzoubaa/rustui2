@@ -186,7 +186,7 @@ fn main() {
         .map_or(2, |v| v.parse::<u64>().unwrap());
     gpui_platform::application().run(move|cx|{
   let renders=Rc::new(RefCell::new(Vec::new()));let saved=renders.clone();
-  let options=gpui::WindowOptions{window_bounds:Some(gpui::WindowBounds::centered(gpui::size(gpui::px(1200.),gpui::px(800.)),cx)),..Default::default()};
+  let options=gpui::WindowOptions{window_bounds:Some(gpui::WindowBounds::centered(None, gpui::size(gpui::px(1200.),gpui::px(800.)),cx)),..Default::default()};
   let typed=cx.open_window(options,|window,cx|{let overlay=std::env::var("RUSTUI_G5_OVERLAY").as_deref()==Ok("1");let surface=overlay.then(||window.enable_window_composition().unwrap().create_gpui_surface(None).unwrap());let view=cx.new(|cx|Input{overlay,_surface:surface,focus:cx.focus_handle(),text:String::new(),version:0,renders,pixels,scene,measuring:false,position:gpui::point(gpui::px(100.),gpui::px(150.)),dragging:false});let focus=view.read(cx).focus.clone();window.focus(&focus,cx);if fullscreen{window.toggle_fullscreen();}view}).unwrap();
   let handle=cx.windows().first().copied().unwrap();cx.activate(true);
   cx.spawn(async move|cx|{

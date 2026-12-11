@@ -21,6 +21,7 @@ from check_fast_patch_stack import load_manifests, DAMAGE_STACK
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = ROOT / "scripts/data/v060-vendor-catalogs.tsv"
+OWNED_ORIGINS = {"vendor/cosmic-text-0.19.0": "crates/cosmic-text"}
 
 
 def digest(data):
@@ -74,7 +75,7 @@ def get_archive(pin, cache):
         url = f"https://static.crates.io/crates/{name}/{filename}"
         with TemporaryDirectory(dir=cache) as tmp:
             download = Path(tmp) / filename
-            subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2",
+            subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2", "--retry-all-errors",
                             "--proto", "=https", "--proto-redir", "=https", url, "-o", download], check=True)
             if digest(download.read_bytes()) != pin["crates_io_sha256"]:
                 raise ValueError("download differs from registry checksum")
@@ -86,22 +87,32 @@ def get_archive(pin, cache):
 
 def file_tree(directory):
     result = {}
-    for path in directory.rglob("*"):
-        if path.is_symlink():
-            raise ValueError(f"unexpected symlink {path}")
-        if path.is_file():
-            result[path.relative_to(directory).as_posix()] = digest(path.read_bytes())
+    pending = [(directory, "")]
+    while pending:
+        folder, prefix = pending.pop()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                relative = prefix + entry.name
+                if entry.is_symlink():
+                    raise ValueError(f"unexpected symlink {entry.path}")
+                if entry.is_dir(follow_symlinks=False):
+                    pending.append((entry.path, relative + "/"))
+                elif entry.is_file(follow_symlinks=False):
+                    with open(entry.path, "rb") as stream:
+                        result[relative] = digest(stream.read())
     return result
 
 
 def check_package(pin, patches, cache):
     directory = pin["vendored_path"]
+    # Replay paths belong to the historical archive, while the audited files may have moved.
+    checkout = ROOT / OWNED_ORIGINS.get(directory, directory)
     errors = []
     archive = get_archive(pin, cache)
-    package = tomllib.loads((ROOT / directory / "Cargo.toml").read_text())["package"]
+    package = tomllib.loads((checkout / "Cargo.toml").read_text())["package"]
     if (package["name"], package["version"]) != (pin["name"], pin["version"]):
         raise ValueError("vendor manifest identity mismatch")
-    catalog_path = ROOT / directory / ".cargo-checksum.json"
+    catalog_path = checkout / ".cargo-checksum.json"
     if digest(catalog_path.read_bytes()) != pin["vendored_catalog_sha256"]:
         errors.append("vendored catalog hash mismatch")
     catalog = json.loads(catalog_path.read_bytes())
@@ -169,7 +180,7 @@ def check_package(pin, patches, cache):
                     raise ValueError(f"invalid Cargo VCS metadata omission: {key}")
                 del expected[key]
                 del possible[key]
-        files = file_tree(ROOT / directory)
+        files = file_tree(checkout)
         del files[".cargo-checksum.json"]
         for key in sorted(files.keys() | expected.keys()):
             if files.get(key) != expected.get(key):
@@ -186,6 +197,8 @@ def main():
     args = parser.parse_args()
     with PINS.open() as stream:
         pins = list(csv.DictReader(stream, delimiter="\t"))
+    with (ROOT / "scripts/data/latest-vendor-additions.tsv").open() as stream:
+        pins.extend(csv.DictReader(stream, delimiter="\t"))
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
     checksums = {(p["name"], p["version"]): p["checksum"] for p in lock["package"]
                  if p.get("source") == "registry+https://github.com/rust-lang/crates.io-index"}
@@ -197,8 +210,10 @@ def main():
             raise ValueError(f"registry checksum disagrees with Cargo.lock: {key}")
     paths = {p["vendored_path"] for p in pins}
     actual = {p.parent.relative_to(ROOT).as_posix() for p in (ROOT / "vendor").glob("*/Cargo.toml")}
-    if paths != actual or len(paths) != len(pins):
-        raise ValueError(f"vendor inventory differs: {sorted(paths ^ actual)}")
+    expected_vendor_paths = paths - OWNED_ORIGINS.keys()
+    if (expected_vendor_paths != actual or len(paths) != len(pins)
+            or OWNED_ORIGINS.keys() - paths):
+        raise ValueError(f"vendor inventory differs: {sorted(expected_vendor_paths ^ actual)}")
     patches = approved_patches()
     for pin in pins:
         listed = pin["approved_vendor_patches"]

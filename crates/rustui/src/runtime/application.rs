@@ -439,8 +439,11 @@ impl RustUI {
                 setup(cx);
             }
             if let Some((width, height)) = window_size {
-                window_options.window_bounds =
-                    Some(WindowBounds::centered(size(px(width), px(height)), cx));
+                window_options.window_bounds = Some(WindowBounds::centered(
+                    None,
+                    size(px(width), px(height)),
+                    cx,
+                ));
             }
             match open_root_window(root, environment, window_options, cx) {
                 Ok(()) => cx.activate(true),

@@ -103,7 +103,22 @@ impl Geometry {
         }
     }
 }
+// A tiled path key includes the allocation identity of its immutable geometry.
+fn hold_path_geometry(scene: &Scene, out: &mut Vec<gpui::PaintedPath>) {
+    out.extend(scene.paths.iter().cloned());
+    for layer in &scene.layers.frames {
+        if let Some(child) = layer.content.scene() {
+            hold_path_geometry(child, out);
+        }
+    }
+}
+fn path_geometry(scene: &Scene) -> Vec<gpui::PaintedPath> {
+    let mut paths = Vec::new();
+    hold_path_geometry(scene, &mut paths);
+    paths
+}
 struct Snapshot {
+    _path_geometry: Vec<gpui::PaintedPath>,
     declared_scroll: Option<gpui::FastScrollViewport>,
     scrolls: Vec<gpui::FastScrollViewport>,
     geometry: Geometry,
@@ -115,6 +130,8 @@ struct Snapshot {
 }
 #[derive(Default)]
 pub(crate) struct State {
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) acquisitions: usize,
     pub(super) target: Option<Target>,
     spare: Option<Target>,
     scroll_scratch: plan::scroll::Scratch,
@@ -360,6 +377,7 @@ impl State {
             // frame, snapshot that scene for an adjacent-frame recovery probe;
             // comparing with a 30-frame-old scene could falsely restart back-off.
             let snapshot = tail.then(|| Snapshot {
+                _path_geometry: path_geometry(scene),
                 declared_scroll: None,
                 scrolls: scene.fast_scroll_viewports().to_vec(),
                 geometry,
@@ -421,6 +439,7 @@ impl State {
                     Mode::Retained
                 },
                 snapshot: Some(Snapshot {
+                    _path_geometry: path_geometry(scene),
                     declared_scroll: None,
                     scrolls: scene.fast_scroll_viewports().to_vec(),
                     geometry,
@@ -547,6 +566,7 @@ impl State {
                     reason,
                     scroll,
                     snapshot: Some(Snapshot {
+                        _path_geometry: path_geometry(scene),
                         declared_scroll,
                         geometry,
                         scrolls: scene.fast_scroll_viewports().to_vec(),
@@ -648,6 +668,7 @@ impl State {
                 _ => policy.reason.unwrap_or("large"),
             },
             snapshot: Some(Snapshot {
+                _path_geometry: path_geometry(scene),
                 declared_scroll,
                 scrolls: scene.fast_scroll_viewports().to_vec(),
                 geometry,
@@ -803,7 +824,7 @@ pub(crate) fn render_with_instances(
                     kept.valid = false;
                 }
                 if let Some((writer, bindings)) = staged {
-                    renderer.encode_frame(scene, target, size, writer, bindings)?
+                    renderer.encode_frame(scene, target, size, writer, bindings, None)?
                 } else {
                     renderer.render_frame(scene, target, size)?
                 }
@@ -854,7 +875,7 @@ pub(crate) fn render_with_instances(
                     let scope = super::partial::Scope::new(
                         kept.texture.clone(),
                         area,
-                        renderer.damage_pipelines.clone(),
+                        renderer.damage_pipelines()?,
                         magenta,
                     )?;
                     let command = renderer.render_frame(scene, &kept.texture, size)?;
@@ -872,13 +893,9 @@ pub(crate) fn render_with_instances(
                 } else {
                     renderer.render_frame(scene, &kept.texture, size)?
                 };
-                renderer.damage_pipelines.copy(
-                    &command,
-                    &kept.texture,
-                    target,
-                    size,
-                    matches!(mode, Mode::Partial(_)),
-                )?;
+                renderer
+                    .damage_pipelines()?
+                    .copy(&command, &kept.texture, target)?;
                 kept.valid = true;
                 command
             }
@@ -975,7 +992,5 @@ mod proof;
 #[cfg(test)]
 pub(crate) use proof::test_skip_leaves_drawable_unused;
 
-pub(crate) use super::partial::{pass_clear, pass_scissor};
-
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(feature = "test-support")]
 pub(crate) use proof::editor_image;

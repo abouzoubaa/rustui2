@@ -33,14 +33,50 @@ pub(crate) fn expand_tabs(line: &mut ShapedLine, stop: Pixels) {
 
 /// The width of `layout` (shaped from `text`) once its tabs are expanded.
 pub(crate) fn expanded_width(layout: &LineLayout, text: &str, stop: Pixels) -> Pixels {
-    if stop <= px(0.) {
+    if stop <= px(0.) || !text.contains('\t') {
         return layout.width;
+    }
+
+    if let Some(clusters) = layout.bidi_clusters.as_deref() {
+        return layout.width + visual_shifts(clusters, text, stop).1;
     }
 
     layout.width
         + tab_shifts(layout, text, stop)
             .last()
             .map_or(px(0.), |(_, shift)| shift)
+}
+
+struct ClusterShift {
+    bytes: std::ops::Range<usize>,
+    before: Pixels,
+    extra: Pixels,
+}
+
+fn visual_shifts(
+    clusters: &[gpui::WrappedGlyphCluster],
+    text: &str,
+    stop: Pixels,
+) -> (Vec<ClusterShift>, Pixels) {
+    let mut shift = 0.;
+    let mut placements: Vec<_> = clusters
+        .iter()
+        .map(|c| {
+            let before = px(shift as f32);
+            if text.as_bytes().get(c.bytes.start) == Some(&b'\t') {
+                let x = f64::from(f32::from(c.x));
+                let end = x + f64::from(f32::from(c.width));
+                shift = next_tab_stop(x + shift, f64::from(f32::from(stop))) - end;
+            }
+            ClusterShift {
+                bytes: c.bytes.clone(),
+                before,
+                extra: px(shift as f32) - before,
+            }
+        })
+        .collect();
+    placements.sort_unstable_by_key(|c| c.bytes.start);
+    (placements, px(shift as f32))
 }
 
 /// Cumulative shifts after each tab, in text order.
@@ -66,11 +102,30 @@ fn tab_shifts<'a>(
     text.match_indices('\t').scan(0_f64, move |shift, (ix, _)| {
         let start = f64::from(f32::from(x_for_index(ix))) + *shift;
         let end = f64::from(f32::from(x_for_index(ix + 1)));
-        let next_stop = stop * ((start / stop).floor() + 1.);
+        let next_stop = next_tab_stop(start, stop);
         *shift = next_stop - end;
         Some((ix, px(*shift as f32)))
     })
 }
+
+/// The tab stop that a tab starting at `x` ends on, for stops every `stop` pixels.
+///
+/// Text that fills its columns ends exactly on a stop, and the tab after it takes a whole
+/// stop. Glyph positions are `f32` and can fall a hair short of that stop, which would give
+/// the tab no width. So a start within `TAB_STOP_SNAP` of the next stop counts as on it. The
+/// wrapper measures with the same rule, so both agree on where a tab ends.
+pub(crate) fn next_tab_stop(x: f64, stop: f64) -> f64 {
+    let snap = (x * TAB_STOP_SNAP_RATIO).clamp(TAB_STOP_SNAP_MIN, TAB_STOP_SNAP_MAX);
+    stop * (((x + snap) / stop).floor() + 1.)
+}
+
+/// Share of a tab's start position that it may fall short of a stop and still count as on it.
+/// Positions summed in `f32` drift by about half of this.
+const TAB_STOP_SNAP_RATIO: f64 = 1e-4;
+/// Smallest and largest snap distance, in pixels. The largest stays well under the width of a
+/// character, so text that ends one column before a stop is never snapped onto it.
+const TAB_STOP_SNAP_MIN: f64 = 0.01;
+const TAB_STOP_SNAP_MAX: f64 = 0.5;
 
 /// `layout` with its tabs widened, or `None` when it has none to widen.
 fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<LineLayout> {
@@ -78,16 +133,32 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
         return None;
     }
 
-    let shifts: Vec<_> = tab_shifts(layout, text, stop).collect();
-    let shift = shifts.last().map_or(px(0.), |(_, shift)| *shift);
-
-    let shift_after = |index: usize| {
-        let tabs_before = shifts.partition_point(|&(tab, _)| tab < index);
-        tabs_before
-            .checked_sub(1)
-            .map_or(px(0.), |last| shifts[last].1)
+    let visual = layout
+        .bidi_clusters
+        .as_deref()
+        .map(|clusters| visual_shifts(clusters, text, stop));
+    let logical: Vec<_> = if visual.is_none() {
+        tab_shifts(layout, text, stop).collect()
+    } else {
+        Vec::new()
     };
-
+    let shift = match &visual {
+        Some((_, total)) => *total,
+        None => logical.last().map_or(px(0.), |(_, shift)| *shift),
+    };
+    let placement = |index| {
+        let (placements, _) = visual.as_ref()?;
+        placements
+            .get(placements.partition_point(|p| p.bytes.end <= index))
+            .filter(|p| p.bytes.contains(&index))
+    };
+    let shift_before = |index: usize| {
+        if let Some(p) = placement(index) {
+            return p.before;
+        }
+        let i = logical.partition_point(|&(tab, _)| tab < index);
+        i.checked_sub(1).map_or(px(0.), |j| logical[j].1)
+    };
     let runs = layout
         .runs
         .iter()
@@ -98,7 +169,7 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
                 .iter()
                 .map(|glyph| ShapedGlyph {
                     position: gpui::point(
-                        glyph.position.x + shift_after(glyph.index),
+                        glyph.position.x + shift_before(glyph.index),
                         glyph.position.y,
                     ),
                     ..glyph.clone()
@@ -108,6 +179,21 @@ fn expanded_layout(layout: &LineLayout, text: &str, stop: Pixels) -> Option<Line
         .collect();
 
     Some(LineLayout {
+        bidi_clusters: layout.bidi_clusters.as_deref().map(|clusters| {
+            clusters
+                .iter()
+                .map(|c| {
+                    let p = placement(c.bytes.start).expect("every shaped cluster has a placement");
+                    let shift = p.before;
+                    let extra = p.extra;
+                    gpui::WrappedGlyphCluster {
+                        x: c.x + shift,
+                        width: c.width + extra,
+                        ..c.clone()
+                    }
+                })
+                .collect()
+        }),
         font_size: layout.font_size,
         width: layout.width + shift,
         ascent: layout.ascent,
@@ -140,6 +226,7 @@ mod tests {
             })
             .collect();
         LineLayout {
+            bidi_clusters: None,
             font_size: px(10.),
             width: px(x),
             ascent: px(8.),
@@ -188,6 +275,32 @@ mod tests {
     }
 
     #[test]
+    fn a_tab_a_hair_short_of_a_stop_takes_a_whole_stop() {
+        // Six advances of 6.6 summed in `f32` end just off 39.6, the third stop of 13.2.
+        for (advance, stop) in [(6.6, 13.2), (7.2, 14.4), (7.8, 15.6), (8.4, 16.8)] {
+            for columns in [2, 6, 12, 22, 44, 88, 200] {
+                let text = format!("{}\tx", "a".repeat(columns));
+                let shaped = layout(&text, advance, 0.);
+                let expanded = expanded_layout(&shaped, &text, px(stop)).unwrap();
+                let after_tab = xs(&expanded)[columns + 1];
+                let expected = advance * columns as f32 + stop;
+                assert!(
+                    (after_tab - expected).abs() < 0.05,
+                    "advance {advance}, {columns} columns: {after_tab} is not {expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_tab_one_column_before_a_stop_fills_only_that_column() {
+        let text = format!("{}\tx", "a".repeat(199));
+        let expanded = expanded_layout(&layout(&text, 6.6, 0.), &text, px(13.2)).unwrap();
+        let after_tab = xs(&expanded)[200];
+        assert!((after_tab - 6.6 * 200.).abs() < 0.05, "{after_tab}");
+    }
+
+    #[test]
     fn fractional_stops_keep_consecutive_tabs_advancing() {
         let text = format!("{}x", "\t".repeat(256));
         for stop in [14.4, 16.8, 28.8, 33.6] {
@@ -228,16 +341,15 @@ mod tests {
     fn rtl_glyphs_move_with_expanded_tab_stops() {
         let text = "\tאב";
         let mut shaped = layout(text, 1., 1.);
-        // Keep the logical byte order while laying the two RTL glyphs out
-        // in visual order from right to left.
+        // Preserve logical byte order while placing the RTL glyphs right to left.
         shaped.runs[0].glyphs[1].position.x = px(2.);
         shaped.runs[0].glyphs[2].position.x = px(1.);
 
         let expanded = expanded_layout(&shaped, text, px(4.)).unwrap();
-
         assert_eq!(xs(&expanded), vec![0., 4., 3.]);
     }
 
+    #[test]
     fn tab_stops_cross_shaped_runs_and_multibyte_characters() {
         let text = "é\t中\t\tz\t";
         let mut shaped = layout(text, 10., 28.);
@@ -270,7 +382,13 @@ mod tests {
 
         assert_eq!(expanded.width, expected_width);
         assert_eq!(expanded_width(&shaped, &text, px(40.)), expected_width);
-        for (ix, glyphs) in expanded.runs[0].glyphs.chunks_exact(2).enumerate() {
+        for (ix, glyphs) in expanded.runs[0]
+            .glyphs
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .enumerate()
+        {
             let tab_start = if ix == 0 { 0. } else { ix as f32 * 40. + 10. };
             assert_eq!(glyphs[0].position.x, px(tab_start));
             assert_eq!(glyphs[1].position.x, px((ix + 1) as f32 * 40.));

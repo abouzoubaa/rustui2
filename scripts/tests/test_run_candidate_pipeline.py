@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import resource
+import selectors
 import shutil
 import tempfile
 import threading
@@ -1067,11 +1068,32 @@ class CandidatePipelineTests(unittest.TestCase):
             evidence = root / "evidence"
             evidence.mkdir()
             events: list[dict[str, object]] = []
-            with patch.object(pipeline, "STEP_TIMEOUT_SECONDS", 0.1):
+            command = [
+                sys.executable, "-c",
+                "import signal; print('partial output', flush=True); signal.pause()",
+            ]
+            popen = pipeline.subprocess.Popen
+
+            def start_ready_fixture(*args, **kwargs):
+                process = popen(*args, **kwargs)
+                # Wait for startup without consuming the output run_step must preserve.
+                try:
+                    with selectors.DefaultSelector() as ready:
+                        ready.register(process.stdout, selectors.EVENT_READ)
+                        if not ready.select(timeout=10):
+                            self.fail("validator fixture did not produce output within 10 seconds")
+                except BaseException:
+                    process.kill()
+                    process.communicate()
+                    raise
+                return process
+
+            with (
+                patch.object(pipeline.subprocess, "Popen", side_effect=start_ready_fixture),
+                patch.object(pipeline, "STEP_TIMEOUT_SECONDS", 0.1),
+            ):
                 passed = pipeline.run_step(
-                    "P3H-baseline",
-                    [sys.executable, "-c", "import sys,time; print('partial output', flush=True); time.sleep(5)"],
-                    root, evidence, "a" * 64, events
+                    "P3H-baseline", command, root, evidence, "a" * 64, events
                 )
 
             self.assertFalse(passed)

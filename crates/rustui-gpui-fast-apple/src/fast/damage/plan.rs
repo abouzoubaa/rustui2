@@ -265,12 +265,12 @@ impl Key {
             .u(t.bounds.size.height.0 as u64)
     }
 
-    /// A background: its colour, or for a gradient (rare) its description.
+    /// Keep the common solid case small and use the tile renderer’s full key for other paints.
     fn background(mut self, background: &Background) -> Key {
         match background.as_solid() {
             Some(color) => self.u(0).color(&color),
             None => {
-                format!("{background:?}").hash(&mut self.0);
+                gpui::hash_damage_background(background, &mut self.0);
                 self
             }
         }
@@ -370,7 +370,8 @@ pub(crate) fn signatures(
 }
 
 pub(crate) fn can_plan(scene: &Scene) -> bool {
-    if !scene.surfaces.is_empty() {
+    if !scene.surfaces.is_empty() || !scene.native_views.is_empty() || scene.has_animated_sprites()
+    {
         return false;
     }
     scene.layers.frames.iter().all(|frame| {
@@ -469,11 +470,11 @@ pub(crate) fn signatures_cached(
             .f(s.blur_radius.0)
             .corners(&s.corner_radii)
             .color(&s.color)
-            .f(s.element_bounds.origin.x.0 - s.bounds.origin.x.0)
-            .f(s.element_bounds.origin.y.0 - s.bounds.origin.y.0)
-            .size(&s.element_bounds)
-            .corners(&s.element_corner_radii)
-            .u(s.inset as u64)
+            .f(s.shape_bounds.origin.x.0 - s.bounds.origin.x.0)
+            .f(s.shape_bounds.origin.y.0 - s.bounds.origin.y.0)
+            .size(&s.shape_bounds)
+            .corners(&s.shape_corner_radii)
+            .u((s.inset == true.into()) as u64)
             .done();
         let grow = 3.0 * s.blur_radius.0.max(0.0) + 1.0;
         cache.push(
@@ -640,8 +641,11 @@ pub(crate) fn signatures_cached(
     }
     partitions[5] = out.len();
     for (index, p) in scene.paths.iter().enumerate() {
+        let (order, pixels) = gpui::painted_path_key(p);
+        let bounds = p.painted_bounds();
+        let mask = p.content_mask();
         if declared && let Some(region) = scene.fast_damage_region(6, index) {
-            let footprint = Area::of(&p.bounds).and(&Area::of(&p.content_mask.bounds));
+            let footprint = Area::of(&bounds).and(&Area::of(&mask.bounds));
             let bounds = Area::of(&region.bounds);
             // Overhanging glyphs and unbounded paths retain their ordinary signatures.
             if footprint.within(&bounds.grown(1.0)) {
@@ -651,33 +655,21 @@ pub(crate) fn signatures_cached(
                     region.revision,
                     region.anchor,
                     6,
-                    p.order,
+                    order,
                     bounds,
-                    Area::of(&p.content_mask.bounds),
+                    Area::of(&mask.bounds),
                     false,
                 );
                 continue;
             }
         }
         let source = scene.fast_damage_view_source(6, index);
-        if let Some(signature) = cache.replay(source, p.order, false) {
+        if let Some(signature) = cache.replay(source, order, false) {
             out.push(signature);
             continue;
         }
-        // A path is its vertices where they are: one that moved is new.
-        let mut key = Key::new(7).background(&p.color);
-        for v in &p.vertices {
-            key = key
-                .f(v.xy_position.x.0)
-                .f(v.xy_position.y.0)
-                .f(v.st_position.x)
-                .f(v.st_position.y);
-        }
-        cache.push(
-            source,
-            sig(key.done(), p.order, &p.bounds, &p.content_mask, 1.0),
-            &mut out,
-        );
+        let key = Key::new(7).u(pixels).done();
+        cache.push(source, sig(key, order, &bounds, mask, 1.), &mut out);
     }
     partitions[6] = out.len();
     if scroll {
@@ -852,7 +844,7 @@ impl Policy {
 /// How to make the frame of `new` from the frame of `old` in a window of
 /// `view`, or `None` to draw it whole.
 #[cfg(any(test, feature = "test-support"))]
-fn plan(old: &[Sig], new: &[Sig], view: Area) -> Option<Plan> {
+pub(super) fn plan(old: &[Sig], new: &[Sig], view: Area) -> Option<Plan> {
     plan_traced(old, new, view, None, &mut Policy::default())
 }
 
@@ -1538,7 +1530,27 @@ mod tests {
         assert!(against(shadow).is_none());
     }
 
+    fn native_view_holes_require_full_redraw() {
+        let bounds = gpui::Bounds {
+            origin: gpui::point(gpui::ScaledPixels(3.), gpui::ScaledPixels(4.)),
+            size: gpui::size(gpui::ScaledPixels(20.), gpui::ScaledPixels(20.)),
+        };
+        let mut scene = gpui::Scene::default();
+        scene.insert_primitive(gpui::PaintNativeView {
+            order: 0,
+            id: gpui::NativeViewId::for_test(11),
+            hitbox_id: gpui::HitboxId::placeholder(),
+            bounds,
+            content_mask: gpui::ContentMask { bounds },
+            background: Default::default(),
+        });
+        scene.finish();
+        assert!(!scene.native_views.is_empty());
+        assert!(super::signatures(&scene, &Default::default(), &|_| false).is_none());
+    }
+
     pub(super) fn run() {
+        native_view_holes_require_full_redraw();
         hover_checks_aa_and_shadow_reach_before_accepting_order_inversions();
         hover_highlight_reproduces_an_order_group_inversion();
         oversized_box_returns_before_building_a_plan();
@@ -1563,11 +1575,15 @@ mod tests {
 #[cfg(any(test, feature = "test-support"))]
 impl crate::metal_renderer::MetalRenderer {
     /// Runs the pinned planner tests and current Scene compatibility checks.
-    pub fn test_damage_planner() {
+    pub fn test_base_damage_planner() {
         tests::run();
-        fixed::test_fixed();
         super::inputs::test_upload_observers();
         super::inputs::test_atlas_hooks().expect("Metal atlas upload/remove hooks");
+    }
+
+    pub fn test_damage_planner() {
+        Self::test_base_damage_planner();
+        fixed::test_fixed();
     }
 }
 

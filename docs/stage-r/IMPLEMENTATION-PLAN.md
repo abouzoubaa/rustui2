@@ -1,6 +1,8 @@
 # RustUI Stage R — Implementation Plan and Roadmap
 
-Owner: Adil Bouzoubaa · Version: 3 Dec 2026 (architecture approved) · Source of truth: the Claude Docs plan; this file is a copy for the repository.
+Owner: Adil Bouzoubaa · Architecture approved 3 Dec 2026. The current migration decisions, gates and verification status are maintained in this repository.
+
+**Companion document:** [docs/stage-r/ADDONS.md](ADDONS.md) ("Stage R addons", Parts 0–8) holds the reasoning, evidence and technical detail behind every ticket here, plus a GPU [glossary](ADDONS.md#glossary) (51 terms). This plan says what to do and when; the addons say why and how. Before starting a ticket, read the addons section named in its row or in the traceability index. New research goes into the addons first; this plan only gets the resulting ticket change. The companion is a historical reference. Later owner decisions and the current ledger, known failures and gates in this repository take precedence.
 
 ## Summary
 
@@ -12,7 +14,7 @@ Three decisions shape the order:
 - **R before B, G2-8d after B** (Part 7.2). Features that need deep GPUI access wait until GPUI is ordinary RustUI source.
 - **Measure before changing.** Measurement-only work (GPU baseline, count-based benches, main-lag baselines, typing and kernel profiles) runs first, on the v0.6.0 code, so every later gate has a baseline. Only one Codex session measures on the Mac at a time.
 
-How to read it: phases run top to bottom; ticket IDs from the sources are kept (R1-1, GX-4, E3, T0); items that had no ID get a phase-prefixed ID here (for example P5A-03). The index shows where every source item lands.
+How to read it: phases run top to bottom; "(addons X)" points to the section of ADDONS.md with the details; ticket IDs from the sources are kept (R1-1, GX-4, E3, T0); items that had no ID get a phase-prefixed ID here (for example P5A-03). The index shows where every source item lands.
 
 ## Ground rules for every ticket
 
@@ -56,7 +58,7 @@ All 411 upstream commits since RustUI's pins (146 in GPUI Fast 0.1.15–0.1.20, 
 | Layout | Layout nodes and measured text kept between frames | R2 more likely deferred; Slint idea likely solved |
 | Telemetry and benches | Input-latency histograms, frame telemetry, instruction-count bench harness | P1M-02, P1M-03 and the R1 HUD reuse them |
 | Accessibility | AccessKit built in; visible-only clicks; LiveRegion; many disabled, focus and naming fixes | R5 re-scoped to audit and gaps; many RustUI patches likely solved upstream |
-| Dates | Kit calendar and Fast scheduler moved to jiff | Calendar becomes batch R-LATEST-6a; jiff is an owner decision |
+| Dates | Kit calendar and Fast scheduler moved to jiff | R-LATEST-6a retains public chrono dates and uses jiff internally |
 | gpui-pre | Kit 0.12 lets GPUI Fast builds skip upstream GPUI | Zed-engine crates leave every supported graph before R-LATEST-V (macOS in R-LATEST-0, others in R-LATEST-7) |
 
 Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame scheduling (G5 patches vs CADisplayLink), the editor (fold caches, Enter cheap-first and visible-row reuse vs Kit's soft wrap, display-map versions and parse budgets), the calendar, right-to-left (Kit's global direction), and accessibility semantics. Note: the renderer redesign is tagged 0.1.18 and shipped with 0.1.19.
@@ -64,6 +66,8 @@ Ledger hotspots, where RustUI's own changes meet upstream rewrites: frame schedu
 ## Phase details
 
 Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that closes the phase. Tickets marked (owner) stop for an owner decision before merging.
+
+Until MVP, add one line per new GPUI Fast or Kit release beyond 0.1.20 or 0.12.0 to [UPSTREAM-WATCH.md](UPSTREAM-WATCH.md), with its version, date and summary. Porting starts after MVP.
 
 ### Phase 0 — Repos and upstream data (done)
 
@@ -75,9 +79,11 @@ Each phase lists its tickets in run order, each ≤ 2 hours, with the gate that 
 
 ### Phase 1M — Baselines on v0.6.0 (measurement only, runs alongside Phase 1)
 
+Complete the six Phase 1M measurements in two tickets before R-LATEST-V, only when the Mac is free. Group P1M-01 through P1M-03 in the first ticket and P1M-04 through P1M-06 in the second.
+
 These give every later gate a v0.6.0 number. They change no GPUI code on main, so the patch-only rule is respected.
 
-1. **P1M-01 GX-0 external baseline.** GPU ms p50/p95 (Instruments Metal System Trace), GPU power (powermetrics gpu\_power) and memory traffic per scene: typing, hover, drag, scroll, log, idle, caret blink, spinner, streaming table; fullscreen and windowed; display size and scale recorded. Output: docs/perf/GX-0-gpu-baseline.md.
+1. **P1M-01 GX-0 external baseline** (addons 5.12, Part 8 ranked row 1). GPU ms p50/p95 (Instruments Metal System Trace), GPU power (powermetrics gpu\_power) and memory traffic per scene: typing, hover, drag, scroll, log, idle, caret blink, spinner, streaming table; fullscreen and windowed; display size and scale recorded. Output: docs/perf/GX-0-gpu-baseline.md.
 2. **P1M-02 Count-based benches** (xgpui idea 4): reuse upstream's bench harness (instructions per frame, gpui-bench-compare) and add heap allocations and context switches per scene, as the first filter before five pairs.
 3. **P1M-03 T0 baselines:** main-lag meter (exists since G5-L5) and input delay (event timestamp → handler start) for typing, hover, drag, scroll, resize; slow-frame counts; reads GPUI Fast's own input-latency histograms and frame telemetry (profiler) instead of new tooling.
 4. **P1M-04 E1 typing profile** with samply (release, line tables): ≥ 80% of CPU in named functions, top 10 written, read with the Part 3 E1 table.
@@ -91,19 +97,33 @@ These give every later gate a v0.6.0 number. They change no GPUI code on main, s
 
    - **LEDGER-1** (done, PR #5): dependency audit, approved patches and changed files.
    - **LEDGER-2a**: Fast macro decision, reproducible public API snapshots, re-export uses and consumer cases.
-   - **LEDGER-2b**: groups iii and iv, component audit A–D and U-4…U-n family count.
-   - **LEDGER-3**: remaining tests, including the external consumer test crate and v0.6.0 baseline verification.
+   - **LEDGER-2b**: inventory group iii in R-LATEST-1. Inventory group iv in the batch that touches each wrapper file. Assign the component audit A–D and U-4…U-n family count to R-UNIFY U-0.
+   - **LEDGER-3**: each R-LATEST batch adds its tests and records their passing v0.6.0 baseline before porting. R-LATEST-V adds the consumer test crate and runs the release pipeline’s existing fresh external-consumer check.
+
+   Begin the pristine foundation after LEDGER-2a. Outstanding LEDGER-2b/3 work belongs in the migration PRs before the relevant areas can pass acceptance. A foundation checkpoint may contain verified imports and manifest wiring before compatibility work makes the workspace build. [Checkpoint details](latest/FOUNDATION.md).
 
 3. **R-LATEST-0/1 Foundation + Build** on branch r-latest-foundation: per package, a pristine import commit with the latest vendor-crates commit as second parent, then a manifest-only commit; re-vendor unmodified packages; patch replay disabled for migrated packages; minimum changes to build; known-failure list. Acceptance includes every "GPUI Fast only, on every platform" check below and an unchanged public API snapshot (any difference needs owner approval). In the manifest-only commit, Base and Component switch `gpui_macros` to `gpui-fast-macros =0.1.20` and keep the inspector feature mapping. Build both with inspector enabled and in debug mode, and test a reflected StyledExt method through the inspector reflection API (L-0178).
-4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area.
-5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median.
-6. **R-LATEST-4 Editor and text.** borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
-7. **R-LATEST-5 Accessibility, input, IME.** RustUI's accessibility patches (disabled states, focus, naming; many now fixed upstream) vs upstream accessibility focus, dead-key input, keyboard navigation and accessibility memory fixes; Arabic and Japanese IME checked.
-8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and jiff needs the owner. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes; screen-oracle diffs approved by the owner.
-9. **R-LATEST-7 Platform builds.** Linux (X11 now optional: kept behind its feature), Windows (partial redraw for software rendering, first frame after idle), wgpu; every remaining Zed-engine crate (rustui-gpui, -web, -wgpu) replaced by its GPUI Fast equivalent in these graphs, including the wasm32 build graph; web execution stays deferred.
-10. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. Then r-latest merges into main.
+4. **R-LATEST-2 Rendering + Stage G.** Upstream renderer redesign (tagged 0.1.18, released in 0.1.19: clipping, batching, depth-buffer overdraw cut with rounded-box splitting, Levien shadows, faster primitive sort, list layers on, scene reuse) judged against Stage G damage and scroll shift with GX-0 metrics; keep the winner per area. Separate the whole-renderer result per scene from isolated per-area comparisons. An upstream equivalent needs its own qualified comparison plus behavior and visual parity. See the [native evidence and outstanding comparisons](latest/RENDERING.md).
+5. **R-LATEST-3 Frame scheduling.** Upstream CADisplayLink (0.1.20, which replaced CAMetalDisplayLink after it scheduled drawables 3–5 frames ahead) vs RustUI's G5 patches (view display link, native scheduler, late drawable, immediate present) and display sync; the highest risk to the 14.4 ms result; CVDisplayLink fallback below macOS 14 kept; typing-to-screen target 14.4 ms median. All [six release-source cases](latest/KNOWN-FAILURES.md#mandatory-r-latest-3-release-source-acceptance) require equivalent live Fast 0.1.20 tests and the tagged controls.
 
-Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. Kit 0.11 chrono → jiff is decided by the owner inside this phase. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
+R-LATEST-2 rendering and R-LATEST-3 frame scheduling are implementation-complete. Their performance gates remain open. Run the deterministic Lab work budgets, warm headless bench and `scripts/check.sh --perf` on every porting ticket. Use the original v0.6.0 baseline for the headless comparison, with A/A first and five matched pairs, including typing. Reserve live GPU, energy and latency measurements for the quiet-Mac baseline tickets and R-LATEST-V, on a freshly restarted Mac on mains power with no other sessions or agents. Keep display qualification, A/A, five matched pairs, the 14.4 ms typing median and the ±3% thresholds. A performance ledger item stays open until its isolated comparison passes. [Measurement evidence](latest/RENDERING.md#r-latest-3-combined-measurement)
+
+6. **R-LATEST-4 Editor and text.** [Port and deterministic tests](latest/LEDGER.md#r-latest-4-editor-and-text). Exact typing and log budgets remain open. Include the plain CoreText Hebrew edge hit (L-0102), borrow-text (1.99 MB/key), Enter cheap-first (0.22 ms CPU), L9 scoped re-scan (−37% CPU), P-series; Kit's rewritten soft wrap, display-map versions, fold changes, injection parse budgets and Markdown layout reuse (0.11/0.12), which collide with RustUI's fold caches, Enter cheap-first and visible-row reuse, measured on typing and log scenes; upstream font-fallback and truncated-text fixes.
+7. **R-LATEST-5 Accessibility, input, IME.** Restore RustUI’s list and tree semantics, disabled states and window-owned Tab traversal. Adopt Kit’s first eligible dialog child while retaining focus trapping, text delivery and restoration. Arabic and Japanese preedit and UTF-16 caret geometry are covered by an editor fixture. Complete the native input-source and candidate-panel check before acceptance. See the [accessibility and IME ledger](latest/LEDGER.md#r-latest-5-accessibility-input-and-ime).
+8. **R-LATEST-6 Widgets, theme, RTL, visuals.** Reuse the shared root during idle and restore color-picker keyboard and hex editing. Round 2 retains fold endpoint rows and reduces copies during Fast scene batching. The Metal typing oracle matched text and caret state in both typing modes. The pixels differ from v0.6.0, so both exact typing gates (L-0202) and owner visual review remain open. Warm typing was neutral in round 2. The focused follow-up profiles [foreground shaping and scroll/log replay](latest/LEDGER.md#focused-foreground-and-renderer-profiles). Warm Total remains neutral and Immediate is inconclusive. The paired comparisons and P3b ceilings still gate acceptance. See the [native checks](latest/LEDGER.md#r-latest-6-widgets-theme-rtl-and-root). Select, slider, tree, menus, dialogs, popups; RustUI's RTL patches adapted to Kit 0.10's global layout direction. Calendar and date picker form their own batch, R-LATEST-6a: Kit moved them to jiff and added keyboard day selection, colliding with 6 RustUI patches (date limits, keyboard, RTL, French/Arabic, localization), and the owner requires RustUI to keep chrono at its public boundary. The picker keeps Kit’s calendar grid and uses checked chrono navigation outside jiff’s range. Both chrono extrema and all four jiff-boundary transitions have test-window coverage. The [ordinary and extended calendar timing regressions](latest/KNOWN-FAILURES.md#calendar-timing-blockers-for-r-latest-v) block R-LATEST-V. Also upstream RTL (Kit 0.10), grapheme cursor, popup positioning, menu deadlock and hover fixes. The owner must approve screen-oracle differences.
+9. **R-LATEST-7 Platform builds.** Linux uses Wayland by default and keeps X11 optional. The hosted Linux and Windows workspace suites and automated Fast controls pass. The interactive Windows redraw and first-paint checks remain pending. Retired Zed-engine folders are archived, and the locked platform graphs use only GPUI Fast, including the deferred wasm32 graph. [Platform verification](latest/KNOWN-FAILURES.md#r-latest-7-native-platforms)
+10. **R-PERF-1 Headless regressions.** Resolve [all PR #9 performance blockers](latest/KNOWN-FAILURES.md#r-perf-1-blockers-for-r-latest-v) before R-LATEST-V. Kit reveals two source rows and three gutter labels one frame earlier on middle Enter. Preserve the first painted caret revision and measure shaping and drawing separately from the parser. Log append has its own work and pixel controls. Prove all open rows with the original P3b ceilings, A/A and five alternating pairs. The owner’s foundation merge exception for PR #9 leaves these gates active. R-PERF-1c found the shipping rounded split faster on the GPU for the first painted typing frame. Both unsplit quads and the cached Metal interior remain opt-in diagnostics. Any default change requires qualified CPU, GPU and energy evidence with pixel and damage parity. Energy per operation remains pending. R-PERF-1d traced the earlier caret reveal to source rows and gutter labels and removed an unused tab-stop shape from each tab-free edit. Its matched timing gate and L-0202 visual decision are tracked in the [editor first-paint ledger](latest/LEDGER.md#r-perf-1d-editor-first-paint). [Rounded-quad measurements and startup pixels](latest/LEDGER.md#r-perf-1c-rounded-quad-split) R-PERF-1e reduced row lookup allocations and gutter probe work. Middle Enter Immediate still measured 0.8715 ms/key against the 0.831 target in five qualified pairs. The original typing-work, middle Enter, block-close, string-close and log gates still apply. [Source-row and gutter results](latest/editor-1e/MEASUREMENTS.md)
+11. **R-PERF-2 Calendar navigation.** Investigate the measured ordinary (+47% CPU) and extended-year (+52% CPU) regressions against v0.6.0, starting with layout and prepaint. Preserve the public chrono range. Both workloads must qualify A/A and clear the original paired performance gate before R-LATEST-V. [Original calendar timing](latest/LEDGER.md#r-latest-6a-calendar-timing) · [R-PERF-2 paired results](latest/calendar-perf/MEASUREMENTS.md#reusing-immutable-day-identities)
+12. **R-PERF-1f Middle Enter editor redesign.** Keep the earlier caret reveal on middle Enter. For the two cold visible source rows, measure native attribute and setup costs, reuse shaped text only on an exact match, and bound cache retention. Test invalidation when the font-registration epoch changes. Verify that first-paint work does not move to a later frame. R-PERF-3 tests log append independently of the editor. The five-pair NEUTRAL-OR-BETTER rule applies separately to each row. Both final calendar rows meet it on the original inputs. Require an independent comparison on common calendar navigation keys. Retain all 14 absolute ceilings, all open relative rows and the text-plus-caret presentation gate before merging into main. [Calendar acceptance](latest/calendar-perf/MEASUREMENTS.md#r-perf-1f-acceptance-of-the-existing-calendar-pairs) The two native input changes preserve the compared pixels. The independent equal-action calendar comparisons earned GAIN. [Measured editor gates](latest/editor-1f/MEASUREMENTS.md#final-editor-gates)
+13. **R-TOOLS-1 Workflow acceleration.** Use the content-keyed work-budget fixture and verified frozen references for local iteration. Keep the original Cargo acceptance gates. [Commands and cache inputs](latest/LEDGER.md#r-tools-1-workflow-acceleration)
+14. **R-PERF-3 Log append.** PR #15’s product source met the paired log timing, both original log ceilings and the 141-frame Metal redraw requirement. Keep the outstanding absolute and relative timing, GPU/energy and presented text-plus-caret gates before R-LATEST-V. The remaining WAL milestones have separate follow-up tickets. [Measurements](latest/log-perf/MEASUREMENTS.md)
+15. **R-TOOLS-2 Build acceleration.** Compare cold, warm and edited native build loops from one source snapshot. Keep the pinned compiler and original Cargo acceptance and scoring paths. [WAL build-loop ledger](latest/LEDGER.md#r-tools-2-build-acceleration)
+16. **R-TOOLS-3 Verification tooling.** Cover the CI register, measurement locks, PNG evidence, cache canonicalization, zero-selected-test guard and historic-check equivalence. [Workflow and historical coverage audit](latest/LEDGER.md#r-tools-3-verification-tooling).
+17. **R-TOOLS-4 Remaining workflow trials.** Verify the isolated build inputs, compare applicable build tools on the five Lab tests, and hand off the coverage proposal and reuse measurements. [Results and open decisions](latest/LEDGER.md#r-tools-4-native-workflow-handoff).
+18. **R-TOOLS-5 Historical CI coverage.** Audit the exact tagged assertions, exercise live owned tests with the pinned compiler, and retain the historical selectors and cost evidence. The job boundary awaits owner approval. [Coverage and proposed split](latest/R-TOOLS-5-CI-COVERAGE.md)
+19. **R-LATEST-V Final validation** (owner): full functional, visual, platform and performance parity vs v0.6.0; empty known-failure list; zero unverified ledger items; AGENTS.md switch retires the patch-only rule on main; no Zed-engine crate in the macOS, Linux, Windows or wasm32 dependency graph. After main CI succeeds and the owner approves the validated migration, r-latest merges into main. Match each input ID to the first presented drawable containing both the expected text revision and caret revision using the existing G5 `addPresentedHandler` callback and the drawable’s `presentedTime`. Measure typing, middle Enter, block close, string close and caret-only navigation. Report p50, p95 and counts of dropped and unmatched events. Qualify A/A and run five matched pairs against v0.6.0. Retain the 14.4 ms typing median and all CPU, GPU and energy parity gates. [Presentation hook](../../crates/rustui-gpui-fast-apple/src/fast/present_order.rs#L90-L125)
+
+Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain, NEUTRAL or GAIN on every scene. The owner chose the Kit minimum-relative slider step (L-0046) and a private chrono ↔ jiff boundary (L-0191). A binding containing an extreme chrono year keeps its value. The native workspace builds. The extreme-year keyboard regressions pass. The remaining [known failures](latest/KNOWN-FAILURES.md) still block final validation. “Public API snapshot unchanged” means `scripts/public-api-snapshot.sh --gate` exits 0. Every migration PR also attaches `--report` output and explains each Fast and Kit difference with a ledger item or owner decision. No check is removed. If a migration check becomes obsolete, replace it with an equivalent test in the same PR and show both checks.
 
 ### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
@@ -129,7 +149,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 5. Order: R-LATEST-V → R-UNIFY → R-DOC.
 6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
 
-**Component categories** (assigned per component in R-LATEST-LEDGER-2b):
+**Component categories** (assigned per component in R-UNIFY U-0):
 
 - **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
 - **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
@@ -138,7 +158,7 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Tickets:**
 
-- **U-0** — confirm the public API snapshot from LEDGER-2a still matches main; no code change.
+- **U-0** — complete the component audit and count the U-4…U-n families. Confirm the public API snapshot from LEDGER-2a still matches main; no code change.
 - **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
 - **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
 - **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
@@ -147,18 +167,11 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
 
-### Phase 2 — Upstream pipeline (needed before the first post-migration upstream release)
-
-1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
-2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
-3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
-4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
-5. **P2-05 Second-agent spec check** against the diff.
-6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
-7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
-8. **P2-08 MVP definition** written now (see Phase 10).
+[Native RustUI Calendar layout](#r-unify-native-calendar-layout) · [Native RustUI Date Picker popup alignment](#r-unify-native-date-picker-popup-alignment) · [Native RustUI Select direction propagation](#r-unify-native-select-direction-propagation)
 
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
+
+(addons 7.3)
 
 1. **R-DOC:** one rope model with versioned read-only snapshots shared by editor, owner binding and syntax worker; edit transactions as deltas; full string only on explicit request; revision checks replace equality; covers external changes, undo/redo, IME, Unicode, selection, read-only, observers; replaces Kit InputState::value() materialization and the binding macro's clones. Gate: zero whole-document copies per ordinary key; allocation bytes per key scale with the edit.
 2. **R-SYNTAX:** revision-coalesced background parsing, persistent parse scratch, delimiter-edit strategy from the P4-3 matrix, shared tree access between highlighter and input, no stale colouring. Gate: ordinary edits and delimiter edits measured separately.
@@ -168,7 +181,7 @@ All three are measured with Immediate and Total CPU per key, identical edit sequ
 
 ### Phase 4 — Features R1 → R6 (fixed order; R1 first because it verifies R2–R6)
 
-**R-SPECS (docs):** write docs/stage-r/R1…R6 spec files with the nine required sections (Goal; Why it matters; Code findings with file paths or NOT FOUND; Design; Cost rules; Tickets; Measurements; Owner checks; Out of scope), against the migrated code. Code findings use Zed's existing AccessKit, frame-time overlay, hang detector and hot reload as reference specs (xgpui idea 7) and check whether GPUI Fast already has them.
+**R-SPECS (docs):** (addons Part 1 §3, 7.5) write docs/stage-r/R1…R6 spec files with the nine required sections (Goal; Why it matters; Code findings with file paths or NOT FOUND; Design; Cost rules; Tickets; Measurements; Owner checks; Out of scope), against the migrated code. Code findings use Zed's existing AccessKit, frame-time overlay, hang detector and hot reload as reference specs (xgpui idea 7) and check whether GPUI Fast already has them.
 
 **R1 Debug overlay** (cargo feature debug-overlay, compiled out of release; one branch per frame when compiled in but off; toggle Cmd+Shift+D or a documented free shortcut). First version = flashing, HUD and redraw reasons (Part 7.5).
 
@@ -251,7 +264,7 @@ Gate for Phase 4: every R ticket passed its paired checks; the owner approved ov
 | E10 | Hash audit of hot maps flagged by E1; FxHash for small integer keys | GAIN or reverted |
 | P5-04 | Memory budgets on RustUI-owned caches + process memory watchdog for long Chorus sessions | Caps enforced in a test |
 | P5-05 | Layer tax: timing markers around RustUI build, Kit render, GPUI layout / prepaint / paint, plus allocations per frame (feeds R2-0) | Table per scene |
-| P5-06 | Savings-off audit: measure each case where GPUI Fast drops retention or scroll tiles (drag, refresh/resize/focus, non-opaque scroll content, focused input or popovers in scrolled content, nested layers, fast scrollbar drag, jump to item, lists (layers are on upstream: measure only), paths over tiles, content changing every frame) | Ranked list with costs; feeds Phase 7 |
+| P5-06 | (addons Part 8 "When GPUI Fast's savings switch off") Savings-off audit: measure each case where GPUI Fast drops retention or scroll tiles (drag, refresh/resize/focus, non-opaque scroll content, focused input or popovers in scrolled content, nested layers, fast scrollbar drag, jump to item, lists (layers are on upstream: measure only), paths over tiles, content changing every frame) | Ranked list with costs; feeds Phase 7 |
 | P5-07 | Optional Kit components behind cargo features | Binary size and build time vs P1M-06 |
 
 Also in Phase 5: **P5-08** compressed formats (ASTC/BC7) for static icons and a one-time downscale or mipmaps for images drawn smaller than their size; done when memory bytes are NEUTRAL or GAIN with identical screenshots.
@@ -261,7 +274,7 @@ Also in Phase 5: **P5-08** compressed formats (ASTC/BC7) for static icons and a 
 1. **GX-4** Widen the existing opaque pass (0.1.18 already draws solid quads front to back into a memoryless Depth32Float buffer and splits rounded and bordered boxes into an opaque middle plus four strips): fully opaque borders, images without alpha on the opaque path, depth for every draw, opaque draws sorted by pipeline and texture; a switch to turn depth off for A/B (Skia fAvoidDepth). Gate: GAIN or NEUTRAL, identical screenshots.
 2. **GX-5** Shadow interior skip (ring) and 9-slice cached shadows, measured against upstream's Levien shadow approximation (already −30% shadow GPU time); the rounded-rect interior split is already upstream. Gate: GAIN on hover/scroll; owner visual approval.
 3. **B-01 Theme engine** on the R4 loading path (dev reload, compile-time release), macOS 27 tokens, native widget engine; side-by-side screenshots light and dark.
-4. **B-02 System glass:** NSGlassEffectView (macOS 26+) under transparent chrome regions only, NSVisualEffectView fallback, following the rio-window pattern; content areas stay opaque so direct-to-display is kept.
+4. **B-02 System glass** (addons Part 8 "Explained further: Native Liquid Glass"): NSGlassEffectView (macOS 26+) under transparent chrome regions only, NSVisualEffectView fallback, following the rio-window pattern (GPUI's CAMetalLayer marked non-opaque inside the glass view; fallback when the class is missing); content areas stay opaque so direct-to-display is kept. Limits: the system view exposes only a corner radius, a tint colour and two styles, so the macOS 27 look cannot be tuned beyond them; no glass in fullscreen, where Direct mode is used.
 5. **B-03 Light/dark signal** from robius-theme behind an optional adapter, callbacks forwarded to the UI thread.
 6. **B-04 Visual states** (normal, hover, pressed, disabled…) with defined transitions on GPUI springs, respecting Kit 0.10 reduced motion.
 7. **B-05 Fidelity re-certification** against AppKit after renderer and text changes.
@@ -272,12 +285,12 @@ Gate: owner visual approval for every component, NEUTRAL or GAIN on every scene.
 
 | Ticket | Scope | Done when |
 | --- | --- | --- |
-| G2-8d-0 | Spec: a command identity on every scene primitive that survives view reuse, plus a revision when it changes (xgpui idea 1); input for early damage, R2 PaintOnly and GX-3 | Spec merged |
+| G2-8d-0 | (addons 6.3 items 1–2) Spec: a command identity on every scene primitive that survives view reuse, plus a revision when it changes (xgpui idea 1); input for early damage, R2 PaintOnly and GX-3 | Spec merged |
 | G2-8d | Early damage built on that identity | Five pairs GAIN on typing/hover energy; pixel-identical output |
 | P7-01 | Cached layer pixels for drag and animation layers (xgpui idea 2), only for surfaces measured as costly (Makepad cache\_bg rule) | GAIN on the measured surface |
-| GX-2 | Audit which partial-redraw strategy is in use (A persistent texture + copy, B load + scissor, C buffer age) with memory bytes per typing frame | Written finding |
+| GX-2 | (addons 5.3d) Audit which partial-redraw strategy is in use (A persistent texture + copy, B load + scissor, C buffer age) with memory bytes per typing frame | Written finding |
 | GX-3 | Buffer-age partial redraw (C), or Part 8's back buffer (A + B) if C is not possible; fullscreen stays Direct | Energy GAIN on typing/caret/idle; pixel-identical |
-| P7-02 | Compositor tiles: GPUI Fast's 512 px scroll tiles become IOSurface-backed CALayers, so a pure scroll moves layers; windowed only | Scroll energy GAIN |
+| P7-02 | (addons Part 8 "New techniques", row 1) Compositor tiles: GPUI Fast's 512 px scroll tiles become IOSurface-backed CALayers, so a pure scroll moves layers; windowed only | Scroll energy GAIN |
 | P7-03 | Fix the costly savings-off cases ranked by P5-06 (for example retention during drag, layers for lists, tiles over non-opaque content, paths in tiles, live resize), one ticket each | Each its own five pairs |
 | P7-04 | Specialized quad pipelines with Metal function constants; no discard in common shaders; no per-pixel divergent branches | GPU ms GAIN, identical screenshots |
 | GX-12 | Half precision in fragment shaders | Energy GAIN; text fidelity bench passes |
@@ -290,13 +303,13 @@ Gate: owner visual approval for every component, NEUTRAL or GAIN on every scene.
 ### Phase 8 — Text, editor and input depth
 
 1. **P8-01 Text fidelity bench:** 11–24 pt, three weights, light and dark, Latin, digits, Arabic; ink density, stroke width, image similarity per size; glyph creation µs; cold start on a 10,000-line file; frame times in a 13 → 20 pt zoom; atlas memory.
-2. **P8-02 Hybrid CoreText + SDF:** CoreText for certified small text; SDF/MSDF (sdfer crate, Makepad stem darkening and SDF math) for ≥ 20 pt, zoomed canvases, node graph, minimap; SDF while a size animates, CoreText when it stops (end-of-zoom CoreText burst on the task pool). The seven SDF fidelity fixes in order: baseline snap + quarter-pixel x; SF Pro optical size + tracking; size-dependent stem darkening (±2% ink); separate contrast for dark-on-light and light-on-dark; one-pixel edge ramp; real-size fields below 32 px/em; 2 × 2 sampling.
+2. **P8-02 Hybrid CoreText + SDF** (addons Part 3 §4c): CoreText for certified small text; SDF/MSDF (sdfer crate, Makepad stem darkening and SDF math) for ≥ 20 pt, zoomed canvases, node graph, minimap; SDF while a size animates, CoreText when it stops (end-of-zoom CoreText burst on the task pool). The seven SDF fidelity fixes in order: baseline snap + quarter-pixel x; SF Pro optical size + tracking; size-dependent stem darkening (±2% ink); separate contrast for dark-on-light and light-on-dark; one-pixel edge ramp; real-size fields below 32 px/em; 2 × 2 sampling.
 3. **P8-03 Editor ASCII monospace path:** layout from cached advances, other lines to CoreText, verified against CoreText on a corpus.
 4. **E7** Shaping fast paths: skip BiDi for pure-LTR runs, LRU shaping cache, byte-capped layout cache; fast-path hit rate reported.
 5. **E8** NEON UTF-8 → UTF-16 before CoreText line layout and a 16-byte ASCII scan (plain Rust first, then intrinsics with scalar fallback, property tests). **E9** asm! only if E8 won and asm beats the intrinsics with a scene GAIN. Rect maths with NEON only if the damage planner shows in profiles; image decode and resize through vImage; no AMX.
-6. **GX-11** rustui-tools gpu-sweep: every compute kernel at every allowed group size (wgpu default max 256), winners in gpu-tuning.toml embedded at build time, default 64 (8 × 8), chosen size shown in the R1 HUD.
-7. **GX-13** CPU SDF creation baseline for 1/10/100/1,000 glyphs; **GX-14** batched GPU SDF/MSDF from outlines, one dispatch per frame, written straight into the atlas, curves in threadgroup memory, f32 maths / 8-bit storage, CPU edge colouring on the task pool; **GX-15** group-size sweep (8 × 4 to 16 × 16) + per-tile curve culling. Gate: GAIN on cold start or zoom, max difference ≤ 1/255.
-8. **P8-04 Text from outlines for large and zooming text:** HarfBuzz 14 GPU text (Slug-based, Metal shaders) or GPUI Fast's own Slug path shader, also for big Arabic and CJK fonts; confirm the Slug public-domain status before shipping.
+6. **GX-11** (addons 5.8, 5.8a) rustui-tools gpu-sweep: every compute kernel at every allowed group size (wgpu default max 256), winners in gpu-tuning.toml embedded at build time, default 64 (8 × 8), chosen size shown in the R1 HUD.
+7. (addons 5.8b) **GX-13** CPU SDF creation baseline for 1/10/100/1,000 glyphs; **GX-14** batched GPU SDF/MSDF from outlines, one dispatch per frame, written straight into the atlas, curves in threadgroup memory, f32 maths / 8-bit storage, CPU edge colouring on the task pool; **GX-15** group-size sweep (8 × 4 to 16 × 16) + per-tile curve culling. Gate: GAIN on cold start or zoom, max difference ≤ 1/255.
+8. **P8-04 Text from outlines for large and zooming text** (addons Part 8 "Explained further: What Slug is"): HarfBuzz 14 GPU text (Slug-based, Metal shaders) or GPUI Fast's own Slug path shader, also for big Arabic and CJK fonts. Slug licence: the inventor dedicated the patent to the public domain, effective 17 March 2026 (Hackaday, Mar 2026); the owner confirms once (decision 14).
 9. **P8-05 RTL:** Parley (xgpui) compared with Kit 0.10 RTL using the fidelity bench's Arabic rows; CoreText kept for small certified text; Arabic and Japanese IME tested.
 10. **E6 Scroll anchors** (Robrix) in List, KeyedList and Table, checked with upstream visible-row repaint: 0 px movement after prepending 200 rows, CPU NEUTRAL or better.
 
@@ -318,9 +331,22 @@ Also in Phase 9: **P9-UP** exposes new upstream Kit features through RustUI's pu
 2. **Rename** (owner): abouzoubaa/rustui → rustui0 first, then rustui2 → rustui (GitHub's old-name redirect ends on purpose).
 3. **Release** (owner): version and tag; crates.io only if RustUI is published there (the workspace is publish = false today).
 
+### Phase 2 — Upstream pipeline (after MVP)
+
+(addons 7.4 and 6.3 item 3)
+
+1. **P2-01 release-sync tool** modelled on xgpui tools/release-sync: three-way review (old upstream, RustUI, new upstream); untouched files replaced automatically; edited files listed for porting; per-release accounting, API ledger, comparison JSON. Merges use the vendor-crates branches with -X subtree.
+2. **P2-02 Path map** (upstream file → RustUI path), regenerated whenever code moves.
+3. **P2-03 Ledger per release:** every change adopted / not affected / skipped, with reason and upstream link (attribution kept).
+4. **P2-04 Spec per change:** type, problem, expected behaviour, edge cases, link; upstream tests translated into RustUI tests; bug fixes start with a failing RustUI test (passes → "not affected"); refactors and renames triaged as skip; performance changes go through five pairs.
+5. **P2-05 Second-agent spec check** against the diff.
+6. **P2-06 Chorus mission** (MissionSpec / RunSpec / HarnessSpec / ProofPacket), first mission ≈ 10 upstream bug fixes; scores: triage accuracy, spec-check pass rate, reproduced bugs, adopted without human fixes, time and cost per change.
+7. **P2-07 Release watch:** GPUI Fast and GPUI Kit releases (and Zed GPUI for fixes worth porting) checked weekly for input, IME, accessibility and macOS fixes.
+8. **P2-08 MVP definition** reviewed against the Phase 10 release.
+
 ## Traceability index
 
-Every item in both source files maps to a ticket here, or to the conditional or not-adopted lists with a reason. Pure background (Makepad facts, Robius maturity, decision history) is marked "reference".
+Every item in both source files maps to a ticket here, or to the conditional or not-adopted lists with a reason. Pure background (Makepad facts, Robius maturity, decision history) is marked "reference". Each heading below names the part of [ADDONS.md](ADDONS.md); the section numbers in each row (5.3a, §4c, 7.3, item 6…) are the addons' own, so "reference" items are read there.
 
 ### Handoff
 
@@ -343,7 +369,7 @@ Every item in both source files maps to a ticket here, or to the conditional or 
 | rustui2 private until MVP | Superseded: public from day one (owner) |
 | Rename rustui → rustui0, rustui2 → rustui | Phase 10 |
 
-### Part 0 — overlaps resolved
+### Part 0 — overlaps resolved (addons 0.4, note numbers)
 
 | # | Topic | Resolution in this plan |
 | --- | --- | --- |
@@ -354,7 +380,7 @@ Every item in both source files maps to a ticket here, or to the conditional or 
 | 5 | Partial redraw options | GX-2 audit, then GX-3 (C) or back buffer; compositor tiles P7-02; fullscreen Direct |
 | 6 | Software fallback vs vello\_cpu | R6 as written; vello\_cpu evaluated in R6-0 findings |
 | 7 | When GPU tickets run | Measurement any time (P1M-01); renderer changes after Phase 1 |
-| 8 | Slug licence | Confirm public-domain status in P8-04 before shipping |
+| 8 | Slug licence | Public domain since 17 March 2026 (addons Part 8 "Explained further"); owner confirms in P8-04 (decision 14) |
 | 9 | Small-animation rate vs pinned rate | P5-01 lowers slow animations; E3 pins during drag and scroll |
 | 10 | Atlas storage | GX-8 |
 | 11 | Render thread | T3 conditional on T0 evidence |
@@ -426,10 +452,10 @@ Every item in both source files maps to a ticket here, or to the conditional or 
 | Fast 0.1.20: Windows first frame after idle without VSync | R-LATEST-7 |
 | Fast 0.1.19: renderer redesign, faster primitive sort, layer caching rules, fewer texture upload copies | R-LATEST-2 vs Stage G |
 | Fast 0.1.19: SVG transforms animate without rebuilds; list layers repaint visible rows; native view composition; WebView clipping | R-LATEST-2, R-LATEST-6; E6 check |
-| Fast 0.1.19: Windows partial redraw for software rendering | R-LATEST-7, reused by R6 |
+| Fast 0.1.18: Windows partial redraw for software rendering | R-LATEST-7, reused by R6 |
 | Fast 0.1.15–16: layer caching retries, truncated text, list sizing, menu deadlocks, hover, native dragging, font smoothing, emoji fallback, OpenGL | R-LATEST-2, 4, 6, 7 |
 | Kit 0.12: editor features, spell-checking, faster DataTable, charts, Markdown caching, accessibility, keyboard navigation, popup positioning, Wry 0.57.3, Fast-only builds | R-LATEST-4/5/6; P9-UP exposes new features through RustUI's API after R-LATEST-V |
-| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; jiff is an owner decision |
+| Kit 0.11: large and Unicode wrapping, scroll precision, accessibility memory, fold-all, gutter styling, text/Markdown reuse, diff, selectable text, IME, chrono → jiff, X11 optional | R-LATEST-4/5/6/7; the owner retained the public chrono API |
 | Kit 0.10: RTL layout, reduced motion, grapheme cursor, selection, completion menus, fewer table redraws, tab navigation | R-LATEST-5/6; B-04 uses reduced motion |
 | Kit 0.12 stable-Rust WASM builds | Web deferred; build time noted in P5-07 |
 | Upstream −1.53% instructions/frame claim | Not a RustUI result; only RustUI pairs count |
@@ -463,7 +489,7 @@ P9-UP (added to Phase 9): expose new Kit features through RustUI's public API, o
 
 P5-08 (added to Phase 5): compressed formats (ASTC/BC7) for static icons and a one-time downscale or mipmaps for images drawn smaller, measured in memory bytes.
 
-### Part 6 — xgpui
+### Part 6 — xgpui (addons 6.3, item numbers)
 
 | Idea | Where |
 | --- | --- |
@@ -500,6 +526,9 @@ P5-08 (added to Phase 5): compressed formats (ASTC/BC7) for static icons and a o
 | New: OS compositor tiles; depth for every draw; Rive paths; onedraw; HarfBuzz GPU text; mesh-shader text; lower shading rate; compressed atlases; per-animation frame rate; scene optimizer | P7-02; GX-4; P7-08; conditional; P8-04; P7-07; conditional; GX-8; P5-01; P5-03 |
 | What not to adopt (Vello, MetalFX, MSAA, two drawables, ICB culling, linear blending default) | Not-adopted list |
 | Suggested order steps 1–9 | Phases 5, 6, 7, 8 follow it |
+| Added 4 Dec: Liquid Glass explained (system view limits, Rio pattern, no fullscreen) | B-02 |
+| Added 4 Dec: Slug explained (curves on the GPU; public domain since 17 March 2026; GPUI Fast's path shader is adapted from it) | P8-04; decision 14 |
+| Added 4 Dec: glossary (51 terms) and linked sources | Reference (addons Part 8 "Glossary" and "Sources for Part 8") |
 
 ## Conditional and not-adopted items
 
@@ -554,7 +583,7 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | # | Decision | When |
 | --- | --- | --- |
 | 1 | Batch gates on r-latest vs the final parity gate (temporary regressions allowed only on r-latest) | Before R-LATEST-0 |
-| 2 | chrono → jiff (Kit's calendar in 0.11 and GPUI Fast's scheduler), which changes RustUI's public API | R-LATEST-4 to 6 |
+| 2 | Interactive navigation of chrono dates beyond Kit’s jiff civil limits. Public chrono types are retained. | R-LATEST-4 to 6 |
 | 3 | Toolchain: rust-toolchain 1.100.1 vs workspace rust-version 1.98.0 vs upstream MSRV | R-LATEST-PLAN |
 | 4 | Every visual difference and default change found in Phase 1 | R-LATEST-6, R-LATEST-V |
 | 5 | The r-latest → main merge | R-LATEST-V |
@@ -566,7 +595,7 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | 11 | Self-hosted Mac runner for macos-and-web-builds and native-mvp-smoke. On a public repo it must not run pull requests from forks | Any time |
 | 12 | Stage B before R features only if Chorus needs the macOS 27 look first | Before Phase 4 |
 | 13 | Threading T4–T6 go / no-go | After T0 evidence |
-| 14 | Slug licence confirmation for outline text | P8-04 |
+| 14 | Slug licence confirmation for outline text: evidence found (patent dedicated to the public domain, effective 17 March 2026); owner confirms in one line | P8-04 |
 | 15 | MVP definition and rename timing | P2-08, Phase 10 |
 | 16 | Each upstream feature newly exposed through RustUI's API | P9-UP |
 
@@ -579,10 +608,110 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | The latest base does not compile with RustUI for a while | Foundation and build on one branch with checkpoints; merge into r-latest only when it builds; known-failure list |
 | A regression cannot be pinned to one upstream release | 411-commit inventory and vendor-crates history allow bisecting to one upstream commit |
 | A RustUI fix silently lost in migration | Ledger with a test per item, proven on v0.6.0 first; zero unverified items at R-LATEST-V |
-| Patches applied twice | Patch replay disabled per migrated package; checked at R-LATEST-V |
+| Patches applied twice | Patch replay disabled per migrated package; checked at R-LATEST-V. [PATCH-AUDIT residual](latest/PATCH-AUDIT-RESIDUAL.md) |
 | Upstream redid a RustUI optimization worse or better | Prefer upstream only when five pairs show NEUTRAL or GAIN and the item's test passes without RustUI's change |
 | Noisy measurements on the Mac | Warm headless bench, counts first, A/A controls, one measurer at a time |
 | Future upstream releases get hard to absorb | Paths and names kept, upstream ancestry recorded, release-sync tool, Chorus mission |
 | Threading breaks IME or accessibility | T4–T6 only with a proven need and Arabic and Japanese IME tests first |
 | Public repo plus a self-hosted runner | Runner restricted to trusted events |
 | Scope creep from the many ideas | Conditional and not-adopted lists; every ticket ≤ 2 h with a stop rule |
+
+## R-CONSOLIDATE and proposed post-consolidation order
+
+R-CONSOLIDATE collects PRs #11–#20 into one review candidate targeting
+`r-latest-foundation`, starting at PR #20 head
+`0a9171afce6d7c688524424077628d20e563a219`. No merge is authorized by this
+ticket. Main and PR #8 remain untouched; PRs #11–#20 stay open until the owner
+approves a later merge and their closure as superseded. Codex owns the candidate
+and its related docs, Claude writes prompts, and Abium reviews. Only the owner
+approves merges. Preserve ADDONS.md, owner decisions, original tests,
+optimizations, historical proof and every migration gate.
+
+The following sequence is a **proposal**, not authorization to implement or a
+claim that any gate has passed:
+
+1. **R-FIX-1** — restore mixed-direction plain-line caret and hit-testing behavior
+   found by PR #21, retaining tagged, wrapped-row and pure RTL controls.
+2. **R-FIX-2** — move patched cosmic-text into ordinary owned source with
+   provenance, approved bidi behavior and historical replay preserved.
+3. **R-PERF-1g** — resolve the remaining editor performance rows under their
+   original ceilings, A/A controls and five matched pairs.
+4. **R-MEASURE-1** — complete P1M-01 through P1M-03 against v0.6.0.
+5. **R-MEASURE-2** — complete P1M-04 through P1M-06 against v0.6.0.
+6. **Owner native session** — resolve native/manual and visual decisions,
+   including outstanding input, presentation, GPU and energy evidence.
+7. **R-LATEST-V** — verify every migration gate and obtain owner approval for
+   integration into main; green consolidation CI alone does not close it.
+
+[Consolidation register and evidence](latest/LEDGER.md#r-consolidate-register).
+[All retained blockers](latest/KNOWN-FAILURES.md).
+
+R-FIX-1 stopped at the plain-line producer boundary. The owner must approve carrying native direction and cluster metadata into plain layouts before the proposed sequence can advance. [Witness and red tests](latest/LEDGER.md#r-fix-1-scope-stop)
+
+The R-FIX-1b owner decision splits the adapter import from the behavior restoration.
+The first PR owns the two 0.1.20 adapters and verifies dependency and feature equivalence.
+The second uses the approved cluster payload and Kit tab-stop shift on PR #23.
+R-OWN-ADAPTERS updates the current Windows test fixture and consumer lock in PR #24.
+Ownership acceptance requires its exact-head native CI, release checks and review.
+[Preflight and fixture evidence](latest/LEDGER.md#r-fix-1b-adapter-ownership-preflight)
+
+R-FIX-1c qualified and merged the adapter PR into foundation. The three inherited full-release blockers remain mandatory. [Qualification](https://github.com/abouzoubaa/rustui2/pull/24#issuecomment-7452509222).
+
+PR #23 carries the mixed-direction repair on the qualified foundation. Closing R-FIX-1 requires the platform controls, P3 work counts, release gates and review of the same candidate. R-FIX-2 has owner authorization to relocate cosmic-text 0.19.0. The [ownership ledger](latest/LEDGER.md#r-fix-2--cosmic-text-source-ownership) records the candidate and its acceptance gates.
+
+R-FIX-1c stopped on a consumer outside the approved map. Authorizing row-aware interactive hitboxes and the related retained measurements is an open owner decision. PR #23 stays a draft. [Scope finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181)
+
+R-FIX-1d authorizes the four consumer fixes, a native DirectWrite geometry oracle, a test-binary manifest and an OFL Arabic fixture. The owner still needs to decide how to handle the two preedit surfaces with changed mixed-direction tab placement. Continue tracking all inherited release and performance gates.
+
+R-FIX-1e authorizes wrapped-row and cluster-offset consumers. PR #23 carries the extraction and tab-placement repairs. Per-consumer regressions, owner review of two preedit triptychs and the inherited full-release gates are open. [Consumer audit and geometry](latest/r-fix-1e/README.md)
+
+R-FIX-1f retains native paragraph clusters through fallback reflow and exercises Kit’s complete library test target. The owner authorized the mechanical calendar test conversion. Final visual approval and all release, CI and independent review gates remain mandatory. [Implementation and Kit inventory](latest/LEDGER.md#r-fix-1f-paragraph-reflow-and-kit-selection)
+
+R-INTEGRATE-1 collects PRs #23, #26 and #27 into one foundation review candidate. The preedit visual decision, additive Fast API decision, merge approval and all remaining Stage R gates are open. [Candidate scope and blockers](latest/LEDGER.md#r-integrate-1-foundation-candidate)
+
+
+### PATCH-AUDIT and PATCH-CLOSURE
+
+PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [frozen residual](latest/PATCH-AUDIT-RESIDUAL.md) into PATCH-CLOSURE with the existing gates intact.
+
+PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
+
+PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on that foundation. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. The batch has 3 integrated, 8 superseded, 3 already-present and 2 vendor-only postimages. The two vendor-only syntax paths still owe owned verification. The 40 ambiguous prior rows remain in the frozen residual. PC-3 follows with 45 paths remaining. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
+
+#### Owner-approved PC-2 gate order
+
+Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity in all three attempts of run 48589479667. **Owner decision.** Adil approved merging PC-2 into foundation after exact-head PR CI and review, then requiring Source, Linux and Windows to pass on the resulting foundation merge commit. [Run 48589479667](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667) · [PC-2 PR](https://github.com/abouzoubaa/rustui2/pull/31)
+
+#### Outstanding qualification blocker
+
+**OUTSTANDING.** The legacy Block replay fixture fails checksum setup. The source-release gate excludes the fixture. A later deferred release gate still invokes the check. **NOT PASSED.** The check is retained. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Source exclusion](../../scripts/verify-release.sh#L35) · [Deferred invocation](../../scripts/verify-release.sh#L201) · [Ledger evidence](latest/LEDGER.md#legacy-block-replay-qualification)
+
+### METAL-FIX and CI-R2 qualification
+
+1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. PR #34 passed hosted Source, Linux, Windows and review on its final head and merged into foundation at [`e7c3df94`](https://github.com/abouzoubaa/rustui2/commit/e7c3df9487be887dd0464b2030774f8400d5a6cd). Foundation Source **PASS** on that SHA ([run 48674703364](https://github.com/abouzoubaa/rustui2/actions/runs/48674703364/job/149609562959)). Linux and Windows also passed in the same run. The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** to the existing performance-qualification phase as a release blocker. [Adil's 10 December 2026 decision](https://github.com/abouzoubaa/rustui2/pull/34#issuecomment-7604269877).
+2. CI-R2 passed exact-head review and NoMac qualification on `96f4bdcf`. PR #33 merged into foundation at [`561f022c`](https://github.com/abouzoubaa/rustui2/commit/561f022cce695060f61b2464ac4600d5852cb819). Source, Linux and Windows passed on both hosted foundation runs. [NoMac qualification](https://github.com/abouzoubaa/rustui2/actions/runs/48689640444) · [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48694504788) · [Foundation PR #8](https://github.com/abouzoubaa/rustui2/actions/runs/48694515430)
+3. PC-2 merged into foundation at `53dfba259` in PR #31. Both foundation runs passed Source, Linux and Windows. Its 16 recorded dispositions and the open release blockers carry forward. [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48814239746) · [Foundation PR #8](https://github.com/abouzoubaa/rustui2/actions/runs/48814253802)
+
+[Metal upload order and regression tests](latest/LEDGER.md#metal-fix--pending-texture-upload-ordering)
+
+### CI-R2 — NoMac Source fallback
+
+Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
+
+### PATCH-CLOSURE-3 and remaining closure work
+
+PC-3 adds the existing RTL expanded-tab regression to the macOS Source selection and verifies or integrates 7 of the 45 paths remaining after PC-2. PC-4 carries the 30 unresolved paths in frozen order, starting with path 17. The remaining native popup re-entry and focused accessibility checks are recorded in the ledger. Path 20 adds a test-window accessibility opt-in at creation and preserves the ordinary window's inactive default. Path 21 is owed in R-UNIFY. Path 22's 38 calendar translations have an owned replacement. Adil approved excluding the defective assignments to 101 unrelated keys on 11 December 2026. Path 23 remains outstanding in R-UNIFY by Adil’s 11 December 2026 decision. The Kit Date Picker supplies an extra mirror to a positioner that already resolves logical edges against the application direction. Paths 24 and 26 carry their Select direction requirement into R-UNIFY. The owned Select already mirrors its trigger title and caret in paths 25 and 32. The repeated-request cache proof for paths 27 and 34 remains owed. Path 43 confirms standalone renderers leave presentation ordering unregistered until the renderer is given a wake callback. Preserve the frozen PATCH-AUDIT-D5 failure and residual, the outstanding Block replay check, and the owed METAL-FIX performance measurement.
+
+After PATCH-CLOSURE, resolve the remaining migration release and performance blockers before R-LATEST-V final acceptance. The existing migration gates still apply. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions)
+
+#### R-UNIFY native calendar layout
+
+For the native RustUI Calendar, place navigation buttons outside the header flow and give each month heading an equal-width cell in multi-month view. A geometry test must assert both properties. Submit light and dark side-by-side screenshots for owner approval in R-UNIFY. This requirement carries the path 21 behavior, including its identical path 28 copy. The Kit Calendar stays as shipped and PC-4 does not port this layout. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+
+#### R-UNIFY native Date Picker popup alignment
+
+The native RustUI Date Picker must align the popup to the trigger’s leading edge for the picker’s resolved direction. In an RTL application with the picker set to RTL, widening a trigger by 80 px while keeping its left edge fixed must shift the popup exactly 80 px with the right edge. Geometry coverage must preserve the working LTR-app cases with both LTR and explicitly RTL pickers and exercise an explicit LTR picker in an RTL app. Recreate the two-width `date_picker_popup_tracks_the_trigger_leading_edge` test from `target/patch-closure-3/path-23-reproducer.diff`. This requirement also carries the identical path 30 copy. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+
+#### R-UNIFY native Select direction propagation
+
+Apply the native RustUI Select’s resolved per-control direction to its popup search field and option rows as well as the outer popup edge. In an LTR app, explicit RTL must move the search prefix and option content to the right side. Explicit LTR must keep the existing left-side geometry. Recreate `searchable_select_propagates_the_control_direction` from `target/patch-closure-3/path-24-reproducer.diff` and assert editable text alignment and option content alignment in both directions. Its baseline failed both inner assertions for control-only RTL. This carries paths 24 and 26 and their duplicate paths 31 and 33 into R-UNIFY. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.

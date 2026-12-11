@@ -6,6 +6,8 @@ use super::{
 };
 use std::sync::Arc;
 
+#[path = "headless_calendar.rs"]
+mod calendar;
 #[path = "headless_warm.rs"]
 mod warm;
 
@@ -169,6 +171,10 @@ fn typing_retention(iterations: usize) {
 }
 
 pub fn run(path: &str, iterations: usize) {
+    if matches!(path, "calendar" | "calendar-wide") {
+        calendar::run(iterations, path == "calendar-wide");
+        return;
+    }
     if path == "typing-warm" || path == "typing-warm-verify" {
         warm::run(iterations, path == "typing-warm-verify");
         return;

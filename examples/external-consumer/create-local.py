@@ -4,6 +4,7 @@
 import argparse
 import json
 import re
+import tomllib
 from pathlib import Path
 
 
@@ -36,6 +37,17 @@ def main():
         '[source.crates-io]\nreplace-with = "vendored-sources"\n'
         '[source.vendored-sources]\ndirectory = ' + json.dumps(str(root / "vendor")) + "\n"
     )
+
+    # Cargo takes registry overrides from the consuming workspace. Keep the
+    # consumer's manifest limited to the public SDK and bind the checkout's
+    # exact source paths in its local, offline Cargo configuration.
+    sdk = tomllib.loads((root / "Cargo.toml").read_text())
+    cargo_config += "\n[patch.crates-io]\n"
+    for name, override in sdk["patch"]["crates-io"].items():
+        path = (root / override["path"]).resolve(strict=True)
+        if not path.is_relative_to(root) or not (path / "Cargo.toml").is_file():
+            raise ValueError(f"invalid SDK source override for {name}")
+        cargo_config += f"{name} = {{ path = {json.dumps(str(path))} }}\n"
 
     # Exclusive creation protects existing user files. A failed copy is left
     # for inspection rather than deleting a directory the user may have edited.

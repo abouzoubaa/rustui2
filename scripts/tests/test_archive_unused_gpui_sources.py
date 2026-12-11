@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -29,6 +30,39 @@ class LegacyArchiveTests(unittest.TestCase):
             for move in json.loads(MANIFEST.read_text())["moves"]:
                 self.assertFalse((root / move["source"]).exists())
                 self.assertEqual((root / move["destination"]).read_bytes(), (ROOT / move["destination"]).read_bytes())
+
+    def test_archive_replay_refuses_checkout_and_round_trips_explicit_fixture(self):
+        with tempfile.TemporaryDirectory() as temporary, contextlib.redirect_stdout(io.StringIO()):
+            scratch = Path(temporary)
+            checkout = scratch / "checkout"
+            checkout.mkdir()
+            (checkout / ".git").write_text("gitdir: linked-worktree\n")
+            move = json.loads(MANIFEST.read_text())["moves"][0]
+            protected = checkout / move["source"]
+            protected.parent.mkdir(parents=True)
+            protected.write_bytes(b"owned source")
+
+            with mock.patch("archive_unused_gpui_sources.subprocess.run") as git_apply:
+                for action in ("--apply", "--reverse"):
+                    with self.subTest(action=action):
+                        with self.assertRaisesRegex(ValueError, "explicit isolated"):
+                            operate(action)
+                        with self.assertRaisesRegex(ValueError, "refuses a repository checkout"):
+                            operate(action, checkout)
+                git_apply.assert_not_called()
+
+            fixture = scratch / "fixture"
+            self.fixture(fixture)
+            scoped_source = fixture / move["source"]
+            scoped_archive = fixture / move["destination"]
+            original = scoped_archive.read_bytes()
+            operate("--reverse", fixture)
+            self.assertEqual(scoped_source.read_bytes(), original)
+            self.assertFalse(scoped_archive.exists())
+            operate("--apply", fixture)
+            self.assertFalse(scoped_source.exists())
+            self.assertEqual(scoped_archive.read_bytes(), original)
+            self.assertEqual(protected.read_bytes(), b"owned source")
 
     def test_changed_archive_image_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

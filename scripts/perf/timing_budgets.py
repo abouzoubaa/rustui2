@@ -243,7 +243,9 @@ def calibration_launch(binary, reference, out):
     out.write_text(json.dumps({"binary": digest, "a": a, "b": b}, allow_nan=False))
 
 
-def collect_five(binary, reference):
+def collect_five(binary, reference, launch=None):
+    if launch is None:
+        launch = subprocess.run
     digest = freeze(binary)
     pairs = []
     with tempfile.TemporaryDirectory() as directory:
@@ -254,8 +256,8 @@ def collect_five(binary, reference):
             for attempt in (1, 2):
                 print(f"Calibration run {slot}/5, A/A attempt {attempt}/2", flush=True)
                 result = root / f"{slot}-{attempt}.json"
-                subprocess.run([sys.executable, __file__, "--calibration-launch",
-                                str(binary), str(identity), str(result)], check=True)
+                launch([sys.executable, __file__, "--calibration-launch",
+                        str(binary), str(identity), str(result)], check=True)
                 data = json.loads(result.read_text())
                 if data["binary"] != digest:
                     raise ValueError("calibration binary identity changed")
@@ -400,7 +402,7 @@ def run_gate(binary, reference, budgets):
     return 2
 
 
-def main():
+def main(launch=None):
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--calibrate", type=Path, help="measure five independently qualified launches and write their budgets")
     parser.add_argument("--calibration-launch", nargs=3, type=Path, help="internal: capture one full A/A run")
@@ -431,7 +433,7 @@ def main():
         config = tomllib.loads(BUDGET_FILE.read_text())
         validate_reference(config["reference"])
         validate_budgets(config["workload"])
-        pairs = collect_five(binary, observed)
+        pairs = collect_five(binary, observed, launch)
         if len(pairs) != 5:
             print(f"INCONCLUSIVE: {len(pairs)} of 5 calibration runs qualified; ceilings not written")
             return 2
@@ -448,4 +450,10 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.platform == "darwin":
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from functools import partial
+        from rustui_native import native_lock, native_run
+        with native_lock() as fd:
+            sys.exit(main(partial(native_run, fd)))
     sys.exit(main())
