@@ -674,11 +674,21 @@ PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [froz
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
 
+PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on that foundation. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. The batch has 3 integrated, 8 superseded and 5 already-present paths. The 40 ambiguous prior rows remain in the frozen residual. PC-3 follows with 45 paths remaining. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
+
+#### Owner-approved PC-2 gate order
+
+Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity in all three attempts of run 48589479667. **Owner decision.** Adil approved merging PC-2 into foundation after exact-head PR CI and review, then requiring Source, Linux and Windows to pass on the resulting foundation merge commit. [Run 48589479667](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667) · [PC-2 PR](https://github.com/abouzoubaa/rustui2/pull/31)
+
+#### Outstanding qualification blocker
+
+**OUTSTANDING.** The legacy Block replay fixture fails checksum setup. The source-release gate excludes the fixture. A later deferred release gate still invokes the check. **NOT PASSED.** The check is retained. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Source exclusion](../../scripts/verify-release.sh#L35) · [Deferred invocation](../../scripts/verify-release.sh#L201) · [Ledger evidence](latest/LEDGER.md#legacy-block-replay-qualification)
+
 ### METAL-FIX and CI-R2 qualification
 
 1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. PR #34 passed hosted Source, Linux, Windows and review on its final head and merged into foundation at [`e7c3df94`](https://github.com/abouzoubaa/rustui2/commit/e7c3df9487be887dd0464b2030774f8400d5a6cd). Foundation Source **PASS** on that SHA ([run 48674703364](https://github.com/abouzoubaa/rustui2/actions/runs/48674703364/job/149609562959)). Linux and Windows also passed in the same run. The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** to the existing performance-qualification phase as a release blocker. [Adil's 10 December 2026 decision](https://github.com/abouzoubaa/rustui2/pull/34#issuecomment-7604269877).
-2. After METAL-FIX merges to foundation, merge the new foundation into CI-R2 and review and re-qualify that exact head under the existing gates.
-3. Resume PC-2 after CI-R2 re-qualification. The patch disposition and migration gates above still apply.
+2. CI-R2 passed exact-head review and NoMac qualification on `96f4bdcf`. PR #33 merged into foundation at [`561f022c`](https://github.com/abouzoubaa/rustui2/commit/561f022cce695060f61b2464ac4600d5852cb819). Source, Linux and Windows passed on both hosted foundation runs. [NoMac qualification](https://github.com/abouzoubaa/rustui2/actions/runs/48689640444) · [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48694504788) · [Foundation PR #8](https://github.com/abouzoubaa/rustui2/actions/runs/48694515430)
+3. PC-2 incorporates that foundation in draft PR #31. Its 16 dispositions and both open release blockers carry forward. The draft awaits exact-head checks, Abium's review and Adil's separate merge decision. PC-3 follows under the existing patch disposition and migration gates with 45 paths remaining.
 
 [Metal upload order and regression tests](latest/LEDGER.md#metal-fix--pending-texture-upload-ordering)
 

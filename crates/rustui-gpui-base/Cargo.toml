@@ -45,6 +45,8 @@ inspector = [
 ]
 test-support = [
     "gpui-fast?/test-support",
+    "dep:gpui-fast-platform",
+    "gpui-fast-platform?/test-support",
     "dep:image",
 ]
 
@@ -101,6 +103,13 @@ path = "../rustui-gpui-fast"
 features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
+
+[dependencies.gpui-fast-platform]
+version = "=0.1.20"
+path = "../rustui-gpui-fast-platform"
+optional = true
+default-features = false
+package = "gpui-fast-platform"
 
 [dependencies.gpui_macros]
 version = "=0.1.20"
