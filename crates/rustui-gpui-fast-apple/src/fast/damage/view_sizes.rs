@@ -49,3 +49,60 @@ pub(super) fn sample(scene: &Scene) {
         }
     });
 }
+
+#[cfg(feature = "test-support")]
+impl crate::metal_renderer::MetalRenderer {
+    /// Exercise the real view-size sampler with a nested rounded-clip scene.
+    #[doc(hidden)]
+    pub fn test_sample_recursive_view_sizes() {
+        use gpui::{
+            AtlasTextureId, AtlasTextureKind, AtlasTile, Bounds, ContentMask, LayerFrame, LayerKey,
+            PolychromeSprite, Quad, ScaledPixels, TileId, size,
+        };
+
+        let bounds = Bounds {
+            origin: Default::default(),
+            size: size(ScaledPixels(16.), ScaledPixels(16.)),
+        };
+        let quad = Quad {
+            bounds,
+            content_mask: ContentMask { bounds },
+            ..Default::default()
+        };
+        let mut child = Scene::default();
+        child.insert_primitive(quad);
+        child.insert_primitive(quad);
+        child.finish();
+
+        let mut root = Scene::default();
+        root.insert_primitive(quad);
+        root.insert_primitive(PolychromeSprite {
+            order: 0,
+            pad: 0,
+            tile: AtlasTile {
+                texture_id: AtlasTextureId {
+                    index: 0xF100_0001,
+                    kind: AtlasTextureKind::Polychrome,
+                },
+                tile_id: TileId(0),
+                padding: 0,
+                bounds: Default::default(),
+            },
+            grayscale: false.into(),
+            opacity: 1.,
+            bounds,
+            content_mask: ContentMask { bounds },
+            corner_radii: Default::default(),
+        });
+        root.layers.frames.push(LayerFrame {
+            key: LayerKey(0x0100_0001),
+            generation: 0,
+            background: Default::default(),
+            tile_size: 0,
+            content: child.into(),
+            dirty_tiles: Vec::new(),
+        });
+        root.finish();
+        sample(&root);
+    }
+}

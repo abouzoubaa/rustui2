@@ -19,3 +19,7 @@ For a normal merge, leave both variables unset until GitHub creates the merge co
 ## Outstanding qualification blocker
 
 The historical Block replay fixture is still **OUTSTANDING** due to its inherited checksum setup failure. The source-release gate excludes the fixture, and the later deferred release gate retains it. The helper, test, patch, source and metadata are byte-identical on foundation `5340b5fc` and PC-2. [Source exclusion](../../../scripts/verify-release.sh#L35) · [Deferred check](../../../scripts/verify-release.sh#L201) · [PC-2 ledger evidence](https://github.com/abouzoubaa/rustui2/blob/8638b6d7f007c00aa763acf38a2291a4f46d826a/docs/stage-r/latest/LEDGER.md#L2124-L2126)
+
+## Stage R validation cadence
+
+The [owner-approved Stage R plan](../CI-VALIDATION-PLAN.md) uses one active ticket and one phase branch. Routine full Source, Linux and Windows CI runs on the phase-close candidate, not on intermediate tickets. Source routing, approvals, commands, timeouts and required checks are unchanged.
