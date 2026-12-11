@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify native editor syntax-context cache reuse and reparsing when the source changes.
+
 - Forward macOS accessibility focus queries from GPUI windows and panels to their focused controls.
 
 - Submit pending Metal texture uploads before another renderer can sample the previous pixels.

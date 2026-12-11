@@ -190,3 +190,41 @@ mod select_rtl;
 mod toolbar_rtl {
     include!("../../../scripts/kit08_family_proofs/tests/toolbar_rtl.rs");
 }
+
+#[gpui::test]
+fn native_syntax_context_reuses_unchanged_text_and_reparses_edits(cx: &mut gpui::TestAppContext) {
+    use gpui::AppContext as _;
+    use gpui_component::input::{
+        EditorMode, EditorState, InputModeKind as _, SyntaxContext, start_syntax_context_probe,
+        take_syntax_context_probe,
+    };
+
+    cx.update(gpui_component::init);
+    let window = cx.add_window(|_, _| gpui::Empty);
+    window
+        .update(cx, |_, window, app| {
+            let editor = app.new(|cx| EditorState::new(window, cx).language("json"));
+            editor.update(app, |editor, cx| {
+                editor.set_value(r#"{"key": "value"}"#, window, cx);
+                start_syntax_context_probe();
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 10),
+                    SyntaxContext::String
+                );
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 11),
+                    SyntaxContext::String
+                );
+                assert_eq!(take_syntax_context_probe(), [2, 1, 0]);
+
+                editor.set_value(r#"{"key": 1234567}"#, window, cx);
+                start_syntax_context_probe();
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 10),
+                    SyntaxContext::Code
+                );
+                assert_eq!(take_syntax_context_probe(), [1, 1, 0]);
+            });
+        })
+        .unwrap();
+}
