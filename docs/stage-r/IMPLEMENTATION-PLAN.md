@@ -755,9 +755,9 @@ These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expa
 
 #### Dependency decisions for Adil at phase close
 
-- **Path 60 remains OUTSTANDING.** Adil decides how to qualify the Apple fixture at phase close. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
+- **Path 60 remains OUTSTANDING.** Adil decides how to qualify the Apple fixture at phase close. [Path 60 trial](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
   1. PC-9 recovered the two original fixtures byte-for-byte from the v0.6.0 tree at `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. They are `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` and `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs`. The two test attributes at `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs:30` and `:1011` still name the former crate paths and need an owner decision before editing.
-  2. Locked offline resolution of the Apple fixture stops at anyhow 1.0.105. Vendor has 1.0.104. Resolving against the current vendor tree would first change that package's version and checksum in the Apple fixture lock. The exact proposed lock and path-attribute diff is in `target/patch-closure-9/path-60-proposed-only.diff`. Further resolver or test outcomes remain unverified.
+  2. Locked offline resolution of the Apple fixture stops at anyhow 1.0.105. Vendor has 1.0.104. Resolving against the current vendor tree would first change that package's version and checksum in the Apple fixture lock. The exact proposed lock and path-attribute diff is in `target/patch-closure-9/path-60-proposed-only.diff`. The single approved trial reached the next locked dependency, smallvec 1.16.6. Vendor has 1.16.5 and 1.16.3. Cargo exited 101 before any of the 17 selected fixture tests ran, and both trial edits were reverted. Further resolver or test outcomes remain unverified.
 - **Path 47 standalone Component test lock.** The standalone test lock pins jiff 1.0.0, while vendor has 1.1.0. PC-9 uses the pinned workspace for focused behavior checks. Keep the standalone dependency decision separate from those results.
 
 ### PATCH-CLOSURE-7 serial checkpoint
