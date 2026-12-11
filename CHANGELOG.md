@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare the clean-account pilot and evidence transfer for PC-9 timing qualification.
+
 - Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration and the second inconclusive timing session.
 
 - Record the standalone Apple fixture blocker and the quiet-Mac preflight that stopped timing qualification.
