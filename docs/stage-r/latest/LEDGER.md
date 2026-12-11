@@ -2096,7 +2096,7 @@ The manual archive helper requires an explicit, isolated temporary root for both
 
 ### First 16 ordered patch paths
 
-The approved patches remain as historical evidence. PC-2 integrates the two companion feature changes and one Rust test. The other paths are accounted for by exact postimages or cited owned replacements.
+The approved patches remain as historical evidence. PC-2 integrates the two companion feature changes and one Rust test. The other paths are accounted for by exact postimages or cited owned replacements. Draft PR #31 incorporates the CI-R2 foundation and retains all 16 dispositions. [Qualification sequence](../IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification)
 
 | Order | Path under `patches/approved/` | SHA-256 hash group | Disposition | Evidence | Covering test or assertion |
 | --- | --- | --- | --- | --- | --- |
