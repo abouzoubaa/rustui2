@@ -696,6 +696,6 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
 
-### CI cadence and time-saving guidance
+### Stage R execution and validation cadence
 
-Before drafting new tickets, read the [validation cadence and time-savings note](CI-VALIDATION-PLAN.md). Use its no-policy-change practices now. Narrower ticket checks and any transfer of required checks to phase close are proposals until Adil approves an exact gate map. Existing checks and the R-LATEST-V gate remain in force.
+Before drafting new tickets, read the [owner-approved execution and validation plan](CI-VALIDATION-PLAN.md). Starting with PC-4, reuse the existing native RustUI2 Codex thread, work one ticket at a time on one phase branch, and use focused checks for each ticket. Run routine full three-platform CI and the exact-head review on one phase-close PR. Preserve post-merge verification, R-LATEST-V and all release gates.
