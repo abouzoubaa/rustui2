@@ -4,6 +4,10 @@ Status: active architecture for the standalone RustUI workspace. Module existenc
 does not establish feature support; current implementation status is recorded in
 `FILE_REGISTRY.md`.
 
+## RustUI2 target architecture — owner amendment, 11 December 2026
+
+The historical/current architecture below documents the transitional RustUI design and its use of GPUI Components. It is not the target design for R-UNIFY. The binding [Phase 1U specification](stage-r/IMPLEMENTATION-PLAN.md#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026) now requires **one public declarative RustUI framework with native RustUI-owned component implementations directly over GPUI Fast**. Useful Kit behavior is ported into the canonical RustUI implementation; forwarding wrappers, duplicate state and a separate GPUI Kit widget framework must be absent from the final shipping runtime. Preserve the approved API, visual/input/accessibility/behavior and performance gates, plus historical Kit source, provenance and licenses. The existing architecture's wrapper rules describe transitional code only; they must not be copied into the R-UNIFY plan. The required order remains validated migration → R-UNIFY → R-DOC. No implementation is started by this document amendment.
+
 ## Invariants
 
 1. RustUI owns its public declarative API and has no Allui dependency or public
