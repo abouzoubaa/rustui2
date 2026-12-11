@@ -228,3 +228,37 @@ fn native_syntax_context_reuses_unchanged_text_and_reparses_edits(cx: &mut gpui:
         })
         .unwrap();
 }
+
+#[cfg(not(target_family = "wasm"))]
+#[gpui::test]
+fn native_diff_prepares_each_hunk_side_on_the_background_executor(cx: &mut gpui::TestAppContext) {
+    use gpui::AppContext as _;
+    use gpui_component::diff::{DiffFile, DiffState};
+    use std::sync::{Arc, Mutex};
+
+    let files = DiffFile::parse(
+        "--- a/example.rs\n+++ b/example.rs\n@@ -1 +1 @@\n-old\n+new\n@@ -8 +8 @@\n-last\n+next\n",
+    )
+    .unwrap();
+    let diff = cx.new(|cx| DiffState::new(files, cx));
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let executor = cx.executor();
+    diff.update(cx, |diff, cx| {
+        let observed = Arc::clone(&calls);
+        diff.set_syntax_highlighter(
+            move |language, text| {
+                assert!(!executor.is_main_thread());
+                assert_eq!(language, "rust");
+                observed.lock().unwrap().push(text.trim_end().to_owned());
+                Vec::new()
+            },
+            cx,
+        );
+        assert!(calls.lock().unwrap().is_empty());
+    });
+
+    cx.run_until_parked();
+    let mut observed = calls.lock().unwrap().clone();
+    observed.sort();
+    assert_eq!(observed, ["last", "new", "next", "old"]);
+}

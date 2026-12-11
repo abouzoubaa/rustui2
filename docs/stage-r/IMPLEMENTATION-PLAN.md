@@ -751,4 +751,12 @@ These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expa
 
 #### Dependency decisions for Adil at phase close
 
-- **Path 60 remains OUTSTANDING.** Locked fixture needs anyhow 1.0.105, vendor has 1.0.104. Decide how to qualify the Apple fixture at phase close. The lock and dependency policy are unchanged. [PC-6 ledger](latest/LEDGER.md#patch-closure-6--serial-checkpoint)
+- **Path 60 remains OUTSTANDING.** Adil decides how to qualify the Apple fixture at phase close. [PC-7 ledger](latest/LEDGER.md#patch-closure-7--serial-checkpoint)
+  1. The two Apple test fixtures are missing. The v0.6.0 tree at `b9a7a5040188eb7ff44677c3e7476fdb8022e594` has recovery sources at `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` and `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs`.
+  2. The locked fixture needs anyhow 1.0.105, and vendor has 1.0.104. A version bump alone would still leave the missing fixtures to recover. The lock and dependency policy are unchanged.
+
+### PATCH-CLOSURE-7 serial checkpoint
+
+PC-7 verified an owned replacement for 1 of 16 actionable paths. Path 50’s editor observer removal is present in owned code, with the editor and highlighter behavior covered by focused tests. The 15 remaining actionable paths carry into PC-8 in frozen order. Path 60 stays separate on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close). [PC-7 ledger](latest/LEDGER.md#patch-closure-7--serial-checkpoint)
+
+The hot-path preflight measured 36.54% background load against the 30% ceiling. Paired qualification and production frame edits remain pending. The eight [R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and the [deferred-phase obligations](#deferred-phase-obligations) retain separate records. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close qualification remain open.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify that native diff syntax preparation runs on the background executor for each hunk side.
+
 - Attribute timer-driven caret blinks to their own scheduler wake cause.
 
 - Verify native editor syntax-context cache reuse and reparsing when the source changes.
