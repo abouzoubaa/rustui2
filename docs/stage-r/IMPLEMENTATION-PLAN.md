@@ -167,6 +167,8 @@ R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It change
 
 **Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
 
+[Native RustUI Calendar layout](#r-unify-native-calendar-layout) · [Native RustUI Date Picker popup alignment](#r-unify-native-date-picker-popup-alignment) · [Native RustUI Select direction propagation](#r-unify-native-select-direction-propagation)
+
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
 
 (addons 7.3)
@@ -674,7 +676,7 @@ PATCH-AUDIT-D5 failed on foundation `974951e8`. Adil approved carrying the [froz
 
 PATCH-CLOSURE-1 reviews build and release reachability and guards the existing replay entry points so only isolated fixtures can receive patch writes. PC-2 and later tickets retain and integrate the 61 outstanding patch paths unless verified already present or superseded. Retirement requires a specific owner decision. The blocking migration and duplicate-replay gates remain at R-LATEST-V.
 
-PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on that foundation. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. The batch has 3 integrated, 8 superseded and 5 already-present paths. The 40 ambiguous prior rows remain in the frozen residual. PC-3 follows with 45 paths remaining. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
+PATCH-CLOSURE-1 merged at `5340b5fc` in PR #30. Linux and Windows passed on that foundation. PATCH-CLOSURE-2 guards the manual legacy archive replay and records 16/16 ordered backlog dispositions. The paired L-0035 and L-0036 feature is opt-in, with identical default dependency graphs. The batch has 3 integrated, 8 superseded, 3 already-present and 2 vendor-only postimages. The two vendor-only syntax paths still owe owned verification. The 40 ambiguous prior rows remain in the frozen residual. PC-3 follows with 45 paths remaining. [PC-2 ledger](latest/LEDGER.md#patch-closure-2--manual-replay-guard-and-ordered-backlog) · [Foundation CI](https://github.com/abouzoubaa/rustui2/actions/runs/48589479667)
 
 #### Owner-approved PC-2 gate order
 
@@ -688,10 +690,28 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. PR #34 passed hosted Source, Linux, Windows and review on its final head and merged into foundation at [`e7c3df94`](https://github.com/abouzoubaa/rustui2/commit/e7c3df9487be887dd0464b2030774f8400d5a6cd). Foundation Source **PASS** on that SHA ([run 48674703364](https://github.com/abouzoubaa/rustui2/actions/runs/48674703364/job/149609562959)). Linux and Windows also passed in the same run. The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** to the existing performance-qualification phase as a release blocker. [Adil's 10 December 2026 decision](https://github.com/abouzoubaa/rustui2/pull/34#issuecomment-7604269877).
 2. CI-R2 passed exact-head review and NoMac qualification on `96f4bdcf`. PR #33 merged into foundation at [`561f022c`](https://github.com/abouzoubaa/rustui2/commit/561f022cce695060f61b2464ac4600d5852cb819). Source, Linux and Windows passed on both hosted foundation runs. [NoMac qualification](https://github.com/abouzoubaa/rustui2/actions/runs/48689640444) · [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48694504788) · [Foundation PR #8](https://github.com/abouzoubaa/rustui2/actions/runs/48694515430)
-3. PC-2 incorporates that foundation in draft PR #31. Its 16 dispositions and both open release blockers carry forward. The draft awaits exact-head checks, Abium's review and Adil's separate merge decision. PC-3 follows under the existing patch disposition and migration gates with 45 paths remaining.
+3. PC-2 merged into foundation at `53dfba259` in PR #31. Both foundation runs passed Source, Linux and Windows. Its 16 recorded dispositions and the open release blockers carry forward. [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48814239746) · [Foundation PR #8](https://github.com/abouzoubaa/rustui2/actions/runs/48814253802)
 
 [Metal upload order and regression tests](latest/LEDGER.md#metal-fix--pending-texture-upload-ordering)
 
 ### CI-R2 — NoMac Source fallback
 
 Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
+
+### PATCH-CLOSURE-3 and remaining closure work
+
+PC-3 adds the existing RTL expanded-tab regression to the macOS Source selection and verifies or integrates 7 of the 45 paths remaining after PC-2. PC-4 carries the 30 unresolved paths in frozen order, starting with path 17. The remaining native popup re-entry and focused accessibility checks are recorded in the ledger. Path 20 adds a test-window accessibility opt-in at creation and preserves the ordinary window's inactive default. Path 21 is owed in R-UNIFY. Path 22's 38 calendar translations have an owned replacement. Adil approved excluding the defective assignments to 101 unrelated keys on 11 December 2026. Path 23 remains outstanding in R-UNIFY by Adil’s 11 December 2026 decision. The Kit Date Picker supplies an extra mirror to a positioner that already resolves logical edges against the application direction. Paths 24 and 26 carry their Select direction requirement into R-UNIFY. The owned Select already mirrors its trigger title and caret in paths 25 and 32. The repeated-request cache proof for paths 27 and 34 remains owed. Path 43 confirms standalone renderers leave presentation ordering unregistered until the renderer is given a wake callback. Preserve the frozen PATCH-AUDIT-D5 failure and residual, the outstanding Block replay check, and the owed METAL-FIX performance measurement.
+
+After PATCH-CLOSURE, resolve the remaining migration release and performance blockers before R-LATEST-V final acceptance. The existing migration gates still apply. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions)
+
+#### R-UNIFY native calendar layout
+
+For the native RustUI Calendar, place navigation buttons outside the header flow and give each month heading an equal-width cell in multi-month view. A geometry test must assert both properties. Submit light and dark side-by-side screenshots for owner approval in R-UNIFY. This requirement carries the path 21 behavior, including its identical path 28 copy. The Kit Calendar stays as shipped and PC-4 does not port this layout. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+
+#### R-UNIFY native Date Picker popup alignment
+
+The native RustUI Date Picker must align the popup to the trigger’s leading edge for the picker’s resolved direction. In an RTL application with the picker set to RTL, widening a trigger by 80 px while keeping its left edge fixed must shift the popup exactly 80 px with the right edge. Geometry coverage must preserve the working LTR-app cases with both LTR and explicitly RTL pickers and exercise an explicit LTR picker in an RTL app. Recreate the two-width `date_picker_popup_tracks_the_trigger_leading_edge` test from `target/patch-closure-3/path-23-reproducer.diff`. This requirement also carries the identical path 30 copy. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+
+#### R-UNIFY native Select direction propagation
+
+Apply the native RustUI Select’s resolved per-control direction to its popup search field and option rows as well as the outer popup edge. In an LTR app, explicit RTL must move the search prefix and option content to the right side. Explicit LTR must keep the existing left-side geometry. Recreate `searchable_select_propagates_the_control_direction` from `target/patch-closure-3/path-24-reproducer.diff` and assert editable text alignment and option content alignment in both directions. Its baseline failed both inner assertions for control-only RTL. This carries paths 24 and 26 and their duplicate paths 31 and 33 into R-UNIFY. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.

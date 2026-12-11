@@ -364,3 +364,32 @@ fn calendar_catalog_has_french_and_arabic_months_and_weekdays() {
         }
     }
 }
+
+#[test]
+fn unrelated_calendar_patch_keys_keep_their_own_labels() {
+    let keys = [
+        ("DatePicker.placeholder", "Select date"),
+        ("DatePicker.time", "Time"),
+        ("Select.placeholder", "Please select"),
+        ("ComboBox.search_placeholder", "Search..."),
+        ("ComboBox.empty", "No results"),
+    ];
+    for (key, english) in keys {
+        assert_eq!(
+            gpui_component::_rust_i18n_try_translate("en", key).as_deref(),
+            Some(english),
+            "{key}"
+        );
+    }
+    for locale in ["fr", "ar"] {
+        let december = gpui_component::_rust_i18n_try_translate(locale, "Calendar.month.December")
+            .expect("December must be translated");
+        for (key, _) in keys {
+            assert_ne!(
+                gpui_component::_rust_i18n_try_translate(locale, key).as_deref(),
+                Some(december.as_ref()),
+                "{locale} {key}"
+            );
+        }
+    }
+}

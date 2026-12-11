@@ -499,6 +499,33 @@ fn metal_texture_upload_precedes_other_renderer_readback(cx: &mut TestAppContext
 }
 
 #[test]
+fn standalone_metal_renderer_defers_presentation_order_registration() {
+    const CHILD: &str = "RUSTUI_STANDALONE_PRESENTATION_ORDER_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        gpui_apple::metal_renderer::MetalHeadlessRenderer::test_standalone_presentation_order()
+            .unwrap();
+        return;
+    }
+
+    // The presentation toggle is process-wide and read once by Fast.
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "standalone_metal_renderer_defers_presentation_order_registration",
+        ])
+        .env(CHILD, "1")
+        .env("GPUI_FAST_IMMEDIATE_PRESENT", "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "isolated presentation order test failed\n{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+}
+
+#[test]
 fn metal_texture_upload_setup_failure_preserves_pending_data() {
     use gpui_apple::metal_renderer::MetalHeadlessRenderer;
     MetalHeadlessRenderer::test_upload_setup_failure_preserves_pending().unwrap();

@@ -1879,6 +1879,32 @@ pub struct MetalHeadlessRenderer {
 impl MetalHeadlessRenderer {
     #[cfg(all(target_os = "macos", feature = "test-support"))]
     #[doc(hidden)]
+    pub fn test_standalone_presentation_order() -> Result<()> {
+        anyhow::ensure!(
+            gpui::fast_immediate_enabled(),
+            "the test requires immediate presentation enabled"
+        );
+        let mut renderer = Self::new()?.renderer;
+        // A registered surface with a zero drawable limit always has no capacity.
+        anyhow::ensure!(
+            renderer.order.has_capacity(0),
+            "a fresh standalone renderer registered order state"
+        );
+        renderer.render_scene_to_image(&Scene::default(), size(DevicePixels(1), DevicePixels(1)))?;
+        anyhow::ensure!(
+            renderer.order.has_capacity(0),
+            "headless rendering registered order state"
+        );
+        renderer.on_drawable_available(Box::new(|| {}));
+        anyhow::ensure!(
+            !renderer.order.has_capacity(0),
+            "a surface with a waker did not register order state"
+        );
+        Ok(())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "test-support"))]
+    #[doc(hidden)]
     pub fn test_upload_setup_failure_preserves_pending() -> Result<()> {
         crate::fast::dynamic_textures::test_upload_setup_failure_preserves_pending()
     }

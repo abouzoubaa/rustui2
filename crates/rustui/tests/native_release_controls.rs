@@ -1,5 +1,24 @@
 //! Run the original control assertions through RustUI’s shipped Fast and Kit dependencies.
 
+#[gpui::test]
+fn test_window_accessibility_opt_in(cx: &mut gpui::TestAppContext) {
+    let ordinary = cx.add_window(|_, _| gpui::Empty);
+    ordinary
+        .update(cx, |_, window, _| {
+            assert!(!window.is_a11y_active());
+            assert!(window.debug_a11y_tree_json().is_none());
+        })
+        .unwrap();
+
+    let accessible = cx.add_window_with_accessibility(|_, _| gpui::Empty);
+    accessible
+        .update(cx, |_, window, _| {
+            assert!(window.is_a11y_active());
+            assert!(window.debug_a11y_tree_json().is_some());
+        })
+        .unwrap();
+}
+
 mod aria_disabled_tree {
     include!("../../../scripts/kit08_family_proofs/tests/aria_disabled_tree.rs");
 

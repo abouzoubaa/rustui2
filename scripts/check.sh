@@ -33,6 +33,7 @@ RUSTUI_P2_COUNTERS=1 run_test_group "Work-counter assertions" pinned_cargo test 
 
 if [[ "$(uname -s)" == Darwin ]]; then
   run_test_group "Native rendering fixtures" pinned_cargo test --no-fail-fast -p rustui --test gpui_bidi_input_hit --test rendering_parity --locked --offline
+  run_test_group "RTL expanded tab stops" pinned_cargo test -p rustui --test gpui_bidi_cluster_controls --locked --offline -- --exact tab_stops::tests::rtl_glyphs_move_with_expanded_tab_stops
   RUSTUI_G5_PROFILE=1 run_test_group "Editor first-paint guards" pinned_cargo test -p rustui-lab --lib --features headless-bench --locked --offline first_paint_tests -- --test-threads=1
 fi
 
