@@ -2363,3 +2363,7 @@ The frozen quiet-Mac session stopped at the first identical-build control's pre-
 | 44 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
 | 45 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
 | 59 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+
+#### Path 60 offline lock regeneration
+
+**OUTSTANDING.** Offline regeneration stopped at the optional hdrhistogram 7 dependency in `crates/rustui-gpui-fast/Cargo.toml:164`. Vendor has no matching package. Cargo produced no regenerated lock and the full lock diff is empty (zero changed packages). The single locked test invocation selected all 17 exact names from `path-60-trial/expected-tests.txt` and stopped on the original anyhow pin before test execution. Neither fixture include edit was applied to the phase branch. The workspace lock and the complete vendor file-tree hashes matched before and after. Raw Cargo diagnostics, the lock diff and hashes are in `target/patch-closure-9/path-60-regen/`.
