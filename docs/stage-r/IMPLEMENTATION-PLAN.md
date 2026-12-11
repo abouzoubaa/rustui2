@@ -735,3 +735,20 @@ PC-5 verified owned replacements for 4 of the 25 paths carried from PC-4. The lo
 The four vendor-only findings remain open. The real cursor blink produces a generic wake. The shared native syntax-context test proves reuse and reparsing for paths 53 and 57. The named native editor is exposed as a text area in both macOS window classes. Deferred syntax and historical accessibility adapter equivalence are still owed. [Owned syntax test](../../crates/rustui/tests/native_release_controls.rs) · [PC-5 ledger](latest/LEDGER.md#patch-closure-5--serial-checkpoint)
 
 The eight R-UNIFY obligations remain separate from verified work, with the R-LATEST-V sequencing decision pending with Adil. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual. The Block replay fixture remains **OUTSTANDING**, the METAL-FIX performance measurement remains **OWED**, and deferred syntax verification remains owed. Phase-close and release acceptance proceed under the existing cadence and gates. [D5 residual](latest/PATCH-AUDIT-RESIDUAL.md) · [Validation plan](CI-VALIDATION-PLAN.md)
+
+### PATCH-CLOSURE-6 serial checkpoint
+
+PC-6 integrated 1 of the 21 remaining paths and moved three vendor-only paths into the existing deferred phase. The 17 OUTSTANDING paths carry into PC-7 in frozen order on the same phase branch. Path 48 now assigns wake cause 9 to timer-driven cursor visibility changes in owned Base. The native trace showed four alternating transitions in each of the shipping, profile-off and forced input-scope modes, with cause 5 before the fix and cause 9 afterward. [PC-6 ledger](latest/LEDGER.md#patch-closure-6--serial-checkpoint)
+
+The eight R-UNIFY obligations stay separate under the existing [R-UNIFY sequence](#patch-closure-4-serial-checkpoint). The R-LATEST-V decision remains pending with Adil. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual. The legacy Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. The existing phase-close, release and acceptance gates still apply.
+
+#### Deferred phase obligations
+
+These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expansion-and-product-tooling-phase-9). The three ledger paths carry `VENDOR-ONLY-POSTIMAGE` dispositions and leave the active PATCH-CLOSURE queue.
+
+- **Paths 53 and 57, one canonical group `01e34f34`.** Deferred syntax equivalence proof is owed once for the shared syntax-context clock. Native cache reuse and reparsing were verified in PC-5. The separately recorded syntax obligation for paths 8 and 12 remains owed.
+- **Path 58.** Verify that the Web IME mirror sets `aria-label` for a named control and clears the prior label when no name is supplied. The PC-5 native AX proof remains recorded separately.
+
+#### Dependency decisions for Adil at phase close
+
+- **Path 60 remains OUTSTANDING.** Locked fixture needs anyhow 1.0.105, vendor has 1.0.104. Decide how to qualify the Apple fixture at phase close. The lock and dependency policy are unchanged. [PC-6 ledger](latest/LEDGER.md#patch-closure-6--serial-checkpoint)

@@ -189,6 +189,8 @@ impl BlinkCursor {
 
                 if this.blink_delay(cx).is_some() {
                     this.paused = false;
+                    // Keep timer-driven cursor invalidation separate from edits.
+                    let _wake = gpui::fast_wake_cause(9);
                     this.set_visible(!this.visible, cx);
                 }
                 this.schedule(cx);
