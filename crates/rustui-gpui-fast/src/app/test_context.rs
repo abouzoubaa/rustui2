@@ -330,6 +330,18 @@ impl TestAppContext {
         .unwrap()
     }
 
+    /// Adds a test window with accessibility active from its first frame.
+    pub fn add_window_with_accessibility<F, V>(&mut self, build_window: F) -> WindowHandle<V>
+    where
+        F: FnOnce(&mut Window, &mut Context<V>) -> V,
+        V: 'static + Render,
+    {
+        self.add_window(|window, cx| {
+            window.set_a11y_active_for_tests(true);
+            build_window(window, cx)
+        })
+    }
+
     /// Opens a new window with a specific size.
     ///
     /// Unlike `add_window` which uses maximized bounds, this allows controlling
