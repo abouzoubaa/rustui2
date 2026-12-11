@@ -4,7 +4,7 @@
 
 **Stage P is closed with v0.6.0.** The [release report](RELEASE-0.6.0.md) records the adopted defaults and the checks that remain with the owner.
 
-**Stage R preparation is next.** Build the upstream-to-spec pipeline first. Then proceed in order through R-DOC (the shared document model), R-SYNTAX (revision-aware parsing and highlighting), and R-RENDER (frame buffer reuse). The [Stage R backlog](stage-r/R-BACKLOG.md) gives the scope and acceptance criteria for each ticket.
+**Stage R active roadmap:** follow [STAR](stage-r/STAR.md) and the [implementation plan](stage-r/IMPLEMENTATION-PLAN.md). First complete and validate the ordinary-source migration (R-LATEST-V); then R-UNIFY, amended by Adil on 11 December 2026, replaces Kit widget wrappers with native SwiftUI-like RustUI component implementations over GPUI Fast. No separate Kit widget framework remains in the final shipping runtime. Next come R-DOC (shared document model), R-SYNTAX (revision-aware parsing and highlighting), and R-RENDER (frame buffer reuse). The [Stage R backlog](stage-r/R-BACKLOG.md) gives their scope and acceptance criteria. Upstream release synchronization remains in its approved post-MVP phase. Historical stages below describe earlier versions, not a competing current roadmap.
 
 ## Stages and releases
 

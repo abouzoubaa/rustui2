@@ -73,7 +73,7 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 - Before calling any GPUI or GPUI Kit API, find its real signature in the vendored source (vendor/ or the A2 fixture). Never invent an API or translate from React/CSS/older GPUI.
 - For GPUI mechanics (focus, elements, entities, async, actions) and GPUI test-window testing, consult docs/reference/gpui-kit-skills-0.8.1/gpui-kit/references/.
 - For visual design work (themes, components, UI Studio), consult docs/reference/gpui-kit-skills-0.8.1/gpui-kit-design-guides/ as input; the owner's theme materials and RustUI's design decisions win.
-- These references assume apps depend on gpui-kit directly; RustUI wraps GPUI Kit behind its own API with patched vendored copies. RustUI's rules win on any conflict.
+- These references assume apps depend on gpui-kit directly; existing RustUI wrappers are transitional migration code. For R-UNIFY (after R-LATEST-V), the binding owner amendment of 11 Dec 2026 in [STAR](docs/stage-r/STAR.md) and [Phase 1U](docs/stage-r/IMPLEMENTATION-PLAN.md#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026) requires canonical SwiftUI-like RustUI implementations directly over GPUI Fast, with no final separate Kit widget framework or thin forwarding wrappers. Claude/Codex planners must acknowledge that amendment before U-0 and later family tickets. Preserve all existing gates. RustUI's rules win on any conflict.
 
 ## Archive rule
 - Before modifying, moving, renaming or deleting a file that existed at tag pre-reset-2026-11, copy its current version to archive/pre-reset-2026-11/<same path> (once, never overwrite). Files created later are not archived.

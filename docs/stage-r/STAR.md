@@ -2,6 +2,8 @@
 
 Owner: Adil Bouzoubaa. Status snapshot: 6 December 2026, 14:30 UTC. This is a shared execution checklist, not a replacement for [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md), [R-PLAN.md](R-PLAN.md), [ADDONS.md](ADDONS.md), [the migration ledger](latest/LEDGER.md) or [KNOWN-FAILURES.md](latest/KNOWN-FAILURES.md). Current Stage R candidate at [PR #23 / 3cd7909b](https://github.com/abouzoubaa/rustui2/pull/23), not merged. Foundation is 44f72829. Update this file with the corresponding milestone evidence in every applicable ticket/PR; don't rewrite historical results. Where status differs from the latest exact-head evidence, reconcile it before claiming completion.
 
+**Binding architecture update (Adil, 11 December 2026):** R-UNIFY must produce native SwiftUI-like RustUI components directly over GPUI Fast, not RustUI wrappers over GPUI Kit. This supersedes the former internal Kit widget-layer decision. Claude and Codex must read the [amended Phase 1U specification](IMPLEMENTATION-PLAN.md#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026) before planning U-0 or any subsequent R-UNIFY ticket. No change to the current patch-closure or final migration gates.
+
 ## Chronological critical path — what closes next
 
 The proposed explicit PATCH-CLOSURE checkpoint is mapped to existing LEDGER-2b/3 work; it makes the owner's ordinary-source requirement visible, rather than introducing a second migration plan. The sequence below is for review and does not authorize a merge or weaken any existing gate. Integrate only after owner-approved criteria.
@@ -15,7 +17,7 @@ The proposed explicit PATCH-CLOSURE checkpoint is mapped to existing LEDGER-2b/3
 | 5 | Remaining release blockers and R-PERF-1g | ⬜ Pending | Resolve inherited macOS release failures and all outstanding performance regressions |
 | 6 | R-MEASURE-1 / 2 and owner native session | ⬜ Pending | Qualified baseline and paired CPU/GPU/energy/latency, native input and visual checks; no open original gates |
 | 7 | R-LATEST-V | ⬜ Pending | Zero unverified ledger entries, zero unresolved failures, final exact-head acceptance and owner-approved main merge |
-| 8 | R-UNIFY | ⬜ Pending | One canonical public RustUI API and state/implementation per component; no regression |
+| 8 | R-UNIFY | ⬜ Pending; amended 11 Dec | One canonical SwiftUI-like RustUI implementation/state per component over GPUI Fast, no Kit widget forwarding or shipping widget-framework dependency; no regression |
 | 9 | R-DOC and remaining phases 3–10 | ⬜ Pending | Native features, editor, performance/GPU, platform/tooling and MVP per roadmap |
 | 10 | Upstream update pipeline and deferred platform/competitive qualification | ⬜ Pending | After MVP as documented; six-platform leadership goal remains |
 
@@ -120,14 +122,14 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 - 🔒 Owner approves final migration merge into main (PR #8 is still draft; main untouched). Verify main afterward.
 
 ## G. One integrated framework — Phase 1U, R-UNIFY
-- ⬜ U-0: component audit A thin wrappers / B RustUI behavior / C RustUI-only / D Kit-only; exact component-family count.
-- ⬜ U-1: one runtime initialization and one Root.
-- ⬜ U-2: remove whole-crate engine/toolkit re-exports, named public API only, owner approves compatibility changes.
+- ⬜ U-0: acknowledge the 11 Dec amendment; audit A thin wrappers / B RustUI behavior / C RustUI-only / D Kit-only; map direct RustUI ports, consumers, tests and exact component-family count.
+- ⬜ U-1: one RustUI runtime initialization and one Root over GPUI Fast; remove temporary Kit initialization before U-Z.
+- ⬜ U-2: remove whole-crate engine/toolkit re-exports; named RustUI-owned public contracts only; owner approves compatibility changes.
 - ⬜ U-3: one native theme system and watcher; eliminate duplicate theme bridge.
-- ⬜ U-4…U-n: unify each component family; no duplicate implementation/state, keep Kit internal. Kit-only widgets exposed only after individual owner approval.
-- ⬜ U-Z: close with public API snapshot, feature/ledger tests, zero Zed graphs, no behavioral, visual or performance regression.
+- ⬜ U-4…U-n: replace each A/B family's Kit wrapper with one direct RustUI declarative implementation and state owner; port proven Kit functionality and all consumers. Kit-only widgets ported/exposed only after individual owner approval.
+- ⬜ U-Z: close with public API snapshot, feature/ledger tests, zero Zed graphs, no GPUI Kit widget-framework dependency in shipping runtime, no actual Kit forwarding or duplicated component state, no behavioral, accessibility, visual or performance regression.
 
-Two owned internal layers (Fast engine and Kit toolkit) remain; applications use ONLY the SwiftUI-like RustUI public API. Not a second competing wrapper architecture.
+Final architecture: applications use ONLY the SwiftUI-like RustUI public API; RustUI owns the canonical components and directly uses the owned GPUI Fast engine. Kit is a historical/migration reference, not a separate shipping widget layer. Existing behavior, sources, provenance and licensing are preserved. This future amendment does not begin R-UNIFY early.
 
 ## H. Editor architecture — Phase 3
 - ⬜ R-DOC: one rope document, immutable versioned snapshots, delta transactions, undo/redo/external edits/IME/selection/read-only/observers; zero whole-document copies per ordinary key.

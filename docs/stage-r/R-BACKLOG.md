@@ -2,6 +2,8 @@
 
 Use the warm typing benchmark for per-key work and the native checks for interaction and presentation. Each ticket needs measured before-and-after evidence on the same workloads.
 
+**Entry prerequisite:** after R-LATEST-V, complete R-UNIFY under the [11 Dec 2026 owner amendment](IMPLEMENTATION-PLAN.md#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026). The following editor work operates on canonical RustUI-owned components directly over GPUI Fast, not a separate GPUI Kit widget framework. References to earlier Kit APIs identify historical behavior to preserve, not a runtime architecture to retain.
+
 ## R-DOC — One document model
 
 **Goal.** Keep one authoritative rope per document. Share versioned immutable snapshots between the editor, the owner binding, and the syntax worker.

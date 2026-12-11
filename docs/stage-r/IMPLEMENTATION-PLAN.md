@@ -6,7 +6,7 @@ Owner: Adil Bouzoubaa · Architecture approved 3 Dec 2026. The current migration
 
 ## Summary
 
-Stage R runs in phases 0 to 10, with baseline phase 1M alongside phase 1: rustui2 first moves to the latest GPUI Fast 0.1.20, GPUI Kit 0.12.0, with GPUI Fast as the only UI engine on every platform, and every feature in the two source files then lands on that validated base. The two sources are the handoff for this reviewer role and "Stage R addons" Parts 0–8. Every item they contain appears in the traceability index below, mapped to a ticket and phase, or to a written reason why it is conditional or not adopted. The end state is one framework: rustui is the only public API, over two internal layers that rustui2 owns, the GPUI Fast engine and the toolkit taken from GPUI Kit (architecture approved 3 Dec 2026).
+Stage R runs in phases 0 to 10, with baseline phase 1M alongside phase 1: rustui2 first moves to the latest GPUI Fast 0.1.20, GPUI Kit 0.12.0, with GPUI Fast as the only UI engine on every platform, and every feature in the two source files then lands on that validated base. The two sources are the handoff for this reviewer role and "Stage R addons" Parts 0–8. Every item they contain appears in the traceability index below, mapped to a ticket and phase, or to a written reason why it is conditional or not adopted. The end state is one framework: `rustui` is the only public API and owns its canonical SwiftUI-like components directly over the owned GPUI Fast engine. GPUI Kit is a migration reference and a source of proven behavior, not a separate widget framework in the final shipping runtime (owner architecture amended 11 Dec 2026).
 
 Three decisions shape the order:
 
@@ -138,34 +138,36 @@ GPUI Fast is RustUI2's only UI engine on every platform, and the migration must 
 
 ### Phase 1U — R-UNIFY: one framework (owner-approved 3 Dec 2026)
 
+**Binding owner amendment — 11 Dec 2026 (supersedes the former internal-Kit-wrapper architecture approved 3 Dec).** Neither a hidden GPUI Kit widget layer nor a SwiftUI-like facade forwarding to Kit widgets satisfies R-UNIFY. The planner and implementation reviewer must read this amended section and STAR before proposing U-0 or any component-family ticket; cite the amendment and its foundation SHA in the handoff. No R-UNIFY implementation is authorized during the migration phase.
+
 R-UNIFY starts only after R-LATEST-V passes and finishes before R-DOC. It changes structure, not behaviour: every R-UNIFY PR must keep the v0.6.0 public API snapshot unchanged (except the U-2 boundary change, which needs explicit owner approval) and pass the same visual, behaviour and performance gates as Phase 1.
 
 **Architecture rules (the six approved decisions):**
 
 1. One public API: `rustui`. Apps never import the engine or the toolkit directly.
-2. Two internal layers that rustui2 owns: the GPUI Fast engine and the toolkit taken from GPUI Kit. Kit stays in its own internal crates; it is not merged into `rustui`.
-3. U-2 removes `pub use gpui;` and `pub use gpui_component;` from `rustui`. Anything an app still needs is re-exported by name, one item at a time.
+2. GPUI Fast remains the single owned rendering/runtime engine. RustUI owns each canonical component implementation directly in its SwiftUI-like declarative architecture (views, modifiers, state, bindings and composition). Port proven GPUI Kit behavior and reusable code into RustUI-owned implementations with provenance and licensing preserved. Temporary Kit dependencies are allowed only during migration; the final shipping runtime must not depend on a separate GPUI Kit component/widget framework, even if hidden or renamed. Historical Kit sources, fixtures, tests and ancestry remain preserved.
+3. U-2 removes `pub use gpui;` and `pub use gpui_component;` from `rustui`. Preserve the approved public API through named RustUI-owned contracts and explicitly approved named exports, never a forwarding facade over a Kit widget.
 4. The Zed-engine folders are archived (moved to `archive/`, kept in git history), never deleted.
 5. Order: R-LATEST-V → R-UNIFY → R-DOC.
-6. Kit-only widgets (category D) stay internal until the owner approves each one for the public API.
+6. Kit-only widgets (category D) are retained as historical/migration references, not automatically exposed. Port each into the native RustUI component architecture only when the owner approves its public API.
 
 **Component categories** (assigned per component in R-UNIFY U-0):
 
-- **A — thin wrapper:** RustUI only forwards to a Kit widget. Keep the RustUI name, forward to the internal toolkit.
-- **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Keep one copy of the state, in RustUI.
-- **C — RustUI's own:** no Kit widget. Stays as it is; only imports change.
-- **D — Kit-only:** Kit has it, RustUI does not expose it. Internal until approved (rule 6).
+- **A — thin wrapper:** RustUI currently forwards to a Kit widget. Keep the approved RustUI public contract; replace forwarding with one canonical native RustUI implementation over GPUI Fast.
+- **B — RustUI behaviour on top:** Kit widget plus RustUI logic. Port the required behavior into the same RustUI component, with one authoritative state owner, no delegated Kit widget and no duplicate state or event path.
+- **C — RustUI's own:** no Kit widget. Preserve the canonical RustUI implementation; adapt imports or shared primitives only when necessary.
+- **D — Kit-only:** Kit has it, RustUI does not expose it. Preserve its evidence; port and expose it only after the owner's individual approval (rule 6).
 
 **Tickets:**
 
-- **U-0** — complete the component audit and count the U-4…U-n families. Confirm the public API snapshot from LEDGER-2a still matches main; no code change.
-- **U-1** — runtime ownership: one init path and one Root, owned by `rustui`; Kit init runs inside it.
+- **U-0** — confirm the 11 Dec owner amendment, audit all component families and active Kit imports/consumers, classify A–D, record the native RustUI implementation/behavior/test migration plan and exact U-4…U-n count. Confirm the public API snapshot from LEDGER-2a still matches main; no code change.
+- **U-1** — runtime ownership: one init path and one Root, owned by `rustui` over GPUI Fast. Any temporary Kit initialization is explicitly tracked and removed before U-Z.
 - **U-2** — public boundary: remove the whole-crate re-exports, add named re-exports; snapshot diff shown to the owner, merge only after explicit approval.
 - **U-3** — one theme system: retire the two-system bridge (`adapters/themes.rs`), keep the theme watcher working.
-- **U-4 … U-n** — one PR per component family (categories A and B), each with its tests from the ledger. The exact count comes from LEDGER-2.
-- **U-Z** — closing check: re-run the GPUI Fast-only check on the macOS, Linux, Windows and wasm32 graphs (GPUI Fast's helper crates are allowed) and confirm the Zed-engine folders archived in R-LATEST-7 are still unused.
+- **U-4 … U-n** — one PR per component family (categories A and B): port its required Kit behavior into native SwiftUI-like RustUI code, migrate all consumers, remove forwarding and duplicate state, and run its ledger tests with behavior, visual, accessibility, input and performance evidence. Preserve category C; category D needs individual approval. The exact count comes from U-0; migrate incrementally, not through a wholesale rewrite.
+- **U-Z** — closing check: re-run the GPUI Fast-only check on the macOS, Linux, Windows and wasm32 graphs (GPUI Fast's helper crates are allowed), confirm archived Zed-engine folders remain unused, and verify the shipping dependency/feature graphs and component-consumer inventory contain no GPUI Kit widget-framework dependency, direct Kit widget imports, forwarding wrappers or duplicated component state. Retain source, licenses and historical fixtures independently of the shipping graph. No deferred platform runtime check is advanced.
 
-**Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; no performance REGRESSION under MEASUREMENT\_RULES.
+**Gate for every R-UNIFY PR:** GPUI Fast is the only engine in every platform graph; the public API snapshot is unchanged (or owner-approved for U-2); every ledger test passes; preserve all existing functional, native input, accessibility, visual and performance requirements; no performance REGRESSION under MEASUREMENT\_RULES. Each completed family has one owned declarative implementation and no Kit forwarding path. U-Z enforces the final absence of the Kit widget framework from the shipping graph. The prior R-LATEST-V gate and all existing thresholds remain unchanged.
 
 ### Phase 3 — Editor redesign (R-DOC first; R-DOC may run before or alongside R1, owner picks)
 
@@ -597,7 +599,9 @@ These 16 points need the owner; Codex stops and reports when it reaches one.
 | 15 | MVP definition and rename timing | P2-08, Phase 10 |
 | 16 | Each upstream feature newly exposed through RustUI's API | P9-UP |
 
-**Approved 3 Dec 2026 (architecture):** the owner approved all six decisions of the architecture proposal — one public API over two internal layers rustui2 owns; Kit kept in separate internal crates; whole-crate re-exports removed in U-2; Zed-engine folders archived, not deleted; R-UNIFY after R-LATEST-V and before R-DOC; Kit-only widgets internal until approved. GPUI Fast is the only UI engine on every platform.
+**Approved 3 Dec 2026 (historical architecture):** the owner approved all six decisions of the architecture proposal — one public API over two internal layers rustui2 owns; Kit kept in separate internal crates; whole-crate re-exports removed in U-2; Zed-engine folders archived, not deleted; R-UNIFY after R-LATEST-V and before R-DOC; Kit-only widgets internal until approved. GPUI Fast is the only UI engine on every platform.
+
+**Approved amendment 11 Dec 2026 (binding for Phase 1U):** supersedes the separate Kit widget-layer/forwarding-wrapper decisions. Implement canonical component families natively in RustUI's SwiftUI-like declarative architecture over GPUI Fast. Port the necessary Kit behavior with provenance, remove the Kit widget framework from the shipping runtime graph at U-Z, and preserve all existing API/behavior/visual/performance gates. R-UNIFY ordering and other owner decisions remain intact. See [amended Phase 1U](#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026).
 
 ## Risks
 

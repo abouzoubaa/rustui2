@@ -1,4 +1,4 @@
-**Work in progress (Stage R).** rustui2 is RustUI with GPUI Fast and GPUI Kit merged in as ordinary code. For a stable version use [RustUI v0.6.0](https://github.com/abouzoubaa/rustui/releases/tag/v0.6.0).
+**Work in progress (Stage R).** RustUI2 is migrating GPUI Fast and useful GPUI Kit functionality into owned ordinary source. The [owner-approved R-UNIFY target](docs/stage-r/IMPLEMENTATION-PLAN.md#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026), amended 11 December 2026, is one native SwiftUI-like RustUI component framework directly over GPUI Fast, without a separate shipping GPUI Kit widget layer. Existing Kit wrappers are transitional. For a stable version use [RustUI v0.6.0](https://github.com/abouzoubaa/rustui/releases/tag/v0.6.0).
 
 ## WORK STILL IN PROGRESS 
 
