@@ -791,6 +791,8 @@ PC-9 stages eight hot-path changes for a single later quiet-host session and kee
 
 The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. Each result and the phase close remain open until the required measurements pass. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
 
+The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. All eight measurements remain **OWED**. Phase close remains blocked on qualification and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
+
 #### Other dispositions
 
 Path 47 wires the supported G5 Component fold trim and Rust injection shortcuts as explicit opt-ins. The fold test compares both routes with a full sibling scan. Paths 51, 54 and 55 record the native replacements and share one [deferred bidi obligation](#deferred-phase-obligations). Path 61 formats five live files. The five other targets moved to the inactive engine archive under the owner-approved R-LATEST-7 migration. Path 60 remains on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close).

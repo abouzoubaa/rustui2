@@ -2350,3 +2350,16 @@ Local evidence, frozen binaries and the paired measurement script are in `target
 **Path 60 remains OUTSTANDING.** The approved trial repointed both recovered Apple fixture modules and temporarily selected vendored anyhow 1.0.104 in the Apple standalone lock. The pinned locked offline test command selected 17 exact fixture names from `rounded_clip_tests` and `x11_occluder_tests::tests`. Cargo stopped before compiling or running any of them. The Apple lock requires smallvec 1.16.6 for `smallvec = "^1.6"`, and vendor offers 1.16.5 and 1.16.3. Both trial edits were reverted. The previously recovered v0.6.0 fixtures remain in place.
 
 The exact selectors, applied trial diff and unfiltered Cargo error are under `target/patch-closure-9/path-60-trial/`.
+
+The frozen quiet-Mac session stopped at the first identical-build control's pre-warmup sample. The 10.008s sample showed **53.44%** background load on a single-core basis against the **30%** ceiling. The session verdict is **INCONCLUSIVE**. The script exited 1 before launching the Lab, so no control or off/on pair ran. The sample and stop record are under `target/patch-closure-9/quiet-session-1/`.
+
+| Path | Matched pairs | Identical-build control | CPU and wall deltas | Status |
+| --- | --- | --- | --- | --- |
+| 35 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 36 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 38 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 39 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 42 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 44 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 45 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |
+| 59 | 0/5 | Not run | Unavailable | MEASUREMENT-OWED |

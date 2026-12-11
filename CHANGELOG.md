@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Record the standalone Apple fixture trial and its remaining dependency blocker.
+- Record the standalone Apple fixture blocker and the quiet-Mac preflight that stopped timing qualification.
 
 - Restore opt-in native frame diagnostics and the bounded G5 editor shortcuts, and recover the original Apple layer test fixtures.
 
