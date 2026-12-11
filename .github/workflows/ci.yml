@@ -2,7 +2,7 @@ name: RustUI checks
 
 on:
   push:
-    branches: [main, g5-integration, r-latest]
+    branches: [main, g5-integration, r-latest, r-latest-foundation]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -23,9 +23,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  source-routing:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    outputs:
+      runner: ${{ steps.select.outputs.runner }}
+    steps:
+      - name: Select the authorized Source runner
+        id: select
+        shell: bash
+        env:
+          NOMAC_APPROVED_REF: ${{ vars.NOMAC_APPROVED_REF }}
+          NOMAC_APPROVED_SHA: ${{ vars.NOMAC_APPROVED_SHA }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+        run: |
+          # GitHub expression string equality ignores case. Git refs need exact equality.
+          shopt -u nocasematch
+          runner=macos-15
+          if [[ -n "$NOMAC_APPROVED_REF" && -n "$NOMAC_APPROVED_SHA" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch &&
+                  "$GITHUB_REF_NAME" == "$NOMAC_APPROVED_REF" && "$GITHUB_SHA" == "$NOMAC_APPROVED_SHA" ]]; then
+              runner=nomac
+            elif [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$PR_HEAD_REPO_ID" &&
+                    "$PR_HEAD_REPO_ID" == "$GITHUB_REPOSITORY_ID" &&
+                    "$PR_HEAD_REF" == "$NOMAC_APPROVED_REF" && "$PR_HEAD_SHA" == "$NOMAC_APPROVED_SHA" ]]; then
+              runner=nomac
+            fi
+          fi
+          printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
+
   source:
-    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
-    runs-on: macos-15
+    needs: source-routing
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only) }}
+    runs-on: ${{ needs.source-routing.outputs.runner == 'nomac' && 'nomac' || 'macos-15' }}
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: 0
@@ -107,6 +142,23 @@ jobs:
         run: df -h
       - name: Remove stale fixture caches from restored artifacts
         run: rm -rf "$HOME/.cache/rustui-target-fixture-kit8" "$HOME/.cache/rustui-target-fixture-kit9"
+      - name: Provision Rustup on NoMac
+        if: ${{ needs.source-routing.outputs.runner == 'nomac' }}
+        shell: bash
+        run: |
+          if command -v rustup; then
+            exit 0
+          fi
+          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+          if [[ ! -x "$cargo_bin/rustup" ]]; then
+            installer="$(mktemp "$RUNNER_TEMP/rustup-init.XXXXXX")"
+            trap 'rm -f "$installer"' EXIT
+            curl --proto '=https' --tlsv1.2 -sSf --output "$installer" https://sh.rustup.rs
+            sh "$installer" -y --default-toolchain none --no-modify-path
+          fi
+          export PATH="$cargo_bin:$PATH"
+          command -v rustup
+          printf '%s\n' "$cargo_bin" >> "$GITHUB_PATH"
       - name: Install and verify the repository toolchain
         run: |
           rustup toolchain install
@@ -199,6 +251,100 @@ jobs:
       - name: Report disk space at job end
         if: always()
         run: df -h
+      - name: Summarize Source runner and verification
+        if: always()
+        continue-on-error: true
+        env:
+          SOURCE_ROUTED_LABEL: ${{ needs.source-routing.outputs.runner == 'nomac' && 'nomac' || 'macos-15' }}
+          SOURCE_LOG_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tomllib
+          from urllib.request import Request, urlopen
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          pull = event.get("pull_request") or {}
+          repo = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}"
+          run = os.environ["GITHUB_RUN_ID"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+
+          def fetch(path):
+              request = Request(repo + path, headers={"X-GitHub-Api-Version": "2026-03-10"})
+              # The API redirects log downloads to signed storage URLs.
+              request.add_unredirected_header("Authorization", f"Bearer {os.environ['SOURCE_LOG_TOKEN']}")
+              try:
+                  with urlopen(request, timeout=8) as response:
+                      return response.read().decode(errors="replace")
+              except OSError:
+                  return ""
+
+          def command(*args):
+              try:
+                  return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL,
+                                                 timeout=8).strip().replace("\n", ", ")
+              except (OSError, subprocess.SubprocessError):
+                  return "unavailable"
+
+          jobs = json.loads(fetch(f"/actions/runs/{run}/attempts/{attempt}/jobs") or "{}")
+          source = next((job for job in jobs.get("jobs", []) if job["name"] == "source"), {})
+          steps = {step["name"]: step for step in source.get("steps", [])}
+
+          def step_log(name):
+              step = steps.get(name)
+              if not step or step["status"] != "completed":
+                  return ""
+              return fetch(f"/actions/jobs/{source['id']}/steps/{step['number']}/logs")
+
+          summary = [
+              "## Source runner and verification",
+              "",
+              f"- Event: {os.environ['GITHUB_EVENT_NAME']} {event.get('action', '')}".rstrip(),
+              f"- Ref: {os.environ.get('GITHUB_HEAD_REF') or os.environ['GITHUB_REF_NAME']}",
+              f"- PR head SHA: {(pull.get('head') or {}).get('sha', 'not applicable')}",
+              f"- GitHub test SHA: {os.environ['GITHUB_SHA']}",
+              f"- Base SHA: {(pull.get('base') or {}).get('sha') or event.get('before') or 'unavailable'}",
+              f"- Runner label: {', '.join(source.get('labels') or [os.environ['SOURCE_ROUTED_LABEL']])}",
+              f"- Runner name: {os.environ.get('RUNNER_NAME', 'unavailable')}",
+              f"- macOS: {command('sw_vers', '-productVersion')}",
+              f"- Xcode: {command('xcodebuild', '-version')}",
+              f"- Architecture: {command('uname', '-m')}",
+          ]
+          toolchain = Path("rust-toolchain.toml")
+          if toolchain.is_file():
+              channel = tomllib.loads(toolchain.read_text())["toolchain"]["channel"]
+              summary.extend([
+                  f"- Pinned toolchain: {channel}",
+                  f"- Rust: {command('rustup', 'run', channel, 'rustc', '--version')}",
+                  f"- Cargo: {command('rustup', 'run', channel, 'cargo', '--version')}",
+              ])
+          if source.get("started_at"):
+              started = datetime.datetime.fromisoformat(source["started_at"])
+              elapsed = int((datetime.datetime.now(datetime.timezone.utc) - started).total_seconds())
+              summary.append(f"- Source elapsed at summary: {elapsed // 60}m {elapsed % 60:02d}s")
+
+          results = re.findall(r"test result: (?:ok|FAILED|ignored)\. (\d+) passed; (\d+) failed; (\d+) ignored;",
+                               step_log("Stable Rust formatting, workspace check, Clippy (-D warnings), and library tests"))
+          if results:
+              passed, failed, ignored = [sum(map(int, counts)) for counts in zip(*results)]
+              summary.append(f"- check.sh counts: {passed} passed, {failed} failed, {ignored} ignored, {len(results)} groups")
+          else:
+              summary.append("- check.sh counts: unavailable")
+
+          for point in ("start", "end"):
+              log = step_log(f"Report disk space at job {point}")
+              lines = [line.partition(" ")[2] for line in log.splitlines()]
+              disk_rows = [line for line in lines if line.startswith(("Filesystem", "/dev/", "map "))]
+              summary.extend(["", f"### Disk at job {point}", ""])
+              summary.extend(["```text", *disk_rows, "```"] if disk_rows else ["Unavailable"])
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as receipt:
+              receipt.write("\n".join(summary) + "\n")
+          PY
 
   linux:
     if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only

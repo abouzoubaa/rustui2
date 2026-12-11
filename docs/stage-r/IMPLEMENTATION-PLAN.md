@@ -676,8 +676,12 @@ PATCH-CLOSURE-1 reviews build and release reachability and guards the existing r
 
 ### METAL-FIX and CI-R2 qualification
 
-1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. Hosted Source, Linux, Windows and exact-head review are required before the owner's merge decision. A hosted runner acquisition failure leaves the PR prepared and the Source gate open.
+1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. PR #34 passed hosted Source, Linux, Windows and review on its final head and merged into foundation at [`e7c3df94`](https://github.com/abouzoubaa/rustui2/commit/e7c3df9487be887dd0464b2030774f8400d5a6cd). Foundation Source **PASS** on that SHA ([run 48674703364](https://github.com/abouzoubaa/rustui2/actions/runs/48674703364/job/149609562959)). Linux and Windows also passed in the same run. The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** to the existing performance-qualification phase as a release blocker. [Adil's 10 December 2026 decision](https://github.com/abouzoubaa/rustui2/pull/34#issuecomment-7604269877).
 2. After METAL-FIX merges to foundation, merge the new foundation into CI-R2 and review and re-qualify that exact head under the existing gates.
 3. Resume PC-2 after CI-R2 re-qualification. The patch disposition and migration gates above still apply.
 
 [Metal upload order and regression tests](latest/LEDGER.md#metal-fix--pending-texture-upload-ordering)
+
+### CI-R2 — NoMac Source fallback
+
+Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
