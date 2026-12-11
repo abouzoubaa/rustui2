@@ -289,6 +289,8 @@ pub(crate) fn close(id: WindowId) {
 }
 pub(crate) fn before_input(window: &Window, cx: &mut App) {
     let id = window.handle.window_id();
+    #[cfg(feature = "frame-observation")]
+    super::frame_observation::note_cause(id, 1);
     if native::enabled() || native::tracing() {
         WINDOWS.with(|windows| {
             if let Some(entry) = windows.borrow_mut().get_mut(&id) {

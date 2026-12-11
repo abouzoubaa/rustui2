@@ -9,6 +9,8 @@
 //! tests — is written here, one file per topic.
 
 pub(crate) mod composition;
+#[cfg(feature = "frame-observation")]
+pub(crate) mod display_sync;
 pub(crate) mod frame_pacing;
 pub(crate) mod immediate_present;
 pub(crate) mod marked_text;

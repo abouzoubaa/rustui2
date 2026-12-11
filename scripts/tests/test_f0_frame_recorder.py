@@ -86,6 +86,76 @@ fn main() {
             frames = [json.loads(line.removeprefix("RUSTUI_FRAME_LOG ")) for line in result.stderr.splitlines()]
             self.assertEqual([frame["event"] for frame in frames], ["layout", "draw", "present"])
 
+    def test_owned_frame_observer_and_display_sync_policy(self):
+        recorder = ROOT / "crates/rustui-gpui-fast/src/fast/frame_observation.rs"
+        display_sync = ROOT / "crates/rustui-gpui-fast-macos/src/fast/display_sync.rs"
+        harness = f"""
+#[path = {json.dumps(str(recorder))}]
+mod frame_observation;
+#[path = {json.dumps(str(display_sync))}]
+mod display_sync;
+
+type WindowId = u64;
+fn fast_latency_tick() -> u64 {{ 42 }}
+
+mod window {{
+    pub(crate) struct MacWindowState;
+}}
+mod fast {{
+    pub(crate) mod composition {{
+        pub(crate) fn set_display_sync(_: &crate::window::MacWindowState, _: bool) {{}}
+    }}
+}}
+
+fn main() {{
+    use frame_observation as observer;
+    observer::record(1, observer::Phase::Layout, observer::phase_start());
+    observer::record(1, observer::Phase::Draw, observer::start());
+    observer::record(1, observer::Phase::Present, observer::start());
+    observer::record(1, observer::Phase::Present, observer::start());
+    observer::after_present();
+    eprintln!("end");
+    std::process::exit(0);
+}}
+"""
+        channel = next(
+            line.split('"')[1]
+            for line in (ROOT / "rust-toolchain.toml").read_text().splitlines()
+            if line.strip().startswith("channel")
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "observer.rs"
+            binary = Path(temporary) / "observer"
+            source.write_text(harness)
+            compile = ["rustup", "run", channel, "rustc", "--edition", "2024", str(source), "-o", str(binary)]
+            subprocess.run([*compile, "--test"], check=True)
+            result = subprocess.run([binary], capture_output=True, text=True, check=True)
+            self.assertIn("test frame_observation::tests::recorder_reports_overflow_and_resets_only_the_flushed_records ... ok", result.stdout)
+            self.assertIn("test display_sync::tests::fullscreen_and_transitions_stay_synced_with_the_experiment_enabled ... ok", result.stdout)
+            subprocess.run(compile, check=True)
+            env = {
+                name: value for name, value in os.environ.items()
+                if not name.startswith(("RUSTUI_", "GPUI_FAST_"))
+            }
+            settings = [
+                ("0", False, []),
+                ("1", False, ["draw", "present", "present"]),
+                ("buffered", True, ["layout", "draw", "present", "present"]),
+            ]
+            for setting, phases, expected in settings:
+                with self.subTest(setting=setting):
+                    env.update(RUSTUI_FRAME_LOG=setting, RUSTUI_FRAME_PROFILE=str(int(phases)))
+                    result = subprocess.run([binary], env=env, capture_output=True, text=True, check=True)
+                    lines = result.stderr.splitlines()
+                    self.assertEqual(lines.index("end"), 0 if setting == "buffered" else len(expected))
+                    frames = [json.loads(line.removeprefix("RUSTUI_FRAME_LOG "))
+                              for line in lines if line != "end"]
+                    self.assertEqual([frame["event"] for frame in frames], expected)
+                    presents = [frame for frame in frames if frame["event"] == "present"]
+                    if presents:
+                        self.assertIsNone(presents[0]["gap_ms"])
+                        self.assertGreaterEqual(presents[1]["gap_ms"], 0)
+
     def test_bounce_oracle_is_opt_in_and_keeps_visual_and_logical_offsets_separate(self):
         source = (ROOT / "crates/rustui-gpui-base/src/scroll_bounce.rs").read_text()
         start = source.index("// Opt-in observation of boundary displacement;")

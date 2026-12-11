@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore opt-in native frame diagnostics and the bounded G5 editor shortcuts, and recover the original Apple layer test fixtures.
+
 - Verify that native Rust highlighting clears styles from removed macros with scoped indexing enabled or disabled.
 
 - Verify that native diff syntax preparation runs on the background executor for each hunk side.

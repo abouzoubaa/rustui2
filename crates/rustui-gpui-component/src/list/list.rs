@@ -584,7 +584,11 @@ where
 
         div()
             .id(id)
-            .role(if selectable { Role::ListBoxOption } else { Role::ListItem })
+            .role(if selectable {
+                Role::ListBoxOption
+            } else {
+                Role::ListItem
+            })
             .aria_position_in_set(ix.row + 1)
             .aria_size_of_set(total_items)
             .when(selectable, |row| row.aria_selected(selected))
@@ -783,7 +787,11 @@ where
             .key_context("List")
             .id("list-state")
             .track_focus(&self.focus_handle)
-            .role(if self.selectable { Role::ListBox } else { Role::List })
+            .role(if self.selectable {
+                Role::ListBox
+            } else {
+                Role::List
+            })
             .size_full()
             .relative()
             .overflow_hidden()

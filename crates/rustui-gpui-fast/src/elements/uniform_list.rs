@@ -596,6 +596,22 @@ impl Element for UniformList {
         window: &mut Window,
         cx: &mut App,
     ) {
+        #[cfg(feature = "frame-observation")]
+        if crate::fast::frame_observation::list_offsets_enabled()
+            && let Some(handle) = &self.scroll_handle
+        {
+            let offset = handle.0.borrow().base_handle.offset();
+            crate::fast::frame_observation::config(
+                window.window_handle().window_id(),
+                "g53_list_paint_offset",
+                [
+                    f64::from(f32::from(offset.x)),
+                    f64::from(f32::from(offset.y)),
+                    0.,
+                    0.,
+                ],
+            );
+        }
         self.interactivity.paint(
             global_id,
             inspector_id,

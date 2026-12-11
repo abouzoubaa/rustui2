@@ -1089,6 +1089,12 @@ unsafe fn create_gpui_surface(
         &state.renderer,
     )?;
     renderer.set_presents_with_transaction(state.fast_composition.presents_with_transaction);
+    #[cfg(feature = "frame-observation")]
+    if super::display_sync::enabled()
+        && let (Some(base), Some(overlay)) = (state.renderer.layer(), renderer.layer())
+    {
+        overlay.setDisplaySyncEnabled(base.displaySyncEnabled());
+    }
     renderer.on_drawable_available(state.renderer.drawable_waker());
     let input_regions = Rc::new(RefCell::new(Vec::<gpui::Hitbox>::new()));
     let native_view = state.native_view.as_ptr();
@@ -1192,6 +1198,18 @@ pub(crate) fn present_for_native_views(state: &mut MacWindowState) {
     let native = !state.fast_composition.native_views.is_empty();
     if state.fast_composition.presents_with_transaction != native {
         set_presents_with_transaction(state, native);
+    }
+}
+
+#[cfg(feature = "frame-observation")]
+pub(crate) fn set_display_sync(state: &MacWindowState, enabled: bool) {
+    if let Some(layer) = state.renderer.layer() {
+        layer.setDisplaySyncEnabled(enabled);
+    }
+    for surface in state.fast_composition.gpui_surfaces.values() {
+        if let Some(layer) = surface.renderer.layer() {
+            layer.setDisplaySyncEnabled(enabled);
+        }
     }
 }
 

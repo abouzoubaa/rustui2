@@ -606,7 +606,11 @@ fn snap_to_step(value: f32, min: f32, max: f32, step: f32) -> f32 {
         return value;
     }
     let grid = (min + ((value - min) / step).round() * step).clamp(min, max);
-    if (value - max).abs() < (value - grid).abs() { max } else { grid }
+    if (value - max).abs() < (value - grid).abs() {
+        max
+    } else {
+        grid
+    }
 }
 
 /// Whether `value` can be stepped inside `min..=max`: not for a NaN value or bound, a
@@ -1580,9 +1584,19 @@ mod tests {
     }
 
     #[gpui::test]
-    fn pointer_keyboard_and_accessibility_share_the_minimum_step_origin(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().min(5.).max(95.).step(10.).default_value(25.), cx);
-        let value = |cx: &gpui::VisualTestContext| state.read_with(cx, |state, _| state.value().end());
+    fn pointer_keyboard_and_accessibility_share_the_minimum_step_origin(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (state, cx) = sized(
+            SliderState::new()
+                .min(5.)
+                .max(95.)
+                .step(10.)
+                .default_value(25.),
+            cx,
+        );
+        let value =
+            |cx: &gpui::VisualTestContext| state.read_with(cx, |state, _| state.value().end());
         drag(&state, 100. * (37. - 5.) / 90., false, cx);
         assert_eq!(value(cx), 35.);
         state.update_in(cx, |state, window, cx| {
@@ -1696,11 +1710,7 @@ mod tests {
         });
         let set = |target, cx: &mut gpui::VisualTestContext| {
             state.update_in(cx, |state, window, cx| {
-                state.set_accessibility_value(
-                    Some(&ActionData::NumericValue(target)),
-                    window,
-                    cx,
-                );
+                state.set_accessibility_value(Some(&ActionData::NumericValue(target)), window, cx);
             });
         };
         set(72., cx);

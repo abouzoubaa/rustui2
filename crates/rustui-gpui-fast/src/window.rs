@@ -1,3 +1,6 @@
+#[cfg(feature = "frame-observation")]
+use crate::fast::frame_observation::{self, Phase as FramePhase};
+
 // Modified by Longbridge for gpui-fast.
 #[cfg(feature = "profiler")]
 use crate::DebugFrameOverlayMode;
@@ -4093,6 +4096,12 @@ impl Window {
     /// the contents of the new [`Scene`], use [`Self::present`].
     #[profiling::function]
     pub fn draw(&mut self, cx: &mut App) -> ArenaClearNeeded {
+        #[cfg(feature = "frame-observation")]
+        let frame_start = frame_observation::start();
+        #[cfg(feature = "frame-observation")]
+        let setup_start = frame_observation::phase_start();
+        #[cfg(feature = "frame-observation")]
+        frame_observation::drawn(self.handle.window_id());
         #[cfg(feature = "p2-counters")]
         crate::p2_work::frame();
         // Drain every draw in profiler builds so a previous frame's
@@ -4133,6 +4142,8 @@ impl Window {
                 self.rendered_frame.input_handlers.push(Some(input_handler));
             }
         }
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(self.handle.window_id(), FramePhase::Setup, setup_start);
         if !cx.mode.skip_drawing() {
             self.layout_engine
                 .as_mut()
@@ -4262,6 +4273,8 @@ impl Window {
 
         // Exit the scope to obtain the arena-clear token this draw owes; the
         // scope's teardown itself happens in `ElementArenaScope::drop`.
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(self.handle.window_id(), FramePhase::Draw, frame_start);
         arena_scope.exit(&cx.element_arena)
     }
 
@@ -4288,6 +4301,8 @@ impl Window {
 
     #[profiling::function]
     pub(crate) fn present(&mut self) {
+        #[cfg(feature = "frame-observation")]
+        let frame_start = frame_observation::start();
         #[cfg(feature = "profiler")]
         let _foreground_turn = profiler::journal::foreground_turn();
         #[cfg(feature = "profiler")]
@@ -4305,6 +4320,11 @@ impl Window {
         );
         self.needs_present.set(false);
         crate::fast::present_order::retry(self);
+        #[cfg(feature = "frame-observation")]
+        {
+            frame_observation::record(self.handle.window_id(), FramePhase::Present, frame_start);
+            frame_observation::after_present();
+        }
         profiling::finish_frame!();
     }
 
@@ -4390,9 +4410,15 @@ impl Window {
         let scale_factor = self.scale_factor();
         #[cfg(feature = "profiler")]
         let request_layout_start = Instant::now();
+        #[cfg(feature = "frame-observation")]
+        let build_start = frame_observation::phase_start();
         let mut root_element = self.root.as_ref().unwrap().clone().into_any_element();
         let root_layout_id = root_element.request_layout(self, cx);
         crate::fast::stats::FramePhaseTimes::end_build(&mut self.fast_layout.phase_times);
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(self.handle.window_id(), FramePhase::Build, build_start);
+        #[cfg(feature = "frame-observation")]
+        let phase_prepaint_start = frame_observation::phase_start();
         #[cfg(feature = "profiler")]
         let prepaint_start = Instant::now();
         self.layout_engine
@@ -4435,6 +4461,14 @@ impl Window {
         crate::fast::composition::finish_input(self);
         self.mouse_hit_test = crate::fast::pointer::hit_test(self, &self.next_frame);
 
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(
+            self.handle.window_id(),
+            FramePhase::Prepaint,
+            phase_prepaint_start,
+        );
+        #[cfg(feature = "frame-observation")]
+        let phase_paint_start = frame_observation::phase_start();
         // Now actually paint the elements.
         #[cfg(feature = "profiler")]
         let paint_start = Instant::now();
@@ -4459,6 +4493,12 @@ impl Window {
         #[cfg(any(feature = "inspector", debug_assertions))]
         self.paint_inspector_hitbox(cx);
         crate::fast::stats::FramePhaseTimes::end_paint(&mut self.fast_layout.phase_times);
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(
+            self.handle.window_id(),
+            FramePhase::Paint,
+            phase_paint_start,
+        );
 
         #[cfg(feature = "profiler")]
         self.window_profiler
@@ -6149,8 +6189,12 @@ impl Window {
         self.invalidator.debug_assert_prepaint();
 
         let mut layout_engine = self.layout_engine.take().unwrap();
+        #[cfg(feature = "frame-observation")]
+        let layout_start = frame_observation::phase_start();
         layout_engine.compute_layout(layout_id, available_space, self, cx);
         self.layout_engine = Some(layout_engine);
+        #[cfg(feature = "frame-observation")]
+        frame_observation::record(self.handle.window_id(), FramePhase::Layout, layout_start);
     }
 
     /// Obtain the bounds computed for the given LayoutId relative to the window. This method will usually be invoked by

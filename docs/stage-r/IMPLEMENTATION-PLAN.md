@@ -751,11 +751,14 @@ These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expa
 
 - **Paths 52 and 56, one canonical group `22ccf3cf`.** The Kit stack’s v2 layer restores the registry hash from before v1. Carry forward one deferred proof for syntax query behavior, timing and diff preparation. The PC-7 native background-executor test remains evidence for native scheduling. [Kit stack v1](../../patches/approved/kit09/kit09-stack.json#L729) · [Registry reversal in v2](../../patches/approved/kit09/kit09-stack.json#L747)
 
+- **Paths 51, 54 and 55.** One deferred Web equivalence follow-up covers wrapped mixed-direction logical ranges and row-local carets and clicks for 51 and 55, and fallback mixed-text hit testing after expanded tabs for 54. PC-9 verifies the native portions independently. The deferred proof remains **OWED**.
+
 #### Dependency decisions for Adil at phase close
 
-- **Path 60 remains OUTSTANDING.** Adil decides how to qualify the Apple fixture at phase close. [PC-7 ledger](latest/LEDGER.md#patch-closure-7--serial-checkpoint)
-  1. The two Apple test fixtures are missing. The v0.6.0 tree at `b9a7a5040188eb7ff44677c3e7476fdb8022e594` has recovery sources at `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` and `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs`.
-  2. The locked fixture needs anyhow 1.0.105, and vendor has 1.0.104. A version bump alone would still leave the missing fixtures to recover. The lock and dependency policy are unchanged.
+- **Path 60 remains OUTSTANDING.** Adil decides how to qualify the Apple fixture at phase close. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
+  1. PC-9 recovered the two original fixtures byte-for-byte from the v0.6.0 tree at `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. They are `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` and `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs`. The two test attributes at `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs:30` and `:1011` still name the former crate paths and need an owner decision before editing.
+  2. Locked offline resolution of the Apple fixture stops at anyhow 1.0.105. Vendor has 1.0.104. Resolving against the current vendor tree would first change that package's version and checksum in the Apple fixture lock. The exact proposed lock and path-attribute diff is in `target/patch-closure-9/path-60-proposed-only.diff`. Further resolver or test outcomes remain unverified.
+- **Path 47 standalone Component test lock.** The standalone test lock pins jiff 1.0.0, while vendor has 1.1.0. PC-9 uses the pinned workspace for focused behavior checks. Keep the standalone dependency decision separate from those results.
 
 ### PATCH-CLOSURE-7 serial checkpoint
 
@@ -769,12 +772,27 @@ PC-8 completed five focused proof actions in the 15-path queue. Paths 52 and 56 
 
 The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and [deferred-phase obligations](#deferred-phase-obligations) remain separate. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the legacy Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close gates remain open.
 
-#### MEASUREMENT-PENDING
+#### PC-8 timing handoff
 
-Adil’s timing decision is pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. Each remains OUTSTANDING and needs five matched pairs under the existing protocol.
+At the PC-8 checkpoint, Adil’s timing decision was pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. Each remains OUTSTANDING and needs five matched pairs under the existing protocol.
 
-#### PC-9 scope and compatibility decisions
+#### PC-8 handoff to PC-9
 
 - **Path 47.** Decide how the historical Component trim and Rust-empty switches must behave. The native scoped-index output comparison has passed.
 - **Paths 51, 54 and 55.** Decide how to carry the remaining historical auxiliary backend/API obligations after the named native Bidi proofs. The current patch dispositions remain open.
 - **Path 61.** All 39 tagged before/after Rust targets canonicalize identically. Decide whether to normalize the five live files with formatting drift and how to record the five absent historical paths. The owned files and historical paths remain unchanged.
+
+
+### PATCH-CLOSURE-9 serial checkpoint
+
+#### MEASUREMENT-OWED
+
+PC-9 stages eight hot-path changes for a single later quiet-host session and keeps them **MEASUREMENT-OWED**. Paths 35, 36, 38 and 59 restore the shared phase, frame, loss and buffered-exit records. Path 39 restores the opt-in AppKit display-sync policy. Paths 42 and 44 restore frame-cause, deferred-build and list-offset records. Path 45 compiles the new hooks out of ordinary release builds. The existing Metal capture stream retains its own controls and loss counter. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
+
+The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. Each result and the phase close remain open until the required measurements pass. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
+
+#### Other dispositions
+
+Path 47 wires the supported G5 Component fold trim and Rust injection shortcuts as explicit opt-ins. The fold test compares both routes with a full sibling scan. Paths 51, 54 and 55 record the native replacements and share one [deferred bidi obligation](#deferred-phase-obligations). Path 61 formats five live files. The five other targets moved to the inactive engine archive under the owner-approved R-LATEST-7 migration. Path 60 remains on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close).
+
+The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) remain separate from the native proofs. Adil's R-LATEST-V sequencing decision, PATCH-AUDIT-D5 **FAIL** with the frozen residual, the legacy Block replay fixture **OUTSTANDING**, deferred syntax verification, and all phase-close and release gates stay recorded. The combined phase candidate still needs the pinned full macOS Source, Linux and Windows jobs and exact-head review, followed by checks on the approved foundation merge SHA.

@@ -13,8 +13,9 @@ harness = false
 required-features = ["headless-bench"]
 
 [features]
+frame-observation = ["rustui/frame-observation"]
 headless-bench = ["rustui/test-support"]
-p2-motion-diagnostics = []
+p2-motion-diagnostics = ["frame-observation"]
 p2-counters = ["dep:bench_metrics", "rustui/p2-counters"]
 
 [dependencies]

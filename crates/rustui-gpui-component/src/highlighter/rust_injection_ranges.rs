@@ -129,9 +129,21 @@ impl Index {
         generation: u64,
         query: Option<&Arc<Query>>,
     ) -> Option<Self> {
+        let enabled = gpui::fast_g5_profile_enabled()
+            || std::env::var("RUSTUI_G5_L9_SCOPED").as_deref() == Ok("1")
+            || std::env::var("RUSTUI_HL_FASTPATH").as_deref() == Ok("1");
+        Self::new_if_enabled(config, grammar, generation, query, enabled)
+    }
+
+    fn new_if_enabled(
+        config: &super::super::LanguageConfig,
+        grammar: &tree_sitter::Language,
+        generation: u64,
+        query: Option<&Arc<Query>>,
+        enabled: bool,
+    ) -> Option<Self> {
         #[cfg(feature = "tree-sitter-rust")]
-        if (gpui::fast_g5_profile_enabled()
-            || std::env::var("RUSTUI_G5_L9_SCOPED").as_deref() == Ok("1"))
+        if enabled
             && config.name.as_ref() == "rust"
             && config.injections.as_ref() == PINNED_QUERY
             && grammar == &tree_sitter_rust::LANGUAGE.into()
@@ -145,7 +157,7 @@ impl Index {
                 edits: Vec::new(),
             });
         }
-        let _ = (config, grammar, generation, query);
+        let _ = (config, grammar, generation, query, enabled);
         None
     }
 
@@ -329,6 +341,29 @@ mod tests {
 #[cfg(all(test, feature = "tree-sitter-rust"))]
 mod eligibility_tests {
     use super::*;
+
+    #[test]
+    fn explicit_rust_opt_in_constructs_an_index_for_the_pinned_query_only() {
+        let registry = LanguageRegistry::singleton();
+        let config = registry.language("rust").unwrap();
+        let grammar = tree_sitter_rust::LANGUAGE.into();
+        let query = Arc::new(Query::new(&grammar, &config.injections).unwrap());
+        let index = |config: &_, enabled| {
+            Index::new_if_enabled(
+                config,
+                &grammar,
+                registry.generation(),
+                Some(&query),
+                enabled,
+            )
+        };
+
+        assert!(index(&config, false).is_none());
+        assert!(index(&config, true).is_some());
+        let mut changed = config;
+        changed.injections = "; different query".into();
+        assert!(index(&changed, true).is_none());
+    }
 
     #[test]
     fn px3_other_grammars_and_a_changed_rust_query_use_kit() {

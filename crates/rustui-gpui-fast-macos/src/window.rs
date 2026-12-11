@@ -446,6 +446,11 @@ unsafe fn build_window_class(name: &CStr, superclass: &AnyClass) -> *const AnyCl
             sel!(windowWillEnterFullScreen:),
             window_will_enter_fullscreen as extern "C" fn(_, Sel, *mut AnyObject),
         );
+        #[cfg(feature = "frame-observation")]
+        decl.add_method(
+            sel!(windowDidEnterFullScreen:),
+            window_did_enter_fullscreen as extern "C" fn(_, Sel, *mut AnyObject),
+        );
         decl.add_method(
             sel!(windowDidFailToEnterFullScreen:),
             window_did_fail_to_enter_fullscreen as extern "C" fn(_, Sel, *mut AnyObject),
@@ -945,6 +950,17 @@ impl MacWindowState {
         self.native_window()
             .styleMask()
             .contains(NSWindowStyleMask::FullScreen)
+    }
+
+    #[cfg(feature = "frame-observation")]
+    fn update_display_sync(&self, transitioning: bool) {
+        if crate::fast::display_sync::enabled() {
+            crate::fast::display_sync::apply(
+                self,
+                self.is_fullscreen() || self.simple_fullscreen_state.is_some(),
+                transitioning,
+            );
+        }
     }
 
     fn toggle_simple_fullscreen(&mut self) -> Option<SimpleFullscreenPlan> {
@@ -1685,6 +1701,8 @@ impl MacWindow {
                 })
             });
             let mut window = Self(state, marker, view_link);
+            #[cfg(feature = "frame-observation")]
+            window.0.lock().update_display_sync(false);
 
             (*native_window)
                 .class()
@@ -2577,7 +2595,11 @@ impl PlatformWindow for MacWindow {
                         )
                     };
                     if let Some(plan) = plan {
+                        #[cfg(feature = "frame-observation")]
+                        state.lock().update_display_sync(true);
                         unsafe { apply_simple_fullscreen_plan(native_window, native_view, plan) };
+                        #[cfg(feature = "frame-observation")]
+                        state.lock().update_display_sync(false);
                     }
                 })
             })
@@ -3867,6 +3889,14 @@ extern "C" fn window_will_enter_fullscreen(this: &AnyObject, _: Sel, _: *mut Any
     lock.pre_fullscreen_traffic_light_frames = lock.traffic_light_frames;
     lock.restore_traffic_light();
     lock.apply_fullscreen_titlebar_opacity();
+    #[cfg(feature = "frame-observation")]
+    lock.update_display_sync(true);
+}
+
+#[cfg(feature = "frame-observation")]
+extern "C" fn window_did_enter_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
+    let window_state = unsafe { get_window_state(this) };
+    window_state.as_ref().lock().update_display_sync(false);
 }
 
 extern "C" fn window_did_fail_to_enter_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
@@ -3875,6 +3905,8 @@ extern "C" fn window_did_fail_to_enter_fullscreen(this: &AnyObject, _: Sel, _: *
     lock.restore_windowed_titlebar_transparency();
     lock.traffic_light_frames = lock.pre_fullscreen_traffic_light_frames.take();
     lock.move_traffic_light();
+    #[cfg(feature = "frame-observation")]
+    lock.update_display_sync(false);
 }
 
 extern "C" fn window_will_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
@@ -3883,6 +3915,8 @@ extern "C" fn window_will_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyO
     lock.is_exiting_fullscreen = true;
     lock.restore_windowed_titlebar_transparency();
     lock.move_traffic_light();
+    #[cfg(feature = "frame-observation")]
+    lock.update_display_sync(true);
 }
 
 extern "C" fn window_did_fail_to_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
@@ -3893,6 +3927,8 @@ extern "C" fn window_did_fail_to_exit_fullscreen(this: &AnyObject, _: Sel, _: *m
         lock.apply_fullscreen_titlebar_opacity();
     }
     lock.restore_traffic_light();
+    #[cfg(feature = "frame-observation")]
+    lock.update_display_sync(false);
 }
 
 extern "C" fn window_did_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyObject) {
@@ -3905,6 +3941,8 @@ extern "C" fn window_did_exit_fullscreen(this: &AnyObject, _: Sel, _: *mut AnyOb
     // Keep using the native windowed frames when restoring them on the next entry.
     lock.traffic_light_frames = lock.pre_fullscreen_traffic_light_frames.take();
     lock.move_traffic_light();
+    #[cfg(feature = "frame-observation")]
+    lock.update_display_sync(false);
 }
 
 pub(crate) fn is_macos_version_at_least(version: NSOperatingSystemVersion) -> bool {

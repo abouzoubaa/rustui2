@@ -323,7 +323,14 @@ impl InputHighlighter for TreeSitterInputHighlighter {
         self.inner
             .borrow()
             .tree()
-            .map(|tree| extract_fold_ranges_in_rows(tree, text, start_row..=end_row))
+            .map(|tree| {
+                let seek = if trim_editor_enabled() {
+                    FoldSeek::Trimmed
+                } else {
+                    FoldSeek::Rows
+                };
+                extract_folds(tree, text, start_row..=end_row, seek)
+            })
             .unwrap_or_default()
     }
 }
@@ -343,6 +350,22 @@ fn extract_fold_ranges(tree: &tree_sitter::Tree, text: &Rope) -> Vec<FoldRange> 
     extract_fold_ranges_in_rows(tree, text, 0..=usize::MAX)
 }
 
+#[derive(Clone, Copy)]
+enum FoldSeek {
+    #[cfg(test)]
+    FromStart,
+    Rows,
+    Trimmed,
+}
+
+fn trim_editor_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var_os("RUSTUI_G5_PROFILE").as_deref() == Some("1".as_ref())
+            || std::env::var_os("RUSTUI_G5_TRIM_EDITOR").as_deref() == Some("1".as_ref())
+    })
+}
+
 /// Fold ranges of the nodes whose rows intersect `rows`. A fold can end on the row after
 /// its node (see [`fold_range_for_node`]), so that row counts as one of the node's.
 fn extract_fold_ranges_in_rows(
@@ -350,9 +373,18 @@ fn extract_fold_ranges_in_rows(
     text: &Rope,
     rows: RangeInclusive<usize>,
 ) -> Vec<FoldRange> {
+    extract_folds(tree, text, rows, FoldSeek::Rows)
+}
+
+fn extract_folds(
+    tree: &tree_sitter::Tree,
+    text: &Rope,
+    rows: RangeInclusive<usize>,
+    seek: FoldSeek,
+) -> Vec<FoldRange> {
     let mut ranges = Vec::new();
     let mut cursor = tree.walk();
-    collect_fold_children(&mut cursor, text, &rows, &mut ranges, true);
+    collect_fold_children(&mut cursor, text, &rows, &mut ranges, seek);
     ranges.sort_by_key(|range| range.start_line);
     ranges.dedup_by_key(|range| range.start_line);
     ranges
@@ -363,17 +395,22 @@ fn collect_fold_children(
     text: &Rope,
     rows: &RangeInclusive<usize>,
     out: &mut Vec<FoldRange>,
-    seek: bool,
+    seek: FoldSeek,
 ) {
-    // Kit 0.12 may hide a node's last line, making its fold end one
-    // row past the syntax node. Include that row when seeking siblings.
+    // A fold can include one row past its syntax node. A child ending
+    // anywhere on the row two before `first` cannot overlap the edit.
     let first = *rows.start();
-    let found = if seek && first > 2 {
-        cursor
-            .goto_first_child_for_point(Point::new(first - 2, 0))
-            .is_some()
-    } else {
-        cursor.goto_first_child()
+    let seek_column = match seek {
+        #[cfg(test)]
+        FoldSeek::FromStart => None,
+        FoldSeek::Rows => Some(0),
+        FoldSeek::Trimmed => Some(u32::MAX as usize),
+    };
+    let found = match seek_column {
+        Some(column) if first > 2 => cursor
+            .goto_first_child_for_point(Point::new(first - 2, column))
+            .is_some(),
+        _ => cursor.goto_first_child(),
     };
     if !found {
         return;
@@ -605,14 +642,16 @@ mod scoped_fold_tests {
         let tree = parser.parse(&source, None).unwrap();
         for first in 0..150 {
             let rows = first..=first + 2;
-            let mut expected = Vec::new();
-            collect_fold_children(&mut tree.walk(), &text, &rows, &mut expected, false);
-            expected.sort_by_key(|r| r.start_line);
-            expected.dedup_by_key(|r| r.start_line);
+            let expected = extract_folds(&tree, &text, rows.clone(), FoldSeek::FromStart);
             assert_eq!(
-                extract_fold_ranges_in_rows(&tree, &text, rows),
+                extract_fold_ranges_in_rows(&tree, &text, rows.clone()),
                 expected,
-                "row {first}"
+                "default seek at row {first}"
+            );
+            assert_eq!(
+                extract_folds(&tree, &text, rows, FoldSeek::Trimmed),
+                expected,
+                "opt-in trim at row {first}"
             );
         }
     }
