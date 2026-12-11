@@ -2083,3 +2083,9 @@ Final-head qualification and the separate owner merge decision remain pending.
 ## R-FIX-2 — cosmic-text source ownership
 
 The workspace and external consumer resolve cosmic-text 0.19.0 from `crates/cosmic-text`. The move keeps the approved initial-span bidi postimage, pristine upstream checksum catalog, package licenses and lockfiles. The native release verifier checks the owned postimage directly. The origin audit retains its registry archive and scratch replay checks, and the retired helper and tests are in [historical scripts](../../../scripts/historical/cosmic-text-0.19.0). Acceptance still requires the native behavior, locked graph, oracle, release and review receipts for the final PR head.
+
+### METAL-FIX — pending texture upload ordering
+
+One renderer could remove an update from the shared pending list before submitting its command buffer. A second renderer could then submit first and sample the previous texture content. The Metal backend submits pending blits on the shared queue before releasing the pending-list lock. The empty list returns before Metal allocation, and failed setup leaves pending bytes available. The renderer does not wait for GPU completion under that lock.
+
+`metal_texture_upload_precedes_other_renderer_readback` holds the other renderer's frame unsubmitted and checks exact pixels. `metal_texture_upload_setup_failure_preserves_pending_data` verifies that a setup error keeps the queued upload's identity, region, stride and bytes. [Historical failure record](KNOWN-FAILURES.md?plain=1#L390) · [Qualification sequence](../IMPLEMENTATION-PLAN.md#metal-fix-and-ci-r2-qualification)
