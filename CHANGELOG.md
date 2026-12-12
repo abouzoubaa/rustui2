@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix the two stale module paths for the restored Apple layer test fixtures.
+
 - Prepare the clean-account pilot and evidence transfer for PC-9 timing qualification.
 
 - Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration and the second inconclusive timing session.

@@ -2375,3 +2375,7 @@ The binaries, script, 37 repository inputs and comparison matrix verified. The f
 | Paths | Matched pairs per path | Median CPU / wall delta | Identical-build control | Disposition |
 | --- | --- | --- | --- | --- |
 | 35, 36, 38, 39, 42, 44, 45, 59 | 0/5 | Unavailable | Zero completed | MEASUREMENT-OWED |
+
+#### Path 60 fixture module references
+
+The two macOS Apple layer test module attributes at `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs:30` and `:1011` now point to the restored local fixtures, which match v0.6.0 byte for byte. The same focused check first reported both legacy paths missing, then resolved and parsed both fixtures with pinned rustfmt. The whole test module also passed pinned `rustfmt --check`. Path 60 remains **OUTSTANDING**. The 17 private fixture tests still require compilation and execution. Evidence is under `target/patch-closure-9/path-60-fixture-references/`.
