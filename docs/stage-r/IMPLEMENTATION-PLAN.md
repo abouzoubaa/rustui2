@@ -774,7 +774,7 @@ The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and [deferre
 
 #### PC-8 timing handoff
 
-At the PC-8 checkpoint, Adil’s timing decision was pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. Each remains OUTSTANDING and needs five matched pairs under the existing protocol.
+At the PC-8 checkpoint, Adil’s timing decision was pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. At that checkpoint each was OUTSTANDING and needed five matched pairs. See the [PC-9 decision](#pc-9-shipping-binary-evidence) for the current requirements.
 
 #### PC-8 handoff to PC-9
 
@@ -787,33 +787,38 @@ At the PC-8 checkpoint, Adil’s timing decision was pending for eight paths. Pa
 
 #### MEASUREMENT-OWED
 
-PC-9 stages eight hot-path changes for a single later quiet-host session and keeps them **MEASUREMENT-OWED**. Paths 35, 36, 38 and 59 restore the shared phase, frame, loss and buffered-exit records. Path 39 restores the opt-in AppKit display-sync policy. Paths 42 and 44 restore frame-cause, deferred-build and list-offset records. Path 45 compiles the new hooks out of ordinary release builds. The existing Metal capture stream retains its own controls and loss counter. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
+On 13 Dec 2026 Adil accepted the [shipping-binary proof](#pc-9-shipping-binary-evidence) in place of five matched pairs for paths 35, 36, 38, 42, 44, 45 and 59 at PATCH-CLOSURE phase close. Path 39 remains **MEASUREMENT-OWED** and blocks phase close until five matched off/on pairs pass on a real display. Paths 35, 36, 38 and 59 restore the shared phase, frame, loss and buffered-exit records. Path 39 restores the opt-in AppKit display-sync policy. Paths 42 and 44 restore frame-cause, deferred-build and list-offset records. Path 45 compiles the new hooks out of ordinary release builds. The existing Metal capture stream retains its own controls and loss counter. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
 
-The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. Each result and the phase close remain open until the required measurements pass. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
+The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. For the seven accepted paths, enabled-observer timing remains required before performance use and does not block phase close. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
 
 The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. A second session passed the three-sample quiet gate and stopped immediately after the first control warmup at 59.70%. No control completed in either session. All eight measurements remain **OWED**. Use the local clean-account runbook at `target/patch-closure-9/clean-account/RUNBOOK.md` for a single warmup pilot, then a fresh preflight and the frozen full session after a pilot pass. Ingest the checksum-verified pilot and full evidence under separate session numbers. The pilot qualifies background load for that warmup. Session 6 stopped **INCONCLUSIVE** during the first identical-build control. Its first pair exceeded the five-point balance limit on the before samples. [Session 6 reconstruction](../../target/patch-closure-9/sampler-precision/ANALYSIS.md)
 
 **PC-9 control validation remains inconclusive.** The `window-60-v1` comparison stopped during window 3 when excluded CPU exceeded measured host busy by 3.099 percentage points. The driver saved only completed windows. Timing suggests a 10-second slice, but the rejected call's raw endpoints and slice index are missing. All 14 saved readings replay exactly. The two complete 60-second windows measured 208.414% and 36.271% of one core. Both exceeded 30% and their 172.143-point gap exceeded the five-point limit.
 
-The [offline reconstruction](../../target/patch-closure-9/sampler-precision/RECONSTRUCT-60.md) proposes retaining rejected endpoints and reducing timing skew without changing the metric. Neither change is implemented. Alignment alone cannot remove whole-second kernel quantization or recover the rejected reading. The 30% ceiling and five-point rule remain unchanged. **All eight measurements remain OWED. No run until Adil approves.** Phase close remains blocked on qualification and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
+The [offline reconstruction](../../target/patch-closure-9/sampler-precision/RECONSTRUCT-60.md) proposes retaining rejected endpoints and reducing timing skew without changing the metric. Neither change is implemented. Alignment alone cannot remove whole-second kernel quantization or recover the rejected reading. The 30% ceiling and five-point rule remain unchanged. **All eight measurements remain OWED. No run until Adil approves.** Phase close remains blocked on path 39 timing and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
 
 #### PC-9 shipping binary evidence
 
-The arm64 macOS Playground release comparison from `51221220` to `c724783a` found the following PC-9 additions **PROVEN ABSENT** in the executable selected for packaging.
+**Adil’s decision, 13 Dec 2026.** For each path below, the shipping-binary proof replaces the five matched timing pairs as PATCH-CLOSURE phase-close evidence. The proof covers only the tested macOS arm64 Playground release build. It establishes neither whole-binary equivalence nor Linux or Windows verification.
 
-| Path | Scope of the absence proof |
-|---|---|
-| 35 | Extra setup, build, layout, prepaint and paint records |
-| 36 | Shared draw and present recorder and per-window gaps |
-| 38 | Shared bounded queue and loss counter |
-| 42 | Immediate-input cause tracking and deferred-build logging |
-| 44 | UniformList paint-offset observer |
-| 45 | New shared and AppKit hooks behind `frame-observation` |
-| 59 | Shared buffered recorder and exit flush |
+| Build | Commit | Executable SHA-256 |
+|---|---|---|
+| Baseline | `51221220433ecfd722074479531ded92b8f1ae5a` | `7e79f4ea34d763de5424d3af4aca809165edadd81f9f6d2fd96079ec7e78594e` |
+| Candidate | `c724783a9634b4617f209053a772263582d1ea61` | `d8a7c3588bcc8f2df29d17e30ab15154a6b578b3702972df59cbd30b0c16d839` |
+
+| Path | PC-9 addition | Binary result | Phase-close evidence |
+|---|---|---|---|
+| 35 | Extra setup, build, layout, prepaint and paint records | PROVEN ABSENT | ACCEPTED |
+| 36 | Shared draw and present recorder and per-window gaps | PROVEN ABSENT | ACCEPTED |
+| 38 | Shared bounded queue and loss counter | PROVEN ABSENT | ACCEPTED |
+| 42 | Immediate-input cause tracking and deferred-build logging | PROVEN ABSENT | ACCEPTED |
+| 44 | UniformList paint-offset observer | PROVEN ABSENT | ACCEPTED |
+| 45 | New shared and AppKit hooks behind `frame-observation` | PROVEN ABSENT | ACCEPTED |
+| 59 | Shared buffered recorder and exit flush | PROVEN ABSENT | ACCEPTED |
 
 The feature graphs and 563 compilation units matched. All 628 selected functions and callers matched after address and source-line normalization. Twelve other functions changed size for unexplained reasons outside these observer paths. The existing Metal logger and phase clocks remain. The [per-path findings](../../target/patch-closure-9/shipping-binary-proof/FINDINGS.md) and [comparison method](../../target/patch-closure-9/shipping-binary-proof/METHOD.md) cover this executable only.
 
-**All eight measurements remain OWED** pending Adil’s decision. Path 39 retains its timing requirement regardless of this evidence. METAL-FIX and caret affinity remain separate measurement obligations. No performance or release gate has been cleared.
+Enabled-observer timing remains **OWED**. It does not block phase close and is required before relying on these diagnostics for performance decisions. Path 39 retains its timing requirement regardless of this evidence. METAL-FIX and caret affinity remain separate measurement obligations. No release gate has been cleared.
 
 #### Other dispositions
 
