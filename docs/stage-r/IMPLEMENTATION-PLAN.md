@@ -797,6 +797,24 @@ The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background
 
 The [offline reconstruction](../../target/patch-closure-9/sampler-precision/RECONSTRUCT-60.md) proposes retaining rejected endpoints and reducing timing skew without changing the metric. Neither change is implemented. Alignment alone cannot remove whole-second kernel quantization or recover the rejected reading. The 30% ceiling and five-point rule remain unchanged. **All eight measurements remain OWED. No run until Adil approves.** Phase close remains blocked on qualification and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
 
+#### PC-9 shipping binary evidence
+
+The arm64 macOS Playground release comparison from `51221220` to `c724783a` found the following PC-9 additions **PROVEN ABSENT** in the executable selected for packaging.
+
+| Path | Scope of the absence proof |
+|---|---|
+| 35 | Extra setup, build, layout, prepaint and paint records |
+| 36 | Shared draw and present recorder and per-window gaps |
+| 38 | Shared bounded queue and loss counter |
+| 42 | Immediate-input cause tracking and deferred-build logging |
+| 44 | UniformList paint-offset observer |
+| 45 | New shared and AppKit hooks behind `frame-observation` |
+| 59 | Shared buffered recorder and exit flush |
+
+The feature graphs and 563 compilation units matched. All 628 selected functions and callers matched after address and source-line normalization. Twelve other functions changed size for unexplained reasons outside these observer paths. The existing Metal logger and phase clocks remain. The [per-path findings](../../target/patch-closure-9/shipping-binary-proof/FINDINGS.md) and [comparison method](../../target/patch-closure-9/shipping-binary-proof/METHOD.md) cover this executable only.
+
+**All eight measurements remain OWED** pending Adil’s decision. Path 39 retains its timing requirement regardless of this evidence. METAL-FIX and caret affinity remain separate measurement obligations. No performance or release gate has been cleared.
+
 #### Other dispositions
 
 Path 47 wires the supported G5 Component fold trim and Rust injection shortcuts as explicit opt-ins. The fold test compares both routes with a full sibling scan. Paths 51, 54 and 55 record the native replacements and share one [deferred bidi obligation](#deferred-phase-obligations). Path 61 formats five live files. The five other targets moved to the inactive engine archive under the owner-approved R-LATEST-7 migration. Path 60 remains on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close).
