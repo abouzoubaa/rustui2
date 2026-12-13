@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare the 60-second PC-9 background sampler and the control-only comparison.
+
 - Record the PC-9 session 6 stop and prepare the control-only sampler precision check.
 
 - Fix the two stale module paths for the restored Apple layer test fixtures.
