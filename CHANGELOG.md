@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record the PC-9 session 6 stop and prepare the control-only sampler precision check.
+
 - Fix the two stale module paths for the restored Apple layer test fixtures.
 
 - Prepare the clean-account pilot and evidence transfer for PC-9 timing qualification.
