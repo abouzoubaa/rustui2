@@ -2,7 +2,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement, IntoElement, Modifiers, MouseButton,
-    ParentElement, Render, TestAppContext, VisualTestContext, Window, div,
+    ParentElement, Pixels, Render, Styled, TestAppContext, VisualTestContext, Window, div, px,
+    size,
 };
 use gpui_base::{CalendarState, Date};
 use gpui_component::{
@@ -392,4 +393,162 @@ fn unrelated_calendar_patch_keys_keep_their_own_labels() {
             );
         }
     }
+}
+
+struct PopupAlignmentHost {
+    picker: Entity<DatePickerState>,
+    rtl: bool,
+    width: Pixels,
+}
+
+impl Render for PopupAlignmentHost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .debug_selector(|| "date-picker-trigger".into())
+            .ml(px(300.))
+            .w(self.width)
+            .child(DatePicker::new(&self.picker).right_to_left(self.rtl))
+    }
+}
+
+#[gpui::test]
+#[ignore = "R-UNIFY reproducer: fails on shipping; must pass when the native control lands; paths 23, 30"]
+fn date_picker_popup_tracks_the_trigger_leading_edge(cx: &mut TestAppContext) {
+    cx.update(gpui_component::init);
+    use gpui_base::LayoutDirection::{Ltr, Rtl};
+    let mut shifts = Vec::new();
+    for (direction, rtl) in [(Ltr, false), (Ltr, true), (Rtl, true), (Rtl, false)] {
+        cx.update(|app| direction.set_global(app));
+        let popup_position = |width, cx: &mut TestAppContext| {
+            let (_, window) = cx.add_window_view(move |window, cx| PopupAlignmentHost {
+                picker: cx.new(|cx| {
+                    let mut picker = DatePickerState::new(window, cx);
+                    picker.set_date(CivilDate::new(2026, 1, 15).unwrap(), window, cx);
+                    picker
+                }),
+                rtl,
+                width,
+            });
+            window.simulate_resize(size(px(800.), px(600.)));
+            window.update(|window, cx| {
+                window.draw(cx).clear(cx);
+                window.focus_next(cx);
+                window.draw(cx).clear(cx);
+            });
+            let trigger = window.debug_bounds("date-picker-trigger").unwrap();
+            window.simulate_keystrokes("enter");
+            window.update(|window, cx| window.draw(cx).clear(cx));
+            let day = window
+                .debug_bounds("calendar-day-0-2026-01-15")
+                .expect("opening the picker shows the selected month");
+            (trigger, day.left())
+        };
+        let (narrow, narrow_day) = popup_position(px(100.), cx);
+        let (wide, wide_day) = popup_position(px(180.), cx);
+        assert_eq!(wide.left(), narrow.left());
+        assert_eq!(wide.right() - narrow.right(), px(80.));
+        shifts.push(wide_day - narrow_day);
+    }
+    assert_eq!(
+        shifts,
+        [px(0.), px(80.), px(80.), px(0.)],
+        "popup displacement for app/picker LTR/LTR, LTR/RTL, RTL/RTL, RTL/LTR"
+    );
+}
+
+// Kit delegates the header to gpui_base::Calendar. Exercise that same layout
+// with two different button widths using its public item slot. Underlines
+// expose the painted title positions without adding children to the header.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "R-UNIFY reproducer: fails on shipping; must pass when the native control lands; paths 21, 28"]
+fn multi_month_heading_geometry() {
+    use gpui_base::{Calendar as BaseCalendar, CalendarItemKind};
+
+    struct Months {
+        state: Entity<CalendarState>,
+        prev_width: Pixels,
+        next_width: Pixels,
+    }
+
+    impl Render for Months {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let (prev_width, next_width) = (self.prev_width, self.next_width);
+            div().underline().child(
+                BaseCalendar::new("months", &self.state)
+                    .w(px(480.))
+                    .number_of_months(2)
+                    .label(|kind, month| match (kind, month) {
+                        (CalendarItemKind::MonthToggle, 8) => "August".into(),
+                        (CalendarItemKind::MonthToggle, 9) => "September".into(),
+                        _ => "".into(),
+                    })
+                    .item(move |item, state, _, _| {
+                        let width = match state.kind() {
+                            CalendarItemKind::Previous => prev_width,
+                            CalendarItemKind::Next => next_width,
+                            _ => px(24.),
+                        };
+                        item.clear_children().w(width).h(px(24.)).into_any_element()
+                    }),
+            )
+        }
+    }
+
+    let mut cx = TestAppContext::build_with_text_system(
+        gpui::TestDispatcher::new(0),
+        None,
+        std::sync::Arc::new(gpui_apple::AppleTextSystem::new()),
+    );
+    cx.update(gpui_component::init);
+    let mut failures = Vec::new();
+    for rtl in [false, true] {
+        let mut centers = Vec::new();
+        for (prev_width, next_width) in [(32., 32.), (80., 32.), (32., 80.)] {
+            let (_, window) = cx.add_window_view(|window, cx| Months {
+                state: cx.new(|cx| {
+                    let mut state = CalendarState::new(window, cx);
+                    state.set_date(CivilDate::new(2026, 8, 15).unwrap(), window, cx);
+                    state.set_right_to_left(rtl);
+                    state
+                }),
+                prev_width: px(prev_width),
+                next_width: px(next_width),
+            });
+            let mut lines = window.update(|window, cx| {
+                window.draw(cx).clear(cx);
+                window
+                    .painted_underlines()
+                    .into_iter()
+                    .map(|line| line.bounds.map(|v| px(v.0 / window.scale_factor())))
+                    .collect::<Vec<_>>()
+            });
+            // Month names are the first line. The repeated year is below.
+            let top = lines.iter().map(|b| b.top()).min().unwrap();
+            lines.retain(|b| b.top() == top);
+            assert_eq!(lines.len(), 2, "two visible titles: {lines:?}");
+            // Identify August and September independently of physical order.
+            lines.sort_by_key(|b| b.size.width);
+            assert!(lines[0].size.width < lines[1].size.width);
+            centers.push([lines[0].center().x, lines[1].center().x]);
+        }
+        let expected = if rtl {
+            [px(360.), px(120.)]
+        } else {
+            [px(120.), px(360.)]
+        };
+        let centered = centers.iter().all(|pair| {
+            pair.iter()
+                .zip(expected)
+                .all(|(x, target)| (*x - target).abs() <= px(1.))
+        });
+        let stable = centers[0] == centers[1] && centers[0] == centers[2];
+        if !centered || !stable {
+            failures.push((rtl, centers, expected, stable));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "equal columns and independent navigation (RTL, centers at normal/wide prev/wide next, expected, stable): {failures:?}"
+    );
 }

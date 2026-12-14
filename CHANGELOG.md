@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
+
 - Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
 
 - Prepare one Path 39 identical-build control with 60-second windows and retain raw readings on rejection.
