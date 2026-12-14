@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add an owned macOS test target for Path 60 replacement coverage. Path 60 remains open pending owner acceptance.
+- Add an owned macOS test target for Path 60 replacement coverage. Adil accepted the evidence. Foundation resolution awaits merge and post-merge CI.
 
 - Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open because the isolated Apple test target failed to compile after offline dependency resolution.
 
