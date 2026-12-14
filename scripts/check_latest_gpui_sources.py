@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Authenticate the pristine package parents of the ordinary GPUI source imports."""
+import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tomllib
 
@@ -54,7 +57,7 @@ def archive_entries(path, prefix):
     return entries
 
 
-def check_import(row, cache):
+def check_import(row, cache: Path | None):
     name, version, path = row["name"], row["version"], row["path"]
     commit, parent, tree = row["import"], row["parent"], row["tree"]
     if path != f"crates/rustui-{name}":
@@ -72,7 +75,8 @@ def check_import(row, cache):
     digest = row["archive_sha256"]
     if git("show", "-s", "--format=%B", parent).decode().rstrip() != f"{name} {version}\ncrates.io sha256 {digest}":
         raise ValueError(f"{name}: vendor parent identity or archive digest differs")
-    archive = get_archive(dict(name=name, version=version, crates_io_sha256=digest), cache)
+    if cache is not None:
+        archive = get_archive(dict(name=name, version=version, crates_io_sha256=digest), cache)
     actual = {}
     for entry in git("ls-tree", "-rz", parent).split(b"\0"):
         if entry:
@@ -81,9 +85,15 @@ def check_import(row, cache):
             if kind != "blob":
                 raise ValueError(f"{name}: expected a blob at {file!r}")
             actual[file.decode()] = (mode, blob)
-    if len(actual) != row["files"] or actual != archive_entries(archive, f"{name}-{version}/"):
-        raise ValueError(f"{name}: published crate and import differ in file content or modes")
-    print(f"{name} {version}: verified ancestry, archive and {len(actual)} imported files", flush=True)
+    if cache is not None:
+        if len(actual) != row["files"] or actual != archive_entries(archive, f"{name}-{version}/"):
+            raise ValueError(f"{name}: published crate and import differ in file content or modes")
+        print(f"{name} {version}: verified ancestry, archive and {len(actual)} imported files", flush=True)
+    else:
+        if len(actual) != row["files"]:
+            raise ValueError(f"{name}: recorded import file count differs from the local Git tree")
+        print(f"{name} {version}: verified local ancestry and pinned tree for {len(actual)} imported files",
+              file=sys.stderr, flush=True)
 
 
 def archive_path(path):
@@ -100,12 +110,14 @@ def archive_path(path):
     return archived
 
 
-def main():
+def main(local_only=False):
     rows = imports()
-    # The origin audit uses this job-local archive directory too. get_archive
-    # authenticates every hit against the release pin before opening the crate.
-    cache = ROOT / "target/headstart/registry-proof-cache"
-    cache.mkdir(parents=True, exist_ok=True)
+    cache = None
+    if not local_only:
+        # The origin audit shares this cache. get_archive checks the release pin
+        # before opening an archive.
+        cache = ROOT / "target/headstart/registry-proof-cache"
+        cache.mkdir(parents=True, exist_ok=True)
     for row in rows:
         check_import(row, cache)
     migrated = {r["path"] for r in rows}
@@ -121,4 +133,19 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local-only", action="store_true",
+                        help="verify pinned Git imports and mirrors from this checkout without registry archives")
+    options = parser.parse_args()
+    if options.local_only:
+        # Partial clones must fail on missing Git history instead of fetching it.
+        os.environ["GIT_NO_LAZY_FETCH"] = "1"
+        os.environ["GIT_ALLOW_PROTOCOL"] = ""
+        print("Owned GPUI verification: local-only (pinned Git imports and mirrors)", file=sys.stderr)
+        try:
+            raise SystemExit(main(local_only=True))
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            sys.exit(f"Local-only GPUI verification failed: {error}. "
+                     "The complete pinned import history and source mirrors must be available locally.")
+    print("Owned GPUI verification: full registry archive mode", file=sys.stderr)
     raise SystemExit(main())

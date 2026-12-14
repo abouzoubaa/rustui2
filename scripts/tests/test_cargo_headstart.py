@@ -23,6 +23,9 @@ class CargoHeadstartTests(unittest.TestCase):
             target = scripts / name
             target.write_bytes((ROOT / "scripts" / name).read_bytes())
             target.chmod(0o755)
+        uname = scripts / "uname"
+        uname.write_text("#!/bin/sh\nprintf '%s\\n' Linux\n")
+        uname.chmod(0o755)
         return scripts / "cargo-headstart"
 
     def test_tool_rustdoc_restores_library_path_and_preserves_caller_override(self) -> None:
@@ -57,6 +60,7 @@ class CargoHeadstartTests(unittest.TestCase):
             env = os.environ.copy()
             for name in ("RUSTC", "RUSTDOC", "DYLD_LIBRARY_PATH"):
                 env.pop(name, None)
+            env["PATH"] = str(launcher.parent) + os.pathsep + env["PATH"]
             env["RUSTUI_HEADSTART_ROOT"] = str(root)
             env["CARGO_TARGET_DIR"] = str(root / "target")
             result = subprocess.run([str(launcher), "test", "--doc"], env=env,
@@ -100,6 +104,7 @@ class CargoHeadstartTests(unittest.TestCase):
             custom_rustc.chmod(0o755)
 
             env = os.environ.copy()
+            env["PATH"] = str(launcher.parent) + os.pathsep + env["PATH"]
             env["RUSTUI_HEADSTART_ROOT"] = str(headstart)
             env["CARGO_TARGET_DIR"] = str(base / "target")
             env.pop("CARGO_ENCODED_RUSTFLAGS", None)
@@ -159,92 +164,85 @@ class CargoHeadstartTests(unittest.TestCase):
             self.assertIn("must be 0 or 1", result.stderr)
 
 
-    def test_macos_popup_patch_wraps_development_cargo_and_preserves_outer_owner(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="headstart popup ") as temporary:
+    def test_macos_dispatches_by_resolved_kit_layout(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="headstart Kit dispatch ") as temporary:
             root = Path(temporary)
-            scripts = root / "scripts"
-            scripts.mkdir()
-            launcher = scripts / "cargo-headstart"
-            launcher.write_bytes(LAUNCHER.read_bytes())
-            launcher.chmod(0o755)
-            helper = scripts / "apply_gpui_macos_anchored_popup_patch.py"
-            helper.write_text(
-                "import os, sys\n"
-                "with open(os.environ['PATCH_LOG'], 'a') as log:\n"
-                "    log.write(('base-reverse\\n' if '--reverse' in sys.argv else 'base-apply\\n'))\n"
-                "print('reversed' if '--reverse' in sys.argv else "
-                "os.environ.get('PATCH_APPLY_STATE', 'applied'))\n",
-                encoding="utf-8",
-            )
-            child_helper = scripts / "apply_gpui_macos_popup_child_teardown_patch.py"
-            child_helper.write_text(
-                "import os, sys\n"
-                "with open(os.environ['PATCH_LOG'], 'a') as log:\n"
-                "    log.write(('child-reverse\\n' if '--reverse' in sys.argv else 'child-apply\\n'))\n"
-                "print(os.environ.get('PATCH_CHILD_REVERSE_STATE', 'already-reversed') "
-                "if '--reverse' in sys.argv else 'applied')\n",
-                encoding="utf-8",
-            )
-            (root / "vendor/gpui-pre-macos-0.3.12/src").mkdir(parents=True)
-            stack_helper = scripts / "apply_gpui_kit_09_stack.py"
-            stack_helper.write_text(
-                "import os\nwith open(os.environ['PATCH_LOG'], 'a') as log:\n    log.write('stack-check\\n')\n"
-            )
-            fake_bin = root / "fake-bin"
+            launcher = self.isolated_launcher(root)
+            scripts = launcher.parent
+            sdk = scripts.parent
+            (sdk / "vendor/gpui-pre-macos-0.3.12/src").mkdir(parents=True)
+            for name, label in (("apply_gpui_kit_09_stack.py", "catalog"),
+                                ("check_latest_gpui_sources.py", "owned")):
+                (scripts / name).write_text(
+                    "import os, sys\n"
+                    "with open(os.environ['DISPATCH_LOG'], 'a') as log:\n"
+                    f"    print({label!r}, *sys.argv[1:], file=log)\n"
+                    "print('verifier diagnostic')\n"
+                )
+            fake_bin = root / "bin"
             fake_bin.mkdir()
-            uname = fake_bin / "uname"
-            uname.write_text("#!/bin/sh\nprintf '%s\\n' Darwin\n", encoding="utf-8")
-            uname.chmod(0o755)
-
-            host = re.search(
-                r"^host: (.+)$", subprocess.check_output(["rustc", "-vV"], text=True), re.MULTILINE
-            )[1]
-            headstart = root / "headstart"
-            rustc = headstart / "rustc/build" / host / "stage1/bin/rustc"
-            rustc.parent.mkdir(parents=True)
-            rustc.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-            rustc.chmod(0o755)
-            cargo = headstart / "cargo/target/release/cargo"
+            for name, output in (("uname", "Darwin"), ("rustc", "host: aarch64-apple-darwin")):
+                tool = fake_bin / name
+                tool.write_text(f"#!/bin/sh\nprintf '%s\\n' '{output}'\n")
+                tool.chmod(0o755)
+            cargo = root / "cargo/target/release/cargo"
             cargo.parent.mkdir(parents=True)
-            cargo.write_text("#!/bin/sh\nexit \"${CARGO_FAKE_EXIT:-0}\"\n", encoding="utf-8")
+            cargo.write_text(
+                '#!/bin/sh\n'
+                'case " $* " in\n'
+                '  *" metadata "*) printf "%s\\n" "$KIT_METADATA" ;;\n'
+                '  *) echo cargo >> "$DISPATCH_LOG"; printf "%s\\n" \'{"reason":"build-finished","success":true}\'; exit 23 ;;\n'
+                'esac\n'
+            )
             cargo.chmod(0o755)
-
-            log = root / "patch.log"
-            env = os.environ.copy()
-            for name in ("RUSTC", "RUSTDOC", "DYLD_LIBRARY_PATH"):
-                env.pop(name, None)
-            env.update(
-                RUSTUI_HEADSTART_ROOT=str(headstart),
-                CARGO_TARGET_DIR=str(root / "target"),
-                PATH=str(fake_bin) + os.pathsep + env["PATH"],
-                PATCH_LOG=str(log),
+            log = root / "dispatch.log"
+            consumer = root / "consumer"
+            consumer.mkdir()
+            env = {
+                **os.environ,
+                "RUSTUI_HEADSTART_ROOT": str(root),
+                "RUSTC": str(fake_bin / "rustc"),
+                "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+                "DISPATCH_LOG": str(log),
+            }
+            cases = (
+                ("0.12.0", ["--locked", "--offline"], ["owned --local-only", "cargo"]),
+                ("0.12.0", ["--frozen"], ["owned --local-only", "cargo"]),
+                ("0.12.0", ["--locked"], ["owned", "cargo"]),
+                ("0.9.1", ["--offline"], ["catalog --check", "cargo"]),
+                ("0.10.0", ["--offline"], []),
             )
-
-            result = subprocess.run([str(launcher), "check"], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(
-                log.read_text(encoding="utf-8").splitlines(),
-                ["stack-check"],
-            )
-
-            log.write_text("", encoding="utf-8")
-            env["PATCH_APPLY_STATE"] = "already-applied"
-            result = subprocess.run([str(launcher), "check"], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(
-                log.read_text(encoding="utf-8").splitlines(),
-                ["stack-check"],
-            )
-
-            log.write_text("", encoding="utf-8")
-            env.pop("PATCH_APPLY_STATE")
-            env["CARGO_FAKE_EXIT"] = "23"
-            result = subprocess.run([str(launcher), "check"], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 23)
-            self.assertEqual(
-                log.read_text(encoding="utf-8").splitlines(),
-                ["stack-check"],
-            )
+            env.pop("CARGO_NET_OFFLINE", None)
+            for version, flags, expected in cases:
+                with self.subTest(version=version, flags=flags):
+                    log.write_text("")
+                    package_id = f"gpui-component {version}"
+                    env["KIT_METADATA"] = json.dumps({
+                        "packages": [{
+                            "id": package_id,
+                            "name": "gpui-component",
+                            "version": version,
+                            "source": None,
+                            "manifest_path": str(sdk / "crates/rustui-gpui-component/Cargo.toml"),
+                        }],
+                        "resolve": {"nodes": [{"id": package_id}]},
+                    })
+                    result = subprocess.run(
+                        [str(launcher), "build", "--profile", "headstart", "--message-format=json", *flags],
+                        cwd=consumer, env=env, capture_output=True, text=True,
+                    )
+                    self.assertEqual(log.read_text().splitlines(), expected)
+                    if expected:
+                        self.assertEqual(result.returncode, 23, result.stderr)
+                        self.assertEqual(
+                            [json.loads(line) for line in result.stdout.splitlines()],
+                            [{"reason": "build-finished", "success": True}],
+                        )
+                        self.assertIn("verifier diagnostic", result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("Unsupported active Kit layout", result.stderr)
+                        self.assertIn(version, result.stderr)
 
 
 if __name__ == "__main__":

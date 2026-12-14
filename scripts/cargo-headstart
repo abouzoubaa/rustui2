@@ -124,11 +124,63 @@ else
     set -- --config 'build.rustflags=["-Zmetadata-crate-hash=no"]' "$@"
 fi
 
-# Kit 0.9's approved popup changes are part of the activated source stack.
-# Verify the complete stack rather than toggling overlapping patches.
+# Resolve the Kit package in the calling Cargo workspace. Historical vendor
+# copies can coexist with a different active owned Component version.
 rustui_root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-if [ "$(uname -s)" = Darwin ] && [ -d "$rustui_root/vendor/gpui-pre-macos-0.3.12/src" ]; then
-    python3 "$rustui_root/scripts/apply_gpui_kit_09_stack.py" --check >&2
+if [ "$(uname -s)" = Darwin ]; then
+    python3 - "$rustui_root" "$cargo_bin" "$RUSTC" "$rustc_host" "$@" <<'PYTHON' >&2
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+root, cargo, rustc, host, *build_args = sys.argv[1:]
+parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+parser.add_argument("--manifest-path")
+parser.add_argument("--config", action="append", default=[])
+parser.add_argument("--target", action="append", default=[])
+parser.add_argument("-F", "--features", action="append", default=[])
+parser.add_argument("--all-features", action="store_true")
+parser.add_argument("--no-default-features", action="store_true")
+parser.add_argument("--offline", "--frozen", action="store_true")
+args, _ = parser.parse_known_args(build_args)
+command = [cargo, "-Zheadstart", "metadata", "--format-version", "1", "--locked", "--offline"]
+if args.manifest_path:
+    command += ["--manifest-path", args.manifest_path]
+for flag, values in (("--config", args.config), ("--filter-platform", args.target or [host]),
+                     ("--features", args.features)):
+    for value in values:
+        command += [flag, value]
+if args.all_features:
+    command.append("--all-features")
+if args.no_default_features:
+    command.append("--no-default-features")
+try:
+    graph = json.loads(subprocess.check_output(command, env={**os.environ, "RUSTC": rustc}))
+except (subprocess.CalledProcessError, ValueError) as error:
+    sys.exit(f"Cannot determine active Kit layout from Cargo metadata: {error}")
+
+active = {node["id"] for node in graph["resolve"]["nodes"]}
+kit = [package for package in graph["packages"]
+       if package["id"] in active and package["name"] == "gpui-component"]
+owned_manifest = Path(root, "crates/rustui-gpui-component/Cargo.toml").resolve()
+if len(kit) == 1 and kit[0]["source"] is None and Path(kit[0]["manifest_path"]).resolve() == owned_manifest:
+    version = kit[0]["version"]
+    if version == "0.12.0":
+        verifier = [sys.executable, str(Path(root, "scripts/check_latest_gpui_sources.py"))]
+        if args.offline or os.environ.get("CARGO_NET_OFFLINE", "").lower() == "true":
+            verifier.append("--local-only")
+        sys.exit(subprocess.call(verifier, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}))
+    if version == "0.9.1":
+        sys.exit(subprocess.call([sys.executable, str(Path(root, "scripts/apply_gpui_kit_09_stack.py")), "--check"],
+                                 env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}))
+
+layout = ", ".join(f"{package['name']} {package['version']} at {package['manifest_path']}"
+                   f" ({package['source'] or 'path'})" for package in kit)
+sys.exit(f"Unsupported active Kit layout: {layout or 'no resolved gpui-component package'}")
+PYTHON
 fi
 
 env RUSTC="$RUSTC" "$cargo_bin" -Zheadstart "$@"
