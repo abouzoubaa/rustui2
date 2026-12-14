@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Add an owned macOS test target for Path 60 replacement coverage. Adil accepted the evidence. Foundation resolution awaits merge and post-merge CI.
+- Add an owned macOS test target for Path 60 replacement coverage. Adil accepted the evidence as **OWNED-REPLACEMENT**. [PR #38](https://github.com/abouzoubaa/rustui2/pull/38) merged into foundation at `1b1f86d24c9d95100cc6c52a640b6512cfb50798` with parents `74962b2a` and `d1f07a24`. [Post-merge CI 49335933404](https://github.com/abouzoubaa/rustui2/actions/runs/49335933404) passed on hosted macOS Source, Linux and Windows, with $0 NoMac spend. Path 60 is resolved on foundation. The 18/18 real-Metal `path_60_coverage` rerun remains required before release.
 
 - Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open because the isolated Apple test target failed to compile after offline dependency resolution.
+
+  The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](docs/stage-r/IMPLEMENTATION-PLAN.md#path-60-foundation-receipt).
 
 - Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
 

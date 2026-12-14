@@ -2276,6 +2276,8 @@ PC-6 evidence is under `target/patch-closure-6/`. The eight separate [R-UNIFY ob
 
 PC-7 assessed the 16 actionable paths in the frozen queue. Path 50 has a verified owned replacement and 15 actionable paths carry into PC-8. Path 60 remains OUTSTANDING on the phase-close dependency list. It was skipped under Adil’s direction.
 
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
+
 Evidence is under `target/patch-closure-7/`. The source map is limited to the frozen paths and labels candidate hunk matches separately from verified behavior. The locked hot-path preflight measured 36.54% background load against the 30% ceiling. The preflight stopped paired measurement before it began. Production frame paths stayed unchanged.
 
 | Order | Approved path | Canonical SHA-256 | Class | Evidence | Test or owed proof | Platforms | R-UNIFY-AFFECTED | Queue |
@@ -2301,6 +2303,8 @@ Evidence is under `target/patch-closure-7/`. The source map is limited to the fr
 ## PATCH-CLOSURE-8 — serial checkpoint
 
 PC-8 completed the five eligible proof actions in the 15-path queue. Paths 52 and 56 share one deferred obligation and leave the active queue. Eight paths await timing approval and five carry the listed scope or compatibility decisions into PC-9. Path 60 remains OUTSTANDING on the separate dependency decision list.
+
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
 
 PC-8 evidence is under `target/patch-closure-8/`. The source for the three Bidi controls was unchanged from the pinned foundation, so the named Linux and Windows passes in the existing foundation run are recorded alongside the focused PC-8 macOS passes. The existing qualification gates remain open.
 
@@ -2344,7 +2348,7 @@ The [decision and executable hashes](../IMPLEMENTATION-PLAN.md#pc-9-shipping-bin
 | 54 | `patches/approved/kit09/gpui-bidi-input-hit-v1-kit08-kit09.patch` | `64654d688c12d7842d7d25e245ae161c2ea3ddf5d91a577c4f1d38cfbbd7e4c3` | **OWNED-REPLACEMENT** | Owned native mixed-text hit testing is checked at two interior samples of each cluster at `crates/rustui/tests/gpui_bidi_cluster_controls.rs:29–74`. Three mixed strings are retested after calling the production tab expansion at `:198–219`. | `directional_period_cache_coalescing_and_tabs`, including the archived Linux/Windows exact test lines. Deferred fallback proof OWED. | macOS/Linux/Windows, shared geometry and native shaping | no |
 | 55 | `patches/approved/kit09/gpui-bidi-wrapped-rows-v1-kit08-kit09.patch` | `a26c3204a4c83914cbc52e5c977f9428e8699f40bb9e28c2befbf351a7efede9` | **OWNED-REPLACEMENT** | Owned native rows partition source byte ranges and map clicks to painted clusters at `crates/rustui/tests/gpui_bidi_cluster_controls.rs:425–454`. Caret placement remains row-local at `:223–269`. | `native_soft_rows_partition_logical_source_without_splitting_clusters` and `native_wrapped_rows_use_row_local_caret_geometry`. Shared deferred bidi proof OWED. | macOS/Linux/Windows, CoreText/Cosmic/DirectWrite | no |
 | 59 | `patches/approved/v060-fast/gpui-fast-buffered-frame-recorder-v1-fast.patch` | `57ad488326b7885c3d64e735b4a2243164a0897c5307d82316c6e8b27a5f6dec` | **INTEGRATED** | Shared frame records retain their byte schema and use a C exit callback for buffered mode at `crates/rustui-gpui-fast/src/fast/frame_observation.rs:31–49, :195–210`, including GPUI's process-exit path. | `test_owned_frame_observer_and_display_sync_policy` checks legacy modes and exit flushing. The live buffered Lab emits all shared records after the end marker. **PROVEN ABSENT**. Phase-close evidence **ACCEPTED** ([shipping-binary proof, Adil, 13 Dec 2026](../IMPLEMENTATION-PLAN.md#pc-9-shipping-binary-evidence)). Enabled-observer timing **OWED**, non-blocking for phase close and required before performance use. | macOS/Linux/Windows, shared native recorder and process exit | no |
-| 60 | `patches/approved/v060-fast/release-fast-workspace-format.patch` | `a438f132fa203b2fe0e2177ee40771940640190b715e5df1c1838142229c2bcf` | **OWNED-REPLACEMENT** | Restored the original two Apple fixtures from v0.6.0 byte-for-byte. Both [fixture references](#path-60-fixture-module-references) resolve and parse. The [approved trial](#path-60-apple-test-compilation) resolved offline. The test target failed to compile on missing fonts, CoreVideo imports and incompatible fixture APIs. | 0/17 executed in the private Apple target. The [owned workspace target](#path-60-owned-workspace-test-target) passed 18/18 with Metal readbacks. Adil accepted on 2026-12-14 at `e7617111225c62557d252da2fb27c1ecf5d47643`. Resolved on foundation only after PR merge and post-merge CI. | macOS only, owned workspace test target | no |
+| 60 | `patches/approved/v060-fast/release-fast-workspace-format.patch` | `a438f132fa203b2fe0e2177ee40771940640190b715e5df1c1838142229c2bcf` | **OWNED-REPLACEMENT** | Restored the original two Apple fixtures from v0.6.0 byte-for-byte. Both [fixture references](#path-60-fixture-module-references) resolve and parse. The [approved trial](#path-60-apple-test-compilation) resolved offline. The test target failed to compile on missing fonts, CoreVideo imports and incompatible fixture APIs. | 0/17 executed in the private Apple target. The [owned workspace target](#path-60-owned-workspace-test-target) passed 18/18 with Metal readbacks. Adil accepted on 2026-12-14 at `e7617111225c62557d252da2fb27c1ecf5d47643`. Resolved on foundation. See the [PR #38 receipt](#path-60-owned-workspace-test-target) and the outstanding real-Metal release rerun. | macOS only, owned workspace test target | no |
 | 61 | `patches/approved/v060-kit/release-kit-workspace-format.patch` | `61945fcdffa858b9f41eeaa62e973122a97b3693c24ffb0544d2283b6f83d860` | **INTEGRATED** | Pinned rustfmt reformats the five drifted live files only. All five formerly owned Zed-engine files moved byte-for-byte into `archive/pre-fast/crates/rustui-gpui/` in `58a92d5ebef9bd1d5861802d5431048554b8e9c7` under the [owner-approved Fast-only migration](../IMPLEMENTATION-PLAN.md#phase-1--r-latest-migration-owner-decision-latest-first). See R-LATEST-7 and L-0240. | Before/after pinned rustfmt outputs are identical by file. The five historical files are ARCH-REMOVAL evidence within this single INTEGRATED path. | macOS/Linux/Windows, formatting-only in shared Base and Component | no |
 
 #### Path 39 functional evidence
@@ -2362,6 +2366,8 @@ CARGO_TARGET_DIR="$HOME/.cache/rustui-target" python3 scripts/rustui_native.py -
 ## Path 60 trial and quiet-Mac session
 
 **Path 60 remains OUTSTANDING.** The approved trial repointed both recovered Apple fixture modules and temporarily selected vendored anyhow 1.0.104 in the Apple standalone lock. The pinned locked offline test command selected 17 exact fixture names from `rounded_clip_tests` and `x11_occluder_tests::tests`. Cargo stopped before compiling or running any of them. The Apple lock requires smallvec 1.16.6 for `smallvec = "^1.6"`, and vendor offers 1.16.5 and 1.16.3. Both trial edits were reverted. The previously recovered v0.6.0 fixtures remain in place.
+
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
 
 The exact selectors, applied trial diff and unfiltered Cargo error are under `target/patch-closure-9/path-60-trial/`.
 
@@ -2394,6 +2400,8 @@ The binaries, script, 37 repository inputs and comparison matrix verified. The f
 
 The two macOS Apple layer test module attributes at `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs:30` and `:1011` now point to the restored local fixtures, which match v0.6.0 byte for byte. The same focused check first reported both legacy paths missing, then resolved and parsed both fixtures with pinned rustfmt. The whole test module also passed pinned `rustfmt --check`. Path 60 remains **OUTSTANDING**. The 17 private fixture tests still require compilation and execution. Evidence is under `target/patch-closure-9/path-60-fixture-references/`.
 
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
+
 #### Path 60 owned disposable harness
 
 **OUTSTANDING — harness setup.** Apple’s `test-support` forwards to Fast for the fixture’s `gpui::TestAppContext` (`crates/rustui-gpui-fast-apple/Cargo.toml:44–51,58–62` and `src/fast/layers/fixtures/rounded_clip.rs:10–11` in that crate). The single [locked offline attempt](../IMPLEMENTATION-PLAN.md#dependency-decisions-for-adil-at-phase-close) failed before compilation. Cargo could not resolve `gpui-fast` 0.1.20’s optional `hdrhistogram` 7 dependency (`crates/rustui-gpui-fast/Cargo.toml:72,164–167`). No version appears in the main lock or the 999 vendor package manifests. The original 17 names match the saved selector file, but no runner list exists to reconcile them against. No assertion ran and none of the 13 pixel tests produced Metal evidence.
@@ -2405,9 +2413,13 @@ The untracked evidence in `target/patch-closure-9/path-60-harness/` includes `pi
 
 **Merge exception only (Adil, option A, 14 Dec 2026).** Path 60 remains **OUTSTANDING** after the PATCH-CLOSURE foundation merge and blocks R-LATEST-V and release. The resolver chain is `gpui-fast-apple` 0.1.20 → `gpui-fast` 0.1.20 → optional `hdrhistogram` 7. Updating the shared lock and adding the missing vendor package and any further dependencies require a separate owner decision. All 17 tests must still run and pass, with Metal evidence for the 13 pixel tests.
 
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
+
 #### Path 60 offline vendor trial
 
 **OUTSTANDING — dependency decision, 14 Dec 2026.** The isolated workspace at `target/path-60-trial/workspace/` used the foundation lock, an independent vendor copy and the owned Fast sources. Only the copied root manifest moved Apple from exclusions to members. The cached `hdrhistogram` 7.6.0 archive matched the Apple and Base pins (`crates/rustui-gpui-fast-apple/Cargo.lock:1631–1638` and `crates/rustui-gpui-base/Cargo.lock:3249–3256`). Fast disables its default features. The lock already contains vendored byteorder 1.5.0, num-traits 0.2.19, autocfg 1.5.1 and libm 0.2.16.
+
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
 
 Pinned Cargo 1.100.1 resolved `cargo tree --offline -p gpui-fast-apple --features test-support,font-kit,runtime_shaders --edges normal,build,dev` under the native lock. The copied lock added one package and retained all 854 existing versions and checksums. It added two dependencies to `gpui-fast` 0.1.20, `hdrhistogram` and `criterion`. Criterion 0.8.2 is already locked and vendored. Fast declares it separately under `bench-support` (`crates/rustui-gpui-fast/Cargo.toml:51–55,72,123–126,164–167`). Neither optional package appears in the selected tree.
 
@@ -2416,6 +2428,8 @@ Stopped at the additional Criterion dependency before compiling or running any t
 #### Path 60 Apple test compilation
 
 **OUTSTANDING — test setup, 14 Dec 2026.** Adil approved the Fast → Criterion 0.8.2 dependency in the disposable lock. With that lock unchanged, pinned Cargo 1.100.1 ran `cargo test --offline --locked -p gpui-fast-apple --lib --features test-support,font-kit,runtime_shaders --no-run --message-format=json-render-diagnostics` under the native lock. Resolution succeeded. Compilation exited 101 with 14 errors before any assertion ran.
+
+The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](#path-60-owned-workspace-test-target).
 
 The following locations are relative to `crates/rustui-gpui-fast-apple/src/`. Diagnostics are in `target/path-60-trial/continuation/trial-build.log`.
 
@@ -2427,7 +2441,7 @@ No runner was available for name reconciliation. **0/17 ran**, with no Metal evi
 
 #### Path 60 owned workspace test target
 
-**OWNED-REPLACEMENT.** Adil accepted the replacement evidence on 2026-12-14 at `e7617111225c62557d252da2fb27c1ecf5d47643`. Resolved on foundation only after PR merge and post-merge CI. The [PATH-60-B mapping](../../../target/patch-closure-9/path-60-coverage/MAPPING.md) identifies 16 equivalent cases and the palette footer gap. The macOS-only [`path_60_coverage`](../../../crates/rustui/tests/path_60_coverage.rs) target reuses the 13 tracked Fast pixel tests unchanged. Its [four occluder tests](../../../crates/rustui/tests/path_60_coverage/occluders.rs) mirror the mapped Linux fixture’s geometry calculation, inputs and expectations in test code. The added historical palette test preserves the original scene and corner checks and checks `(32,63)` for `[0,128,0,255]`.
+**OWNED-REPLACEMENT.** Adil accepted the replacement evidence on 2026-12-14 at `e7617111225c62557d252da2fb27c1ecf5d47643`. [PR #38](https://github.com/abouzoubaa/rustui2/pull/38) merged into foundation at `1b1f86d24c9d95100cc6c52a640b6512cfb50798` with parents `74962b2a` and `d1f07a24`. [Post-merge CI 49335933404](https://github.com/abouzoubaa/rustui2/actions/runs/49335933404) passed on hosted macOS Source, Linux and Windows, with $0 NoMac spend. Path 60 is resolved on foundation. The 18/18 real-Metal `path_60_coverage` rerun remains required before release. The [PATH-60-B mapping](../../../target/patch-closure-9/path-60-coverage/MAPPING.md) identifies 16 equivalent cases and the palette footer gap. The macOS-only [`path_60_coverage`](../../../crates/rustui/tests/path_60_coverage.rs) target reuses the 13 tracked Fast pixel tests unchanged. Its [four occluder tests](../../../crates/rustui/tests/path_60_coverage/occluders.rs) mirror the mapped Linux fixture’s geometry calculation, inputs and expectations in test code. The added historical palette test preserves the original scene and corner checks and checks `(32,63)` for `[0,128,0,255]`.
 
 Run `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test path_60_coverage --locked --offline -- --test-threads=1 --nocapture`. All 18 passed locally with zero ignored and zero filtered. The Apple M1 Max produced 15 readbacks across 14 tests. Source CI checks and lints all targets. Its test commands select other integration targets. Build and run logs are in `target/patch-closure-9/path-60-owned-target/`.
 

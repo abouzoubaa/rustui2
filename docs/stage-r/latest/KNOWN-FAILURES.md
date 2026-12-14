@@ -468,3 +468,24 @@ Run on macOS from the pinned toolchain environment with `python3 scripts/rustui_
 - Calendar 21/28 · [`calendar_date_picker::multi_month_heading_geometry`](../../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L465-L554). In a 480 px header the LTR title centers are 154.25/312 px instead of 120/360 px. RTL gives 325.25/167 px instead of 360/120 px. Widening either navigation button shifts both centers. The test measures the equal-column contract through the painted titles.
 - Date Picker 23/30 · [`calendar_date_picker::date_picker_popup_tracks_the_trigger_leading_edge`](../../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L416-L457). For an 80 px wider trigger in an RTL app, the same day moves 0 px instead of 80 px with an RTL picker and 80 px instead of 0 px with explicit LTR. Both LTR-app cases match.
 - Select 24/26/31/33 · [`select_rtl::searchable_select_propagates_the_control_direction`](../../../crates/rustui/tests/native_release_controls/select_rtl.rs#L174-L318). In an LTR app the RTL override leaves the search prefix, typed text and option content in the left half. All three should move to the right half. The LTR control stays left as expected.
+
+
+## R-LATEST-V Base failure-ID reconciliation
+
+Adil’s 2026-12-14 clarification excludes only the three [transferred shipping reproducers](#r-unify-shipping-reproducers) from the R-LATEST-V failure count. They stay open in R-UNIFY.
+
+**current count not proven at 1b1f86d2**. This comparison maps the eight named IDs to the historical 35. The two logs record earlier test selections.
+
+- **Base log** — `/Users/Abium/Developer/rustui2/target/r-unify-select/native-text-field-host-core/base-fixture.log`.
+- **Historical Kit log** — `/Users/Abium/Developer/rustui2-evidence/R-INTEGRATE-1/1feaadbedf5e22a724e5686f1e6867da19b0c039/kit.log`, the [starting-revision reproduction](#r-integrate-1-inherited-blockers).
+
+| Exact Base test ID | Entry in historical 35 | Base receipt | Historical receipt | Mapping |
+|---|---|---|---|---|
+| `input::element::tests::a_folded_line_shows_its_placeholder_right_after_the_text_and_unfolds_on_click` | [Line 399](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L399) | Base log:1902 | Historical Kit log:4707 | RECONCILED |
+| `input::element::tests::active_line_follows_the_input_and_its_menu_focus` | [Line 400](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L400) | Base log:1903 | Historical Kit log:4708 | RECONCILED |
+| `input::element::tests::gutter_typography_updates_wrapping_scrollbars_and_pointer_coordinates` | [Line 401](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L401) | Base log:1904 | Historical Kit log:4709 | RECONCILED |
+| `input::element::tests::overview_ruler_marks_follow_a_left_scrollbar` | [Line 402](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L402) | Base log:1905 | Historical Kit log:4710 | RECONCILED |
+| `input::state::tests::test_inline_token_hover_same_offset_replacement_exits_predecessor` | [Line 403](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L403) | Base log:1906 | Historical Kit log:4711 | RECONCILED |
+| `input::state::tests::test_input_does_not_invalidate_cached_parent_during_paint` | [Line 404](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L404) | Base log:1907 | Historical Kit log:4712 | RECONCILED |
+| `input::state::tests::test_scroll_bounce_releases_when_the_end_packet_is_horizontal` | [Line 405](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L405) | Base log:1908 | Historical Kit log:4713 | RECONCILED |
+| `input::state::tests::test_scroll_bounce_stretches_past_the_end_and_springs_back` | [Line 406](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L406) | Base log:1909 | Historical Kit log:4714 | RECONCILED |
