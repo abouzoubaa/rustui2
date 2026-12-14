@@ -2446,3 +2446,26 @@ No runner was available for name reconciliation. **0/17 ran**, with no Metal evi
 Run `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test -p rustui --test path_60_coverage --locked --offline -- --test-threads=1 --nocapture`. All 18 passed locally with zero ignored and zero filtered. The Apple M1 Max produced 15 readbacks across 14 tests. Source CI checks and lints all targets. Its test commands select other integration targets. Build and run logs are in `target/patch-closure-9/path-60-owned-target/`.
 
 The Apple standalone lock is out of sync with the vendor tree (known example: anyhow 1.0.105 locked vs 1.0.104 vendored). Full resolution was not checked. Before release, the command above must pass 18/18 on real Metal with zero ignored and zero filtered. R-LATEST-V remains open.
+
+## R-LATEST-V API and consumer receipt
+
+The 14 Dec 2026 checks used macOS arm64 and the exact `1b1f86d24c9d95100cc6c52a640b6512cfb50798` code, from the docs-only checkout `2397a6e1b00f0e2e54d7f661b29bb03df2a8e64a`. Raw logs, command files and exit statuses are in `target/api-consumer-check/`. All Cargo checks used locked, offline inputs.
+
+- **Public API PASS.** Under the native lock, `scripts/public-api-snapshot.sh --gate` exited 0 with an empty diff against the committed RustUI baseline. The script selected `cargo-public-api` 0.52.0 and `nightly-2026-09-01`. See `api-gate-pinned.log`.
+- **Internal report generated.** Under the native lock, `scripts/public-api-snapshot.sh --report "$PWD/target/api-consumer-check/api-report.txt"` exited 0. The exact item diff is in `api-report.txt`. Four internal snapshots differ. Kit Assets had no entries in the report. The public RustUI baseline is checked in gate mode. No baseline was changed.
+
+| Snapshot | Changed pairs | Added | Removed |
+|---|---:|---:|---:|
+| `gpui-base-fast` | 45 | 2920 | 155 |
+| `gpui-component-fast-rust` | 17 | 999 | 18 |
+| `gpui-fast-default` | 10 | 1550 | 433 |
+| `gpui-fast-test-support` | 10 | 1564 | 435 |
+
+| Consumer check | Result | Evidence |
+|---|---|---|
+| Default features, release compile check | **PASSED** | `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline` using Rust 1.100.1. See `consumer-release-check.log`. |
+| Fresh external workspace, default features | **FAILED** | `python3 examples/external-consumer/create-local.py <new-destination>` succeeded. From that directory, the documented `scripts/cargo-headstart build --profile headstart --locked --offline` under the native lock stopped before compilation. [The Kit check](../../../scripts/apply_gpui_kit_09_stack.py#L144) reported a postimage mismatch for `crates/rustui-gpui-component/src/input/popovers/completion_menu.rs`. See `consumer-fresh-setup.log` and `consumer-fresh-build.log`. |
+| Tracked composition example, build evidence | **PASSED** | `python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check -p rustui --example view_composition --profile headstart --locked --offline`. The two stack macros compiled. External composition assertions did not run. See `view-composition-example.log`. |
+| Comprehensive LEDGER-3 external assertions | **OPEN** | The [137-case inventory](public-api/CONSUMER-CASES.md) describes a future consumer test crate. One typed use (PATH-003) passed in the tracked release compile check. The other 136 cases lack a runnable external assertion for their full requirement. The Kit initializer assignment and component macro compiled in the tracked example. The invocation, dispatch and explicit test-support assertions remain unverified. See `CONSUMER-RESULTS.md` for each case. |
+
+**R-LATEST-V remains open.** The receipt covers macOS arm64. The 35 historical Base cases remain [open and unverified](KNOWN-FAILURES.md#base-dependency-work-parked).

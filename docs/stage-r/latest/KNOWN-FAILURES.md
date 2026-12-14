@@ -489,3 +489,9 @@ Adil’s 2026-12-14 clarification excludes only the three [transferred shipping 
 | `input::state::tests::test_input_does_not_invalidate_cached_parent_during_paint` | [Line 404](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L404) | Base log:1907 | Historical Kit log:4712 | RECONCILED |
 | `input::state::tests::test_scroll_bounce_releases_when_the_end_packet_is_horizontal` | [Line 405](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L405) | Base log:1908 | Historical Kit log:4713 | RECONCILED |
 | `input::state::tests::test_scroll_bounce_stretches_past_the_end_and_springs_back` | [Line 406](https://github.com/abouzoubaa/rustui2/blob/1b1f86d24c9d95100cc6c52a640b6512cfb50798/docs/stage-r/latest/KNOWN-FAILURES.md?plain=1#L406) | Base log:1909 | Historical Kit log:4714 | RECONCILED |
+
+### Base dependency work parked
+
+Adil chose option B on 14 Dec 2026. Base dependency work is parked. All 35 historical Base cases stay **OPEN** and unverified under R-LATEST-V. This ruling authorizes no waiver, transfer to R-UNIFY or retry. **Current count not proven at `1b1f86d2`.**
+
+Preserve `target/base-35-final/lock-audit.log` and its resolved scratch Base lock. `target/base-35-final/scratch-path.txt` points to that scratch checkout. `target/base-35-final/SUMMARY.md` records the 35 IDs that did not run.
