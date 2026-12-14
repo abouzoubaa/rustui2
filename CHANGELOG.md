@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an owned macOS test target for Path 60 replacement coverage. Path 60 remains open pending owner acceptance.
+
 - Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open because the isolated Apple test target failed to compile after offline dependency resolution.
 
 - Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
