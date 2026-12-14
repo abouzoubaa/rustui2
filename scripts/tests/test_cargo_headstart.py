@@ -177,6 +177,7 @@ class CargoHeadstartTests(unittest.TestCase):
                     "import os, sys\n"
                     "with open(os.environ['DISPATCH_LOG'], 'a') as log:\n"
                     f"    print({label!r}, *sys.argv[1:], file=log)\n"
+                    "print('verifier diagnostic')\n"
                 )
             fake_bin = root / "bin"
             fake_bin.mkdir()
@@ -190,7 +191,7 @@ class CargoHeadstartTests(unittest.TestCase):
                 '#!/bin/sh\n'
                 'case " $* " in\n'
                 '  *" metadata "*) printf "%s\\n" "$KIT_METADATA" ;;\n'
-                '  *) echo cargo >> "$DISPATCH_LOG"; exit 23 ;;\n'
+                '  *) echo cargo >> "$DISPATCH_LOG"; printf "%s\\n" \'{"reason":"build-finished","success":true}\'; exit 23 ;;\n'
                 'esac\n'
             )
             cargo.chmod(0o755)
@@ -204,10 +205,16 @@ class CargoHeadstartTests(unittest.TestCase):
                 "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
                 "DISPATCH_LOG": str(log),
             }
-            for version, expected in (("0.12.0", ["owned", "cargo"]),
-                                      ("0.9.1", ["catalog --check", "cargo"]),
-                                      ("0.10.0", [])):
-                with self.subTest(version=version):
+            cases = (
+                ("0.12.0", ["--locked", "--offline"], ["owned --local-only", "cargo"]),
+                ("0.12.0", ["--frozen"], ["owned --local-only", "cargo"]),
+                ("0.12.0", ["--locked"], ["owned", "cargo"]),
+                ("0.9.1", ["--offline"], ["catalog --check", "cargo"]),
+                ("0.10.0", ["--offline"], []),
+            )
+            env.pop("CARGO_NET_OFFLINE", None)
+            for version, flags, expected in cases:
+                with self.subTest(version=version, flags=flags):
                     log.write_text("")
                     package_id = f"gpui-component {version}"
                     env["KIT_METADATA"] = json.dumps({
@@ -221,12 +228,17 @@ class CargoHeadstartTests(unittest.TestCase):
                         "resolve": {"nodes": [{"id": package_id}]},
                     })
                     result = subprocess.run(
-                        [str(launcher), "build", "--profile", "headstart", "--locked", "--offline"],
+                        [str(launcher), "build", "--profile", "headstart", "--message-format=json", *flags],
                         cwd=consumer, env=env, capture_output=True, text=True,
                     )
                     self.assertEqual(log.read_text().splitlines(), expected)
                     if expected:
                         self.assertEqual(result.returncode, 23, result.stderr)
+                        self.assertEqual(
+                            [json.loads(line) for line in result.stdout.splitlines()],
+                            [{"reason": "build-finished", "success": True}],
+                        )
+                        self.assertIn("verifier diagnostic", result.stderr)
                     else:
                         self.assertNotEqual(result.returncode, 0)
                         self.assertIn("Unsupported active Kit layout", result.stderr)

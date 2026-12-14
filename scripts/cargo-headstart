@@ -128,7 +128,7 @@ fi
 # copies can coexist with a different active owned Component version.
 rustui_root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 if [ "$(uname -s)" = Darwin ]; then
-    python3 - "$rustui_root" "$cargo_bin" "$RUSTC" "$rustc_host" "$@" <<'PYTHON'
+    python3 - "$rustui_root" "$cargo_bin" "$RUSTC" "$rustc_host" "$@" <<'PYTHON' >&2
 import argparse
 import json
 import os
@@ -144,6 +144,7 @@ parser.add_argument("--target", action="append", default=[])
 parser.add_argument("-F", "--features", action="append", default=[])
 parser.add_argument("--all-features", action="store_true")
 parser.add_argument("--no-default-features", action="store_true")
+parser.add_argument("--offline", "--frozen", action="store_true")
 args, _ = parser.parse_known_args(build_args)
 command = [cargo, "-Zheadstart", "metadata", "--format-version", "1", "--locked", "--offline"]
 if args.manifest_path:
@@ -168,8 +169,10 @@ owned_manifest = Path(root, "crates/rustui-gpui-component/Cargo.toml").resolve()
 if len(kit) == 1 and kit[0]["source"] is None and Path(kit[0]["manifest_path"]).resolve() == owned_manifest:
     version = kit[0]["version"]
     if version == "0.12.0":
-        sys.exit(subprocess.call([sys.executable, str(Path(root, "scripts/check_latest_gpui_sources.py"))],
-                                 env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}))
+        verifier = [sys.executable, str(Path(root, "scripts/check_latest_gpui_sources.py"))]
+        if args.offline or os.environ.get("CARGO_NET_OFFLINE", "").lower() == "true":
+            verifier.append("--local-only")
+        sys.exit(subprocess.call(verifier, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}))
     if version == "0.9.1":
         sys.exit(subprocess.call([sys.executable, str(Path(root, "scripts/apply_gpui_kit_09_stack.py")), "--check"],
                                  env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}))

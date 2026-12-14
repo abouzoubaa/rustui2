@@ -52,3 +52,33 @@ class NativeReleasePreflightTests(unittest.TestCase):
                                        ("tree", "0" * 40, "subtree")]:
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
                     check_import({**row, key: value}, Path(cache))
+
+    def test_local_import_verifies_recorded_git_tree_without_accessing_archive(self):
+        from unittest.mock import patch
+        from check_latest_gpui_sources import check_import, imports
+
+        row = next(r for r in imports() if r["name"] == "gpui-base")
+        with patch("check_latest_gpui_sources.get_archive") as download:
+            check_import(row, None)
+            with self.assertRaisesRegex(ValueError, "subtree"):
+                check_import({**row, "tree": "0" * 40}, None)
+            download.assert_not_called()
+
+    def test_full_import_still_authenticates_and_compares_the_registry_archive(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from check_latest_gpui_sources import check_import, imports
+
+        row = next(r for r in imports() if r["name"] == "gpui-base")
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            archive = cache / "gpui-base.crate"
+            with patch("check_latest_gpui_sources.get_archive", return_value=archive) as download:
+                with patch("check_latest_gpui_sources.archive_entries", return_value={}) as entries:
+                    with self.assertRaisesRegex(ValueError, "published crate and import differ"):
+                        check_import(row, cache)
+                entries.assert_called_once_with(archive, "gpui-base-0.12.0/")
+            download.assert_called_once_with(
+                {"name": "gpui-base", "version": "0.12.0", "crates_io_sha256": row["archive_sha256"]},
+                cache,
+            )
