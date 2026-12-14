@@ -796,9 +796,24 @@ The frozen default and diagnostic Lab builds and the per-path comparison script 
 
 The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. A second session passed the three-sample quiet gate and stopped immediately after the first control warmup at 59.70%. No control completed in either session. All eight measurements remain **OWED**. Use the local clean-account runbook at `target/patch-closure-9/clean-account/RUNBOOK.md` for a single warmup pilot, then a fresh preflight and the frozen full session after a pilot pass. Ingest the checksum-verified pilot and full evidence under separate session numbers. The pilot qualifies background load for that warmup. Session 6 stopped **INCONCLUSIVE** during the first identical-build control. Its first pair exceeded the five-point balance limit on the before samples. [Session 6 reconstruction](../../target/patch-closure-9/sampler-precision/ANALYSIS.md)
 
+#### Historical control evidence before the phase-merge exception
+
 **PC-9 control validation remains inconclusive.** The `window-60-v1` comparison stopped during window 3 when excluded CPU exceeded measured host busy by 3.099 percentage points. The driver saved only completed windows. Timing suggests a 10-second slice, but the rejected call's raw endpoints and slice index are missing. All 14 saved readings replay exactly. The two complete 60-second windows measured 208.414% and 36.271% of one core. Both exceeded 30% and their 172.143-point gap exceeded the five-point limit.
 
 The [offline reconstruction](../../target/patch-closure-9/sampler-precision/RECONSTRUCT-60.md) proposes retaining rejected endpoints and reducing timing skew without changing the metric. Neither change is implemented. Alignment alone cannot remove whole-second kernel quantization or recover the rejected reading. The 30% ceiling and five-point rule remain unchanged. **All eight measurements remain OWED. No run until Adil approves.** Phase close remains blocked on path 39 timing and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
+
+#### Path 39 identical-build control
+
+**Prepared, results pending Adil’s review.** Adil authorized one real-display control on the idle Mac in `rustui2measure`. The `window-60-v2` bundle runs the frozen observed hover build twice with `GPUI_FAST_NO_DISPLAY_SYNC=0`. It preserves the v1 accounting and saves rejected counters after each window. Both arms’ raw readings are saved before balance checks. Stop after this attempt, including on failure. The five scored pairs are **not approved**. Path 39 remains **MEASUREMENT-OWED** and blocks phase close.
+
+| Background check | Window and rejection rule | Local v2 source |
+| --- | --- | --- |
+| Quiet gate | Three consecutive 60 s readings below 30% within 90 minutes. A reading ≥30% resets the streak. | `support.py:68–81` |
+| Launch | One fresh 60 s reading strictly below 30%. | `path39.py:54–59` |
+| Warmup and both arms | Before and after each workload, and over each full arm, accept 0–30% inclusive over 60 s. The 20 s warmup has no internal load reading. | `frozen/measure.py:60–104,121–128` |
+| Balance | Each corresponding whole-arm, before and after gap must be ≤5 percentage points. No additional sample. | `frozen/measure.py:129–146` |
+
+Invalid readings, including negative residuals, stop the control. No 10 s diagnostic slice participates. The [local runbook and v1 cross-reference](../../target/patch-closure-9/sampler-precision/window-60-v2/PREP.md) cover the unchanged checks in `repo/scripts/perf/run_relative.py:59–68,199–203` and `relative_cpu.py:114–171,196–211`. Ingest once into `target/patch-closure-9/path39-control-1/` for review.
 
 #### PC-9 shipping binary evidence
 

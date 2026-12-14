@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare one Path 39 identical-build control with 60-second windows and retain raw readings on rejection.
+
 - Prepare the 60-second PC-9 background sampler and the control-only comparison.
 
 - Record the PC-9 session 6 stop and prepare the control-only sampler precision check.
