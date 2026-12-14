@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an owned macOS test target for Path 60 replacement coverage. Adil accepted the evidence. Foundation resolution awaits merge and post-merge CI.
+
+- Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open because the isolated Apple test target failed to compile after offline dependency resolution.
+
 - Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
 
 - Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
