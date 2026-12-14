@@ -2473,3 +2473,7 @@ The PR #39 correction preserves Cargo's stdout and routes `--offline` and `--fro
 The full archive verifier remains the default for [Source release verification](../../../scripts/verify-release.sh#L28) and for [native release preflight](../../../scripts/check_native_release.py#L16), which [Source CI invokes](../../../.github/workflows/ci.yml#L169). The full path still authenticates the registry archive SHA-256 and compares the archived file contents and modes to the pinned vendor parent.
 
 **R-LATEST-V remains open.** The receipt covers macOS arm64. The 35 historical Base cases remain [open and unverified](KNOWN-FAILURES.md#base-dependency-work-parked).
+
+## PR #39 foundation receipt
+
+[PR #39](https://github.com/abouzoubaa/rustui2/pull/39) merged into `r-latest-foundation` at `556d7f253d2ebfb9ee4ef51b65051c6c85a077bc` with parents `1b1f86d2` and `b84f38fe`. On [push run 49383936991](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991), [attempt 1 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/151989866215) was cancelled before GitHub assigned a hosted `macos-15` runner and ran 0 steps. [Attempt 2 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/152006107987) passed on NoMac with the owner-approved exact foundation ref and merge SHA. The authorization variables were cleared on assignment. Linux and Windows passed. **NoMac charge UNVERIFIED.** Check the balance before any further paid run.

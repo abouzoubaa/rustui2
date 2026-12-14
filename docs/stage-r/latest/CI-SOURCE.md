@@ -6,6 +6,8 @@ The required `source` job defaults to the free GitHub-hosted `macos-15` runner. 
 
 **Owner decision, 14 December 2026.** Adil gives Codex standing approval to operate the fallback below for `abouzoubaa/rustui2`. Each paid retry still needs its own exact ref and SHA in the router variables. Codex can operate those controls after verifying eligibility and credit, without asking Adil to repeat the approval.
 
+**Adoption status.** Recorded locally at `54906435`; the procedure is not on foundation. Adoption is pending the PR. Authenticated NoMac dashboard read access for credit checks still needs confirmation.
+
 ### Eligibility and budget
 
 - Start the required Source job on hosted `macos-15`. Use the fallback only when GitHub confirms **NOT ACQUIRED** due to runner allocation before any job steps ran. Verify the hosted label, absence of a runner assignment and steps, and the GitHub cancellation or allocation reason. A cancellation with no steps is insufficient by itself. If the cause is manual cancellation, supersession, a failed test, or unclear, stop.
