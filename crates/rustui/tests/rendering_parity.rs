@@ -1142,3 +1142,178 @@ fn view_size_sampling_counts_nested_primitives_only_when_enabled() {
         }
     }
 }
+
+mod appkit_prompt {
+    use super::*;
+    use std::{
+        ffi::{c_char, c_void},
+        process::{Command, Stdio},
+        time::{Duration, Instant},
+    };
+
+    const CHILD: &str = "RUSTUI_APPKIT_PROMPT_TEST_CHILD";
+    const SHEET_TIMEOUT: Duration = Duration::from_secs(5);
+    const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
+    // NSAlertSecondButtonReturn.
+    const RESPONSE: isize = 1001;
+    const EXPECTED_RESPONSE: usize = 1001;
+
+    #[test]
+    fn shipping_sheet_delivers_response() {
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .env(CHILD, "1")
+            .args([
+                "--list",
+                "--exact",
+                "appkit_prompt::shipping_sheet_delivers_response",
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + CHILD_TIMEOUT;
+        let timed_out = loop {
+            if child.try_wait().unwrap().is_some() {
+                break false;
+            }
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                break true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        let output = child.wait_with_output().unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            !timed_out
+                && output.status.success()
+                && stderr.contains(&format!("received AppKit response {EXPECTED_RESPONSE}")),
+            "AppKit child failed (timeout: {timed_out}, status: {}):\n{stderr}",
+            output.status,
+        );
+        eprint!("{stderr}");
+    }
+
+    // libtest runs tests on workers. In the dedicated child only, the Mach-O
+    // initializer registers a main-thread exit callback. The child only lists
+    // tests, so the callback runs after GPUI has registered its AppKit classes.
+    #[used]
+    #[unsafe(link_section = "__DATA,__mod_init_func,mod_init_funcs")]
+    static APPKIT_CHILD: extern "C" fn() = register_child;
+
+    unsafe extern "C" {
+        fn atexit(callback: extern "C" fn()) -> std::ffi::c_int;
+        fn _exit(status: std::ffi::c_int) -> !;
+    }
+
+    fn finish_child(status: i32) -> ! {
+        // SAFETY: This dedicated child is already exiting. Do not re-enter atexit.
+        unsafe { _exit(status) }
+    }
+
+    extern "C" fn register_child() {
+        if std::env::var_os(CHILD).as_deref() != Some(std::ffi::OsStr::new("1")) {
+            return;
+        }
+
+        // SAFETY: The callback is a static C ABI function and owns the child run.
+        if unsafe { atexit(run_child) } != 0 {
+            finish_child(1);
+        }
+    }
+
+    extern "C" fn run_child() {
+        let result = std::panic::catch_unwind(|| {
+            gpui_platform::application().run(|cx| {
+                let window = cx
+                    .open_window(Default::default(), |_, cx| {
+                        cx.new(|_| RenderProbe { dark: false })
+                    })
+                    .expect("open real AppKit window");
+                cx.activate(true);
+                let mut receiver = window
+                    .update(cx, |_, window, cx| {
+                        window.activate_window();
+                        window.prompt(
+                            gpui::PromptLevel::Info,
+                            "Rendering parity: native sheet",
+                            None,
+                            &["First", "Second"],
+                            cx,
+                        )
+                    })
+                    .expect("request shipping prompt");
+                let timer = cx.background_executor().clone();
+
+                cx.spawn(async move |_| {
+                    let deadline = Instant::now() + SHEET_TIMEOUT;
+                    while !end_attached_sheet() {
+                        if Instant::now() >= deadline {
+                            eprintln!("no AppKit sheet attached within {SHEET_TIMEOUT:?}");
+                            finish_child(1);
+                        }
+                        timer.timer(Duration::from_millis(10)).await;
+                    }
+                    eprintln!("attached AppKit sheet dismissed with response {RESPONSE}");
+
+                    loop {
+                        match receiver.try_recv() {
+                            Ok(Some(actual)) if actual == EXPECTED_RESPONSE => {
+                                eprintln!("received AppKit response {actual}");
+                                finish_child(0);
+                            }
+                            Ok(None) if Instant::now() < deadline => {
+                                timer.timer(Duration::from_millis(10)).await;
+                            }
+                            result => {
+                                eprintln!("expected response {EXPECTED_RESPONSE} within {SHEET_TIMEOUT:?}, got {result:?}");
+                                finish_child(1);
+                            }
+                        }
+                    }
+                })
+                .detach();
+            });
+        });
+        eprintln!("AppKit child returned without proving the response: {result:?}");
+        finish_child(1);
+    }
+
+    fn end_attached_sheet() -> bool {
+        type Object = *mut c_void;
+        type Selector = *const c_void;
+
+        #[link(name = "objc")]
+        unsafe extern "C" {
+            fn objc_getClass(name: *const c_char) -> Object;
+            fn sel_registerName(name: *const c_char) -> Selector;
+            fn objc_msgSend();
+        }
+
+        // SAFETY: This runs on the AppKit main thread. The getters return
+        // Objective-C objects, and endSheet:returnCode: takes a window and
+        // an NSInteger. The child owns the only document window in this app.
+        unsafe {
+            let get: unsafe extern "C" fn(Object, Selector) -> Object =
+                std::mem::transmute(objc_msgSend as *const ());
+            let end: unsafe extern "C" fn(Object, Selector, Object, isize) =
+                std::mem::transmute(objc_msgSend as *const ());
+            let app = get(
+                objc_getClass(c"NSApplication".as_ptr()),
+                sel_registerName(c"sharedApplication".as_ptr()),
+            );
+            let window = get(app, sel_registerName(c"mainWindow".as_ptr()));
+            let sheet = get(window, sel_registerName(c"attachedSheet".as_ptr()));
+            if sheet.is_null() {
+                return false;
+            }
+            end(
+                window,
+                sel_registerName(c"endSheet:returnCode:".as_ptr()),
+                sheet,
+                RESPONSE,
+            );
+            true
+        }
+    }
+}

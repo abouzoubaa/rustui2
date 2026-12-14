@@ -692,6 +692,10 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 **OUTSTANDING.** The legacy Block replay fixture fails checksum setup. The source-release gate excludes the fixture. A later deferred release gate still invokes the check. **NOT PASSED.** The check is retained. The helper, test, source, patch and metadata are byte-identical between foundation `5340b5fc` and PC-2. [Source exclusion](../../scripts/verify-release.sh#L35) · [Deferred invocation](../../scripts/verify-release.sh#L201) · [Ledger evidence](latest/LEDGER.md#legacy-block-replay-qualification)
 
+#### Active Block2 callbacks
+
+Row B remains **OPEN**. The AppKit sheet callback is **PROVEN-LOCAL** on macOS arm64. The existing `rendering_parity` selector opened a real `Window::prompt` sheet, ended it through AppKit and received response `1001` within five seconds. The Metal completion callback stays **ACTIVE-UNPROVEN**. The pixel tests exercise it indirectly and have no direct assertion that the captured buffer returns to the pool. Adil parked the probe on 2026-12-14. [Test and receipt](latest/LEDGER.md#block2-active-callback-coverage)
+
 ### METAL-FIX and CI-R2 qualification
 
 1. METAL-FIX orders pending Metal texture uploads before a later renderer can sample them. The two-renderer regression test holds the peer frame unsubmitted while the reader checks the exact pixels. The setup-failure test confirms the pending upload is preserved. PR #34 passed hosted Source, Linux, Windows and review on its final head and merged into foundation at [`e7c3df94`](https://github.com/abouzoubaa/rustui2/commit/e7c3df9487be887dd0464b2030774f8400d5a6cd). Foundation Source **PASS** on that SHA ([run 48674703364](https://github.com/abouzoubaa/rustui2/actions/runs/48674703364/job/149609562959)). Linux and Windows also passed in the same run. The no-upload performance result is **INCONCLUSIVE** due to host noise. The measurement is **DEFERRED (owed)** to the existing performance-qualification phase as a release blocker. [Adil's 10 December 2026 decision](https://github.com/abouzoubaa/rustui2/pull/34#issuecomment-7604269877).

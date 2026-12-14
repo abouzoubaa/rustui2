@@ -2477,3 +2477,12 @@ The full archive verifier remains the default for [Source release verification](
 ## PR #39 foundation receipt
 
 [PR #39](https://github.com/abouzoubaa/rustui2/pull/39) merged into `r-latest-foundation` at `556d7f253d2ebfb9ee4ef51b65051c6c85a077bc` with parents `1b1f86d2` and `b84f38fe`. On [push run 49383936991](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991), [attempt 1 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/151989866215) was cancelled before GitHub assigned a hosted `macos-15` runner and ran 0 steps. [Attempt 2 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/152006107987) passed on NoMac with the owner-approved exact foundation ref and merge SHA. The authorization variables were cleared on assignment. Linux and Windows passed. **NoMac charge UNVERIFIED.** Check the balance before any further paid run.
+
+## Block2 active callback coverage
+
+| Row B callback | Status | Evidence |
+|---|---|---|
+| AppKit sheet response | **PROVEN-LOCAL** | [The selected integration test](../../../crates/rustui/tests/rendering_parity.rs) opens a real sheet via the default `Window::prompt` route and uses AppKit `endSheet:returnCode:`. The [shipping callback](../../../crates/rustui-gpui-fast-macos/src/window.rs#L2362) delivered `1001` through the caller's one-shot receiver. The sheet and response share a five-second deadline, with a 15-second child-process watchdog. A temporary test-only change sent `1000` and failed against the `1001` expectation. The restored [check.sh selection](../../../scripts/check.sh#L35) passed locally on macOS arm64 with 26 rendering tests and 3 bidi hit tests, zero ignored or filtered. Raw logs are in `target/block2-appkit-test/`. Hosted execution has no receipt. |
+| Metal buffer return | **ACTIVE-UNPROVEN** | [Metal pixel tests](../../../crates/rustui/tests/rendering_parity.rs#L425) exercise the [shipping completion callback](../../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L748) indirectly. They have no direct assertion that the captured buffer returns to the pool. Adil parked the probe on 2026-12-14. |
+
+**Row B remains OPEN.** The frozen D5 residual, the XCB export question, the historical Block replay release check and R-LATEST-V remain open.
