@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open pending review of the extra Criterion dependency in the disposable Apple test lock.
+
 - Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
 
 - Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
