@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
+
 - Prepare one Path 39 identical-build control with 60-second windows and retain raw readings on rejection.
 
 - Prepare the 60-second PC-9 background sampler and the control-only comparison.
