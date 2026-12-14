@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
+
+- Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
+
+- Prepare one Path 39 identical-build control with 60-second windows and retain raw readings on rejection.
+
+- Prepare the 60-second PC-9 background sampler and the control-only comparison.
+
+- Record the PC-9 session 6 stop and prepare the control-only sampler precision check.
+
+- Fix the two stale module paths for the restored Apple layer test fixtures.
+
+- Prepare the clean-account pilot and evidence transfer for PC-9 timing qualification.
+
+- Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration and the second inconclusive timing session.
+
+- Record the standalone Apple fixture blocker and the quiet-Mac preflight that stopped timing qualification.
+
+- Restore opt-in native frame diagnostics and the bounded G5 editor shortcuts, and recover the original Apple layer test fixtures.
+
+- Verify that native Rust highlighting clears styles from removed macros with scoped indexing enabled or disabled.
+
+- Verify that native diff syntax preparation runs on the background executor for each hunk side.
+
+- Attribute timer-driven caret blinks to their own scheduler wake cause.
+
+- Verify native editor syntax-context cache reuse and reparsing when the source changes.
+
+- Forward macOS accessibility focus queries from GPUI windows and panels to their focused controls.
+
 - Submit pending Metal texture uploads before another renderer can sample the previous pixels.
 
 - Move cosmic-text 0.19.0 to owned source and verify its approved bidi fix without replaying it in the checkout.

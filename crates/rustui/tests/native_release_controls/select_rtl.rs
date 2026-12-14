@@ -167,3 +167,152 @@ fn select_trigger_mirrors_title_alignment_and_caret_position(cx: &mut TestAppCon
         }
     }
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "R-UNIFY reproducer: fails on shipping; must pass when the native control lands; paths 24, 26, 31, 33"]
+fn searchable_select_propagates_the_control_direction() {
+    use gpui::{HeadlessAppContext, Keystroke};
+    use gpui_base::ElementExt as _;
+    use std::sync::Arc;
+
+    #[derive(Clone)]
+    struct PopupOption(Rc<Cell<Option<Pixels>>>);
+
+    impl SearchableListItem for PopupOption {
+        type Value = ();
+
+        fn title(&self) -> SharedString {
+            "Option".into()
+        }
+
+        fn value(&self) -> &Self::Value {
+            &()
+        }
+
+        fn render(&self, _: &mut Window, _: &mut gpui::App) -> impl IntoElement {
+            let x = self.0.clone();
+            div()
+                .size(px(24.))
+                .on_prepaint(move |b, _, _| x.set(Some(b.center().x)))
+        }
+    }
+
+    struct SearchablePopupHost {
+        state: Entity<SelectState<SearchableVec<PopupOption>>>,
+        rtl: bool,
+    }
+
+    impl Render for SearchablePopupHost {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().ml(px(300.)).w(px(120.)).child(
+                Select::new(&self.state)
+                    .menu_width(px(240.))
+                    .search_placeholder("")
+                    .right_to_left(self.rtl),
+            )
+        }
+    }
+
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(gpui_apple::AppleTextSystem::new()),
+        Arc::new(rustui::component_assets()),
+        || {
+            Ok(Some(Box::new(
+                gpui_apple::metal_renderer::MetalHeadlessRenderer::new()?,
+            )))
+        },
+    );
+    cx.update(|app| {
+        gpui_component::init(app);
+        gpui_base::LayoutDirection::Ltr.set_global(app);
+    });
+    let mut cases = Vec::new();
+    for rtl in [false, true] {
+        let option = Rc::new(Cell::new(None));
+        let item = PopupOption(option.clone());
+        let window = cx
+            .open_window(size(px(800.), px(600.)), |window, app| {
+                app.new(|cx| SearchablePopupHost {
+                    state: cx.new(|cx| {
+                        SelectState::new(SearchableVec::new(vec![item]), None, window, cx)
+                            .searchable(true)
+                    }),
+                    rtl,
+                })
+            })
+            .unwrap()
+            .into();
+        cx.update_window(window, |_, w, app| {
+            w.draw(app).clear(app);
+            w.focus_next(app);
+            w.draw(app).clear(app);
+            w.dispatch_keystroke(Keystroke::parse("enter").unwrap(), app);
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update_window(window, |_, w, app| w.draw(app).clear(app))
+            .unwrap();
+        // Finish the dropdown's entry animation on the virtual test clock.
+        cx.advance_clock(std::time::Duration::from_millis(200));
+        let popup = cx
+            .update_window(window, |_, w, app| {
+                w.draw(app).clear(app);
+                w.painted_quads()
+                    .into_iter()
+                    .map(|q| q.bounds.map(|v| v.0 / w.scale_factor()))
+                    .find(|b| b.size.width == 240. && b.size.height > 40.)
+                    .expect("open 240 px popup")
+            })
+            .unwrap();
+        let option_x = f32::from(option.get().expect("option rendered"));
+        let empty = cx.capture_screenshot(window).unwrap();
+        // With an empty placeholder the search prefix is the only ink
+        // in the row apart from the caret. Compare two nonempty queries
+        // so the trailing busy/clear icon does not count as typed text.
+        let mut type_key = |key| {
+            cx.update_window(window, |_, w, app| {
+                assert!(w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app));
+            })
+            .unwrap();
+            cx.run_until_parked();
+            cx.update_window(window, |_, w, app| w.draw(app).clear(app))
+                .unwrap();
+            cx.capture_screenshot(window).unwrap()
+        };
+        let first = type_key("o");
+        let second = type_key("p");
+        let scale = empty.width() as f32 / 800.;
+        let left = (popup.left() * scale) as u32;
+        let top = (popup.top() * scale) as u32;
+        let right = (popup.right() * scale) as u32;
+        let mut prefix = Vec::new();
+        let mut text = Vec::new();
+        let inset = (5. * scale) as u32;
+        for x in left + inset..right - inset {
+            for y in top + inset..top + (25. * scale) as u32 {
+                let pixel = empty.get_pixel(x, y);
+                if pixel != empty.get_pixel(left.midpoint(right), y) {
+                    prefix.push(x);
+                }
+                if first.get_pixel(x, y) != second.get_pixel(x, y) {
+                    text.push(x);
+                }
+            }
+        }
+        let right_half = |xs: &[u32]| {
+            assert!(!xs.is_empty(), "expected visible search ink");
+            xs[xs.len() / 2] > left.midpoint(right)
+        };
+        cases.push((
+            right_half(&prefix),
+            right_half(&text),
+            option_x > popup.center().x,
+        ));
+    }
+    assert_eq!(
+        cases,
+        [(false, false, false), (true, true, true)],
+        "right half (search prefix, typed text, option content), LTR and control-only RTL"
+    );
+}

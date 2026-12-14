@@ -458,3 +458,13 @@ Adil accepted the three additive Fast signatures on the same candidate in receip
 - `WrappedLineLayout::row_width(&self, row: usize) -> Pixels`
 
 All inherited failures and the separate merge decision remain open. [R-CLOSE-1 decision record](LEDGER.md#r-close-1-owner-decisions-on-pr-28)
+
+## R-UNIFY shipping reproducers
+
+Adil signed off the [eight-path transfer](../IMPLEMENTATION-PLAN.md#r-unify-transfer-checklist) on 14 Dec 2026. These three tests fail on shipping. They stay OPEN under R-UNIFY and block its completion and release. Each has an explicit ignore reason. An ignored test never counts as passing.
+
+Run on macOS from the pinned toolchain environment with `python3 scripts/rustui_native.py -- cargo test --locked --offline -p rustui --test native_release_controls -- --ignored --test-threads=1`.
+
+- Calendar 21/28 · [`calendar_date_picker::multi_month_heading_geometry`](../../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L465-L554). In a 480 px header the LTR title centers are 154.25/312 px instead of 120/360 px. RTL gives 325.25/167 px instead of 360/120 px. Widening either navigation button shifts both centers. The test measures the equal-column contract through the painted titles.
+- Date Picker 23/30 · [`calendar_date_picker::date_picker_popup_tracks_the_trigger_leading_edge`](../../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L416-L457). For an 80 px wider trigger in an RTL app, the same day moves 0 px instead of 80 px with an RTL picker and 80 px instead of 0 px with explicit LTR. Both LTR-app cases match.
+- Select 24/26/31/33 · [`select_rtl::searchable_select_propagates_the_control_direction`](../../../crates/rustui/tests/native_release_controls/select_rtl.rs#L174-L318). In an LTR app the RTL override leaves the search prefix, typed text and option content in the left half. All three should move to the right half. The LTR control stays left as expected.

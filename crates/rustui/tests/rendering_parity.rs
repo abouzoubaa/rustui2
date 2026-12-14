@@ -1103,3 +1103,42 @@ fn gutter_digit_pair_probes_keep_native_positions_and_fallback_fonts() {
         }
     }
 }
+
+#[test]
+fn view_size_sampling_counts_nested_primitives_only_when_enabled() {
+    const CHILD: &str = "RUSTUI_VIEW_SIZE_TEST_CHILD";
+    const FLAG: &str = "RUSTUI_G_R2_VIEW_SIZES";
+    const RECORD: &str = "RUSTUI_G_R2_VIEW_SIZE ";
+    if std::env::var_os(CHILD).is_some() {
+        gpui_apple::metal_renderer::MetalRenderer::test_sample_recursive_view_sizes();
+        return;
+    }
+
+    for enabled in [false, true] {
+        let mut probe = std::process::Command::new(std::env::current_exe().unwrap());
+        probe
+            .args([
+                "--exact",
+                "view_size_sampling_counts_nested_primitives_only_when_enabled",
+            ])
+            .env(CHILD, "1")
+            .env("RUSTUI_FRAME_LOG", "0")
+            .env_remove(FLAG);
+        if enabled {
+            probe.env(FLAG, "1");
+        }
+        let result = probe.output().unwrap();
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(result.status.success(), "sampler probe failed: {stderr}");
+        let records: Vec<_> = stderr
+            .lines()
+            .filter_map(|line| line.strip_prefix(RECORD))
+            .collect();
+        if enabled {
+            // One root quad, one rounded-clip sprite, and two child quads.
+            assert_eq!(records, ["0 4"]);
+        } else {
+            assert!(records.is_empty(), "disabled sampler emitted {records:?}");
+        }
+    }
+}

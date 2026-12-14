@@ -190,3 +190,100 @@ mod select_rtl;
 mod toolbar_rtl {
     include!("../../../scripts/kit08_family_proofs/tests/toolbar_rtl.rs");
 }
+
+#[gpui::test]
+fn native_syntax_context_reuses_unchanged_text_and_reparses_edits(cx: &mut gpui::TestAppContext) {
+    use gpui::AppContext as _;
+    use gpui_component::input::{
+        EditorMode, EditorState, InputModeKind as _, SyntaxContext, start_syntax_context_probe,
+        take_syntax_context_probe,
+    };
+
+    cx.update(gpui_component::init);
+    let window = cx.add_window(|_, _| gpui::Empty);
+    window
+        .update(cx, |_, window, app| {
+            let editor = app.new(|cx| EditorState::new(window, cx).language("json"));
+            editor.update(app, |editor, cx| {
+                editor.set_value(r#"{"key": "value"}"#, window, cx);
+                start_syntax_context_probe();
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 10),
+                    SyntaxContext::String
+                );
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 11),
+                    SyntaxContext::String
+                );
+                assert_eq!(take_syntax_context_probe(), [2, 1, 0]);
+
+                editor.set_value(r#"{"key": 1234567}"#, window, cx);
+                start_syntax_context_probe();
+                assert_eq!(
+                    EditorMode::editing_syntax_context(editor, 10),
+                    SyntaxContext::Code
+                );
+                assert_eq!(take_syntax_context_probe(), [1, 1, 0]);
+            });
+        })
+        .unwrap();
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[gpui::test]
+fn native_diff_prepares_each_hunk_side_on_the_background_executor(cx: &mut gpui::TestAppContext) {
+    use gpui::AppContext as _;
+    use gpui_component::diff::{DiffFile, DiffState};
+    use std::sync::{Arc, Mutex};
+
+    let files = DiffFile::parse(
+        "--- a/example.rs\n+++ b/example.rs\n@@ -1 +1 @@\n-old\n+new\n@@ -8 +8 @@\n-last\n+next\n",
+    )
+    .unwrap();
+    let diff = cx.new(|cx| DiffState::new(files, cx));
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let executor = cx.executor();
+    diff.update(cx, |diff, cx| {
+        let observed = Arc::clone(&calls);
+        diff.set_syntax_highlighter(
+            move |language, text| {
+                assert!(!executor.is_main_thread());
+                assert_eq!(language, "rust");
+                observed.lock().unwrap().push(text.trim_end().to_owned());
+                Vec::new()
+            },
+            cx,
+        );
+        assert!(calls.lock().unwrap().is_empty());
+    });
+
+    cx.run_until_parked();
+    let mut observed = calls.lock().unwrap().clone();
+    observed.sort();
+    assert_eq!(observed, ["last", "new", "next", "old"]);
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[test]
+fn native_rust_highlighting_clears_removed_macro_styles() {
+    use gpui_base::input::Rope;
+    use gpui_component::highlighter::{HighlightTheme, SyntaxHighlighter};
+
+    let plain = "fn main() { let value = 1; }";
+    let with_macro = r#"fn main() { println!("value {}", nested!(1)); }"#;
+    let theme = HighlightTheme::default_dark();
+    let mut reused = SyntaxHighlighter::new("rust");
+
+    for source in [plain, with_macro, plain] {
+        let text = Rope::from_str(source);
+        let range = 0..source.len();
+        assert!(reused.update(None, &text, None));
+        assert!(!reused.tree().unwrap().root_node().has_error());
+
+        let mut fresh = SyntaxHighlighter::new("rust");
+        assert!(fresh.update(None, &text, None));
+        let styles = reused.styles(&range, theme.as_ref());
+        assert!(!styles.is_empty());
+        assert_eq!(styles, fresh.styles(&range, theme.as_ref()));
+    }
+}

@@ -45,6 +45,7 @@ repository = "https://github.com/longbridge/gpui-fast"
 resolver = "2"
 
 [features]
+frame-observation = []
 p2-counters = ["test-support"]
 bench = ["bench-support"]
 bench-support = [

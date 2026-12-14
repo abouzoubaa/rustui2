@@ -698,9 +698,13 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
 
+### Stage R execution and validation cadence
+
+Before drafting new tickets, read the [owner-approved execution and validation plan](CI-VALIDATION-PLAN.md). Starting with PC-4, reuse the existing native RustUI2 Codex thread, work one ticket at a time on one phase branch, and use focused checks for each ticket. Run routine full three-platform CI and the exact-head review on one phase-close PR. Preserve post-merge verification, R-LATEST-V and all release gates.
+
 ### PATCH-CLOSURE-3 and remaining closure work
 
-PC-3 adds the existing RTL expanded-tab regression to the macOS Source selection and verifies or integrates 7 of the 45 paths remaining after PC-2. PC-4 carries the 30 unresolved paths in frozen order, starting with path 17. The remaining native popup re-entry and focused accessibility checks are recorded in the ledger. Path 20 adds a test-window accessibility opt-in at creation and preserves the ordinary window's inactive default. Path 21 is owed in R-UNIFY. Path 22's 38 calendar translations have an owned replacement. Adil approved excluding the defective assignments to 101 unrelated keys on 11 December 2026. Path 23 remains outstanding in R-UNIFY by Adil’s 11 December 2026 decision. The Kit Date Picker supplies an extra mirror to a positioner that already resolves logical edges against the application direction. Paths 24 and 26 carry their Select direction requirement into R-UNIFY. The owned Select already mirrors its trigger title and caret in paths 25 and 32. The repeated-request cache proof for paths 27 and 34 remains owed. Path 43 confirms standalone renderers leave presentation ordering unregistered until the renderer is given a wake callback. Preserve the frozen PATCH-AUDIT-D5 failure and residual, the outstanding Block replay check, and the owed METAL-FIX performance measurement.
+PC-3 adds the existing RTL expanded-tab regression to the macOS Source selection and verifies or integrates 7 of the 45 paths remaining after PC-2. PC-4 carries the 30 unresolved paths in frozen order, starting with path 17. The remaining native popup re-entry and focused accessibility checks are recorded in the ledger. Path 20 adds a test-window accessibility opt-in at creation and preserves the ordinary window's inactive default. Path 21 is owed in R-UNIFY. Path 22's 38 calendar translations have an owned replacement. Adil approved excluding the defective assignments to 101 unrelated keys on 11 December 2026. Path 23 remains outstanding in R-UNIFY by Adil’s 11 December 2026 decision. The Kit Date Picker supplies an extra mirror to a positioner that already resolves logical edges against the application direction. Paths 24 and 26 carry their Select direction requirement into R-UNIFY. The owned Select already mirrors its trigger title and caret in paths 25 and 32. At PC-3 close, paths 27 and 34 still needed the repeated-request cache proof. PC-4 records the shared proof below. Path 43 confirms standalone renderers leave presentation ordering unregistered until the renderer is given a wake callback. Preserve the frozen PATCH-AUDIT-D5 failure and residual, the outstanding Block replay check, and the owed METAL-FIX performance measurement.
 
 After PATCH-CLOSURE, resolve the remaining migration release and performance blockers before R-LATEST-V final acceptance. The existing migration gates still apply. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions)
 
@@ -710,8 +714,160 @@ For the native RustUI Calendar, place navigation buttons outside the header flow
 
 #### R-UNIFY native Date Picker popup alignment
 
-The native RustUI Date Picker must align the popup to the trigger’s leading edge for the picker’s resolved direction. In an RTL application with the picker set to RTL, widening a trigger by 80 px while keeping its left edge fixed must shift the popup exactly 80 px with the right edge. Geometry coverage must preserve the working LTR-app cases with both LTR and explicitly RTL pickers and exercise an explicit LTR picker in an RTL app. Recreate the two-width `date_picker_popup_tracks_the_trigger_leading_edge` test from `target/patch-closure-3/path-23-reproducer.diff`. This requirement also carries the identical path 30 copy. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+The native RustUI Date Picker must align the popup to the trigger’s leading edge for the picker’s resolved direction. In an RTL application with the picker set to RTL, widening a trigger by 80 px while keeping its left edge fixed must shift the popup exactly 80 px with the right edge. Geometry coverage must preserve the working LTR-app cases with both LTR and explicitly RTL pickers and exercise an explicit LTR picker in an RTL app. The tracked two-width `date_picker_popup_tracks_the_trigger_leading_edge` test comes from `target/patch-closure-3/path-23-reproducer.diff`. This requirement also carries the identical path 30 copy. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
 
 #### R-UNIFY native Select direction propagation
 
-Apply the native RustUI Select’s resolved per-control direction to its popup search field and option rows as well as the outer popup edge. In an LTR app, explicit RTL must move the search prefix and option content to the right side. Explicit LTR must keep the existing left-side geometry. Recreate `searchable_select_propagates_the_control_direction` from `target/patch-closure-3/path-24-reproducer.diff` and assert editable text alignment and option content alignment in both directions. Its baseline failed both inner assertions for control-only RTL. This carries paths 24 and 26 and their duplicate paths 31 and 33 into R-UNIFY. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+Apply the native RustUI Select’s resolved per-control direction to its popup search field and option rows as well as the outer popup edge. In an LTR app, explicit RTL must move the search prefix and option content to the right side. Explicit LTR must keep the existing left-side geometry. The tracked `searchable_select_propagates_the_control_direction` test extends `target/patch-closure-3/path-24-reproducer.diff` to assert editable text alignment and option content alignment in both directions. Its baseline failed both inner assertions for control-only RTL. This carries paths 24 and 26 and their duplicate paths 31 and 33 into R-UNIFY. [PC-3 ledger](latest/LEDGER.md#patch-closure-3--macos-rtl-and-ordered-dispositions) · Adil, 11 December 2026.
+
+### PATCH-CLOSURE-4 serial checkpoint
+
+[PC-3](https://github.com/abouzoubaa/rustui2/pull/36) merged at `a1e644ada0890ba3cb16906bf9b0b843c225a4ea`. The foundation push passed Source, Linux and Windows. PC-4 accounts for all 30 queued paths. It verifies or integrates 5/30 and carries the other 25 in frozen order to PC-5 on the same phase branch. The macOS focus forwarder is integrated for both windows and panels. Two Select patch copies share one isolated cache-hit proof. The view-size sampler and trace-cleanup dispositions cite the owned rendering tests. [Foundation push](https://github.com/abouzoubaa/rustui2/actions/runs/48846560042) · [PC-4 ledger](latest/LEDGER.md#patch-closure-4--serial-checkpoint)
+
+#### R-UNIFY transfer checklist
+
+**Native-path sequencing DECIDED by transfer (Adil, option A, 14 Dec 2026).** R-UNIFY owns the eight items below. Under the [R-LATEST-V rule](R-PLAN.md#L175), each counts as **TRANSFERRED** only with its written requirement, tracked test, R-UNIFY ownership and this sign-off. Every row stays **OPEN** and blocks R-UNIFY completion and release. Path 60 independently blocks R-LATEST-V. The [phase order](#phase-1u--r-unify-one-framework-owner-approved-3-dec-2026) is unchanged.
+
+| Path | Requirement | Tracked shipping assertion | R-UNIFY |
+| --- | --- | --- | --- |
+| [21](latest/LEDGER.md#L2146) | [Calendar](#r-unify-native-calendar-layout) · Equal-width headings and independent navigation in both directions. | [`multi_month_heading_geometry`](../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L540-L553) | OPEN |
+| [28](latest/LEDGER.md#L2153) | [Calendar](#r-unify-native-calendar-layout) · Identical to path 21. | [`multi_month_heading_geometry`](../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L540-L553) | OPEN |
+| [23](latest/LEDGER.md#L2148) | [Date Picker](#r-unify-native-date-picker-popup-alignment) · The popup follows the resolved leading edge as the trigger widens. | [`date_picker_popup_tracks_the_trigger_leading_edge`](../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L452-L456) | OPEN |
+| [30](latest/LEDGER.md#L2155) | [Date Picker](#r-unify-native-date-picker-popup-alignment) · Identical to path 23. | [`date_picker_popup_tracks_the_trigger_leading_edge`](../../crates/rustui/tests/native_release_controls/calendar_date_picker.rs#L452-L456) | OPEN |
+| [24](latest/LEDGER.md#L2149) | [Select](#r-unify-native-select-direction-propagation) · Place the search prefix, editable text and option content on the control’s leading side. | [`searchable_select_propagates_the_control_direction`](../../crates/rustui/tests/native_release_controls/select_rtl.rs#L308-L317) | OPEN |
+| [26](latest/LEDGER.md#L2151) | [Select](#r-unify-native-select-direction-propagation) · Propagate the control override to both the search input and the option renderer in an LTR app. | [`searchable_select_propagates_the_control_direction`](../../crates/rustui/tests/native_release_controls/select_rtl.rs#L308-L317) | OPEN |
+| [31](latest/LEDGER.md#L2156) | [Select](#r-unify-native-select-direction-propagation) · Identical to path 24. | [`searchable_select_propagates_the_control_direction`](../../crates/rustui/tests/native_release_controls/select_rtl.rs#L308-L317) | OPEN |
+| [33](latest/LEDGER.md#L2158) | [Select](#r-unify-native-select-direction-propagation) · Identical to path 26. | [`searchable_select_propagates_the_control_direction`](../../crates/rustui/tests/native_release_controls/select_rtl.rs#L308-L317) | OPEN |
+
+Each duplicate shares its original’s requirement and assertion. Select paths 24 and 26 have distinct patches but the same observable direction contract. The assertion checks the search prefix, typed glyph and option content separately for LTR and control-only RTL. The [three shipping failures](latest/KNOWN-FAILURES.md#r-unify-shipping-reproducers) are ignored in ordinary runs and never count as passes. Exercise these assertions against the native controls and enable them when the controls land.
+
+Local reference only, pending merge — `r-unify-select` at `2cff8ce6` has the corresponding tests of the same names, plus `explicit_ltr_in_rtl_app` and `search_editor_follows_control_direction`. They do not establish a pass on foundation.
+
+**Path 60 merge exception (Adil, option A, 14 Dec 2026).** Only the PATCH-CLOSURE merge into `r-latest-foundation` may proceed with [Path 60](#dependency-decisions-for-adil-at-phase-close) **OUTSTANDING** (0/17 tests run). Path 60 still blocks R-LATEST-V and release. No test or verification requirement is waived.
+
+At PATCH-CLOSURE phase close, open one phase PR and qualify its pinned head with full macOS Source, Linux and Windows checks and an exact-head review. After Adil approves the merge, verify the actual foundation merge SHA and its post-merge CI. Continue to the existing migration release and performance qualification before R-LATEST-V final acceptance. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual. The Block replay fixture remains **OUTSTANDING**, the METAL-FIX performance measurement remains **OWED**, and owned syntax verification remains owed. [Validation plan](CI-VALIDATION-PLAN.md) · [D5 residual](latest/PATCH-AUDIT-RESIDUAL.md)
+
+### PATCH-CLOSURE-5 serial checkpoint
+
+PC-5 verified owned replacements for 4 of the 25 paths carried from PC-4. The locked native probes cover AppKit popup re-entry and closure, input-scope frame ownership, presented timestamps from both native link modes, and fold-publication wake attribution. PC-6 continues the same phase branch with 21 paths in frozen order. [PC-5 ledger](latest/LEDGER.md#patch-closure-5--serial-checkpoint)
+
+The four vendor-only findings remain open. The real cursor blink produces a generic wake. The shared native syntax-context test proves reuse and reparsing for paths 53 and 57. The named native editor is exposed as a text area in both macOS window classes. Deferred syntax and historical accessibility adapter equivalence are still owed. [Owned syntax test](../../crates/rustui/tests/native_release_controls.rs) · [PC-5 ledger](latest/LEDGER.md#patch-closure-5--serial-checkpoint)
+
+The eight R-UNIFY obligations remain separate from verified work, under the [eight-path transfer](#r-unify-transfer-checklist). PATCH-AUDIT-D5 remains **FAIL** with its frozen residual. The Block replay fixture remains **OUTSTANDING**, the METAL-FIX performance measurement remains **OWED**, and deferred syntax verification remains owed. Phase-close and release acceptance proceed under the existing cadence and gates. [D5 residual](latest/PATCH-AUDIT-RESIDUAL.md) · [Validation plan](CI-VALIDATION-PLAN.md)
+
+### PATCH-CLOSURE-6 serial checkpoint
+
+PC-6 integrated 1 of the 21 remaining paths and moved three vendor-only paths into the existing deferred phase. The 17 OUTSTANDING paths carry into PC-7 in frozen order on the same phase branch. Path 48 now assigns wake cause 9 to timer-driven cursor visibility changes in owned Base. The native trace showed four alternating transitions in each of the shipping, profile-off and forced input-scope modes, with cause 5 before the fix and cause 9 afterward. [PC-6 ledger](latest/LEDGER.md#patch-closure-6--serial-checkpoint)
+
+The eight R-UNIFY obligations stay separate under the existing [R-UNIFY sequence](#patch-closure-4-serial-checkpoint). Adil [decided the sequencing by transfer](#r-unify-transfer-checklist) on 14 Dec 2026. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual. The legacy Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. The existing phase-close, release and acceptance gates still apply.
+
+#### Deferred phase obligations
+
+These are part of the [existing post-MVP platform phase](STAR.md#n-platform-expansion-and-product-tooling-phase-9). Paths 53, 57 and 58 retain their vendor-only dispositions. Paths 52 and 56 remain outstanding in this deferred phase. All five are outside the active PATCH-CLOSURE queue.
+
+- **Paths 53 and 57, one canonical group `01e34f34`.** Deferred syntax equivalence proof is owed once for the shared syntax-context clock. Native cache reuse and reparsing were verified in PC-5. The separately recorded syntax obligation for paths 8 and 12 remains owed.
+- **Path 58.** Verify that the Web IME mirror sets `aria-label` for a named control and clears the prior label when no name is supplied. The PC-5 native AX proof remains recorded separately.
+
+- **Paths 52 and 56, one canonical group `22ccf3cf`.** The Kit stack’s v2 layer restores the registry hash from before v1. Carry forward one deferred proof for syntax query behavior, timing and diff preparation. The PC-7 native background-executor test remains evidence for native scheduling. [Kit stack v1](../../patches/approved/kit09/kit09-stack.json#L729) · [Registry reversal in v2](../../patches/approved/kit09/kit09-stack.json#L747)
+
+- **Paths 51, 54 and 55.** One deferred Web equivalence follow-up covers wrapped mixed-direction logical ranges and row-local carets and clicks for 51 and 55, and fallback mixed-text hit testing after expanded tabs for 54. PC-9 verifies the native portions independently. The deferred proof remains **OWED**.
+
+#### Dependency decisions for Adil at phase close
+
+- **Path 60 remains OUTSTANDING.** The [owned disposable harness](latest/LEDGER.md#path-60-owned-disposable-harness) stopped at offline resolution. Adil’s option A decision on 14 Dec 2026 covers only the PATCH-CLOSURE foundation merge. Resolving Path 60 requires a separate decision to update the shared `Cargo.lock` and add `hdrhistogram` 7 and any other required crates to the vendor tree. Then run all 17 named tests and document real Metal use for the 13 pixel tests.
+  1. PC-9 recovered the two original fixtures byte-for-byte from the v0.6.0 tree at `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. They are `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/occluders.rs` and `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/rounded_clip.rs`. The two test attributes at `crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs:30` and `:1011` now resolve to the recovered modules. Pinned rustfmt verified syntax and formatting. Compilation and execution of the 17 private tests remain owed.
+  2. The earlier standalone Apple lock trial first stopped at anyhow 1.0.105. Vendor has 1.0.104. Resolving against the current vendor tree would first change that package's version and checksum in the Apple fixture lock. The exact proposed lock and path-attribute diff is in `target/patch-closure-9/path-60-proposed-only.diff`. The single approved trial reached the next locked dependency, smallvec 1.16.6. Vendor has 1.16.5 and 1.16.3. Cargo exited 101 before any of the 17 selected fixture tests ran, and both trial edits were reverted. The later isolated regeneration stopped because vendor lacks hdrhistogram 7, an optional dependency of owned GPUI Fast. Cargo produced no lock diff. All 17 selectors remain unverified, and path 60 still requires an owner dependency decision.
+  3. The disposable workspace in `target/patch-closure-9/path-60-harness/workspace/` copied the main lock, Cargo configuration, members and owned path dependencies. Only the copied root manifest moved Apple from `exclude` to `members`. Under the native lock, pinned Cargo 1.100.1 ran `cargo test --offline --locked -p gpui-fast-apple --lib --features test-support,font-kit,runtime_shaders --no-run --message-format=json-render-diagnostics` once. Resolution exited 101 because the main lock and vendor tree lack `hdrhistogram` 7, required during resolution of `gpui-fast` 0.1.20 for `gpui-fast-apple` 0.1.20. No runner was built. The shared lock and vendor SHA-256 values matched before and after (`protected-before.txt` and `protected-after.txt` in the harness directory).
+- **Path 47 standalone Component test lock.** The standalone test lock pins jiff 1.0.0, while vendor has 1.1.0. PC-9 uses the pinned workspace for focused behavior checks. Keep the standalone dependency decision separate from those results.
+
+### PATCH-CLOSURE-7 serial checkpoint
+
+PC-7 verified an owned replacement for 1 of 16 actionable paths. Path 50’s editor observer removal is present in owned code, with the editor and highlighter behavior covered by focused tests. The 15 remaining actionable paths carry into PC-8 in frozen order. Path 60 stays separate on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close). [PC-7 ledger](latest/LEDGER.md#patch-closure-7--serial-checkpoint)
+
+The hot-path preflight measured 36.54% background load against the 30% ceiling. Paired qualification and production frame edits remain pending. The eight [R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and the [deferred-phase obligations](#deferred-phase-obligations) retain separate records. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close qualification remain open.
+
+### PATCH-CLOSURE-8 serial checkpoint
+
+PC-8 completed five focused proof actions in the 15-path queue. Paths 52 and 56 now share one existing deferred-phase obligation. Thirteen active dispositions remain for PC-9 in frozen order. Path 60 stays OUTSTANDING on the separate dependency decision list. [PC-8 ledger](latest/LEDGER.md#patch-closure-8--serial-checkpoint)
+
+The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) and [deferred-phase obligations](#deferred-phase-obligations) remain separate. PATCH-AUDIT-D5 remains **FAIL** with its frozen residual, the legacy Block replay fixture remains **OUTSTANDING**, and the METAL-FIX performance measurement remains **OWED**. R-LATEST-V and phase-close gates remain open.
+
+#### PC-8 timing handoff
+
+At the PC-8 checkpoint, Adil’s timing decision was pending for eight paths. Paths 35, 36, 38 and 59 cover the per-frame recorder and its phase, gap, loss and flush contracts. Path 39 covers synchronized display scheduling. Paths 42 and 44 cover prebuild and list paint accounting. Path 45 covers full observer separation and overhead. At that checkpoint each was OUTSTANDING and needed five matched pairs. See the [PC-9 decision](#pc-9-shipping-binary-evidence) for the current requirements.
+
+#### PC-8 handoff to PC-9
+
+- **Path 47.** Decide how the historical Component trim and Rust-empty switches must behave. The native scoped-index output comparison has passed.
+- **Paths 51, 54 and 55.** Decide how to carry the remaining historical auxiliary backend/API obligations after the named native Bidi proofs. The current patch dispositions remain open.
+- **Path 61.** All 39 tagged before/after Rust targets canonicalize identically. Decide whether to normalize the five live files with formatting drift and how to record the five absent historical paths. The owned files and historical paths remain unchanged.
+
+
+### PATCH-CLOSURE-9 serial checkpoint
+
+#### MEASUREMENT-OWED
+
+On 13 Dec 2026 Adil accepted the [shipping-binary proof](#pc-9-shipping-binary-evidence) in place of five matched pairs for paths 35, 36, 38, 42, 44, 45 and 59 at PATCH-CLOSURE phase close. On 14 Dec 2026 Adil accepted [path 39](#path-39-phase-close-exception) for PATCH-CLOSURE phase close only. The shipping override was absent and all three AppKit checks passed on the tested macOS arm64 builds. Five matched off/on timing pairs on a real display remain **MEASUREMENT-OWED** and mandatory for release qualification. Paths 35, 36, 38 and 59 restore the shared phase, frame, loss and buffered-exit records. Path 39 restores the opt-in AppKit display-sync policy. Paths 42 and 44 restore frame-cause, deferred-build and list-offset records. Path 45 compiles the new hooks out of ordinary release builds. The existing Metal capture stream retains its own controls and loss counter. [PC-9 ledger](latest/LEDGER.md#patch-closure-9--serial-checkpoint)
+
+The frozen default and diagnostic Lab builds and the per-path comparison script live under `target/patch-closure-9/`. Keep Codex idle during the shared native-lock session. Run the five matched off/on pairs for each change with the existing 30% background ceiling and record the identical-arm controls and every pair. For the seven accepted paths, enabled-observer timing remains required before performance use and does not block phase close. The METAL-FIX performance measurement remains separately **OWED** as a release blocker.
+
+The first frozen quiet-Mac session stopped **INCONCLUSIVE** at 53.44% background load against the 30% ceiling, before the first warmup. A second session passed the three-sample quiet gate and stopped immediately after the first control warmup at 59.70%. No control completed in either session. All eight measurements remain **OWED**. Use the local clean-account runbook at `target/patch-closure-9/clean-account/RUNBOOK.md` for a single warmup pilot, then a fresh preflight and the frozen full session after a pilot pass. Ingest the checksum-verified pilot and full evidence under separate session numbers. The pilot qualifies background load for that warmup. Session 6 stopped **INCONCLUSIVE** during the first identical-build control. Its first pair exceeded the five-point balance limit on the before samples. [Session 6 reconstruction](../../target/patch-closure-9/sampler-precision/ANALYSIS.md)
+
+#### Historical control evidence before the phase-merge exception
+
+**PC-9 control validation remains inconclusive.** The `window-60-v1` comparison stopped during window 3 when excluded CPU exceeded measured host busy by 3.099 percentage points. The driver saved only completed windows. Timing suggests a 10-second slice, but the rejected call's raw endpoints and slice index are missing. All 14 saved readings replay exactly. The two complete 60-second windows measured 208.414% and 36.271% of one core. Both exceeded 30% and their 172.143-point gap exceeded the five-point limit.
+
+The [offline reconstruction](../../target/patch-closure-9/sampler-precision/RECONSTRUCT-60.md) proposes retaining rejected endpoints and reducing timing skew without changing the metric. Neither change is implemented. Alignment alone cannot remove whole-second kernel quantization or recover the rejected reading. The 30% ceiling and five-point rule remain unchanged. **All eight measurements remain OWED. No run until Adil approves.** At that checkpoint, phase close was blocked on path 39 timing and the [Path 60 dependency decision](#dependency-decisions-for-adil-at-phase-close). [Session ledger](latest/LEDGER.md#path-60-trial-and-quiet-mac-session)
+
+#### Path 39 phase-close exception
+
+**Adil, 14 Dec 2026.** All four conditions passed for the tested macOS arm64 builds. This exception applies only to PATCH-CLOSURE phase close. Five matched off/on pairs on a real display remain **OWED (0/5)** and mandatory for release qualification. No timing run is authorized by this decision.
+
+1. **Shipping override PROVEN ABSENT.** Replaying the [machine-code comparison](#pc-9-shipping-binary-evidence) on the existing Playground release executables (`7e79f4ea…` and `d8a7c358…`) reproduced the normalized instructions and call sequences for all 26 selected macOS functions, including window creation, overlay setup and fullscreen callbacks. Neither build compiled the observer module or added a display-sync setter. The pre-existing Metal getter remains. This finding covers only the path 39 addition.
+2. **Windowed PASS.** With `GPUI_FAST_NO_DISPLAY_SYNC=1`, the real AppKit window’s base and both GPUI overlay layers reported `displaySyncEnabled` flags `000`.
+3. **Fullscreen PASS.** All three flags read `111` after native fullscreen entry. Both modes require this result.
+4. **Transitions PASS.** Will-enter, did-enter, will-exit, did-exit and the next main-queue turn yielded `111 → 111 → 111 → 000 → 000`. With the override off, all six states including windowed were `111`.
+
+The [standalone test](../../apps/rustui-lab/tests/path39/run.py) links the GPUI libraries of the release Lab build with `frame-observation`. It reads Metal flags after each AppKit notification and checks the native fullscreen state. See [the ledger](latest/LEDGER.md#path-39-functional-evidence) for the earlier smoke’s limits and the raw evidence.
+
+#### Path 39 identical-build control
+
+**Prepared, results pending Adil’s review.** Adil authorized one real-display control on the idle Mac in `rustui2measure`. The `window-60-v2` bundle runs the frozen observed hover build twice with `GPUI_FAST_NO_DISPLAY_SYNC=0`. It preserves the v1 accounting and saves rejected counters after each window. Both arms’ raw readings are saved before balance checks. Stop after this attempt, including on failure. The five scored pairs are **not approved**. The [phase-close exception](#path-39-phase-close-exception) leaves the release measurement owed.
+
+| Background check | Window and rejection rule | Local v2 source |
+| --- | --- | --- |
+| Quiet gate | Three consecutive 60 s readings below 30% within 90 minutes. A reading ≥30% resets the streak. | `support.py:68–81` |
+| Launch | One fresh 60 s reading strictly below 30%. | `path39.py:54–59` |
+| Warmup and both arms | Before and after each workload, and over each full arm, accept 0–30% inclusive over 60 s. The 20 s warmup has no internal load reading. | `frozen/measure.py:60–104,121–128` |
+| Balance | Each corresponding whole-arm, before and after gap must be ≤5 percentage points. No additional sample. | `frozen/measure.py:129–146` |
+
+Invalid readings, including negative residuals, stop the control. No 10 s diagnostic slice participates. The [local runbook and v1 cross-reference](../../target/patch-closure-9/sampler-precision/window-60-v2/PREP.md) cover the unchanged checks in `repo/scripts/perf/run_relative.py:59–68,199–203` and `relative_cpu.py:114–171,196–211`. Ingest once into `target/patch-closure-9/path39-control-1/` for review.
+
+#### PC-9 shipping binary evidence
+
+**Adil’s decision, 13 Dec 2026.** For each path below, the shipping-binary proof replaces the five matched timing pairs as PATCH-CLOSURE phase-close evidence. The proof covers only the tested macOS arm64 Playground release build. It establishes neither whole-binary equivalence nor Linux or Windows verification.
+
+| Build | Commit | Executable SHA-256 |
+|---|---|---|
+| Baseline | `51221220433ecfd722074479531ded92b8f1ae5a` | `7e79f4ea34d763de5424d3af4aca809165edadd81f9f6d2fd96079ec7e78594e` |
+| Candidate | `c724783a9634b4617f209053a772263582d1ea61` | `d8a7c3588bcc8f2df29d17e30ab15154a6b578b3702972df59cbd30b0c16d839` |
+
+| Path | PC-9 addition | Binary result | Phase-close evidence |
+|---|---|---|---|
+| 35 | Extra setup, build, layout, prepaint and paint records | PROVEN ABSENT | ACCEPTED |
+| 36 | Shared draw and present recorder and per-window gaps | PROVEN ABSENT | ACCEPTED |
+| 38 | Shared bounded queue and loss counter | PROVEN ABSENT | ACCEPTED |
+| 42 | Immediate-input cause tracking and deferred-build logging | PROVEN ABSENT | ACCEPTED |
+| 44 | UniformList paint-offset observer | PROVEN ABSENT | ACCEPTED |
+| 45 | New shared and AppKit hooks behind `frame-observation` | PROVEN ABSENT | ACCEPTED |
+| 59 | Shared buffered recorder and exit flush | PROVEN ABSENT | ACCEPTED |
+
+The feature graphs and 563 compilation units matched. All 628 selected functions and callers matched after address and source-line normalization. Twelve other functions changed size for unexplained reasons outside these observer paths. The existing Metal logger and phase clocks remain. The [per-path findings](../../target/patch-closure-9/shipping-binary-proof/FINDINGS.md) and [comparison method](../../target/patch-closure-9/shipping-binary-proof/METHOD.md) cover this executable only.
+
+Enabled-observer timing remains **OWED**. It does not block phase close and is required before relying on these diagnostics for performance decisions. Path 39 retains its timing requirement regardless of this evidence. METAL-FIX and caret affinity remain separate measurement obligations. No release gate has been cleared.
+
+#### Other dispositions
+
+Path 47 wires the supported G5 Component fold trim and Rust injection shortcuts as explicit opt-ins. The fold test compares both routes with a full sibling scan. Paths 51, 54 and 55 record the native replacements and share one [deferred bidi obligation](#deferred-phase-obligations). Path 61 formats five live files. The five other targets moved to the inactive engine archive under the owner-approved R-LATEST-7 migration. Path 60 remains on the [dependency decision list](#dependency-decisions-for-adil-at-phase-close).
+
+The [eight R-UNIFY obligations](#patch-closure-4-serial-checkpoint) remain separate from the native proofs. [Adil’s eight-path transfer](#r-unify-transfer-checklist), PATCH-AUDIT-D5 **FAIL** with the frozen residual, the legacy Block replay fixture **OUTSTANDING**, deferred syntax verification, and all phase-close and release gates stay recorded. The combined phase candidate still needs the pinned full macOS Source, Linux and Windows jobs and exact-head review, followed by checks on the approved foundation merge SHA.

@@ -411,12 +411,9 @@ impl TreeState {
 
     fn set_selected_expanded(&mut self, expanded: bool, cx: &mut Context<Self>) {
         if let Some(ix) = self.selected_ix
-            && self
-                .entries
-                .get(ix)
-                .is_some_and(|entry| {
-                    entry.is_folder() && !entry.is_disabled() && entry.is_expanded() != expanded
-                })
+            && self.entries.get(ix).is_some_and(|entry| {
+                entry.is_folder() && !entry.is_disabled() && entry.is_expanded() != expanded
+            })
         {
             self.toggle_expand(ix, cx);
             cx.notify();

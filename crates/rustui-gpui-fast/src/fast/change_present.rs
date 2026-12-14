@@ -239,6 +239,14 @@ pub(crate) fn before_build(window: &Window, cx: &mut App) -> bool {
     if !fast_coalesce_enabled() || window.platform_window.immediate_build_ready() {
         return true;
     }
+    #[cfg(feature = "frame-observation")]
+    if super::frame_observation::attribution_enabled() {
+        super::frame_observation::config(
+            window.window_handle().window_id(),
+            "g53_cpu_build_deferred",
+            [0.; 4],
+        );
+    }
     arm(window, cx);
     false
 }
@@ -306,6 +314,8 @@ pub(crate) fn arm(window: &Window, cx: &mut App) -> bool {
     true
 }
 pub(crate) fn close(w: WindowId) {
+    #[cfg(feature = "frame-observation")]
+    super::frame_observation::close(w);
     if fast_coalesce_enabled() || fast_refresh_slot_requested() {
         let mut s = state().lock().unwrap();
         s.clocks.remove(&w);
