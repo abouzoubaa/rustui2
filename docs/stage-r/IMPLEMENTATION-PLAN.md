@@ -700,7 +700,7 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 ### CI-R2 — NoMac Source fallback
 
-Source defaults to the free GitHub-hosted macOS runner. NoMac is an owner-controlled fallback for one verified ref and commit after qualification, under the $10 prepaid ceiling with auto-top-up disabled. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
+Source defaults to the free GitHub-hosted macOS runner. Adil’s 14 December 2026 standing approval lets Codex operate the [NoMac fallback](latest/CI-SOURCE.md#standing-nomac-fallback) for eligible Source runs after confirmed hosted runner non-acquisition. The exact ref and SHA controls, one paid retry per SHA, $10 prepaid ceiling and disabled auto-top-up apply. The workflow reports the runner used. Fork PR Source jobs stay hosted under the repository approval and exact-head review policy. Foundation `5340b5fc` Source was not acquired in run 48589479667 attempts 1–3. PR #31's run 48619218427 has the same infrastructure disposition. A foundation push now queues the existing hosted checks on the merge SHA. The historical Block replay fixture remains **OUTSTANDING**, and the deferred release check retains it. [CI-R2 Source policy and receipts](latest/CI-SOURCE.md)
 
 ### Stage R execution and validation cadence
 

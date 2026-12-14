@@ -14,7 +14,7 @@
 
 - **Work serially:** reuse Adil’s existing native RustUI2 Codex thread, with one active ticket and one working branch for the phase. Do not create parallel ticket lanes, assign parallel implementation, create per-ticket branches/PRs, or ask Adil to reconcile multiple workers. A ticket ends with a separate commit, its tests/docs, and a clean checkpoint before the next ticket starts. Open the phase PR only when the combined candidate is ready.
 - A normal backup push to the phase working branch is fine if it has no open PR and is outside the full CI push-branch list. Before pushing, verify the active triggers and branch name. Never use skip markers or change required check settings to avoid a run.
-- Keep one native Mac slot and the existing NoMac fallback authorization protocol. Recheck affected tests after combining changes. No blind retries. Keep the intended phase target small enough to diagnose regressions; if higher risk warrants an early checkpoint, document the evidence needed and why.
+- Keep one native Mac slot and follow the [standing NoMac fallback procedure](latest/CI-SOURCE.md#standing-nomac-fallback) when an eligible Source job cannot acquire a hosted runner. Recheck affected tests after combining changes. No blind retries. Keep the intended phase target small enough to diagnose regressions; if higher risk warrants an early checkpoint, document the evidence needed and why.
 - Make one phase PR with a per-ticket evidence summary; a green tip does not retroactively replace missing ticket-specific proof. Leave PR #35 and older PR reviews/validation records untouched unless separately authorized.
 
 ## PATCH-CLOSURE handoff
