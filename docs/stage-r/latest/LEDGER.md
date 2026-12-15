@@ -2501,3 +2501,14 @@ The full archive verifier remains the default for [Source release verification](
 - The staged executable retains name-level backtraces. There is no dSYM. Distribution signing follows stripping and is outside this receipt. A separate strict verification of the executable inside the app reported `code has no resources but signature indicates they must be present`. The packaged executable is byte-identical to the verified copy. The existing release recipe does not sign the whole app.
 - Native focus and formatting passed. Both window classes reported the named `AXTextField`. Rustfmt reported no missing Apple fixture. The doctest command exited 0 with zero tests and provides zero doctest coverage. Historic Block replay remains separate. This local pass leaves integration-head validation and R-LATEST-V open.
 - Logs, step durations and comparison proof are in `target/release-oso-strip/20261215T010152Z/`. Packaging created only the fresh `RustUI Playground.app` in that directory. Existing bundle snapshots matched before and after.
+
+## macOS packaged app signing receipt
+
+**NOT signing-qualified.** Both results are local to the macOS release run `20261215T010152Z` recorded above.
+
+| Verification | Result | Local evidence |
+|---|---|---|
+| Strict ad hoc verification of the staged stripped executable | **PASS-LOCAL**. `codesign --verify --strict` returned 0. | `target/release-oso-strip/20261215T010152Z/stripped.codesign.log` |
+| Strict verification in the packaged app's bundle context | **FAIL**. The diagnostic was `code has no resources but signature indicates they must be present`. | `target/release-oso-strip/20261215T010152Z/packaged.codesign.log` |
+
+The staged and packaged executables have the same SHA-256, `b594cd9c891bf3c395009dfcc8781b40afc19dd1757e064ebb8631b7676a881c`. This signing status leaves the local release-script result as recorded and leaves final validation open. Owning gate: not yet determined.

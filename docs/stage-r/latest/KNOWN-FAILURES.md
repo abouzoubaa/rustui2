@@ -29,6 +29,10 @@ Adil approved scoping `CARGO_PROFILE_RELEASE_STRIP=debuginfo` to the macOS relea
 
 **Full macOS release PASS-LOCAL on 2026-12-15** in run `20261215T010152Z`. The linker OSO entries survived Cargo's default debug stripping. The owner-approved change reverted the redundant `CARGO_PROFILE_RELEASE_STRIP` override from `16b525bd`. The macOS recipe strips a private copy with `xcrun strip -S`, verifies its ad hoc signature, and uses that copy for the unchanged checkout-path check and for packaging. The executable supports name-level backtraces. No dSYM was produced. The packaged app has no distribution signature, and strict verification of the executable in its bundle context reported a resource-signature error. Integration-head validation and R-LATEST-V remain open. [Local release evidence](LEDGER.md#macos-release-with-a-stripped-copy)
 
+#### macOS packaged app signing
+
+**NOT signing-qualified.** In local release run `20261215T010152Z`, the staged stripped executable passed `codesign --verify --strict` with its ad hoc signature. The packaged app failed strict verification in bundle context with `code has no resources but signature indicates they must be present`. The executable bytes match the verified staged copy. Owning gate: not yet determined. [Signing receipt](LEDGER.md#macos-packaged-app-signing-receipt)
+
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## R-PERF-3 log append
