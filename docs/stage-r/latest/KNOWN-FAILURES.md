@@ -517,3 +517,398 @@ Adil’s 2026-12-14 clarification excludes only the three [transferred shipping 
 Adil chose option B on 14 Dec 2026. Base dependency work is parked. All 35 historical Base cases stay **OPEN** and unverified under R-LATEST-V. This ruling authorizes no waiver, transfer to R-UNIFY or retry. **Current count not proven at `1b1f86d2`.**
 
 Preserve `target/base-35-final/lock-audit.log` and its resolved scratch Base lock. `target/base-35-final/scratch-path.txt` points to that scratch checkout. `target/base-35-final/SUMMARY.md` records the 35 IDs that did not run.
+
+## PR 40 unverified API blockers
+
+**D4 · Adil, 15 December 2026 · PR #40 only.** All items below remain **OPEN, UNVERIFIED** and block closing R-LATEST-V. [Owner decisions](LEDGER.md#pr-40-owner-decisions) · [Reconciliation](public-api/PR40-MAPPING.md#api-b-6-owner-decisions) · [Migration note](public-api/PR40-MIGRATION.md). The exception allows these named items to be carried on this PR only. No compatibility or failure result is inferred from missing evidence.
+
+### 109 unverified usages
+
+The 95 original usages have 84 dependency blockers, eight unstable-feature blockers and three test-support blockers. The 14 addition probes lack a successful old usage. IDs link to the recorded source and the final column links to the first error. G, K and B denote Fast, Component and Base respectively.
+
+| Usage | Affected use | Blocker | Evidence |
+|---|---|---|---|
+| [U0_001](public-api/PR40-MAPPING.md?plain=1#L3996) | <code>B::text::TextViewPrepaintState Send bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4582) |
+| [U0_002](public-api/PR40-MAPPING.md?plain=1#L4001) | <code>B::text::TextViewPrepaintState Send use</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4583) |
+| [U0_003](public-api/PR40-MAPPING.md?plain=1#L4006) | <code>B::text::TextViewPrepaintState Sync bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4584) |
+| [U0_004](public-api/PR40-MAPPING.md?plain=1#L4011) | <code>B::text::TextViewPrepaintState Sync use</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4585) |
+| [U0_005](public-api/PR40-MAPPING.md?plain=1#L4016) | <code>Name the root Editor</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4586) |
+| [U0_006](public-api/PR40-MAPPING.md?plain=1#L4021) | <code>Name the input Editor</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4587) |
+| [U0_007](public-api/PR40-MAPPING.md?plain=1#L4026) | <code>CalendarState Freeze metadata</code> | BLOCKER-UNSTABLE · <code>freeze</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4588) |
+| [U0_008](public-api/PR40-MAPPING.md?plain=1#L4031) | <code>RopeLines iteration extension</code> | BLOCKER-DEPENDENCY · <code>itertools</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4589) |
+| [U0_009](public-api/PR40-MAPPING.md?plain=1#L4036) | <code>Matcher iteration extension</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4590) |
+| [U0_011](public-api/PR40-MAPPING.md?plain=1#L4046) | <code>B::Editor !RefUnwindSafe metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4591) |
+| [U0_012](public-api/PR40-MAPPING.md?plain=1#L4051) | <code>B::Editor !UnwindSafe metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4592) |
+| [U0_013](public-api/PR40-MAPPING.md?plain=1#L4056) | <code>B::Editor Freeze metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4593) |
+| [U0_014](public-api/PR40-MAPPING.md?plain=1#L4061) | <code>B::Editor Send bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4594) |
+| [U0_015](public-api/PR40-MAPPING.md?plain=1#L4066) | <code>B::Editor Sync bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4595) |
+| [U0_016](public-api/PR40-MAPPING.md?plain=1#L4071) | <code>B::Editor Unpin bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4596) |
+| [U0_017](public-api/PR40-MAPPING.md?plain=1#L4076) | <code>B::Editor UnsafeUnpin metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4597) |
+| [U0_018](public-api/PR40-MAPPING.md?plain=1#L4081) | <code>B::Editor G::IntoElement bound / B::Editor into_element / B::Editor G::IntoElement projection</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4598) |
+| [U0_019](public-api/PR40-MAPPING.md?plain=1#L4086) | <code>B::Editor G::RenderOnce bound / B::Editor RenderOnce rendering</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4599) |
+| [U0_020](public-api/PR40-MAPPING.md?plain=1#L4091) | <code>B::Editor G::AnimationExt bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4600) |
+| [U0_021](public-api/PR40-MAPPING.md?plain=1#L4096) | <code>B::Editor B::TestTextExt bound / B::Editor test_alt_text</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4601) |
+| [U0_022](public-api/PR40-MAPPING.md?plain=1#L4101) | <code>B::Editor CastableFrom&lt;ST, Initialized, Initialized&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4602) |
+| [U0_023](public-api/PR40-MAPPING.md?plain=1#L4106) | <code>B::Editor CastableFrom&lt;ST, Uninit, Uninit&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4603) |
+| [U0_024](public-api/PR40-MAPPING.md?plain=1#L4111) | <code>B::Editor Into&lt;U&gt; bound / B::Editor into</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4604) |
+| [U0_025](public-api/PR40-MAPPING.md?plain=1#L4116) | <code>B::Editor TryFrom&lt;U&gt; bound / B::Editor try_from / B::Editor TryFrom&lt;@&gt; projection</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4605) |
+| [U0_026](public-api/PR40-MAPPING.md?plain=1#L4121) | <code>B::Editor TryInto&lt;U&gt; bound / B::Editor try_into / B::Editor TryInto&lt;@&gt; projection</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4606) |
+| [U0_027](public-api/PR40-MAPPING.md?plain=1#L4126) | <code>B::Editor Any bound / B::Editor type_id</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4607) |
+| [U0_028](public-api/PR40-MAPPING.md?plain=1#L4131) | <code>B::Editor Borrow&lt;T&gt; bound / B::Editor borrow</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4608) |
+| [U0_029](public-api/PR40-MAPPING.md?plain=1#L4136) | <code>B::Editor BorrowMut&lt;T&gt; bound / B::Editor borrow_mut</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4609) |
+| [U0_030](public-api/PR40-MAPPING.md?plain=1#L4141) | <code>B::Editor From&lt;T&gt; bound / B::Editor from</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4610) |
+| [U0_031](public-api/PR40-MAPPING.md?plain=1#L4146) | <code>B::Editor crossbeam_epoch::Pointable bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4611) |
+| [U0_032](public-api/PR40-MAPPING.md?plain=1#L4151) | <code>B::Editor either::IntoEither bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4612) |
+| [U0_033](public-api/PR40-MAPPING.md?plain=1#L4156) | <code>B::Editor G::prelude::FluentBuilder bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4613) |
+| [U0_034](public-api/PR40-MAPPING.md?plain=1#L4161) | <code>B::Editor G::View bound / B::Editor View rendering</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4614) |
+| [U0_035](public-api/PR40-MAPPING.md?plain=1#L4166) | <code>B::Editor objc2::rc::autorelease::AutoreleaseSafe metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4615) |
+| [U0_036](public-api/PR40-MAPPING.md?plain=1#L4171) | <code>B::Editor tracing::Instrument bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4616) |
+| [U0_037](public-api/PR40-MAPPING.md?plain=1#L4176) | <code>B::Editor tracing::instrument::WithSubscriber bound</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4617) |
+| [U0_038](public-api/PR40-MAPPING.md?plain=1#L4181) | <code>B::Editor yoke::erased::ErasedDestructor metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4618) |
+| [U0_039](public-api/PR40-MAPPING.md?plain=1#L4186) | <code>B::Editor Read&lt;Exclusive, BecauseExclusive&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4619) |
+| [U0_040](public-api/PR40-MAPPING.md?plain=1#L4191) | <code>B::Editor ppv_lite86::types::VZip&lt;V&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4620) |
+| [U0_041](public-api/PR40-MAPPING.md?plain=1#L4196) | <code>B::Editor ALIGN</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4621) |
+| [U0_044](public-api/PR40-MAPPING.md?plain=1#L4201) | <code>B::Editor entity_id</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4622) |
+| [U0_047](public-api/PR40-MAPPING.md?plain=1#L4206) | <code>B::Editor into_any_element</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4623) |
+| [U0_052](public-api/PR40-MAPPING.md?plain=1#L4211) | <code>B::Editor test_text</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4624) |
+| [U0_056](public-api/PR40-MAPPING.md?plain=1#L4216) | <code>B::Editor vzip</code> | BLOCKER-DEPENDENCY · <code>ppv_lite86</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4625) |
+| [U0_060](public-api/PR40-MAPPING.md?plain=1#L4221) | <code>B::Editor Pointable projection</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4626) |
+| [U0_061](public-api/PR40-MAPPING.md?plain=1#L4226) | <code>B::Editor deref</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4627) |
+| [U0_062](public-api/PR40-MAPPING.md?plain=1#L4231) | <code>B::Editor deref_mut</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4628) |
+| [U0_063](public-api/PR40-MAPPING.md?plain=1#L4236) | <code>B::Editor drop</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4629) |
+| [U0_064](public-api/PR40-MAPPING.md?plain=1#L4241) | <code>B::Editor init</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4630) |
+| [U1_021](public-api/PR40-MAPPING.md?plain=1#L1960) | <code>Use the fill re-export as Lyon</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4460) |
+| [U1_022](public-api/PR40-MAPPING.md?plain=1#L1965) | <code>Use the stroke re-export as Lyon</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4461) |
+| [U1_023](public-api/PR40-MAPPING.md?plain=1#L1970) | <code>Construct a fill style</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4462) |
+| [U1_024](public-api/PR40-MAPPING.md?plain=1#L1975) | <code>Construct a stroke style</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4463) |
+| [U1_025](public-api/PR40-MAPPING.md?plain=1#L1980) | <code>Match a fill style</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4464) |
+| [U1_026](public-api/PR40-MAPPING.md?plain=1#L1985) | <code>Match a stroke style</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4465) |
+| [U1_063](public-api/PR40-MAPPING.md?plain=1#L2170) | <code>G::Path&lt;G::Pixels&gt; Freeze metadata</code> | BLOCKER-UNSTABLE · <code>freeze</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4469) |
+| [U1_071](public-api/PR40-MAPPING.md?plain=1#L2210) | <code>G::Path&lt;G::Pixels&gt; UnsafeUnpin metadata</code> | BLOCKER-UNSTABLE · <code>unsafe_unpin</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4471) |
+| [U1_079](public-api/PR40-MAPPING.md?plain=1#L2250) | <code>G::Path&lt;G::Pixels&gt; CastableFrom&lt;ST, Initialized, Initialized&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>zerocopy</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4475) |
+| [U1_082](public-api/PR40-MAPPING.md?plain=1#L2265) | <code>G::Path&lt;G::Pixels&gt; CastableFrom&lt;ST, Uninit, Uninit&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>zerocopy</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4478) |
+| [U1_106](public-api/PR40-MAPPING.md?plain=1#L2385) | <code>G::Path&lt;G::Pixels&gt; CloneToUninit metadata</code> | BLOCKER-UNSTABLE · <code>clone_to_uninit</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4481) |
+| [U1_112](public-api/PR40-MAPPING.md?plain=1#L2415) | <code>G::Path&lt;G::Pixels&gt; crossbeam_epoch::Pointable bound</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4484) |
+| [U1_115](public-api/PR40-MAPPING.md?plain=1#L2430) | <code>G::Path&lt;G::Pixels&gt; dyn_clone::DynClone bound</code> | BLOCKER-DEPENDENCY · <code>dyn_clone</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4487) |
+| [U1_118](public-api/PR40-MAPPING.md?plain=1#L2445) | <code>G::Path&lt;G::Pixels&gt; either::IntoEither bound</code> | BLOCKER-DEPENDENCY · <code>either</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4490) |
+| [U1_121](public-api/PR40-MAPPING.md?plain=1#L2460) | <code>G::Path&lt;G::Pixels&gt; objc2::rc::autorelease::AutoreleaseSafe metadata</code> | BLOCKER-DEPENDENCY · <code>objc2</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4493) |
+| [U1_124](public-api/PR40-MAPPING.md?plain=1#L2475) | <code>G::Path&lt;G::Pixels&gt; tracing::Instrument bound</code> | BLOCKER-DEPENDENCY · <code>tracing</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4496) |
+| [U1_127](public-api/PR40-MAPPING.md?plain=1#L2490) | <code>G::Path&lt;G::Pixels&gt; tracing::instrument::WithSubscriber bound</code> | BLOCKER-DEPENDENCY · <code>tracing</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4499) |
+| [U1_130](public-api/PR40-MAPPING.md?plain=1#L2505) | <code>G::Path&lt;G::Pixels&gt; yoke::erased::ErasedDestructor metadata</code> | BLOCKER-DEPENDENCY · <code>yoke</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4502) |
+| [U1_133](public-api/PR40-MAPPING.md?plain=1#L2520) | <code>G::Path&lt;G::Pixels&gt; Read&lt;Exclusive, BecauseExclusive&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>zerocopy</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4505) |
+| [U1_136](public-api/PR40-MAPPING.md?plain=1#L2535) | <code>G::Path&lt;G::Pixels&gt; ppv_lite86::types::VZip&lt;V&gt; metadata</code> | BLOCKER-DEPENDENCY · <code>ppv_lite86</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4508) |
+| [U1_139](public-api/PR40-MAPPING.md?plain=1#L2550) | <code>G::Path&lt;G::Pixels&gt; ALIGN</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4511) |
+| [U1_142](public-api/PR40-MAPPING.md?plain=1#L2565) | <code>G::Path&lt;G::Pixels&gt; __clone_box via public helper</code> | BLOCKER-DEPENDENCY · <code>dyn_clone</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4514) |
+| [U1_154](public-api/PR40-MAPPING.md?plain=1#L2575) | <code>G::Path&lt;G::Pixels&gt; vzip</code> | BLOCKER-DEPENDENCY · <code>ppv_lite86</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4515) |
+| [U1_187](public-api/PR40-MAPPING.md?plain=1#L2620) | <code>G::Path&lt;G::Pixels&gt; Pointable projection</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4522) |
+| [U1_197](public-api/PR40-MAPPING.md?plain=1#L2635) | <code>G::Path&lt;G::Pixels&gt; clone_to_uninit</code> | BLOCKER-UNSTABLE · <code>clone_to_uninit</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4525) |
+| [U1_198](public-api/PR40-MAPPING.md?plain=1#L2640) | <code>G::Path&lt;G::Pixels&gt; deref</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4526) |
+| [U1_199](public-api/PR40-MAPPING.md?plain=1#L2645) | <code>G::Path&lt;G::Pixels&gt; deref_mut</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4527) |
+| [U1_200](public-api/PR40-MAPPING.md?plain=1#L2650) | <code>G::Path&lt;G::Pixels&gt; drop</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4528) |
+| [U1_201](public-api/PR40-MAPPING.md?plain=1#L2655) | <code>G::Path&lt;G::Pixels&gt; init</code> | BLOCKER-DEPENDENCY · <code>crossbeam_epoch</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4529) |
+| [U1_217](public-api/PR40-MAPPING.md?plain=1#L2735) | <code>Accept an external fill option</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4540) |
+| [U1_218](public-api/PR40-MAPPING.md?plain=1#L2740) | <code>Accept an external stroke option</code> | BLOCKER-DEPENDENCY · <code>lyon_tessellation</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4541) |
+| [U2_090](public-api/PR40-MAPPING.md?plain=1#L3005) | <code>B::Positioner IntoElement bound / B::Positioner conversion / B::Positioner associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4547) |
+| [U2_093](public-api/PR40-MAPPING.md?plain=1#L3010) | <code>B::RoundedFrameCover IntoElement bound / B::RoundedFrameCover conversion / B::RoundedFrameCover associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4548) |
+| [U2_096](public-api/PR40-MAPPING.md?plain=1#L3015) | <code>B::ScrollBounce IntoElement bound / B::ScrollBounce conversion / B::ScrollBounce associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4549) |
+| [U2_105](public-api/PR40-MAPPING.md?plain=1#L3030) | <code>B::SelectableText IntoElement bound / B::SelectableText conversion / B::SelectableText associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4550) |
+| [U2_108](public-api/PR40-MAPPING.md?plain=1#L3035) | <code>B::TextSelectionLayer IntoElement bound / B::TextSelectionLayer conversion / B::TextSelectionLayer associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4551) |
+| [U2_129](public-api/PR40-MAPPING.md?plain=1#L3070) | <code>B::MotionReveal IntoElement bound / B::MotionReveal conversion / B::MotionReveal associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4552) |
+| [U2_132](public-api/PR40-MAPPING.md?plain=1#L3075) | <code>B::text::TextView IntoElement bound / B::text::TextView conversion / B::text::TextView associated type</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4553) |
+| [U4_007](public-api/PR40-MAPPING.md?plain=1#L3134) | <code>VisualTestPlatform statement</code> | BLOCKER-TEST-SUPPORT · <code>VisualTestPlatform</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4559) |
+| [U4_008](public-api/PR40-MAPPING.md?plain=1#L3139) | <code>VisualTestPlatform unit result</code> | BLOCKER-TEST-SUPPORT · <code>VisualTestPlatform</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4560) |
+| [U4_009](public-api/PR40-MAPPING.md?plain=1#L3144) | <code>VisualTestPlatform function pointer</code> | BLOCKER-TEST-SUPPORT · <code>VisualTestPlatform</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4561) |
+| [U4_010](public-api/PR40-MAPPING.md?plain=1#L3149) | <code>Platform implementor</code> | BLOCKER-DEPENDENCY · <code>futures_channel</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4562) |
+| [U7_001](public-api/PR40-MAPPING.md?plain=1#L3310) | <code>Base calendar weekday</code> | BLOCKER-DEPENDENCY · <code>gpui_base</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4568) |
+| [U8_017](public-api/PR40-MAPPING.md?plain=1#L3887) | <code>Highlighter Freeze metadata</code> | BLOCKER-UNSTABLE · <code>freeze</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4574) |
+| [U8_018](public-api/PR40-MAPPING.md?plain=1#L3892) | <code>Chart conditional Freeze metadata</code> | BLOCKER-UNSTABLE · <code>freeze</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4575) |
+| [U8_021](public-api/PR40-MAPPING.md?plain=1#L3907) | <code>Chart conditional UnsafeUnpin metadata</code> | BLOCKER-UNSTABLE · <code>unsafe_unpin</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L4576) |
+| [IA009](public-api/PR40-MAPPING.md?plain=1#L5575) | <code>G::LayerContent</code> | v0.6.0 <code>E0659 `LayerContent` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5230) |
+| [IA010](public-api/PR40-MAPPING.md?plain=1#L5577) | <code>G::LayerFrame</code> | v0.6.0 <code>E0659 `LayerFrame` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5231) |
+| [IA011](public-api/PR40-MAPPING.md?plain=1#L5579) | <code>G::LayerKey</code> | v0.6.0 <code>E0659 `LayerKey` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5232) |
+| [IA016](public-api/PR40-MAPPING.md?plain=1#L5589) | <code>G::SceneLayers</code> | v0.6.0 <code>E0659 `SceneLayers` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5237) |
+| [IA018](public-api/PR40-MAPPING.md?plain=1#L5593) | <code>G::TileCoord</code> | v0.6.0 <code>E0659 `TileCoord` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5239) |
+| [IA022](public-api/PR40-MAPPING.md?plain=1#L5601) | <code>G::decode_layer_tile</code> | v0.6.0 <code>E0659 `decode_layer_tile` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5243) |
+| [IA024](public-api/PR40-MAPPING.md?plain=1#L5605) | <code>G::layer_tile_id</code> | v0.6.0 <code>E0659 `layer_tile_id` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5245) |
+| [IA025](public-api/PR40-MAPPING.md?plain=1#L5607) | <code>G::layer_tile_texture_id</code> | v0.6.0 <code>E0659 `layer_tile_texture_id` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5246) |
+| [IA029](public-api/PR40-MAPPING.md?plain=1#L5620) | <code>G::LAYER_TILE_TEXTURE_BASE</code> | v0.6.0 <code>E0659 `LAYER_TILE_TEXTURE_BASE` is ambiguous</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5250) |
+| [MB053](public-api/PR40-MAPPING.md?plain=1#L5826) | <code>K::chart::CandlestickChart&lt;(), String, f32&gt;::prepaint</code> | v0.6.0 <code>E0034 multiple applicable items in scope</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5348) |
+| [MB098](public-api/PR40-MAPPING.md?plain=1#L5921) | <code>K::setting::SelectIndex::equivalent</code> | v0.6.0 <code>E0432 unresolved import `equivalent`</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5393) |
+| [MB099](public-api/PR40-MAPPING.md?plain=1#L5923) | <code>K::setting::SelectIndex::equivalent</code> | v0.6.0 <code>E0432 unresolved import `hashbrown`</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5394) |
+| [MB214](public-api/PR40-MAPPING.md?plain=1#L6178) | <code>K::plot::PlotElement&lt;P&gt;::a11y_role</code> | v0.6.0 <code>E0034 multiple applicable items in scope</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5509) |
+| [MB215](public-api/PR40-MAPPING.md?plain=1#L6180) | <code>K::plot::PlotElement&lt;P&gt;::write_a11y_info</code> | v0.6.0 <code>E0034 multiple applicable items in scope</code> | [Error](public-api/PR40-MAPPING.md?plain=1#L5510) |
+
+### 267 unverified addition groups
+
+Each group below had **no conflict found by the step 3 inventory**. No group is cleared. The [search limits](public-api/PR40-MAPPING.md#conflict-inventory) and the [occurrence map](public-api/PR40-MAPPING.tsv) identify the scope. Filter `addition_group` by the named ID for exact records. Counts are report occurrences, including repeats across configurations.
+
+| Group | Module or receiver | Kit Base | Kit Component | Fast default | Fast test-support |
+|---|---|---:|---:|---:|---:|
+| [A001](public-api/PR40-MAPPING.md?plain=1#L4765) | <code>Anchored</code> | 0 | 0 | 3 | 3 |
+| [A003](public-api/PR40-MAPPING.md?plain=1#L4767) | <code>AnimationElement</code> | 0 | 0 | 3 | 3 |
+| [A004](public-api/PR40-MAPPING.md?plain=1#L4768) | <code>AnyElement</code> | 0 | 0 | 3 | 3 |
+| [A008](public-api/PR40-MAPPING.md?plain=1#L4772) | <code>Canvas</code> | 0 | 0 | 3 | 3 |
+| [A010](public-api/PR40-MAPPING.md?plain=1#L4774) | <code>ContainerQuery</code> | 0 | 0 | 3 | 3 |
+| [A013](public-api/PR40-MAPPING.md?plain=1#L4777) | <code>Deferred</code> | 0 | 0 | 3 | 3 |
+| [A014](public-api/PR40-MAPPING.md?plain=1#L4778) | <code>Div</code> | 0 | 0 | 3 | 3 |
+| [A016](public-api/PR40-MAPPING.md?plain=1#L4780) | <code>Empty</code> | 0 | 0 | 3 | 3 |
+| [A017](public-api/PR40-MAPPING.md?plain=1#L4781) | <code>FillOptions</code> | 0 | 0 | 61 | 61 |
+| [A021](public-api/PR40-MAPPING.md?plain=1#L4785) | <code>ImageCacheElement</code> | 0 | 0 | 3 | 3 |
+| [A022](public-api/PR40-MAPPING.md?plain=1#L4786) | <code>Img</code> | 0 | 0 | 3 | 3 |
+| [A023](public-api/PR40-MAPPING.md?plain=1#L4787) | <code>InteractiveText</code> | 0 | 0 | 3 | 3 |
+| [A032](public-api/PR40-MAPPING.md?plain=1#L4796) | <code>List</code> | 0 | 0 | 3 | 3 |
+| [A033](public-api/PR40-MAPPING.md?plain=1#L4797) | <code>MonochromeSprite</code> | 0 | 0 | 1 | 1 |
+| [A039](public-api/PR40-MAPPING.md?plain=1#L4803) | <code>Path</code> | 0 | 0 | 52 | 52 |
+| [A042](public-api/PR40-MAPPING.md?plain=1#L4806) | <code>PathStyle</code> | 0 | 0 | 2 | 2 |
+| [A049](public-api/PR40-MAPPING.md?plain=1#L4813) | <code>Scene</code> | 0 | 0 | 3 | 3 |
+| [A051](public-api/PR40-MAPPING.md?plain=1#L4815) | <code>Shadow</code> | 0 | 0 | 3 | 3 |
+| [A052](public-api/PR40-MAPPING.md?plain=1#L4816) | <code>SpringAnimationElement</code> | 0 | 0 | 3 | 3 |
+| [A054](public-api/PR40-MAPPING.md?plain=1#L4818) | <code>Stateful</code> | 0 | 0 | 3 | 3 |
+| [A055](public-api/PR40-MAPPING.md?plain=1#L4819) | <code>StrokeOptions</code> | 0 | 0 | 64 | 64 |
+| [A056](public-api/PR40-MAPPING.md?plain=1#L4820) | <code>StyledText</code> | 0 | 0 | 3 | 3 |
+| [A057](public-api/PR40-MAPPING.md?plain=1#L4821) | <code>Surface</code> | 0 | 0 | 3 | 3 |
+| [A062](public-api/PR40-MAPPING.md?plain=1#L4826) | <code>Text</code> | 0 | 0 | 3 | 3 |
+| [A066](public-api/PR40-MAPPING.md?plain=1#L4830) | <code>UniformList</code> | 0 | 0 | 3 | 3 |
+| [A081](public-api/PR40-MAPPING.md?plain=1#L4845) | <code>gpui_base</code> | 2 | 0 | 0 | 0 |
+| [A082](public-api/PR40-MAPPING.md?plain=1#L4846) | <code>gpui_base::Accordion</code> | 17 | 0 | 0 | 0 |
+| [A083](public-api/PR40-MAPPING.md?plain=1#L4847) | <code>gpui_base::AccordionHeader</code> | 17 | 0 | 0 | 0 |
+| [A084](public-api/PR40-MAPPING.md?plain=1#L4848) | <code>gpui_base::AccordionItem</code> | 17 | 0 | 0 | 0 |
+| [A085](public-api/PR40-MAPPING.md?plain=1#L4849) | <code>gpui_base::AccordionPanel</code> | 17 | 0 | 0 | 0 |
+| [A086](public-api/PR40-MAPPING.md?plain=1#L4850) | <code>gpui_base::AccordionTrigger</code> | 17 | 0 | 0 | 0 |
+| [A087](public-api/PR40-MAPPING.md?plain=1#L4851) | <code>gpui_base::AlertDialog</code> | 17 | 0 | 0 | 0 |
+| [A088](public-api/PR40-MAPPING.md?plain=1#L4852) | <code>gpui_base::AlertDialogAction</code> | 17 | 0 | 0 | 0 |
+| [A089](public-api/PR40-MAPPING.md?plain=1#L4853) | <code>gpui_base::AlertDialogBackdrop</code> | 17 | 0 | 0 | 0 |
+| [A090](public-api/PR40-MAPPING.md?plain=1#L4854) | <code>gpui_base::AlertDialogCancel</code> | 17 | 0 | 0 | 0 |
+| [A091](public-api/PR40-MAPPING.md?plain=1#L4855) | <code>gpui_base::AlertDialogClose</code> | 17 | 0 | 0 | 0 |
+| [A092](public-api/PR40-MAPPING.md?plain=1#L4856) | <code>gpui_base::AlertDialogDescription</code> | 17 | 0 | 0 | 0 |
+| [A093](public-api/PR40-MAPPING.md?plain=1#L4857) | <code>gpui_base::AlertDialogPopup</code> | 17 | 0 | 0 | 0 |
+| [A094](public-api/PR40-MAPPING.md?plain=1#L4858) | <code>gpui_base::AlertDialogTitle</code> | 17 | 0 | 0 | 0 |
+| [A095](public-api/PR40-MAPPING.md?plain=1#L4859) | <code>gpui_base::Avatar</code> | 16 | 0 | 0 | 0 |
+| [A096](public-api/PR40-MAPPING.md?plain=1#L4860) | <code>gpui_base::AvatarFallback</code> | 17 | 0 | 0 | 0 |
+| [A097](public-api/PR40-MAPPING.md?plain=1#L4861) | <code>gpui_base::AvatarImage</code> | 16 | 0 | 0 | 0 |
+| [A098](public-api/PR40-MAPPING.md?plain=1#L4862) | <code>gpui_base::Button</code> | 22 | 0 | 0 | 0 |
+| [A099](public-api/PR40-MAPPING.md?plain=1#L4863) | <code>gpui_base::Calendar</code> | 16 | 0 | 0 | 0 |
+| [A100](public-api/PR40-MAPPING.md?plain=1#L4864) | <code>gpui_base::CalendarItem</code> | 17 | 0 | 0 | 0 |
+| [A102](public-api/PR40-MAPPING.md?plain=1#L4866) | <code>gpui_base::Checkbox</code> | 17 | 0 | 0 | 0 |
+| [A103](public-api/PR40-MAPPING.md?plain=1#L4867) | <code>gpui_base::CheckboxIndicator</code> | 17 | 0 | 0 | 0 |
+| [A104](public-api/PR40-MAPPING.md?plain=1#L4868) | <code>gpui_base::Collapsible</code> | 17 | 0 | 0 | 0 |
+| [A105](public-api/PR40-MAPPING.md?plain=1#L4869) | <code>gpui_base::ColorPicker</code> | 17 | 0 | 0 | 0 |
+| [A106](public-api/PR40-MAPPING.md?plain=1#L4870) | <code>gpui_base::ColorSwatch</code> | 17 | 0 | 0 | 0 |
+| [A107](public-api/PR40-MAPPING.md?plain=1#L4871) | <code>gpui_base::Combobox</code> | 17 | 0 | 0 | 0 |
+| [A108](public-api/PR40-MAPPING.md?plain=1#L4872) | <code>gpui_base::Date</code> | 6 | 0 | 0 | 0 |
+| [A109](public-api/PR40-MAPPING.md?plain=1#L4873) | <code>gpui_base::DatePicker</code> | 17 | 0 | 0 | 0 |
+| [A110](public-api/PR40-MAPPING.md?plain=1#L4874) | <code>gpui_base::Dialog</code> | 17 | 0 | 0 | 0 |
+| [A111](public-api/PR40-MAPPING.md?plain=1#L4875) | <code>gpui_base::DialogBackdrop</code> | 17 | 0 | 0 | 0 |
+| [A112](public-api/PR40-MAPPING.md?plain=1#L4876) | <code>gpui_base::DialogClose</code> | 17 | 0 | 0 | 0 |
+| [A113](public-api/PR40-MAPPING.md?plain=1#L4877) | <code>gpui_base::DialogDescription</code> | 17 | 0 | 0 | 0 |
+| [A114](public-api/PR40-MAPPING.md?plain=1#L4878) | <code>gpui_base::DialogPopup</code> | 17 | 0 | 0 | 0 |
+| [A115](public-api/PR40-MAPPING.md?plain=1#L4879) | <code>gpui_base::DialogTitle</code> | 17 | 0 | 0 | 0 |
+| [A116](public-api/PR40-MAPPING.md?plain=1#L4880) | <code>gpui_base::Editor</code> | 102 | 0 | 0 | 0 |
+| [A119](public-api/PR40-MAPPING.md?plain=1#L4883) | <code>gpui_base::GridLayout</code> | 32 | 0 | 0 | 0 |
+| [A120](public-api/PR40-MAPPING.md?plain=1#L4884) | <code>gpui_base::HoverCard</code> | 16 | 0 | 0 | 0 |
+| [A121](public-api/PR40-MAPPING.md?plain=1#L4885) | <code>gpui_base::InputBase</code> | 34 | 0 | 0 | 0 |
+| [A122](public-api/PR40-MAPPING.md?plain=1#L4886) | <code>gpui_base::LayoutDirection</code> | 75 | 0 | 0 | 0 |
+| [A123](public-api/PR40-MAPPING.md?plain=1#L4887) | <code>gpui_base::Link</code> | 17 | 0 | 0 | 0 |
+| [A124](public-api/PR40-MAPPING.md?plain=1#L4888) | <code>gpui_base::LogicalStyledExt</code> | 16 | 0 | 0 | 0 |
+| [A125](public-api/PR40-MAPPING.md?plain=1#L4889) | <code>gpui_base::Matcher</code> | 2 | 0 | 0 | 0 |
+| [A126](public-api/PR40-MAPPING.md?plain=1#L4890) | <code>gpui_base::MotionReveal</code> | 6 | 0 | 0 | 0 |
+| [A127](public-api/PR40-MAPPING.md?plain=1#L4891) | <code>gpui_base::NavPage</code> | 16 | 0 | 0 | 0 |
+| [A128](public-api/PR40-MAPPING.md?plain=1#L4892) | <code>gpui_base::NavStack</code> | 16 | 0 | 0 | 0 |
+| [A129](public-api/PR40-MAPPING.md?plain=1#L4893) | <code>gpui_base::NumberInput</code> | 18 | 0 | 0 | 0 |
+| [A130](public-api/PR40-MAPPING.md?plain=1#L4894) | <code>gpui_base::NumberInputText</code> | 17 | 0 | 0 | 0 |
+| [A131](public-api/PR40-MAPPING.md?plain=1#L4895) | <code>gpui_base::OtpInput</code> | 17 | 0 | 0 | 0 |
+| [A132](public-api/PR40-MAPPING.md?plain=1#L4896) | <code>gpui_base::Pagination</code> | 17 | 0 | 0 | 0 |
+| [A133](public-api/PR40-MAPPING.md?plain=1#L4897) | <code>gpui_base::Popover</code> | 17 | 0 | 0 | 0 |
+| [A134](public-api/PR40-MAPPING.md?plain=1#L4898) | <code>gpui_base::Popup</code> | 17 | 0 | 0 | 0 |
+| [A135](public-api/PR40-MAPPING.md?plain=1#L4899) | <code>gpui_base::Positioner</code> | 3 | 0 | 0 | 0 |
+| [A136](public-api/PR40-MAPPING.md?plain=1#L4900) | <code>gpui_base::Progress</code> | 17 | 0 | 0 | 0 |
+| [A137](public-api/PR40-MAPPING.md?plain=1#L4901) | <code>gpui_base::ProgressIndicator</code> | 17 | 0 | 0 | 0 |
+| [A138](public-api/PR40-MAPPING.md?plain=1#L4902) | <code>gpui_base::ProgressTrack</code> | 17 | 0 | 0 | 0 |
+| [A139](public-api/PR40-MAPPING.md?plain=1#L4903) | <code>gpui_base::Radio</code> | 17 | 0 | 0 | 0 |
+| [A140](public-api/PR40-MAPPING.md?plain=1#L4904) | <code>gpui_base::RadioGroup</code> | 17 | 0 | 0 | 0 |
+| [A141](public-api/PR40-MAPPING.md?plain=1#L4905) | <code>gpui_base::ReduceMotionPreference</code> | 68 | 0 | 0 | 0 |
+| [A144](public-api/PR40-MAPPING.md?plain=1#L4908) | <code>gpui_base::ResizeHandle</code> | 6 | 0 | 0 | 0 |
+| [A145](public-api/PR40-MAPPING.md?plain=1#L4909) | <code>gpui_base::Root</code> | 16 | 0 | 0 | 0 |
+| [A146](public-api/PR40-MAPPING.md?plain=1#L4910) | <code>gpui_base::RootPlugin</code> | 1 | 0 | 0 | 0 |
+| [A147](public-api/PR40-MAPPING.md?plain=1#L4911) | <code>gpui_base::RoundedFrameCover</code> | 1 | 0 | 0 | 0 |
+| [A148](public-api/PR40-MAPPING.md?plain=1#L4912) | <code>gpui_base::ScrollBounce</code> | 1 | 0 | 0 | 0 |
+| [A149](public-api/PR40-MAPPING.md?plain=1#L4913) | <code>gpui_base::ScrollableMask</code> | 1 | 0 | 0 | 0 |
+| [A152](public-api/PR40-MAPPING.md?plain=1#L4916) | <code>gpui_base::Select</code> | 17 | 0 | 0 | 0 |
+| [A153](public-api/PR40-MAPPING.md?plain=1#L4917) | <code>gpui_base::SelectableText</code> | 4 | 0 | 0 | 0 |
+| [A154](public-api/PR40-MAPPING.md?plain=1#L4918) | <code>gpui_base::Sheet</code> | 16 | 0 | 0 | 0 |
+| [A155](public-api/PR40-MAPPING.md?plain=1#L4919) | <code>gpui_base::StateStyle</code> | 16 | 0 | 0 | 0 |
+| [A156](public-api/PR40-MAPPING.md?plain=1#L4920) | <code>gpui_base::Switch</code> | 17 | 0 | 0 | 0 |
+| [A157](public-api/PR40-MAPPING.md?plain=1#L4921) | <code>gpui_base::SwitchThumb</code> | 17 | 0 | 0 | 0 |
+| [A158](public-api/PR40-MAPPING.md?plain=1#L4922) | <code>gpui_base::SwitchTrack</code> | 17 | 0 | 0 | 0 |
+| [A159](public-api/PR40-MAPPING.md?plain=1#L4923) | <code>gpui_base::Tab</code> | 18 | 0 | 0 | 0 |
+| [A160](public-api/PR40-MAPPING.md?plain=1#L4924) | <code>gpui_base::Table</code> | 17 | 0 | 0 | 0 |
+| [A161](public-api/PR40-MAPPING.md?plain=1#L4925) | <code>gpui_base::TableBody</code> | 17 | 0 | 0 | 0 |
+| [A162](public-api/PR40-MAPPING.md?plain=1#L4926) | <code>gpui_base::TableCaption</code> | 17 | 0 | 0 | 0 |
+| [A163](public-api/PR40-MAPPING.md?plain=1#L4927) | <code>gpui_base::TableCell</code> | 17 | 0 | 0 | 0 |
+| [A164](public-api/PR40-MAPPING.md?plain=1#L4928) | <code>gpui_base::TableHead</code> | 17 | 0 | 0 | 0 |
+| [A165](public-api/PR40-MAPPING.md?plain=1#L4929) | <code>gpui_base::TableHeader</code> | 17 | 0 | 0 | 0 |
+| [A166](public-api/PR40-MAPPING.md?plain=1#L4930) | <code>gpui_base::TableRow</code> | 17 | 0 | 0 | 0 |
+| [A167](public-api/PR40-MAPPING.md?plain=1#L4931) | <code>gpui_base::Tabs</code> | 18 | 0 | 0 | 0 |
+| [A168](public-api/PR40-MAPPING.md?plain=1#L4932) | <code>gpui_base::TextSelectionLayer</code> | 1 | 0 | 0 | 0 |
+| [A169](public-api/PR40-MAPPING.md?plain=1#L4933) | <code>gpui_base::TimeField</code> | 16 | 0 | 0 | 0 |
+| [A170](public-api/PR40-MAPPING.md?plain=1#L4934) | <code>gpui_base::TimeFieldEvent</code> | 1 | 0 | 0 | 0 |
+| [A171](public-api/PR40-MAPPING.md?plain=1#L4935) | <code>gpui_base::TimeFieldSegment</code> | 17 | 0 | 0 | 0 |
+| [A172](public-api/PR40-MAPPING.md?plain=1#L4936) | <code>gpui_base::Toast</code> | 17 | 0 | 0 | 0 |
+| [A173](public-api/PR40-MAPPING.md?plain=1#L4937) | <code>gpui_base::ToastStack</code> | 17 | 0 | 0 | 0 |
+| [A174](public-api/PR40-MAPPING.md?plain=1#L4938) | <code>gpui_base::Toggle</code> | 17 | 0 | 0 | 0 |
+| [A175](public-api/PR40-MAPPING.md?plain=1#L4939) | <code>gpui_base::ToggleGroup</code> | 17 | 0 | 0 | 0 |
+| [A176](public-api/PR40-MAPPING.md?plain=1#L4940) | <code>gpui_base::Toolbar</code> | 17 | 0 | 0 | 0 |
+| [A177](public-api/PR40-MAPPING.md?plain=1#L4941) | <code>gpui_base::ToolbarGroup</code> | 17 | 0 | 0 | 0 |
+| [A178](public-api/PR40-MAPPING.md?plain=1#L4942) | <code>gpui_base::Tooltip</code> | 17 | 0 | 0 | 0 |
+| [A179](public-api/PR40-MAPPING.md?plain=1#L4943) | <code>gpui_base::TooltipPositioner</code> | 2 | 0 | 0 | 0 |
+| [A180](public-api/PR40-MAPPING.md?plain=1#L4944) | <code>gpui_base::TooltipRequest</code> | 1 | 0 | 0 | 0 |
+| [A181](public-api/PR40-MAPPING.md?plain=1#L4945) | <code>gpui_base::Tree</code> | 16 | 0 | 0 | 0 |
+| [A184](public-api/PR40-MAPPING.md?plain=1#L4948) | <code>gpui_base::VirtualList</code> | 17 | 0 | 0 | 0 |
+| [A191](public-api/PR40-MAPPING.md?plain=1#L4955) | <code>gpui_base::input::EditorScrollbarContext</code> | 3 | 0 | 0 | 0 |
+| [A199](public-api/PR40-MAPPING.md?plain=1#L4963) | <code>gpui_base::input::InputPresentation</code> | 1 | 0 | 0 | 0 |
+| [A212](public-api/PR40-MAPPING.md?plain=1#L4976) | <code>gpui_base::plot::PlotAppearScope</code> | 1 | 0 | 0 | 0 |
+| [A214](public-api/PR40-MAPPING.md?plain=1#L4978) | <code>gpui_base::slider::Slider</code> | 34 | 0 | 0 | 0 |
+| [A215](public-api/PR40-MAPPING.md?plain=1#L4979) | <code>gpui_base::slider::SliderIndicator</code> | 34 | 0 | 0 | 0 |
+| [A217](public-api/PR40-MAPPING.md?plain=1#L4981) | <code>gpui_base::slider::SliderThumb</code> | 34 | 0 | 0 | 0 |
+| [A218](public-api/PR40-MAPPING.md?plain=1#L4982) | <code>gpui_base::slider::SliderTrack</code> | 34 | 0 | 0 | 0 |
+| [A219](public-api/PR40-MAPPING.md?plain=1#L4983) | <code>gpui_base::text::Link</code> | 67 | 0 | 0 | 0 |
+| [A221](public-api/PR40-MAPPING.md?plain=1#L4985) | <code>gpui_base::text::TextView</code> | 46 | 0 | 0 | 0 |
+| [A222](public-api/PR40-MAPPING.md?plain=1#L4986) | <code>gpui_base::text::TextViewPrepaintState</code> | 2 | 0 | 0 | 0 |
+| [A223](public-api/PR40-MAPPING.md?plain=1#L4987) | <code>gpui_base::text::TextViewStyle</code> | 4 | 0 | 0 | 0 |
+| [A226](public-api/PR40-MAPPING.md?plain=1#L4990) | <code>gpui_component::Icon</code> | 0 | 1 | 0 | 0 |
+| [A227](public-api/PR40-MAPPING.md?plain=1#L4991) | <code>gpui_component::ThemeColor</code> | 0 | 1 | 0 | 0 |
+| [A228](public-api/PR40-MAPPING.md?plain=1#L4992) | <code>gpui_component::ThemeConfigColors</code> | 0 | 1 | 0 | 0 |
+| [A231](public-api/PR40-MAPPING.md?plain=1#L4995) | <code>gpui_component::ThemeTokens</code> | 0 | 1 | 0 | 0 |
+| [A232](public-api/PR40-MAPPING.md?plain=1#L4996) | <code>gpui_component::TitleBar</code> | 0 | 1 | 0 | 0 |
+| [A233](public-api/PR40-MAPPING.md?plain=1#L4997) | <code>gpui_component::accordion::Accordion</code> | 0 | 1 | 0 | 0 |
+| [A234](public-api/PR40-MAPPING.md?plain=1#L4998) | <code>gpui_component::accordion::AccordionItem</code> | 0 | 1 | 0 | 0 |
+| [A235](public-api/PR40-MAPPING.md?plain=1#L4999) | <code>gpui_component::alert::Alert</code> | 0 | 1 | 0 | 0 |
+| [A236](public-api/PR40-MAPPING.md?plain=1#L5000) | <code>gpui_component::attachment::Attachment</code> | 0 | 1 | 0 | 0 |
+| [A237](public-api/PR40-MAPPING.md?plain=1#L5001) | <code>gpui_component::attachment::AttachmentActions</code> | 0 | 1 | 0 | 0 |
+| [A238](public-api/PR40-MAPPING.md?plain=1#L5002) | <code>gpui_component::attachment::AttachmentContent</code> | 0 | 1 | 0 | 0 |
+| [A239](public-api/PR40-MAPPING.md?plain=1#L5003) | <code>gpui_component::attachment::AttachmentDescription</code> | 0 | 1 | 0 | 0 |
+| [A240](public-api/PR40-MAPPING.md?plain=1#L5004) | <code>gpui_component::attachment::AttachmentGroup</code> | 0 | 1 | 0 | 0 |
+| [A241](public-api/PR40-MAPPING.md?plain=1#L5005) | <code>gpui_component::attachment::AttachmentMedia</code> | 0 | 1 | 0 | 0 |
+| [A242](public-api/PR40-MAPPING.md?plain=1#L5006) | <code>gpui_component::attachment::AttachmentTitle</code> | 0 | 1 | 0 | 0 |
+| [A243](public-api/PR40-MAPPING.md?plain=1#L5007) | <code>gpui_component::avatar::Avatar</code> | 0 | 1 | 0 | 0 |
+| [A244](public-api/PR40-MAPPING.md?plain=1#L5008) | <code>gpui_component::avatar::AvatarGroup</code> | 0 | 1 | 0 | 0 |
+| [A245](public-api/PR40-MAPPING.md?plain=1#L5009) | <code>gpui_component::breadcrumb::Breadcrumb</code> | 0 | 1 | 0 | 0 |
+| [A246](public-api/PR40-MAPPING.md?plain=1#L5010) | <code>gpui_component::breadcrumb::BreadcrumbItem</code> | 0 | 1 | 0 | 0 |
+| [A247](public-api/PR40-MAPPING.md?plain=1#L5011) | <code>gpui_component::bubble::Bubble</code> | 0 | 1 | 0 | 0 |
+| [A248](public-api/PR40-MAPPING.md?plain=1#L5012) | <code>gpui_component::bubble::BubbleContent</code> | 0 | 1 | 0 | 0 |
+| [A249](public-api/PR40-MAPPING.md?plain=1#L5013) | <code>gpui_component::bubble::BubbleGroup</code> | 0 | 1 | 0 | 0 |
+| [A250](public-api/PR40-MAPPING.md?plain=1#L5014) | <code>gpui_component::bubble::BubbleReactions</code> | 0 | 1 | 0 | 0 |
+| [A253](public-api/PR40-MAPPING.md?plain=1#L5017) | <code>gpui_component::button::ButtonGroup</code> | 0 | 1 | 0 | 0 |
+| [A254](public-api/PR40-MAPPING.md?plain=1#L5018) | <code>gpui_component::button::DropdownButton</code> | 0 | 1 | 0 | 0 |
+| [A255](public-api/PR40-MAPPING.md?plain=1#L5019) | <code>gpui_component::button::Toggle</code> | 0 | 1 | 0 | 0 |
+| [A256](public-api/PR40-MAPPING.md?plain=1#L5020) | <code>gpui_component::button::ToggleGroup</code> | 0 | 1 | 0 | 0 |
+| [A257](public-api/PR40-MAPPING.md?plain=1#L5021) | <code>gpui_component::calendar::Calendar</code> | 0 | 1 | 0 | 0 |
+| [A258](public-api/PR40-MAPPING.md?plain=1#L5022) | <code>gpui_component::carousel::Carousel</code> | 0 | 1 | 0 | 0 |
+| [A259](public-api/PR40-MAPPING.md?plain=1#L5023) | <code>gpui_component::carousel::CarouselContent</code> | 0 | 1 | 0 | 0 |
+| [A260](public-api/PR40-MAPPING.md?plain=1#L5024) | <code>gpui_component::carousel::CarouselItem</code> | 0 | 1 | 0 | 0 |
+| [A261](public-api/PR40-MAPPING.md?plain=1#L5025) | <code>gpui_component::carousel::CarouselNext</code> | 0 | 1 | 0 | 0 |
+| [A262](public-api/PR40-MAPPING.md?plain=1#L5026) | <code>gpui_component::carousel::CarouselPagination</code> | 0 | 1 | 0 | 0 |
+| [A263](public-api/PR40-MAPPING.md?plain=1#L5027) | <code>gpui_component::carousel::CarouselPaginationItem</code> | 0 | 1 | 0 | 0 |
+| [A264](public-api/PR40-MAPPING.md?plain=1#L5028) | <code>gpui_component::carousel::CarouselPrevious</code> | 0 | 1 | 0 | 0 |
+| [A274](public-api/PR40-MAPPING.md?plain=1#L5038) | <code>gpui_component::collapsible::Collapsible</code> | 0 | 1 | 0 | 0 |
+| [A275](public-api/PR40-MAPPING.md?plain=1#L5039) | <code>gpui_component::color_picker::ColorPicker</code> | 0 | 1 | 0 | 0 |
+| [A276](public-api/PR40-MAPPING.md?plain=1#L5040) | <code>gpui_component::color_picker::ColorSelect</code> | 0 | 1 | 0 | 0 |
+| [A279](public-api/PR40-MAPPING.md?plain=1#L5043) | <code>gpui_component::date_picker::DatePicker</code> | 0 | 1 | 0 | 0 |
+| [A280](public-api/PR40-MAPPING.md?plain=1#L5044) | <code>gpui_component::date_picker::DateRangePresetValue</code> | 0 | 2 | 0 | 0 |
+| [A281](public-api/PR40-MAPPING.md?plain=1#L5045) | <code>gpui_component::date_picker::DateTime</code> | 0 | 6 | 0 | 0 |
+| [A282](public-api/PR40-MAPPING.md?plain=1#L5046) | <code>gpui_component::dialog::AlertDialog</code> | 0 | 1 | 0 | 0 |
+| [A283](public-api/PR40-MAPPING.md?plain=1#L5047) | <code>gpui_component::dialog::Dialog</code> | 0 | 1 | 0 | 0 |
+| [A284](public-api/PR40-MAPPING.md?plain=1#L5048) | <code>gpui_component::dialog::DialogContent</code> | 0 | 1 | 0 | 0 |
+| [A285](public-api/PR40-MAPPING.md?plain=1#L5049) | <code>gpui_component::dialog::DialogDescription</code> | 0 | 1 | 0 | 0 |
+| [A286](public-api/PR40-MAPPING.md?plain=1#L5050) | <code>gpui_component::dialog::DialogFooter</code> | 0 | 1 | 0 | 0 |
+| [A287](public-api/PR40-MAPPING.md?plain=1#L5051) | <code>gpui_component::dialog::DialogHeader</code> | 0 | 1 | 0 | 0 |
+| [A288](public-api/PR40-MAPPING.md?plain=1#L5052) | <code>gpui_component::dialog::DialogTitle</code> | 0 | 1 | 0 | 0 |
+| [A296](public-api/PR40-MAPPING.md?plain=1#L5060) | <code>gpui_component::empty::Empty</code> | 0 | 1 | 0 | 0 |
+| [A297](public-api/PR40-MAPPING.md?plain=1#L5061) | <code>gpui_component::empty::EmptyContent</code> | 0 | 1 | 0 | 0 |
+| [A298](public-api/PR40-MAPPING.md?plain=1#L5062) | <code>gpui_component::empty::EmptyDescription</code> | 0 | 1 | 0 | 0 |
+| [A299](public-api/PR40-MAPPING.md?plain=1#L5063) | <code>gpui_component::empty::EmptyHeader</code> | 0 | 1 | 0 | 0 |
+| [A300](public-api/PR40-MAPPING.md?plain=1#L5064) | <code>gpui_component::empty::EmptyMedia</code> | 0 | 1 | 0 | 0 |
+| [A301](public-api/PR40-MAPPING.md?plain=1#L5065) | <code>gpui_component::empty::EmptyTitle</code> | 0 | 1 | 0 | 0 |
+| [A302](public-api/PR40-MAPPING.md?plain=1#L5066) | <code>gpui_component::form::Field</code> | 0 | 1 | 0 | 0 |
+| [A303](public-api/PR40-MAPPING.md?plain=1#L5067) | <code>gpui_component::form::Form</code> | 0 | 1 | 0 | 0 |
+| [A304](public-api/PR40-MAPPING.md?plain=1#L5068) | <code>gpui_component::group_box::GroupBox</code> | 0 | 1 | 0 | 0 |
+| [A306](public-api/PR40-MAPPING.md?plain=1#L5070) | <code>gpui_component::hover_card::HoverCard</code> | 0 | 1 | 0 | 0 |
+| [A312](public-api/PR40-MAPPING.md?plain=1#L5076) | <code>gpui_component::input::InputGroup</code> | 0 | 1 | 0 | 0 |
+| [A313](public-api/PR40-MAPPING.md?plain=1#L5077) | <code>gpui_component::input::InputGroupAddon</code> | 0 | 1 | 0 | 0 |
+| [A314](public-api/PR40-MAPPING.md?plain=1#L5078) | <code>gpui_component::input::InputGroupButton</code> | 0 | 1 | 0 | 0 |
+| [A315](public-api/PR40-MAPPING.md?plain=1#L5079) | <code>gpui_component::input::InputGroupText</code> | 0 | 1 | 0 | 0 |
+| [A318](public-api/PR40-MAPPING.md?plain=1#L5082) | <code>gpui_component::input::InputToken</code> | 0 | 1 | 0 | 0 |
+| [A331](public-api/PR40-MAPPING.md?plain=1#L5095) | <code>gpui_component::input::Textarea</code> | 0 | 1 | 0 | 0 |
+| [A334](public-api/PR40-MAPPING.md?plain=1#L5098) | <code>gpui_component::link::Link</code> | 0 | 1 | 0 | 0 |
+| [A335](public-api/PR40-MAPPING.md?plain=1#L5099) | <code>gpui_component::list::List</code> | 0 | 1 | 0 | 0 |
+| [A336](public-api/PR40-MAPPING.md?plain=1#L5100) | <code>gpui_component::list::ListItem</code> | 0 | 1 | 0 | 0 |
+| [A338](public-api/PR40-MAPPING.md?plain=1#L5102) | <code>gpui_component::live_region::LiveRegion</code> | 0 | 84 | 0 | 0 |
+| [A339](public-api/PR40-MAPPING.md?plain=1#L5103) | <code>gpui_component::marker::Marker</code> | 0 | 1 | 0 | 0 |
+| [A340](public-api/PR40-MAPPING.md?plain=1#L5104) | <code>gpui_component::marker::MarkerContent</code> | 0 | 1 | 0 | 0 |
+| [A341](public-api/PR40-MAPPING.md?plain=1#L5105) | <code>gpui_component::marker::MarkerIcon</code> | 0 | 1 | 0 | 0 |
+| [A342](public-api/PR40-MAPPING.md?plain=1#L5106) | <code>gpui_component::menu::ContextMenu</code> | 0 | 2 | 0 | 0 |
+| [A346](public-api/PR40-MAPPING.md?plain=1#L5110) | <code>gpui_component::message::Message</code> | 0 | 1 | 0 | 0 |
+| [A347](public-api/PR40-MAPPING.md?plain=1#L5111) | <code>gpui_component::message::MessageAvatar</code> | 0 | 1 | 0 | 0 |
+| [A348](public-api/PR40-MAPPING.md?plain=1#L5112) | <code>gpui_component::message::MessageContent</code> | 0 | 1 | 0 | 0 |
+| [A349](public-api/PR40-MAPPING.md?plain=1#L5113) | <code>gpui_component::message::MessageFooter</code> | 0 | 1 | 0 | 0 |
+| [A350](public-api/PR40-MAPPING.md?plain=1#L5114) | <code>gpui_component::message::MessageGroup</code> | 0 | 1 | 0 | 0 |
+| [A351](public-api/PR40-MAPPING.md?plain=1#L5115) | <code>gpui_component::message::MessageHeader</code> | 0 | 1 | 0 | 0 |
+| [A352](public-api/PR40-MAPPING.md?plain=1#L5116) | <code>gpui_component::message_scroller::MessageScroller</code> | 0 | 1 | 0 | 0 |
+| [A354](public-api/PR40-MAPPING.md?plain=1#L5118) | <code>gpui_component::notification::Notification</code> | 0 | 1 | 0 | 0 |
+| [A355](public-api/PR40-MAPPING.md?plain=1#L5119) | <code>gpui_component::pagination::Pagination</code> | 0 | 1 | 0 | 0 |
+| [A356](public-api/PR40-MAPPING.md?plain=1#L5120) | <code>gpui_component::plot::tooltip::Tooltip</code> | 0 | 1 | 0 | 0 |
+| [A358](public-api/PR40-MAPPING.md?plain=1#L5122) | <code>gpui_component::progress::Progress</code> | 0 | 1 | 0 | 0 |
+| [A359](public-api/PR40-MAPPING.md?plain=1#L5123) | <code>gpui_component::progress::ProgressCircle</code> | 0 | 1 | 0 | 0 |
+| [A360](public-api/PR40-MAPPING.md?plain=1#L5124) | <code>gpui_component::questionnaire::Questionnaire</code> | 0 | 1 | 0 | 0 |
+| [A361](public-api/PR40-MAPPING.md?plain=1#L5125) | <code>gpui_component::questionnaire::QuestionnaireActions</code> | 0 | 1 | 0 | 0 |
+| [A362](public-api/PR40-MAPPING.md?plain=1#L5126) | <code>gpui_component::questionnaire::QuestionnaireChoice</code> | 0 | 1 | 0 | 0 |
+| [A363](public-api/PR40-MAPPING.md?plain=1#L5127) | <code>gpui_component::questionnaire::QuestionnaireChoiceDescription</code> | 0 | 1 | 0 | 0 |
+| [A364](public-api/PR40-MAPPING.md?plain=1#L5128) | <code>gpui_component::questionnaire::QuestionnaireChoices</code> | 0 | 1 | 0 | 0 |
+| [A365](public-api/PR40-MAPPING.md?plain=1#L5129) | <code>gpui_component::questionnaire::QuestionnaireDescription</code> | 0 | 1 | 0 | 0 |
+| [A366](public-api/PR40-MAPPING.md?plain=1#L5130) | <code>gpui_component::questionnaire::QuestionnaireError</code> | 0 | 1 | 0 | 0 |
+| [A367](public-api/PR40-MAPPING.md?plain=1#L5131) | <code>gpui_component::questionnaire::QuestionnaireInput</code> | 0 | 1 | 0 | 0 |
+| [A368](public-api/PR40-MAPPING.md?plain=1#L5132) | <code>gpui_component::questionnaire::QuestionnaireItem</code> | 0 | 1 | 0 | 0 |
+| [A369](public-api/PR40-MAPPING.md?plain=1#L5133) | <code>gpui_component::questionnaire::QuestionnaireNext</code> | 0 | 1 | 0 | 0 |
+| [A370](public-api/PR40-MAPPING.md?plain=1#L5134) | <code>gpui_component::questionnaire::QuestionnairePrevious</code> | 0 | 1 | 0 | 0 |
+| [A371](public-api/PR40-MAPPING.md?plain=1#L5135) | <code>gpui_component::questionnaire::QuestionnaireProgress</code> | 0 | 1 | 0 | 0 |
+| [A372](public-api/PR40-MAPPING.md?plain=1#L5136) | <code>gpui_component::questionnaire::QuestionnaireSkip</code> | 0 | 1 | 0 | 0 |
+| [A373](public-api/PR40-MAPPING.md?plain=1#L5137) | <code>gpui_component::questionnaire::QuestionnaireSubmit</code> | 0 | 1 | 0 | 0 |
+| [A374](public-api/PR40-MAPPING.md?plain=1#L5138) | <code>gpui_component::questionnaire::QuestionnaireTitle</code> | 0 | 1 | 0 | 0 |
+| [A375](public-api/PR40-MAPPING.md?plain=1#L5139) | <code>gpui_component::radio::Radio</code> | 0 | 1 | 0 | 0 |
+| [A376](public-api/PR40-MAPPING.md?plain=1#L5140) | <code>gpui_component::radio::RadioGroup</code> | 0 | 1 | 0 | 0 |
+| [A377](public-api/PR40-MAPPING.md?plain=1#L5141) | <code>gpui_component::rating::Rating</code> | 0 | 1 | 0 | 0 |
+| [A378](public-api/PR40-MAPPING.md?plain=1#L5142) | <code>gpui_component::scroll::Scrollable</code> | 0 | 1 | 0 | 0 |
+| [A381](public-api/PR40-MAPPING.md?plain=1#L5145) | <code>gpui_component::searchable_list::SearchableListItemElement</code> | 0 | 2 | 0 | 0 |
+| [A384](public-api/PR40-MAPPING.md?plain=1#L5148) | <code>gpui_component::separator::Separator</code> | 0 | 1 | 0 | 0 |
+| [A386](public-api/PR40-MAPPING.md?plain=1#L5150) | <code>gpui_component::setting::SettingField</code> | 0 | 1 | 0 | 0 |
+| [A387](public-api/PR40-MAPPING.md?plain=1#L5151) | <code>gpui_component::setting::SettingGroup</code> | 0 | 1 | 0 | 0 |
+| [A391](public-api/PR40-MAPPING.md?plain=1#L5155) | <code>gpui_component::sheet::Sheet</code> | 0 | 1 | 0 | 0 |
+| [A392](public-api/PR40-MAPPING.md?plain=1#L5156) | <code>gpui_component::shimmer::ShimmerText</code> | 0 | 1 | 0 | 0 |
+| [A393](public-api/PR40-MAPPING.md?plain=1#L5157) | <code>gpui_component::sidebar::Sidebar</code> | 0 | 1 | 0 | 0 |
+| [A394](public-api/PR40-MAPPING.md?plain=1#L5158) | <code>gpui_component::sidebar::SidebarFooter</code> | 0 | 1 | 0 | 0 |
+| [A396](public-api/PR40-MAPPING.md?plain=1#L5160) | <code>gpui_component::sidebar::SidebarHeader</code> | 0 | 1 | 0 | 0 |
+| [A397](public-api/PR40-MAPPING.md?plain=1#L5161) | <code>gpui_component::sidebar::SidebarMenu</code> | 0 | 1 | 0 | 0 |
+| [A398](public-api/PR40-MAPPING.md?plain=1#L5162) | <code>gpui_component::sidebar::SidebarMenuItem</code> | 0 | 1 | 0 | 0 |
+| [A399](public-api/PR40-MAPPING.md?plain=1#L5163) | <code>gpui_component::skeleton::Skeleton</code> | 0 | 1 | 0 | 0 |
+| [A402](public-api/PR40-MAPPING.md?plain=1#L5166) | <code>gpui_component::speech::SpeechButton</code> | 0 | 1 | 0 | 0 |
+| [A403](public-api/PR40-MAPPING.md?plain=1#L5167) | <code>gpui_component::speech::SpeechWaveform</code> | 0 | 1 | 0 | 0 |
+| [A404](public-api/PR40-MAPPING.md?plain=1#L5168) | <code>gpui_component::status_bar::StatusBar</code> | 0 | 1 | 0 | 0 |
+| [A405](public-api/PR40-MAPPING.md?plain=1#L5169) | <code>gpui_component::stepper::Stepper</code> | 0 | 1 | 0 | 0 |
+| [A406](public-api/PR40-MAPPING.md?plain=1#L5170) | <code>gpui_component::stepper::StepperItem</code> | 0 | 1 | 0 | 0 |
+| [A411](public-api/PR40-MAPPING.md?plain=1#L5175) | <code>gpui_component::table::Table</code> | 0 | 1 | 0 | 0 |
+| [A412](public-api/PR40-MAPPING.md?plain=1#L5176) | <code>gpui_component::table::TableBody</code> | 0 | 1 | 0 | 0 |
+| [A413](public-api/PR40-MAPPING.md?plain=1#L5177) | <code>gpui_component::table::TableCaption</code> | 0 | 1 | 0 | 0 |
+| [A414](public-api/PR40-MAPPING.md?plain=1#L5178) | <code>gpui_component::table::TableCell</code> | 0 | 1 | 0 | 0 |
+| [A415](public-api/PR40-MAPPING.md?plain=1#L5179) | <code>gpui_component::table::TableFooter</code> | 0 | 1 | 0 | 0 |
+| [A416](public-api/PR40-MAPPING.md?plain=1#L5180) | <code>gpui_component::table::TableHead</code> | 0 | 1 | 0 | 0 |
+| [A417](public-api/PR40-MAPPING.md?plain=1#L5181) | <code>gpui_component::table::TableHeader</code> | 0 | 1 | 0 | 0 |
+| [A419](public-api/PR40-MAPPING.md?plain=1#L5183) | <code>gpui_component::tag::Tag</code> | 0 | 1 | 0 | 0 |
+| [A421](public-api/PR40-MAPPING.md?plain=1#L5185) | <code>gpui_component::theme::ThemeColor</code> | 0 | 1 | 0 | 0 |
+| [A422](public-api/PR40-MAPPING.md?plain=1#L5186) | <code>gpui_component::theme::ThemeConfigColors</code> | 0 | 1 | 0 | 0 |
+| [A424](public-api/PR40-MAPPING.md?plain=1#L5188) | <code>gpui_component::theme::ThemeTokens</code> | 0 | 1 | 0 | 0 |
+| [A425](public-api/PR40-MAPPING.md?plain=1#L5189) | <code>gpui_component::time_field::TimeField</code> | 0 | 1 | 0 | 0 |
+| [A426](public-api/PR40-MAPPING.md?plain=1#L5190) | <code>gpui_component::toolbar::Toolbar</code> | 0 | 1 | 0 | 0 |
+| [A427](public-api/PR40-MAPPING.md?plain=1#L5191) | <code>gpui_component::toolbar::ToolbarGroup</code> | 0 | 1 | 0 | 0 |
+| [A428](public-api/PR40-MAPPING.md?plain=1#L5192) | <code>gpui_component::tooltip::Tooltip</code> | 0 | 1 | 0 | 0 |
+| [A429](public-api/PR40-MAPPING.md?plain=1#L5193) | <code>gpui_component::tree::Tree</code> | 0 | 1 | 0 | 0 |
+| **267** | **2,587 occurrences** | **1,880** | **227** | **240** | **240** |
