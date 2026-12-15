@@ -38,4 +38,4 @@ The historical Block replay fixture is still **OUTSTANDING** due to its inherite
 
 ## Stage R validation cadence
 
-The [owner-approved Stage R plan](../CI-VALIDATION-PLAN.md) uses one active ticket and one phase branch. Routine full Source, Linux and Windows CI runs on the phase-close candidate, not on intermediate tickets. The standing fallback above applies when required Source CI is due. Source commands, timeouts and required checks are unchanged.
+The [owner-approved Stage R plan](../CI-VALIDATION-PLAN.md) uses one active ticket and one phase branch. Routine full Source, Linux and Windows CI runs on an explicitly labelled same-repository phase-close candidate and on its integrated foundation SHA, not on intermediate tickets. An unlabelled Stage R PR has no full CI receipt. The standing fallback above applies when required Source CI is due. Source commands, timeouts and required checks are unchanged.
