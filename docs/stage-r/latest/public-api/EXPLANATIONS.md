@@ -4759,3 +4759,197 @@ These records remain UNEXPLAINED. The list gives the exact report line number an
 | Component | `rustui::gpui_component::toolbar::ToolbarGroup` | [Component re-export](../../../../crates/rustui/src/lib.rs#L80) | 1 | 3652 |
 | Component | `rustui::gpui_component::tooltip::Tooltip` | [Component re-export](../../../../crates/rustui/src/lib.rs#L80) | 1 | 3653 |
 | Component | `rustui::gpui_component::tree::Tree` | [Component re-export](../../../../crates/rustui/src/lib.rs#L80) | 1 | 3654 |
+
+## Kit consumer review
+
+Keep [`rustui::gpui_component`](../../../../crates/rustui/src/lib.rs#L80) through U-2 under option B (15 Dec 2026). Review removals and changed signatures first. No entry here grants compatibility approval. **K** below denotes that public crate path. The comparison runs from the shipped v0.6.0 snapshots to the saved foundation report at `1b1f86d2`. Pristine upstream serves a separate origin check.
+
+| Snapshot | Removals | Changed pairs | Additions |
+|---|---:|---:|---:|
+| Base via Component | 26 | 32 | 1,142 |
+| Component | 18 | 17 | 999 |
+| Total | 44 | 49 | 2,141 |
+
+The [exposure index](#for-review) gives the 2,185 removal and addition routes. The 49 pairs come separately from the [82-pair table](#changed-pairs). Each old declaration below occurs in the corresponding shipped snapshot, including repeated associated types. Numbers identify report lines. A replacement line points to the current form and does not explain its origin by itself. The cause column carries forward only the earlier [group evidence](#evidence-backed-groups) or linked pair evidence. Consumer actions describe affected uses, without assuming every caller breaks.
+
+### Removals to review
+
+| Item · old line | Public path or receiver | v0.6.0 → now (new line) | Cause | Consumer impact |
+|---|---|---|---|---|
+| From · 3019 | `K::calendar::Date` | tuple elements `chrono::NaiveDate` → `jiff::civil::Date` (150) | Chrono-to-jiff constructors, conversions and variants | Convert both endpoints before calling from or into. |
+| From · 3020 | `K::calendar::Date` | input `chrono::NaiveDate` → `jiff::civil::Date` (153) | Chrono-to-jiff constructors, conversions and variants | Convert the value before calling from or into. |
+| Freeze · 3021 | `K::calendar::CalendarState` | positive → `!Freeze` (100) | Calendar month-grid storage | Do not assume the type is free of interior mutability. |
+| Send · 3026 | `K::slider::SliderState` | positive → `!Send` (102) | UNEXPLAINED | Keep the value on its owning thread. |
+| Sync · 3030 | `K::slider::SliderState` | positive → `!Sync` (105) | UNEXPLAINED | Do not share a reference across threads without synchronization. |
+| RefUnwindSafe · 3036 | `K::slider::SliderState` | positive → `!RefUnwindSafe` (109) | UNEXPLAINED | Recheck shared captures across catch_unwind. |
+| UnwindSafe · 3037 | `K::slider::SliderState` | positive → `!UnwindSafe` (112) | UNEXPLAINED | Recheck by-value captures across catch_unwind. |
+| IntoElement · 3045 | `K::scroll::Scrollbar` | specific impl → blanket impl for Element (619) | UNEXPLAINED | Check the Element bound on generic uses. Conversion still appears. |
+| IntoElement · 3048 | `K::VirtualList` | specific impl → blanket impl for Element (622) | UNEXPLAINED | Check the Element bound on generic uses. Conversion still appears. |
+| IntoElement · 3049 | `K::plot::PlotAppearScope` | specific impl → blanket impl for Element (623) | UNEXPLAINED | Check the Element bound on generic uses. Conversion still appears. |
+| From · 3058 | `K::calendar::Matcher` | predicate argument `chrono::NaiveDate` → `jiff::civil::Date` (322) | Chrono-to-jiff constructors, conversions and variants | Accept a borrowed jiff date in the predicate. |
+| IntoElement · 3059 | `K::scroll::ScrollableMask` | specific impl → blanket impl for Element (618) | UNEXPLAINED | Check the Element bound on generic uses. Conversion still appears. |
+| IntoElement · 3060 | `K::plot::PlotElement` | specific impl → blanket impl for Element (624) | UNEXPLAINED | Check the Element bound on generic uses. Conversion still appears. |
+| IntoElement · 3071 | `K::resizable::ResizeHandle` | specific impl → blanket impl for Element (615) | Explicit IntoElement to the Fast blanket implementation | Check the Element bound on generic uses. Conversion still appears. |
+| from · 3104 | `K::calendar::Date::from` | tuple elements `chrono::NaiveDate` → `jiff::civil::Date` (1276) | Chrono-to-jiff constructors, conversions and variants | Convert both endpoints before calling from or into. |
+| from · 3105 | `K::calendar::Date::from` | input `chrono::NaiveDate` → `jiff::civil::Date` (1277) | Chrono-to-jiff constructors, conversions and variants | Convert the value before calling from or into. |
+| into_element · 3138 | `K::resizable::ResizeHandle::into_element` | `Self::Element` → `<T as IntoElement>::Element` (1826) | Explicit IntoElement to the Fast blanket implementation | Check associated-type constraints. The blanket result is the receiver. |
+| Range · 3141 | `K::calendar::Date::Range` | both endpoints `chrono::NaiveDate` → `jiff::civil::Date` (2800) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+| Single · 3142 | `K::calendar::Date::Single` | payload `chrono::NaiveDate` → `jiff::civil::Date` (2801) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+| Custom · 3143 | `K::calendar::Matcher::Custom` | predicate argument `chrono::NaiveDate` → `jiff::civil::Date` (2804) | UNEXPLAINED | Accept a borrowed jiff date in the predicate. |
+| Change · 3144 | `K::time_field::TimeFieldEvent::Change` | event payload `chrono::NaiveTime` → `jiff::civil::Time` (2812) | UNEXPLAINED | Handle a civil time in the change listener. |
+| Element · 3155 | `K::resizable::ResizeHandle::Element` | `ResizeHandle<T, E>` → blanket receiver `T` (2864) | Explicit IntoElement to the Fast blanket implementation | Check associated-type constraints. The blanket result is the receiver. |
+| Extras · 3156 | `<K::input::InputMode as K::input::InputModeKind>::Extras` | `()` → `TextareaExtras` (2890) | Input mode decoration storage | Remove unit equality constraints and unit initializers. |
+| Extras · 3157 | `<K::input::InputMode as K::input::InputModeKind>::Extras` | `()` → `TextareaExtras` (2891) | Input mode decoration storage | Remove unit equality constraints and unit initializers. |
+| Extras · 3158 | `<K::input::TextareaMode as K::input::InputModeKind>::Extras` | `()` → `TextareaExtras` (2919) | Input mode decoration storage | Remove unit equality constraints and unit initializers. |
+| Extras · 3159 | `<K::input::TextareaMode as K::input::InputModeKind>::Extras` | `()` → `TextareaExtras` (2920) | Input mode decoration storage | Remove unit equality constraints and unit initializers. |
+| From · 4207 | `K::date_picker::DateTime` | tuple elements `chrono::NaiveDateTime` → `jiff::civil::DateTime` (3238) | Chrono-to-jiff constructors, conversions and variants | Convert both endpoints before calling from or into. |
+| From · 4208 | `K::date_picker::DateTime` | input `chrono::NaiveDateTime` → `jiff::civil::DateTime` (3239) | Chrono-to-jiff constructors, conversions and variants | Convert the value before calling from or into. |
+| Freeze · 4209 | `K::highlighter::SyntaxHighlighter` | positive → `!Freeze` (3209) | UNEXPLAINED | Do not assume the type is free of interior mutability. |
+| IntoElement · 4210 | `K::text::TextView` | specific impl → blanket impl for Element (3507) | Explicit IntoElement to the Fast blanket implementation | Check the Element bound on generic uses. Conversion still appears. |
+| IntoElement · 4211 | `K::menu::ContextMenu` | specific impl → blanket impl for Element (3506) | Explicit IntoElement to the Fast blanket implementation | Check the Element bound on generic uses. Conversion still appears. |
+| Send · 4212 | `K::sidebar::SidebarGroup` | conditional on Vec<E> → `!Send` (3342) | UNEXPLAINED | Keep the value on its owning thread. |
+| Sync · 4213 | `K::sidebar::SidebarGroup` | conditional on Vec<E> → `!Sync` (3343) | UNEXPLAINED | Do not share a reference across threads without synchronization. |
+| RefUnwindSafe · 4214 | `K::sidebar::SidebarGroup` | conditional on Vec<E> → `!RefUnwindSafe` (3344) | UNEXPLAINED | Recheck shared captures across catch_unwind. |
+| UnwindSafe · 4215 | `K::sidebar::SidebarGroup` | conditional on Vec<E> → `!UnwindSafe` (3345) | UNEXPLAINED | Recheck by-value captures across catch_unwind. |
+| Freeze · 4216 | `K::chart::CandlestickChart` | conditional → `!Freeze` (3412) | UNEXPLAINED | Do not assume the type is free of interior mutability. |
+| Unpin · 4217 | `K::chart::CandlestickChart` | conditional → also bounds `Option<(Pixels, OnceCell<ScaleBand<X>>)>` (3413) | UNEXPLAINED | Check the cache field bound before relying on the trait. |
+| UnsafeUnpin · 4218 | `K::chart::CandlestickChart` | conditional → also bounds `Option<(Pixels, OnceCell<ScaleBand<X>>)>` (3414) | UNEXPLAINED | Check the cache field bound before relying on the trait. |
+| from · 4219 | `K::date_picker::DateTime::from` | tuple elements `chrono::NaiveDateTime` → `jiff::civil::DateTime` (3810) | Chrono-to-jiff constructors, conversions and variants | Convert both endpoints before calling from or into. |
+| from · 4220 | `K::date_picker::DateTime::from` | input `chrono::NaiveDateTime` → `jiff::civil::DateTime` (3811) | Chrono-to-jiff constructors, conversions and variants | Convert the value before calling from or into. |
+| Range · 4221 | `K::date_picker::DateRangePresetValue::Range` | both endpoints `chrono::NaiveDate` → `jiff::civil::Date` (4062) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+| Single · 4222 | `K::date_picker::DateRangePresetValue::Single` | payload `chrono::NaiveDate` → `jiff::civil::Date` (4063) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+| Range · 4223 | `K::date_picker::DateTime::Range` | both endpoints `chrono::NaiveDateTime` → `jiff::civil::DateTime` (4064) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+| Single · 4224 | `K::date_picker::DateTime::Single` | payload `chrono::NaiveDateTime` → `jiff::civil::DateTime` (4065) | Chrono-to-jiff constructors, conversions and variants | Update construction and destructuring, preserving any Option layer. |
+
+### Changed signatures to review
+
+Use the [Component baseline](gpui-component-fast-rust.txt) `pub use` entries and the [calendar](../../../../crates/rustui-gpui-component/src/time/calendar.rs#L11), [scroll](../../../../crates/rustui-gpui-component/src/scroll/mod.rs#L4-L8), [time](../../../../crates/rustui-gpui-component/src/time/time_field.rs#L14), [virtual list](../../../../crates/rustui-gpui-component/src/lib.rs#L123) and [plot](../../../../crates/rustui-gpui-component/src/plot/mod.rs#L6) exports for the Base routes. Count each pair once. The [Component Calendar](../../../../crates/rustui-gpui-component/src/time/calendar.rs#L38) and [Editor](../../../../crates/rustui-gpui-component/src/input/editor.rs#L18) are distinct wrappers, so Base lines 3, 69 and 71 do not add routes. No Component export was identified for Base lines 37–42, 47–50, 73–78 or 83–86. The 20 Fast pairs belong to separate snapshots. In the table, `Element` on a receiver denotes its IntoElement associated type. The blanket parameter `T` denotes the complete receiver, independent of the receiver’s own generic names.
+
+| Item · lines | Public path or receiver | v0.6.0 → now | Cause | Consumer impact |
+|---|---|---|---|---|
+| activate_date · 5–6 | `K::calendar::CalendarState::activate_date` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| days · 7–8 | `K::calendar::CalendarState::days` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Read civil dates in every returned grid cell. |
+| keyboard_cursor · 9–10 | `K::calendar::CalendarState::keyboard_cursor` | `chrono::NaiveDate` → `jiff::civil::Date` | [Calendar keyboard cursor](#calendar-keyboard-cursor) | Handle a civil value inside the returned Option. |
+| month_days · 11–12 | `K::calendar::CalendarState::month_days` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Read civil dates in every returned grid cell. |
+| right_to_left · 13–14 | `K::calendar::CalendarState::right_to_left` | `(&self)` → `(&self, &App)` | [Calendar scoped direction](#calendar-scoped-direction) | Pass the current application context. |
+| select_date · 15–16 | `K::calendar::CalendarState::select_date` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| set_keyboard_cursor · 17–18 | `K::calendar::CalendarState::set_keyboard_cursor` | `chrono::NaiveDate` → `jiff::civil::Date` | [Calendar keyboard cursor](#calendar-keyboard-cursor) | Wrap the civil date in Some or pass None. |
+| today · 19–20 | `K::calendar::CalendarState::today` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Update the return annotation or convert the result. |
+| end · 21–22 | `K::calendar::Date::end` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Handle a civil value inside the returned Option. |
+| is_active · 23–24 | `K::calendar::Date::is_active` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Borrow a civil date at the call site. |
+| is_in_range · 25–26 | `K::calendar::Date::is_in_range` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Borrow a civil date at the call site. |
+| start · 27–28 | `K::calendar::Date::start` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Handle a civil value inside the returned Option. |
+| custom · 29–30 | `K::calendar::Matcher::custom` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Accept a borrowed civil date in the callback. |
+| interval · 31–32 | `K::calendar::Matcher::interval` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Supply civil dates for both endpoints. |
+| matched · 33–34 | `K::calendar::Matcher::matched` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Borrow a civil date at the call site. |
+| range · 35–36 | `K::calendar::Matcher::range` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Supply civil dates for both endpoints. |
+| into_element · 43–44 | `K::scroll::ScrollableMask::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| into_element · 45–46 | `K::scroll::Scrollbar::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| set_time · 51–52 | `K::time_field::TimeFieldState::set_time` | `chrono::NaiveTime` → `jiff::civil::Time` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| time · 53–54 | `K::time_field::TimeFieldState::time` | `chrono::NaiveTime` → `jiff::civil::Time` | [Civil date and time types](#civil-date-and-time-types) | Update the return annotation or convert the result. |
+| truncate · 55–56 | `K::time_field::TimePrecision::truncate` | `chrono::NaiveTime` → `jiff::civil::Time` | [Civil date and time types](#civil-date-and-time-types) | Convert both the argument and the result at chrono boundaries. |
+| into_element · 57–58 | `K::VirtualList::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| get · 59–60 | `K::plot::PathCache::get` | `scene::Path<Pixels>` → `path_builder::Path` | [Kit plot path type](#kit-plot-path-type) | Change the builder return type and cached result. |
+| into_element · 61–62 | `K::plot::PlotAppearScope::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| into_element · 63–64 | `K::plot::PlotElement::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| polygon · 65–66 | `K::plot::polygon` | `scene::Path<Pixels>` → `path_builder::Path` | [Kit plot path type](#kit-plot-path-type) | Drop the pixel type argument on the returned path. |
+| sankey_link_path · 67–68 | `K::plot::shape::sankey_link_path` | `scene::Path<Pixels>` → `path_builder::Path` | [Kit plot path type](#kit-plot-path-type) | Drop the pixel type argument on the returned path. |
+| Element · 79–80 | `K::scroll::ScrollableMask::Element` | `ScrollableMask<H>` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| Element · 81–82 | `K::scroll::Scrollbar::Element` | `Scrollbar` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| Element · 87–88 | `K::VirtualList::Element` | `VirtualList` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| Element · 89–90 | `K::plot::PlotAppearScope::Element` | `PlotAppearScope` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| Element · 91–92 | `K::plot::PlotElement::Element` | `PlotElement<P>` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| first_day_of_week · 3172–3173 | `K::calendar::Calendar::first_day_of_week` | `chrono::Weekday` → `jiff::civil::Weekday` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| default_time · 3174–3175 | `K::date_picker::DatePickerState::default_time` | `chrono::NaiveTime` → `jiff::civil::Time` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| first_day_of_week · 3176–3177 | `K::date_picker::DatePickerState::first_day_of_week` | `chrono::Weekday` → `jiff::civil::Weekday` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| set_week_start · 3178–3179 | `K::date_picker::DatePickerState::set_week_start` | `chrono::Weekday` → `jiff::civil::Weekday` | [Date Picker week start](#date-picker-week-start) | Pass the jiff value instead of its chrono counterpart. |
+| week_start · 3180–3181 | `K::date_picker::DatePickerState::week_start` | `chrono::Weekday` → `jiff::civil::Weekday` | [Date Picker week start](#date-picker-week-start) | Update the return annotation or convert the result. |
+| range · 3182–3183 | `K::date_picker::DateRangePreset::range` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Supply civil dates for both endpoints. |
+| single · 3184–3185 | `K::date_picker::DateRangePreset::single` | `chrono::NaiveDate` → `jiff::civil::Date` | [Civil date and time types](#civil-date-and-time-types) | Pass the jiff value instead of its chrono counterpart. |
+| end · 3186–3187 | `K::date_picker::DateTime::end` | `chrono::NaiveDateTime` → `jiff::civil::DateTime` | [Civil date and time types](#civil-date-and-time-types) | Handle a civil value inside the returned Option. |
+| start · 3188–3189 | `K::date_picker::DateTime::start` | `chrono::NaiveDateTime` → `jiff::civil::DateTime` | [Civil date and time types](#civil-date-and-time-types) | Handle a civil value inside the returned Option. |
+| description · 3190–3191 | `K::dialog::AlertDialog::description` | `IntoElement` → `IntoElement + 'static` | [Dialog labels](#dialog-labels) | Own any borrowed label data that would expire. |
+| title · 3192–3193 | `K::dialog::AlertDialog::title` | `IntoElement` → `IntoElement + 'static` | [Dialog labels](#dialog-labels) | Own any borrowed label data that would expire. |
+| title · 3194–3195 | `K::dialog::Dialog::title` | `IntoElement` → `IntoElement + 'static` | [Dialog labels](#dialog-labels) | Own any borrowed label data that would expire. |
+| into_element · 3196–3197 | `K::menu::ContextMenu::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| into_element · 3198–3199 | `K::text::TextView::into_element` | `Self::Element` → `<T as IntoElement>::Element` | [Blanket IntoElement](#blanket-intoelement) | Check projected return types. No conversion loss shown. |
+| context_menu · 3200–3201 | `K::tree::Tree::context_menu` | `Context<TreeState>` → `Context<PopupMenu>` | [Tree submenu context](#tree-submenu-context) | Update the callback and capture the tree handle separately if needed. |
+| Element · 3202–3203 | `K::menu::ContextMenu::Element` | `ContextMenu<E>` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+| Element · 3204–3205 | `K::text::TextView::Element` | `TextView` → blanket `T` | [Blanket IntoElement](#blanket-intoelement) | The projection still resolves to the receiver. Check generic bounds. |
+
+### Reachable additions by module
+
+Group the addition lines in [For review](#for-review) by the first module after K. Root items, including their members, count under K. Use the listed route once per occurrence.
+
+| Public module | Base | Component | Total |
+|---|---:|---:|---:|
+| `K::input` | 802 | 239 | 1041 |
+| `K` | 34 | 126 | 160 |
+| `K::diff` | 0 | 141 | 141 |
+| `K::setting` | 0 | 111 | 111 |
+| `K::live_region` | 0 | 85 | 85 |
+| `K::menu` | 0 | 78 | 78 |
+| `K::scroll` | 75 | 2 | 77 |
+| `K::slider` | 72 | 4 | 76 |
+| `K::text` | 67 | 3 | 70 |
+| `K::grid_layout` | 66 | 0 | 66 |
+| `K::chart` | 0 | 18 | 18 |
+| `K::questionnaire` | 0 | 15 | 15 |
+| `K::calendar` | 11 | 1 | 12 |
+| `K::command` | 0 | 12 | 12 |
+| `K::table` | 0 | 11 | 11 |
+| `K::sidebar` | 0 | 10 | 10 |
+| `K::date_picker` | 0 | 9 | 9 |
+| `K::searchable_list` | 0 | 9 | 9 |
+| `K::attachment` | 0 | 7 | 7 |
+| `K::button` | 0 | 7 | 7 |
+| `K::carousel` | 0 | 7 | 7 |
+| `K::dialog` | 0 | 7 | 7 |
+| `K::dock` | 1 | 6 | 7 |
+| `K::empty` | 0 | 6 | 6 |
+| `K::message` | 0 | 6 | 6 |
+| `K::plot` | 5 | 1 | 6 |
+| `K::resizable` | 6 | 0 | 6 |
+| `K::theme` | 0 | 6 | 6 |
+| `K::bubble` | 0 | 4 | 4 |
+| `K::tab` | 0 | 4 | 4 |
+| `K::highlighter` | 0 | 3 | 3 |
+| `K::marker` | 0 | 3 | 3 |
+| `K::message_scroller` | 0 | 3 | 3 |
+| `K::select` | 0 | 3 | 3 |
+| `K::tree` | 2 | 1 | 3 |
+| `K::accordion` | 0 | 2 | 2 |
+| `K::avatar` | 0 | 2 | 2 |
+| `K::breadcrumb` | 0 | 2 | 2 |
+| `K::checkbox` | 0 | 2 | 2 |
+| `K::color_picker` | 0 | 2 | 2 |
+| `K::combobox` | 0 | 2 | 2 |
+| `K::form` | 0 | 2 | 2 |
+| `K::kbd` | 0 | 2 | 2 |
+| `K::label` | 0 | 2 | 2 |
+| `K::list` | 0 | 2 | 2 |
+| `K::popover` | 0 | 2 | 2 |
+| `K::progress` | 0 | 2 | 2 |
+| `K::radio` | 0 | 2 | 2 |
+| `K::speech` | 0 | 2 | 2 |
+| `K::stepper` | 0 | 2 | 2 |
+| `K::switch` | 0 | 2 | 2 |
+| `K::time_field` | 1 | 1 | 2 |
+| `K::toolbar` | 0 | 2 | 2 |
+| `K::alert` | 0 | 1 | 1 |
+| `K::clipboard` | 0 | 1 | 1 |
+| `K::collapsible` | 0 | 1 | 1 |
+| `K::group_box` | 0 | 1 | 1 |
+| `K::hover_card` | 0 | 1 | 1 |
+| `K::link` | 0 | 1 | 1 |
+| `K::notification` | 0 | 1 | 1 |
+| `K::pagination` | 0 | 1 | 1 |
+| `K::rating` | 0 | 1 | 1 |
+| `K::separator` | 0 | 1 | 1 |
+| `K::sheet` | 0 | 1 | 1 |
+| `K::shimmer` | 0 | 1 | 1 |
+| `K::skeleton` | 0 | 1 | 1 |
+| `K::status_bar` | 0 | 1 | 1 |
+| `K::tag` | 0 | 1 | 1 |
+| `K::tooltip` | 0 | 1 | 1 |
+| **Total** | 1,142 | 999 | 2,141 |
