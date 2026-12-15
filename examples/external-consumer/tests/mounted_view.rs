@@ -320,6 +320,28 @@ mod theme_and_composition {
         });
     }
 
+    // TYPE-005, TYPE-006, TYPE-007, TYPE-009 and TYPE-010 share the same
+    // concrete startup calls. The calling applications exercise separate scenes.
+    #[rustui::gpui::test]
+    fn shared_dark_startup_preserves_kit_state(cx: &mut gpui::TestAppContext) {
+        let theme = bundled_theme();
+        cx.update(|app: &mut gpui::App| {
+            assert!(!app.has_global::<GlobalState>());
+            assert!(active_theme(app).is_none());
+
+            rustui::gpui_component::init(app);
+            assert!(app.has_global::<GlobalState>());
+            activate_theme(&theme, Some(AppearanceMode::Dark), app).unwrap();
+        });
+
+        // Read through a second update after the startup callback has returned.
+        cx.update(|app| {
+            assert!(app.has_global::<GlobalState>());
+            assert_eq!(Theme::global(app).mode, ThemeMode::Dark);
+            assert_eq!(active_theme(app).unwrap().mode, AppearanceMode::Dark);
+        });
+    }
+
     #[rustui::gpui::test]
     fn type_040_light_theme_exposes_background_and_revision(cx: &mut gpui::TestAppContext) {
         let mut theme = bundled_theme();

@@ -1,6 +1,6 @@
 # External consumer cases for LEDGER-3
 
-Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results), [second batch](#batch-2-results), [third batch](#batch-3-results) and [fourth batch](#batch-4-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
+Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results), [second batch](#batch-2-results), [third batch](#batch-3-results), [fourth batch](#batch-4-results) and [fifth batch](#batch-5-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
 
 ## Batch 1 planning
 
@@ -334,7 +334,7 @@ The external consumer targets run separately from the workspace check.
 
 ## Batch 4 results
 
-**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **33/136 to 43/136**. Of the 93 unverified cases, five remain planned for HARNESS-RUNTIME. No reclassifications. R-LATEST-V stays open.
+**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **33/136 to 43/136**. At that checkpoint 93 cases remained unverified, including five planned for HARNESS-RUNTIME. No reclassifications. R-LATEST-V stays open.
 
 PATH-060 had one recorded reference and was the only remaining named PATH in the [reference inventory](REEXPORT-USES.md). The other slots cover both stack macros and the consumer contracts for typed Kit startup, light and dark startup, window-context access, theme state, paint and simulated input. The remaining five TYPE cases repeat the same-App startup contract at other source sites.
 
@@ -376,3 +376,69 @@ python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --m
 ```
 
 The workspace check runs separately from the two external targets.
+
+## Batch 5 results
+
+**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** Inventory coverage rose from **43/136 to 48/136**. No cases required reclassification.
+
+The five source sites call the same public Kit initializer and RustUI dark-theme activation on a mutable GPUI App. One external fixture checks that contract and reads both registries after the startup callback returns. The proof covers the shared startup sequence. The original app scenes and their subsequent behavior remain outside the fixture.
+
+| Case | Source context | Features | Suite | Result |
+|---|---|---|---|---|
+| [TYPE-005](../../../../examples/external-consumer/tests/mounted_view.rs#L326) | Scripted input | `rustui/test-support` | B | PASS |
+| [TYPE-006](../../../../examples/external-consumer/tests/mounted_view.rs#L326) | Matched typing | `rustui/test-support` | B | PASS |
+| [TYPE-007](../../../../examples/external-consumer/tests/mounted_view.rs#L326) | Normal input | `rustui/test-support` | B | PASS |
+| [TYPE-009](../../../../examples/external-consumer/tests/mounted_view.rs#L326) | Acceptance gallery | `rustui/test-support` | B | PASS |
+| [TYPE-010](../../../../examples/external-consumer/tests/mounted_view.rs#L326) | Story smoke | `rustui/test-support` | B | PASS |
+
+For each row, the assertion verifies that Kit global state is installed and that both Kit and RustUI report Dark. The contract applies to macOS, Linux and Windows. Only macOS arm64 ran.
+
+Run these pinned, locked, offline commands from the checkout root for PATH-003, A and B, in order.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1
+```
+
+| Run | PATH-003 | A | B | Failed / ignored / filtered in each suite |
+|---|---|---:|---:|---|
+| Baseline `4fa2ae08` | PASS | 22/22 | 21/21 | 0 / 0 / 0 |
+| Batch 5 | PASS | 22/22 | 22/22 | 0 / 0 / 0 |
+
+Each case passed B's [preflight](#batch-1-results) with `--no-run` on the unchanged harness. The shared test passed this focused run before the final unfiltered suites.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1 --exact theme_and_composition::shared_dark_startup_preserves_kit_state
+```
+
+## Runtime set summary
+
+**48 of 136 inventory entries covered locally, 88 open.** PATH-003 is separate. The 48 entries represent **39 distinct behaviors** under the grouping below. Each group counts the observable contract once across source sites and feature usage. Distinct operations such as restarting and taking the syntax counter stay separate.
+
+| Shared behavior | Entries |
+|---|---|
+| Kit initialization installs application state | PATH-073, TYPE-001 |
+| Kit initialization and RustUI theme activation share the same GPUI App, with light and dark examples | TYPE-002, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-008, TYPE-009, TYPE-010 |
+| The external GPUI test attribute supplies a context and supports mounting a view | PATH-069, MACRO-001 |
+
+The other **36 entries** each count once. The batch tables give their exact assertions.
+
+- Geometry and paint (9) — PATH-007, PATH-033, PATH-037, PATH-057, PATH-059, PATH-065, PATH-066, PATH-067, PATH-068.
+- Input values (7) — PATH-017, PATH-018, PATH-027, PATH-028, PATH-029, PATH-030, PATH-039.
+- App, window and composition (7) — PATH-004, PATH-024, PATH-055, PATH-072, MACRO-002, MACRO-003, MACRO-004.
+- Configuration and diagnostics (3) — PATH-060, PATH-061, PATH-062.
+- Editor behavior and values (6) — PATH-076, PATH-079, PATH-081, PATH-082, PATH-083, PATH-084.
+- Theme access, updates and paint (4) — PATH-070, TYPE-040, TYPE-041, TYPE-049.
+
+| Remaining primary category | Open entries |
+|---|---:|
+| HARNESS-RUNTIME | 0 |
+| HARNESS-COMPILE-ONLY | 50 |
+| NEEDS-NATIVE-WINDOW | 3 |
+| NEEDS-RENDERING | 0 |
+| NEEDS-PLATFORM | 0 |
+| NEEDS-OTHER | 35 |
+| **Total** | **88** |
+
+All runtime evidence is local to macOS arm64. PATH-061 exercised the macOS default and opt-out. Its Linux and Windows disabled defaults remain unverified. No CI job compiles or runs the external consumer **test targets**. The separate [release consumer step](../../../../scripts/verify-release.sh#L133) checks the normal consumer build. R-LATEST-V stays open.
