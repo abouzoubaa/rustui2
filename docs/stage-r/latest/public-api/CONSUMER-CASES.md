@@ -1,6 +1,6 @@
 # External consumer cases for LEDGER-3
 
-Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results), [second batch](#batch-2-results) and [third batch](#batch-3-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
+Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results), [second batch](#batch-2-results), [third batch](#batch-3-results) and [fourth batch](#batch-4-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
 
 ## Batch 1 planning
 
@@ -291,7 +291,7 @@ The workspace check and CI do not run these external assertions. The counts abov
 
 ## Batch 3 results
 
-**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** Runtime coverage increased from **23/136 to 33/136**. Of the 103 unverified cases, 15 are planned for HARNESS-RUNTIME. No cases required reclassification. R-LATEST-V stays open.
+**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** Runtime coverage increased from **23/136 to 33/136**. At that checkpoint 103 cases remained unverified, including 15 planned for HARNESS-RUNTIME. No cases required reclassification. R-LATEST-V stays open.
 
 Selected all five remaining paths with two references, then five with one reference from the [re-export inventory](REEXPORT-USES.md). Counts include imports. PATH-061 exercises a single profile setting in fresh processes. PATH-060 combines several flags and remains a candidate for a separate case. The platform column indicates where each contract applies. Only macOS ran this batch.
 
@@ -301,7 +301,7 @@ Selected all five remaining paths with two references, then five with one refere
 | [PATH-033](../../../../examples/external-consumer/src/main.rs#L276) | 2 · default drawing data | Default | A | PASS | A default quad has zero origin, extent and matching clipping bounds, with transparent border color. | Visibility in a rendered frame | macOS, Linux, Windows |
 | [PATH-057](../../../../examples/external-consumer/src/main.rs#L285) | 1 · fullscreen configuration | Default | A | PASS | The fullscreen variant returns the original 1200 × 800 restore bounds. | A native fullscreen transition | macOS, Linux, Windows |
 | [PATH-059](../../../../examples/external-consumer/tests/mounted_view.rs#L185) | 1 · mounting a GPUI div | `rustui/test-support` | B | PASS | A child div contributes a 41 × 29 quad in the requested color to the headless paint output. | GPU pixels | macOS, Linux, Windows |
-| [PATH-061](../../../../examples/external-consumer/src/main.rs#L293) | 1 · startup profile defaults | Default | A | PASS | A fresh process with the setting absent reports the macOS default enabled. Another with the setting set to 0 reports disabled. | Frame scheduling and performance | macOS default, Linux/Windows disabled |
+| [PATH-061](../../../../examples/external-consumer/src/main.rs#L293) | 1 · startup profile defaults | Default | A | PASS | A fresh macOS process with the setting absent reports enabled. Another macOS process with the setting set to 0 reports disabled. Only the macOS branch ran. The Linux and Windows disabled defaults remain unverified. | Frame scheduling and performance | macOS default, Linux/Windows disabled |
 | [PATH-062](../../../../examples/external-consumer/src/main.rs#L332) | 2 · read ordering for diagnostic timestamps | Default | A | PASS | Thirty-two successive comparisons report no decreasing tick. | Clock resolution, units or timing accuracy | macOS, Linux, Windows |
 | [PATH-070](../../../../examples/external-consumer/tests/mounted_view.rs#L210) | 2 · reading the active Kit theme | `rustui/test-support` | B | PASS | A generic ActiveTheme bound returns the initialized Kit light mode. | RustUI theme synchronization or switching | macOS, Linux, Windows |
 | [PATH-076](../../../../examples/external-consumer/src/main.rs#L342) | 1 · custom indentation patterns | Default | A | PASS | The increase rule matches a trailing opening brace and the decrease rule matches a leading closing brace. Both reject the nonmatching sample. | Indentation after Enter | macOS, Linux, Windows |
@@ -331,3 +331,48 @@ python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --m
 ```
 
 The external consumer targets run separately from the workspace check.
+
+## Batch 4 results
+
+**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **33/136 to 43/136**. Of the 93 unverified cases, five remain planned for HARNESS-RUNTIME. No reclassifications. R-LATEST-V stays open.
+
+PATH-060 had one recorded reference and was the only remaining named PATH in the [reference inventory](REEXPORT-USES.md). The other slots cover both stack macros and the consumer contracts for typed Kit startup, light and dark startup, window-context access, theme state, paint and simulated input. The remaining five TYPE cases repeat the same-App startup contract at other source sites.
+
+All ten selected contracts apply to macOS, Linux and Windows with the chosen features. Only macOS ran. PATH-060 isolates the explicit overrides by disabling the profile in each fresh process. The carried PATH-061 result covers the macOS branch, including the macOS opt-out. The Linux and Windows disabled defaults remain unverified.
+
+| Case | Reason for selection | Features | Suite | Result | Observed | Outside this check |
+|---|---|---|---|---|---|---|
+| [PATH-060](../../../../examples/external-consumer/src/main.rs#L368) | The last named runtime path in the re-export inventory | Default | A | PASS | With the profile off in fresh processes, coalescing is false if either immediate present or coalescing is off and true with both on. | Profile defaults, scheduler-driven coalescing, frame delivery and performance |
+| [TYPE-001](../../../../examples/external-consumer/tests/mounted_view.rs#L273) | Typed Kit startup contract at the consumer entry point | `rustui/test-support` | B | PASS | Invoking fn(&mut rustui::gpui::App) installs Kit global state. | Other Kit registrations |
+| [TYPE-002](../../../../examples/external-consumer/tests/mounted_view.rs#L283) | Dark startup sequence from relative F0 | `rustui/test-support` | B | PASS | One App runs Kit init and RustUI activation. Its Kit mode changes from Light to Dark and RustUI reports Dark. | The F0 workload |
+| [TYPE-004](../../../../examples/external-consumer/tests/mounted_view.rs#L296) | Theme lookup across a GPUI window callback | `rustui/test-support` | B | PASS | A headless window callback reads Kit global state and Dark from both theme registries after startup. | The motion scene and its rendering |
+| [TYPE-008](../../../../examples/external-consumer/tests/mounted_view.rs#L311) | Light startup sequence from the reload fixture | `rustui/test-support` | B | PASS | RustUI theme state changes from absent to Light on the same App initialized by Kit. Kit mode is Light. | File watching and reload |
+| [TYPE-040](../../../../examples/external-consumer/tests/mounted_view.rs#L324) | Theme state used by the reload assertions | `rustui/test-support` | B | PASS | Two explicit light-theme activations expose the requested backgrounds and increment the revision once. | File events or invalidation of mounted views |
+| [TYPE-041](../../../../examples/external-consumer/tests/mounted_view.rs#L366) | GPUI paint assertions on RustUI geometry and color | `rustui/test-support` | B | PASS | A RustUI swatch contributes a 41 × 29 logical quad in the requested color at simulated scale 2. | GPU output and physical scaling |
+| [TYPE-049](../../../../examples/external-consumer/tests/mounted_view.rs#L386) | Theme registry read after a dispatched click | `rustui/test-support` | B | PASS | A simulated click runs the public theme activation and changes the active RustUI mode from Dark to Light. | Native input and the Playground theme menu |
+| [MACRO-003](../../../../examples/external-consumer/tests/mounted_view.rs#L431) | Conditional vertical composition through the exported macro | `rustui/test-support` | B | PASS | A nested row appears between its siblings, then both row children disappear after toggling the condition. | Native presentation or other conditional forms |
+| [MACRO-004](../../../../examples/external-consumer/tests/mounted_view.rs#L478) | Nested horizontal composition through the exported macro | `rustui/test-support` | B | PASS | Three children resolve to increasing x coordinates on the same row. | RTL order and native presentation |
+
+### Batch 4 commands and counts
+
+Run from the checkout root in the order PATH-003, A, B. Both suites ran unfiltered once on the starting tree and once on the completed harness. No new target was needed.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1
+```
+
+| Run | PATH-003 | A | B | Failed / ignored / filtered in each suite |
+|---|---|---:|---:|---|
+| Baseline `c51028e6` | PASS | 21/21 | 12/12 | 0 / 0 / 0 |
+| Batch 4 | PASS | 22/22 | 21/21 | 0 / 0 / 0 |
+
+All ten preflights used the [matching command for each suite](#batch-1-results) on the unchanged consumer. The focused A run passed its one new case. The first focused B build exited 101 with E0599 for `on_click` on `Stateful<E>`. The test module now imports `StatefulInteractiveElement`. The single rerun passed all nine selected tests.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1 path_060_
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1 theme_and_composition::
+```
+
+The workspace check runs separately from the two external targets.

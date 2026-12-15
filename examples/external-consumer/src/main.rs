@@ -362,3 +362,44 @@ mod value_and_profile_paths {
         assert_eq!(config.auto_closing_pairs.unwrap().len(), 5);
     }
 }
+
+#[cfg(test)]
+#[test]
+fn path_060_coalescing_requires_immediate_and_coalescing_settings() {
+    use rustui::gpui::{fast_coalesce_enabled, fast_immediate_enabled};
+
+    const EXPECTED: &str = "RUSTUI_CONSUMER_PATH_060_EXPECTED";
+    if let Ok(expected) = std::env::var(EXPECTED) {
+        assert_eq!(fast_immediate_enabled(), expected.starts_with("1"));
+        assert_eq!(fast_coalesce_enabled(), expected.ends_with("1"));
+        return;
+    }
+
+    // Run each configuration before the process caches any of the flags.
+    let binary = std::env::current_exe().unwrap();
+    for (immediate, coalesce, expected) in [("0", "1", "00"), ("1", "0", "10"), ("1", "1", "11")] {
+        let output = std::process::Command::new(&binary)
+            .args([
+                "--exact",
+                "path_060_coalescing_requires_immediate_and_coalescing_settings",
+                "--test-threads=1",
+            ])
+            .env(EXPECTED, expected)
+            .env("RUSTUI_G5_PROFILE", "0")
+            .env("GPUI_FAST_IMMEDIATE_PRESENT", immediate)
+            .env("GPUI_FAST_IMMEDIATE_COALESCE", coalesce)
+            .env_remove("GPUI_FAST_FORCE_LEGACY_LINK")
+            .env_remove("GPUI_FAST_VIEW_DISPLAY_LINK")
+            .env_remove("GPUI_FAST_NATIVE_SCHEDULER")
+            .env_remove("GPUI_FAST_INPUT_SCOPED_DEMAND")
+            .env_remove("GPUI_FAST_IMMEDIATE_ANY_CHANGE")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed; 0 failed; 0 ignored"),
+            "immediate={immediate}, coalesce={coalesce}: {stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
