@@ -5986,3 +5986,93 @@ All additions route through the crate root. The [original index](#additions-and-
 | **G total** | 1,550 | 1,564 | 13 |
 
 Test-support-only additions occur on lines 6524, 7149, 7244, 7417–7418 and 7487–7494. The two removal occurrences are lines 8138–8139. No changed pair requires test support.
+
+## Fast upstream origin and Kit retry
+
+**15 Dec 2026 · no new listings.** All six locked, offline Cargo tree queries exited 101 before any listing build. No complete pair of pristine releases was available. The [Kit 0.9.1 listings](#kit-upstream-origin-check) remain the only upstream listings from these two passes. Shipped v0.6.0 remains the consumer baseline.
+
+| Snapshot | Explained changed pairs | Explained additions / removals | UNEXPLAINED additions / removals | Total additions and removals |
+|---|---:|---:|---:|---:|
+| Fast default | 10 | 0 / 0 | 1,550 / 433 | 1,983 |
+| Fast test support | 10 | 0 / 0 | 1,564 / 435 | 1,999 |
+| Kit Base | 45 | 400 / 111 | 2,520 / 44 | 3,075 |
+| Kit Component | 17 | 221 / 10 | 778 / 8 | 1,017 |
+| **All** | **82** | **621 / 121** | **6,412 / 920** | **8,074** |
+
+For Fast, every occurrence in lines 4248–5797, 5799–6231, 6255–7818 and 7820–8254 stays **UNEXPLAINED**. The [review list](#fast-consumer-review) describes observed replacements. It cannot establish upstream origin. Credit requires an exact item comparison at matching features and evidence for the specific export or generated implementation. No change to the previous [Kit classifications](#part-2--kit).
+
+### Offline resolution
+
+Use the [R-PRE-1 trees](../../upstream/INVENTORY.md#L23-L33) in separate Git archives outside the RustUI checkout. Their Cargo configurations do not select the RustUI vendor directory. No source replacement was added. The same-name registry package cannot substitute for a pinned Git source.
+
+| Workspace | Selections | First confirmed blocker in both selections |
+|---|---|---|
+| Kit 0.12.0 · `7fa360ad` | Base and Component | [gpui-shell](https://github.com/longbridge/gpui-kit/blob/7fa360ad951364126c9d76b4842e2765b054c19f/crates/shell/Cargo.toml#L73) requires `wry ^0.57.3`, locked to 0.57.3. Cargo found only 0.24.8. |
+| Fast 0.1.20 · `9eae2548` | Default and test support | [Workspace patch](https://github.com/longbridge/gpui-fast/blob/9eae2548d314a508cc3c7c03edfe90d47c73ec12/Cargo.toml#L462) requires `async-process 2.5.0` at `0b6d6713570af61806e1e5cb40e0f757cb93fd9d`. Cargo could not check out that revision offline. |
+| Fast 0.1.14 · `a427a7d9` | Default and test support | [Workspace patch](https://github.com/longbridge/gpui-fast/blob/a427a7d9a6072473ad092b1673cd5235f99284cc/Cargo.toml#L461) requires the same unavailable `async-process` revision. |
+
+Run `rustup run nightly-2026-09-01 cargo tree --offline --locked --target aarch64-apple-darwin -e normal,build --prefix none --format '{p}|{f}'` with one selection below. The [snapshot configurations](CONFIGURATIONS.md#L10-L13) use the published Fast package name. Both pristine workspaces name the crate `gpui` in `crates/gpui/Cargo.toml:2`. Defaults include font-kit, wayland, x11 and windows-manifest. Test support enables proptest.
+
+```text
+Kit Base        -p gpui-base --no-default-features --features gpui-fast
+Kit Component   -p gpui-component --no-default-features --features gpui-fast,tree-sitter,tree-sitter-rust
+Fast default    -p gpui --features windows-manifest-provided-by-host
+Fast tests      -p gpui --features windows-manifest-provided-by-host,test-support
+```
+
+### Locked package inventory
+
+The inventory checks every package in each pristine lock, including other targets and optional dependencies. Cargo stopped before emitting any selected graph. The missing sets below are therefore workspace-wide availability gaps. Only the first errors above are confirmed blockers for these queries. No claim that all missing archives would be compiled on macOS.
+
+For each `[[package]]`, check path manifests by name and version, Git objects by source and exact revision, and the active crates.io sparse index by package, version and checksum. Hash the compressed archive against the lock checksum. Missing index rows also lack the archive. Count them once. None of the missing archives had an unpacked source or a matching archive in the other local cache. All three lock hashes stayed unchanged.
+
+| Workspace | Locked | Local paths | Registry verified | Git found | Index and archive missing | Archive only missing | Git packages missing | Total missing |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Kit 0.12.0 | 1,226 | 40 | 1,154 | 0 | 2 | 30 | 0 | 32 |
+| Fast 0.1.20 | 1,088 | 35 | 895 | 5 | 9 | 124 | 20 | 153 |
+| Fast 0.1.14 | 1,072 | 35 | 881 | 5 | 9 | 122 | 20 | 151 |
+
+Local inventories and Cargo errors are in `~/rustui2-tools/api-explain-3-m5pIzGed/`. Each of `kit-0.12.0.tsv`, `fast-0.1.20.tsv` and `fast-0.1.14.tsv` lists every locked identity, source and availability result. The corresponding `<workspace>-<selection>.log` files use selections `base`, `component`, `default` and `test-support`.
+
+<details><summary>Exact missing package versions by workspace and source</summary>
+
+Each entry is counted once in each named workspace. Git rows give the repository and exact revision from the pristine locks.
+
+| Workspaces | Missing source | Packages per workspace | Locked names and versions |
+|---|---|---:|---|
+| Fast 0.1.14 | Registry archive | 1 | `lyon_extra@1.0.3` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `adler32@1.2.0`, `anstyle-wincon@3.0.10`, `ashpd@0.13.5`, `async-compression@0.4.32`, `async-executor@1.13.3`, `async-signal@0.2.13`, `aws-lc-rs@1.17.1`, `aws-lc-sys@0.42.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `cmake@0.1.56`, `codespan-reporting@0.13.0`, `command-fds@0.3.2`, `compression-codecs@0.4.31`, `ctrlc@3.5.0`, `deflate64@0.1.10`, `deranged@0.5.4`, `endi@1.1.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `erased-serde@0.4.9`, `font-types@0.10.0`, `font-types@0.11.0`, `globset@0.4.17`, `glow@0.18.0`, `gpui-pre-apple@0.3.7`, `gpui-pre-collections@0.3.7`, `gpui-pre-derive-refineable@0.3.7` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `gpui-pre-http-client@0.3.7`, `gpui-pre-linux@0.3.7`, `gpui-pre-macos@0.3.7`, `gpui-pre-macros@0.3.7`, `gpui-pre-platform@0.3.7`, `gpui-pre-refineable@0.3.7`, `gpui-pre-scheduler@0.3.7`, `gpui-pre-shared-string@0.3.7` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `gpui-pre-sum-tree@0.3.7`, `gpui-pre-util@0.3.7`, `gpui-pre-web@0.3.7`, `gpui-pre-wgpu@0.3.7`, `gpui-pre-windows@0.3.7`, `gpui-pre-ztracing-macro@0.3.7`, `gpui-pre-ztracing@0.3.7`, `gpui-pre@0.3.7` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `harfrust@0.5.0`, `hdrhistogram@7.5.4`, `hermit-abi@0.5.2`, `jiff-static@0.2.15`, `libbz2-rs-sys@0.2.2`, `libflate_lz77@2.3.0`, `libfuzzer-sys@0.4.10`, `libredox@0.1.10` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `mio@1.2.0`, `ntapi@0.4.1`, `once_cell_polyfill@1.70.1`, `open@5.3.2`, `portable-atomic-util@0.2.4`, `portable-atomic@1.11.1`, `psm@0.1.30`, `quick-xml@0.30.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `quick-xml@0.37.5`, `quick-xml@0.39.3`, `rand@0.8.6`, `range-alloc@0.1.4`, `rangemap@1.7.1`, `rle-decode-fast@1.0.3`, `rust-embed-impl@8.11.0`, `rust-embed-utils@8.11.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `rust-embed@8.11.0`, `rustls@0.23.40`, `schannel@0.1.28`, `self_cell@1.2.2`, `sval@2.15.0`, `sval_buffer@2.15.0`, `sval_dynamic@2.15.0`, `sval_fmt@2.15.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `sval_json@2.15.0`, `sval_nested@2.15.0`, `sval_ref@2.15.0`, `sval_serde@2.15.0`, `system-configuration@0.8.0`, `tokio-socks@0.5.2`, `tokio@1.52.1`, `tracing-tracy@0.11.4` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `tracy-client-sys@0.27.0`, `tracy-client@0.18.3`, `uds_windows@1.1.0`, `value-bag-serde1@1.12.0`, `value-bag-sval2@1.12.0`, `value-bag@1.12.0`, `wasip2@1.0.1+wasi-0.2.4`, `wasip3@0.4.0+wasi-0.3.0-rc-2026-01-06` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `wasm-encoder@0.244.0`, `wasm-metadata@0.244.0`, `wasmparser@0.244.0`, `wayland-backend@0.3.15`, `wayland-client@0.31.11`, `wayland-cursor@0.31.11`, `wayland-protocols-plasma@0.3.9`, `wayland-protocols-wlr@0.3.9` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `wayland-protocols@0.32.9`, `wayland-scanner@0.31.7`, `webpki-roots@1.0.8`, `which@8.0.5`, `winnow@1.0.2`, `wit-bindgen-core@0.51.0`, `wit-bindgen-rust-macro@0.51.0`, `wit-bindgen-rust@0.51.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 8 | `wit-bindgen@0.46.0`, `wit-bindgen@0.51.0`, `wit-component@0.244.0`, `wit-parser@0.244.0`, `xcb@1.6.0`, `xcursor@0.3.10`, `xml-rs@0.8.28`, `yeslogic-fontconfig-sys@6.0.0` |
+| Fast 0.1.20, Fast 0.1.14 | Registry archive | 7 | `zbus@5.13.2`, `zbus_macros@5.13.2`, `zbus_names@4.3.2`, `zbus_xml@5.1.1`, `zvariant@5.11.0`, `zvariant_derive@5.11.0`, `zvariant_utils@3.3.1` |
+| Fast 0.1.20, Fast 0.1.14 | Registry index and archive | 8 | `gpui-pre-perf@0.3.7`, `gpui-pre-util-macros@0.3.7`, `gpui-pre-zlog@0.3.7`, `include-flate-codegen@0.3.4`, `include-flate-compress@0.3.4`, `include-flate@0.3.4`, `libflate@2.3.2`, `proc-macro-error-attr3@3.1.1` |
+| Fast 0.1.20, Fast 0.1.14 | Registry index and archive | 1 | `proc-macro-error3@3.1.1` |
+| Fast 0.1.20, Fast 0.1.14 | `gfx-rs/wgpu @ cddb2f5d80dc0009b2ef6767635140cacf90a007` | 8 | `naga-types@30.0.0`, `naga@30.0.0`, `wgpu-core-deps-apple@30.0.0`, `wgpu-core-deps-emscripten@30.0.0`, `wgpu-core-deps-linux-android-bsd@30.0.0`, `wgpu-core-deps-wasm@30.0.0`, `wgpu-core-deps-windows@30.0.0`, `wgpu-core@30.0.0` |
+| Fast 0.1.20, Fast 0.1.14 | `gfx-rs/wgpu @ cddb2f5d80dc0009b2ef6767635140cacf90a007` | 5 | `wgpu-hal@30.0.0`, `wgpu-naga-bridge@30.0.0`, `wgpu-sync@30.0.0`, `wgpu-types@30.0.0`, `wgpu@30.0.0` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/async-process.git @ 0b6d6713570af61806e1e5cb40e0f757cb93fd9d` | 1 | `async-process@2.5.0` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/async-task.git @ 015845a19fc31752c02367567d3b8900a406f9da` | 1 | `async-task@4.7.1` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/calloop @ eb6b4fd17b9af5ecc226546bdd04185391b3e265` | 1 | `calloop@0.14.3` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/khronos-egl @ 42214b36347b108fd9630ca6254b96dde59e04fe` | 1 | `khronos-egl@6.0.0` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/reqwest.git @ 33bc764aa15ff7b200bf7c93bd96e24878d53e14` | 1 | `zed-reqwest@0.12.15-zed` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/wasm_thread @ 0cf96c7708dfb97ccf3da50347e25edcf75d6937` | 1 | `wasm_thread@0.3.3` |
+| Fast 0.1.20, Fast 0.1.14 | `zed-industries/windows-capture.git @ f0d6c1b6691db75461b732f6d5ff56eed002eeb9` | 1 | `windows-capture@1.4.3` |
+| Kit 0.12.0 | Registry archive | 8 | `accesskit_atspi_common@0.21.1`, `accesskit_consumer@0.39.2`, `accesskit_macos@0.27.2`, `accesskit_unix@0.24.1`, `accesskit_windows@0.35.2`, `crypto-bigint@0.7.11`, `cssparser@0.38.0`, `ctutils@0.4.8` |
+| Kit 0.12.0 | Registry archive | 8 | `dirs@7.0.0`, `gpui-pre-http-client-tls@0.3.15`, `gpui-pre-linux@0.3.15`, `gpui-pre-macos@0.3.15`, `gpui-pre-platform@0.3.15`, `gpui-pre-reqwest-client@0.3.15`, `gpui-pre-windows@0.3.15`, `html5ever@0.40.1` |
+| Kit 0.12.0 | Registry archive | 8 | `markup5ever@0.40.0`, `phf_codegen@0.14.0`, `selectors@0.41.0`, `servo_arc@0.5.0`, `string_cache@0.11.0`, `string_cache_codegen@0.11.2`, `web_atoms@0.3.0`, `webkit2gtk-sys@2.0.2` |
+| Kit 0.12.0 | Registry archive | 1 | `webkit2gtk@2.0.2` |
+| Kit 0.12.0 | Registry index and archive | 2 | `dom_query@0.29.0`, `wry@0.57.3` |
+| Kit 0.12.0, Fast 0.1.20 | Registry archive | 3 | `jiff-core@1.0.0`, `jiff-static@1.0.0`, `jiff@1.0.0` |
+| Kit 0.12.0, Fast 0.1.20, Fast 0.1.14 | Registry archive | 2 | `webview2-com-sys@0.39.1`, `webview2-com@0.39.1` |
+
+</details>
