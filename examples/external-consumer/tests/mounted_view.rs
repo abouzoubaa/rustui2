@@ -86,3 +86,68 @@ fn path_073_kit_init_registers_global_state(cx: &mut gpui::TestAppContext) {
         assert!(app.has_global::<GlobalState>());
     });
 }
+
+#[rustui::gpui::test]
+fn path_004_app_context_shares_entity_updates(cx: &mut gpui::TestAppContext) {
+    fn make_counter(app: &mut impl AppContext) -> gpui::Entity<u32> {
+        app.new(|_| 41)
+    }
+
+    let counter = cx.update(|app| make_counter(app));
+    assert_eq!(cx.read_entity(&counter, |value, _| *value), 41);
+    cx.update_entity(&counter, |value, _| *value += 1);
+    cx.update(|app| assert_eq!(*counter.read(app), 42));
+}
+
+mod syntax_probes {
+    use rustui::gpui::{self, AppContext};
+    use rustui::gpui_component::input::{
+        EditorMode, EditorState, InputModeKind, SyntaxContext, start_syntax_context_probe,
+        take_syntax_context_probe,
+    };
+
+    fn with_json_editor(cx: &mut gpui::TestAppContext, check: impl FnOnce(&EditorState)) {
+        cx.update(rustui::gpui_component::init);
+        let window = cx.add_window(|_, _| gpui::EmptyView);
+        window
+            .update(cx, |_, window, app| {
+                let editor = app.new(|cx| EditorState::new(window, cx).language("json"));
+                editor.update(app, |editor, cx| {
+                    editor.set_value(r#"{"key": "value"}"#, window, cx);
+                    check(editor);
+                });
+            })
+            .unwrap();
+    }
+
+    fn check_string(editor: &EditorState, offset: usize) {
+        assert_eq!(
+            EditorMode::editing_syntax_context(editor, offset),
+            SyntaxContext::String
+        );
+    }
+
+    #[rustui::gpui::test]
+    fn path_083_start_resets_the_counting_interval(cx: &mut gpui::TestAppContext) {
+        with_json_editor(cx, |editor| {
+            start_syntax_context_probe();
+            check_string(editor, 10);
+            start_syntax_context_probe();
+            check_string(editor, 11);
+            // Restarting clears counters while the editor keeps its parsed tree.
+            assert_eq!(take_syntax_context_probe(), [1, 0, 0]);
+        });
+    }
+
+    #[rustui::gpui::test]
+    fn path_084_take_returns_counts_and_stops_recording(cx: &mut gpui::TestAppContext) {
+        with_json_editor(cx, |editor| {
+            start_syntax_context_probe();
+            check_string(editor, 10);
+            check_string(editor, 11);
+            assert_eq!(take_syntax_context_probe(), [2, 1, 0]);
+            check_string(editor, 12);
+            assert_eq!(take_syntax_context_probe(), [0, 0, 0]);
+        });
+    }
+}

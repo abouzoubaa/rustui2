@@ -1,6 +1,6 @@
 # External consumer cases for LEDGER-3
 
-Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot) and [first batch](#batch-1-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
+Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results) and [second batch](#batch-2-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
 
 ## Batch 1 planning
 
@@ -207,7 +207,7 @@ One external workspace can verify construction, generated action dispatch and a 
 
 ## Batch 1 results
 
-**Local runtime coverage went from 3/136 to 13/136.** The remaining 123 are unverified, including 35 more runtime candidates. PATH-003 is a separate compile control. R-LATEST-V remains open.
+**Local runtime coverage went from 3/136 to 13/136.** At that checkpoint 123 remained unverified, including 35 more runtime candidates. PATH-003 is a separate compile control. R-LATEST-V remains open.
 
 All ten tests exercise shared macOS, Linux and Windows APIs. Only macOS arm64 ran, with Rust 1.100.1. The selection uses the [re-export inventory](REEXPORT-USES.md) reference counts, including imports. The eight most referenced runtime paths were selected first. Among paths with four references, key parsing and RGB conversion exercise different value contracts. Each ID links to its own assertion. PATH-069 checks the macro-supplied context independently of the pilot.
 
@@ -243,3 +243,48 @@ python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --m
 The control passed. A passed 8/8 including PATH-007 and MACRO-002. B passed 4/5 including MACRO-001. Both selections had zero ignored and zero filtered. B exited 101 on PATH-072 because the test held a mutable root borrow during drawing (`cannot update gpui_base::root::Root while it is already being updated`, [entity_map.rs:197](../../../../crates/rustui-gpui-fast/src/app/entity_map.rs#L197)). The test now reads the ID through a window context before drawing. C passed that case alone, 1 passed, 0 ignored, 4 filtered. The filtered cases receive credit only from B.
 
 These external tests run separately from `scripts/check.sh`. The [CI consumer step](../../../../scripts/verify-release.sh#L133) only checks compilation.
+
+## Batch 2 results
+
+**15 Dec 2026 · LOCAL on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **13/136 to 23/136**. Of the 113 unverified cases, 25 are still planned for HARNESS-RUNTIME. No reclassifications. PATH-003 remains a separate compile control. R-LATEST-V stays open.
+
+The [reference inventory](REEXPORT-USES.md) records four references apiece for five remaining runtime paths and three apiece for another five. These were the ten most referenced remaining paths. The counts include imports. All ten cases apply to macOS, Linux and Windows. Linux and Windows were untested. Each link opens the corresponding external assertion.
+
+| Case | References and reason for selection | Features | Suite | Result | Observed | Outside this check |
+|---|---|---|---|---|---|---|
+| [PATH-004](../../../../examples/external-consumer/tests/mounted_view.rs#L91) | 3 · shared app entity access | `rustui/test-support` | B | PASS | An AppContext bound creates an entity. Updating it through the test context changes the app’s read from 41 to 42. | Observer delivery |
+| [PATH-027](../../../../examples/external-consumer/src/main.rs#L141) | 4 · drag start | Default | A | PASS | Mouse down retains the position, left button and single click. The event reports a focusing click. | Actual focus or routing |
+| [PATH-028](../../../../examples/external-consumer/src/main.rs#L159) | 3 · hover and drag | Default | A | PASS | Mouse move preserves the position and button. Only the left-held sample reports dragging. | Native pointer capture |
+| [PATH-029](../../../../examples/external-consumer/src/main.rs#L177) | 3 · drag release | Default | A | PASS | Mouse up returns the release coordinates, left button and single click. | Drop handling |
+| [PATH-030](../../../../examples/external-consumer/src/main.rs#L194) | 4 · scroll gestures | Default | A | PASS | Scroll retains the target, started/moved phase and signed vertical deltas of −500 and +500 pixels. | Viewport movement |
+| [PATH-037](../../../../examples/external-consumer/src/main.rs#L240) | 3 · scene construction | Default | A | PASS | An empty scene starts with zero operations and empty primitive lists, then accepts one 10 × 10 quad with its original bounds. | GPU output or replay |
+| [PATH-039](../../../../examples/external-consumer/src/main.rs#L213) | 4 · precise scrolling | Default | A | PASS | Signed pixel deltas preserve both axes at line heights 12 and 24. | Line-unit conversion or event coalescing |
+| [PATH-079](../../../../examples/external-consumer/src/main.rs#L229) | 3 · editor coordinates | Default | A | PASS | Position keeps zero and distinct line and character indices. | Text encoding or cursor placement |
+| [PATH-083](../../../../examples/external-consumer/tests/mounted_view.rs#L131) | 4 · starting syntax counts | `rustui/test-support` | B | PASS | Restarting between two JSON string lookups yields [1, 0, 0] for the second interval. | Other grammars or thread isolation |
+| [PATH-084](../../../../examples/external-consumer/tests/mounted_view.rs#L143) | 4 · reading syntax counts | `rustui/test-support` | B | PASS | Taking after two JSON string lookups yields [2, 1, 0]. A further lookup without restarting gives [0, 0, 0] on the next take. | Timeout handling or editing latency |
+
+The [three syntax counters](../../../../crates/rustui-gpui-component/src/input/syntax_context.rs#L87) count lookups, parse attempts and budget expirations, in that order. Both tests query a Kit editor with unchanged JSON in a headless window. The event tests construct and inspect values without sending native input.
+
+### Batch 2 commands and counts
+
+Run from the checkout root in the order PATH-003, A, B. Both complete suites ran once before edits and once after adding the assertions. The PATH-072 filter from batch 1 was unused. There is no new target.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1
+```
+
+| Run | PATH-003 | A · default | B · rustui/test-support | Failed / ignored / filtered in each suite |
+|---|---|---:|---:|---|
+| Baseline `ddcf1b7b` | PASS | 8/8 | 5/5 | 0 / 0 / 0 |
+| Batch 2 | PASS | 15/15 | 8/8 | 0 / 0 / 0 |
+
+Before editing, the [two preflight commands](#batch-1-results) ran separately for each selected ID with its corresponding target and `--no-run`. All seven A and three B preflights passed. The following focused runs then passed 7/7 and 3/3 new assertions before the final full suites.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1 path_027_ path_028_ path_029_ path_030_ path_037_ path_039_ path_079_
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1 path_004_ path_083_ path_084_
+```
+
+The workspace check and CI do not run these external assertions. The counts above come from the two consumer targets alone.

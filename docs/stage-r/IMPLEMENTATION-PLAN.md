@@ -129,7 +129,7 @@ Gate: rustui2 main runs the latest upstream with every v0.6.0 behaviour and gain
 
 **Base dependency work parked (Adil, option B, 14 Dec 2026).** The 35 historical Base cases stay **OPEN** and unverified under R-LATEST-V. No waiver, R-UNIFY transfer or retry was approved. Preserve the [parked evidence](latest/KNOWN-FAILURES.md#base-dependency-work-parked) in `target/base-35-final/`.
 
-**R-LATEST-V OPEN.** Performance is parked. The 35 historical Base cases remain open and unrun (0 run). [LEDGER-3](latest/public-api/CONSUMER-CASES.md#batch-1-results) has 13 local runtime passes and 123 unverified cases, excluding the PATH-003 control. Visual and input sign-offs remain open. [Deferred-item rulings](#r-latest-v-deferred-gate-readings) · [PR #39 foundation receipt](latest/LEDGER.md#pr-39-foundation-receipt)
+**R-LATEST-V OPEN.** Performance is parked. The 35 historical Base cases remain open and unrun (0 run). [LEDGER-3](latest/public-api/CONSUMER-CASES.md#batch-2-results) has 23 local runtime passes and 113 unverified cases, excluding the PATH-003 control. Visual and input sign-offs remain open. [Deferred-item rulings](#r-latest-v-deferred-gate-readings) · [PR #39 foundation receipt](latest/LEDGER.md#pr-39-foundation-receipt)
 
 ### GPUI Fast only, on every platform (owner requirement, 3 Dec 2026)
 
