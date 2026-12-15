@@ -20,7 +20,7 @@
 ## Stage R GitHub trigger
 
 - Applies to PRs targeting `r-latest-foundation` and the same-repository `r-latest-foundation` → `main` PR. Work remains on one phase branch; intermediate tickets do not open or merge PRs. If an intermediate PR is opened anyway, leave it unlabelled: only the lightweight eligibility job runs, and skipped jobs are **NOT RUN**, never merge evidence. The rolling PR into main stays unlabelled until its own integration gate is due.
-- The maintainer creates the repository label `stage-r-phase-close` if absent and adds it only to the same-repository phase-close PR after confirming the candidate SHA. The label is not merge approval or paid-run approval. Removing it cancels active validation without launching another full run. A new SHA on a still-labelled candidate triggers new full checks and requires a new receipt; remove the label before resuming intermediate work.
+- The maintainer creates the repository label `stage-r-phase-close` if absent and adds it only to the same-repository phase-close PR after confirming the candidate SHA. Merge approval and NoMac authorization remain separate from labelling. The local cadence is designed to cancel active validation on label removal without starting another full run. That cancellation is **UNVERIFIED live**. A new SHA on a still-labelled candidate triggers new full checks and requires a new receipt; remove the label before resuming intermediate work.
 - The foundation push retains exact-merge validation. A push to foundation remains a phase integration, not a ticket checkpoint. No direct intermediate pushes or merges to foundation; a skipped green status is not an exception. Other PRs, push branches and manual qualification triggers are unchanged. No changes to NoMac eligibility or the test commands.
 
 ## Read-only phase-close receipt
@@ -37,7 +37,12 @@ python3 scripts/stage-r-receipt.py --post-merge MERGE_SHA HEAD_SHA BASE_SHA
 
 Capture the head and base SHAs from a passing receipt. Run `--pre-merge` immediately before an authorized merge. It repeats all checks and requires the label and both pins to hold. After merging, `--post-merge` checks only the commit's exact parents against the pins. It does not read the merged PR and does not establish post-merge CI. Verify the existing push-triggered checks on the integrated foundation SHA separately. Main's merge requirements are unchanged.
 
-The verifier prints separate CI and owner-review results. CI requires a live, open, same-repository labelled PR and a successful full PR run for its exact head and PR number. It uses the newest candidate's latest attempt. A successful lightweight run can be set aside only when the cadence step log proves it was triggered by an unrelated label. A failed, cancelled or pending full run blocks the receipt. Checkout evidence comes only from each successful checkout step in that attempt. All three jobs must have tested the same commit with parents equal to the current head and base.
+The verifier prints separate CI and owner-review results. CI requires a live, open, same-repository labelled PR and a successful full run from `.github/workflows/ci.yml` on the `pull_request` event. The run head SHA and branch must equal the PR head SHA and ref. The newest candidate's latest attempt is evaluated.
+
+- **LISTED** applies when GitHub's non-empty `pull_requests` list includes the requested PR number and exact head SHA. A contradictory list fails.
+- **CHECKOUT-PROOF** applies when the list is empty. The successful Source and Linux checkout steps must each name only `pull/<PR>/merge` for that PR number. All three successful checkout steps must print the same tested SHA, and its two parents must be the live head and base. For `--pre-merge`, the live SHAs must also match the pins. A closed PR can show proven historical association while its CI verdict remains FAIL.
+
+A successful lightweight run can be set aside only when the cadence step log proves it was triggered by an unrelated label. A failed, cancelled or pending full run blocks the receipt. Checkout evidence comes only from each successful checkout step in that attempt. All three jobs must have tested the same commit with parents equal to the current head and base.
 
 For any PR touching `.github/`, including the rollout PR, Adil must post this exact comment with the live 40-character SHAs:
 
@@ -45,7 +50,7 @@ For any PR touching `.github/`, including the rollout PR, Adil must post this ex
 stage-r-owner-review: approved head HEAD_SHA base BASE_SHA
 ```
 
-A missing or mismatched owner review leaves the CI verdict as reported, but blocks a successful exit when owner review is required. The label grants neither merge nor paid-run approval. A receipt is true only at its UTC evaluation time. Removing the label saves cost and keeps the historical receipt intact. A fresh evaluation without the label fails.
+A missing or mismatched owner review leaves the CI verdict as reported, but blocks a successful exit when owner review is required. Labelling does not authorize merge or a paid NoMac run. Use the separate NoMac authorization procedure. The cost of the last NoMac run remains unverified. A receipt is true only at its UTC evaluation time. Removing the label keeps the historical receipt intact. A fresh evaluation without the label fails.
 
 Offline fixture tests exercise the verifier and a single table of 15 cadence cases. The cadence test runs the checked-in Bash step and mirrors the concurrency expression. This is a mirror test only. The rollout still needs Adil's review and live GitHub verification. Recheck main and foundation branch protection and active rulesets before rollout. If main requires Source, Linux or Windows, or the settings cannot be read, stop the rollout. GitHub may treat skipped jobs as satisfying required checks.
 

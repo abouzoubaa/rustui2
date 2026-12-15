@@ -27,10 +27,11 @@ JOBS = ("source", "linux", "windows")
 
 
 class Scenario:
-    def __init__(self, *, historical=False):
+    def __init__(self, *, historical=False, number=PR, run_id=30):
+        self.number = number
         self.pr = {
             "state": "open",
-            "head": {"sha": HEAD, "repo": {"id": 1}},
+            "head": {"sha": HEAD, "ref": "ledger3-pilot", "repo": {"id": 1}},
             "base": {"sha": BASE, "repo": {"id": 1}},
             "labels": [{"name": LABEL}],
             "changed_files": 1,
@@ -42,12 +43,13 @@ class Scenario:
         self.logs = {}
         self.commits = {sha: {"sha": sha, "parents": [{"sha": BASE}, {"sha": HEAD}]}
                         for sha in (TESTED, MERGE)}
-        self.add_run(30, historical=historical)
+        self.add_run(run_id, historical=historical)
 
     def add_run(self, run_id, *, attempt=1, conclusion="success", route="success", historical=False):
         run = {
             "path": WORKFLOW, "event": "pull_request", "head_sha": HEAD,
-            "id": run_id, "created_at": f"2026-12-15T00:00:{run_id:02d}Z",
+            "head_branch": "ledger3-pilot",
+            "id": run_id, "created_at": f"2026-12-15T00:00:{run_id % 60:02d}Z",
             "run_attempt": attempt, "status": "completed" if conclusion else "in_progress",
             "conclusion": conclusion, "pull_requests": [{"number": PR, "head": {"sha": HEAD}}],
         }
@@ -90,9 +92,9 @@ class Scenario:
             put(f"commits/{sha}", commit)
         if post_only:
             return
-        put(f"pulls/{PR}", self.pr)
-        put(f"pulls/{PR}/files?per_page=100", [self.files])
-        put(f"issues/{PR}/comments?per_page=100", [self.comments])
+        put(f"pulls/{self.number}", self.pr)
+        put(f"pulls/{self.number}/files?per_page=100", [self.files])
+        put(f"issues/{self.number}/comments?per_page=100", [self.comments])
         put(RUNS, [{"workflow_runs": self.runs}])
         for (run, attempt), jobs in self.jobs.items():
             put(f"actions/runs/{run}/attempts/{attempt}/jobs?per_page=100", [{"jobs": jobs}])
@@ -191,9 +193,73 @@ class ReceiptTests(unittest.TestCase):
                 self.assertIn(f"CI VERDICT {verdict}", result.stdout, result.stderr + result.stdout)
                 self.assertEqual(result.returncode, 0 if ok else 1)
                 if ok:
+                    self.assertIn("Run association PROVEN via LISTED", result.stdout)
                     self.assertIn(f"Tested commit {TESTED}", result.stdout)
                     self.assertIn("Run 30 attempt 1", result.stdout)
                 print(f"{title} | {verdict} | {verdict}")
+
+    def test_checkout_proof(self):
+        real_id = 49657718326
+        metadata = json.loads((EXCERPTS / "run-49657718326.json").read_text())
+        self.assertEqual(metadata["pull_requests"], [])
+
+        def historical(number=PR, *, closed=False):
+            s = Scenario(historical=True, number=number, run_id=real_id)
+            s.runs[0].update(metadata)
+            if closed:
+                s.pr.update(state="closed", labels=[])
+            return s
+
+        examples = [
+            ("PR #41 historical empty list", historical(closed=True), False, "CHECKOUT-PROOF",
+             "PR is not open", True),
+            ("same evidence for PR #40", historical(40), False, "CHECKOUT-PROOF",
+             "expected only pull/40/merge", False),
+            ("open matching PR with empty list", historical(), True, "CHECKOUT-PROOF",
+             "", True),
+        ]
+        for name in ("source", "linux"):
+            for variant, ref, reason in [
+                ("missing ref", "", "found none"),
+                ("wrong ref", "refs/remotes/pull/99/merge", "found pull/99/merge"),
+                ("mixed refs", "refs/remotes/pull/41/merge refs/remotes/pull/99/merge",
+                 "found pull/41/merge, pull/99/merge"),
+            ]:
+                s = historical()
+                job = next(job for job in s.jobs[real_id, 1] if job["name"] == name)
+                s.logs[job["id"], 1] = f"{ref}\n[command]git log -1 --format=%H\n{TESTED}\n"
+                examples.append((f"{name} {variant}", s, False, "CHECKOUT-PROOF", reason, False))
+        s = historical()
+        job = next(job for job in s.jobs[real_id, 1] if job["name"] == "windows")
+        s.logs[job["id"], 1] = f"Materialized 9 paths from {OTHER}.\n"
+        examples.append(("Windows SHA differs", s, False, "CHECKOUT-PROOF",
+                         "different commits", False))
+        s = historical()
+        s.commits[TESTED]["parents"][0]["sha"] = OTHER
+        examples.append(("wrong parents", s, False, "CHECKOUT-PROOF", "parents", False))
+        s = historical()
+        s.runs[0]["head_branch"] = "wrong-branch"
+        examples.append(("wrong head_branch", s, False, "", "head_branch", False))
+        for title, number, head in [
+            ("listed other PR", 40, HEAD), ("listed right PR with wrong head", PR, OTHER),
+        ]:
+            s = historical()
+            s.runs[0]["pull_requests"] = [{"number": number, "head": {"sha": head}}]
+            examples.append((title, s, False, "", "contradict", False))
+
+        for title, scenario, ok, route, reason, proven in examples:
+            with self.subTest(title=title):
+                result = run_cli(scenario, [str(scenario.number)])
+                expected = f"{'PASS' if ok else 'FAIL'}, {'PROVEN' if proven else 'UNPROVEN'}"
+                verdict = next(line.removeprefix("CI VERDICT ") for line in result.stdout.splitlines()
+                               if line.startswith("CI VERDICT "))
+                association = next(line.removeprefix("Run association ") for line in result.stdout.splitlines()
+                                   if line.startswith("Run association "))
+                self.assertEqual(result.returncode, int(not ok), result.stdout)
+                self.assertEqual(f"{verdict}, {association.split()[0]}", expected, result.stdout)
+                self.assertEqual(association.partition(" via ")[2], route)
+                self.assertIn(reason, result.stdout)
+                print(f"{title} | {expected} | {verdict}, {association}")
 
     def test_owner_review_cases(self):
         for title, comments, file, found, rc in [

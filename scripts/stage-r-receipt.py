@@ -22,6 +22,7 @@ MATERIALIZE = "Materialize the Windows-compatible paths from the exact revision"
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 GIT_LOG = re.compile(r"(?:\[command\])?\S*?\bgit log -1 --format=%H")
+MERGE_REF = re.compile(r"(?<![\w-])pull/([0-9]+)/merge(?![\w./-])")
 WINDOWS_SHA = re.compile(r"Materialized \d+ paths from (" + SHA + r")\.(?: .*)?")
 
 
@@ -134,15 +135,33 @@ def commit_parents(api, tested, head, base):
     return parents
 
 
-def candidate_runs(api, number, head):
+def candidate_runs(api, head):
     query = urlencode({"event": "pull_request", "head_sha": head, "per_page": 100})
     pages = api.data(f"actions/runs?{query}", pages=True)
     candidates = [run for page in pages for run in page["workflow_runs"]
                   if run.get("path") == WORKFLOW and run.get("event") == "pull_request"
-                  and run.get("head_sha") == head
-                  and any(pr.get("number") == number and (pr.get("head") or {}).get("sha") == head
-                          for pr in run.get("pull_requests") or [])]
+                  and run.get("head_sha") == head]
     return sorted(candidates, key=lambda run: (run["created_at"], run["id"]), reverse=True)
+
+
+def association_route(run, number, head, head_ref):
+    if run.get("head_branch") != head_ref:
+        raise EvidenceError("run head_branch does not match the PR head ref")
+    linked = run.get("pull_requests")
+    if not isinstance(linked, list):
+        raise EvidenceError("run pull_requests is missing or malformed")
+    if not linked:
+        return "CHECKOUT-PROOF"
+    if any(pr.get("number") == number and (pr.get("head") or {}).get("sha") == head for pr in linked):
+        return "LISTED"
+    raise EvidenceError("run pull_requests contradict the requested PR or head")
+
+
+def check_merge_ref(name, log, number):
+    refs = {match for line in lines(log) for match in MERGE_REF.findall(line)}
+    if refs != {str(number)}:
+        found = ", ".join(f"pull/{ref}/merge" for ref in sorted(refs)) or "none"
+        raise EvidenceError(f"{name} checkout expected only pull/{number}/merge, found {found}")
 
 
 @dataclass
@@ -153,6 +172,8 @@ class Receipt:
     tested: str = "unknown"
     run: str = "unknown"
     attempt: str = "unknown"
+    association: str = ""
+    association_proven: bool = False
     jobs: dict = field(default_factory=dict)
     checkouts: dict = field(default_factory=dict)
     owner: bool = False
@@ -166,6 +187,9 @@ class Receipt:
         print(f"Base {self.base}")
         print(f"Tested commit {self.tested}")
         print(f"Run {self.run} attempt {self.attempt}")
+        proof = "PROVEN" if self.association_proven else "UNPROVEN"
+        route = f" via {self.association}" if self.association else ""
+        print(f"Run association {proof}{route}")
         for name in JOBS:
             job = self.jobs.get(name, {})
             print(f"{name}: {job.get('conclusion') or job.get('status') or 'missing'}"
@@ -200,13 +224,18 @@ def owner_review(api, pr, receipt):
 
 
 def verify_ci(api, pr, receipt, pinned):
-    eligibility(pr)
+    # A closed PR can show historical association evidence in ordinary mode.
+    # It still fails eligibility below. Pre-merge mode checks eligibility first.
+    if pinned or pr["state"] != "closed":
+        eligibility(pr)
     head, base = receipt.head, receipt.base
     if pinned and tuple(pinned) != (head, base):
         raise EvidenceError("pre-merge head or base drift")
-    for run in candidate_runs(api, receipt.number, head):
+    for run in candidate_runs(api, head):
         run_id, attempt = int(run["id"]), int(run["run_attempt"])
         receipt.run, receipt.attempt = run_id, attempt
+        receipt.association = association_route(run, receipt.number, head, pr["head"]["ref"])
+        receipt.association_proven = receipt.association == "LISTED"
         pages = api.data(f"actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100", pages=True)
         jobs = {}
         for page in pages:
@@ -220,6 +249,8 @@ def verify_ci(api, pr, receipt, pinned):
         receipt.jobs = jobs
         route = jobs.get("source-routing", {})
         if route.get("conclusion") == "skipped" and intentional_unrelated_label_skip(api, jobs, run):
+            receipt.association = ""
+            receipt.association_proven = False
             continue
         if (run.get("status") != "completed" or run.get("conclusion") != "success"
                 or route.get("status") != "completed" or route.get("conclusion") != "success"):
@@ -230,16 +261,21 @@ def verify_ci(api, pr, receipt, pinned):
             if job.get("status") != "completed" or job.get("conclusion") != "success":
                 raise EvidenceError(f"{name} did not complete successfully")
             matcher = CHECKOUT.fullmatch if name != "windows" else lambda step: step == MATERIALIZE
-            checkout = checkout_sha(name, step_log(api, job, successful_step(job, matcher)))
+            log = step_log(api, job, successful_step(job, matcher))
+            if receipt.association == "CHECKOUT-PROOF" and name != "windows":
+                check_merge_ref(name, log, receipt.number)
+            checkout = checkout_sha(name, log)
             receipt.checkouts[name] = checkout
             tested_shas.add(checkout)
         if len(tested_shas) != 1:
             raise EvidenceError("jobs checked out different commits")
         receipt.tested = tested_shas.pop()
         commit_parents(api, receipt.tested, head, base)
+        receipt.association_proven = True
+        eligibility(pr)
         live = current_pr(api, receipt.number)
         eligibility(live)
-        if pins(live) != (head, base):
+        if pins(live) != (head, base) or live["head"]["ref"] != pr["head"]["ref"]:
             raise EvidenceError("live PR pins moved during verification")
         return
     raise EvidenceError("no matching full PR run")
