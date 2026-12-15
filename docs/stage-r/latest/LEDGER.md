@@ -2486,3 +2486,10 @@ The full archive verifier remains the default for [Source release verification](
 | Metal buffer return | **ACTIVE-UNPROVEN** | [Metal pixel tests](../../../crates/rustui/tests/rendering_parity.rs#L425) exercise the [shipping completion callback](../../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L748) indirectly. They have no direct assertion that the captured buffer returns to the pool. Adil parked the probe on 2026-12-14. |
 
 **Row B remains OPEN.** The frozen D5 residual, the XCB export question, the historical Block replay release check and R-LATEST-V remain open.
+
+## macOS release OSO strip attempt
+
+- **Baseline `56515aa1`, local run `20261215T001747Z`.** R-AX-FOCUS, R-FMT-WORKSPACE and R-APPLE-CLIP-FIXTURE each passed locally. Full native release exited 1 at the executable checkout-path gate. Five path occurrences matched `N_OSO` entries for `alloc`, `core`, `hashbrown`, `panic_unwind` and `std` link objects. Evidence is in `target/release-macos-local/20261215T001747Z/`.
+- **Local rerun `20261215T004544Z`, FAIL.** Adil approved adding `CARGO_PROFILE_RELEASE_STRIP=debuginfo` only to the macOS release build on 2026-12-15. The path check and other platform commands stayed unchanged. Cargo marked the release executable fresh. Its SHA-256 matched the preserved baseline (`83d26b650244e19aabb5c28dac530eed6df612d6cade78fff7f4084352c91e5e`), with five checkout-path matches, 13 OSO entries, and identical `__TEXT,__text` bytes and named text symbols. This was artifact reuse, so a newly linked binary with stripping remains unverified. The script stopped at the same checkout-path gate before packaging. Evidence is in `target/release-oso-fix/20261215T004544Z/`.
+- Retained function names support name-level backtraces. Neither run produced a dSYM or proved source-line crash symbolication. Both runs selected zero doctests, which provide zero coverage. Full native release and R-LATEST-V remain open.
+- Commit `839d7dea` reformatted 17 import-derived files. Their changes in that commit are confined to rustfmt output covering whitespace, punctuation and declaration order.

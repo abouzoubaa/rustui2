@@ -21,6 +21,12 @@ The table preserves the historical failures from the matched comparison that qua
 
 Local evidence is in `target/r-ax-focus-repro/` and `target/r-fmt-workspace-fix/`. No full release run was made for these receipts.
 
+#### macOS release executable checkout path
+
+On `56515aa1`, full local run `20261215T001747Z` passed R-AX-FOCUS, R-FMT-WORKSPACE and R-APPLE-CLIP-FIXTURE. The full release exited 1 at the [literal checkout-path check](../../../scripts/verify-release.sh#L183). The five checkout path occurrences were Mach-O `N_OSO` debug-map names for generated link objects. Rust source-path remapping does not rewrite those entries.
+
+Adil approved scoping `CARGO_PROFILE_RELEASE_STRIP=debuginfo` to the macOS release build on 2026-12-15. The single rerun `20261215T004544Z` still exited 1 with `checkout path in executable`. Cargo reported the Playground artifact as fresh and reused the identical executable. The rerun did not produce a newly linked binary to qualify the strip setting. Packaging did not run. The retained function symbols support name-level backtraces. No dSYM was produced, and source-line crash symbolication is unproven. Both runs executed zero doctests and provide zero doctest coverage. Final native validation and R-LATEST-V remain open. See the [release ledger receipt](LEDGER.md#macos-release-oso-strip-attempt).
+
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 
 ## R-PERF-3 log append

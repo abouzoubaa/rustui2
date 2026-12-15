@@ -141,7 +141,7 @@ PY
     build_release() (
       CARGO_ENCODED_RUSTFLAGS="$(python3 scripts/release_remap_flags.py "$repository_root" "${CARGO_TARGET_DIR:-$repository_root/target/headstart}")" || return $?
       export CARGO_ENCODED_RUSTFLAGS
-      pinned_cargo build -p rustui-playground --release --locked --offline \
+      CARGO_PROFILE_RELEASE_STRIP=debuginfo pinned_cargo build -p rustui-playground --release --locked --offline \
         --message-format=json > "$evidence/native-build.jsonl"
     )
     build_ok=false
