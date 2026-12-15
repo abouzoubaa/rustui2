@@ -41,3 +41,29 @@ fn main() {
         })
         .run(Counter::default());
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Counter;
+    use rustui::gpui::{Bounds, point, px, size};
+
+    #[test]
+    fn path_007_bounds_preserve_origin_and_size() {
+        for (x, y) in [(0., 0.), (-12., 24.)] {
+            let bounds = Bounds::new(point(px(x), px(y)), size(px(1200.), px(800.)));
+            assert_eq!(bounds.origin.x, px(x));
+            assert_eq!(bounds.origin.y, px(y));
+            assert_eq!(bounds.size.width, px(1200.));
+            assert_eq!(bounds.size.height, px(800.));
+        }
+    }
+
+    #[test]
+    fn macro_002_dispatch_increments_and_notifies() {
+        let mut counter = Counter::default();
+        let increment = counter.action(Counter::increment);
+        assert_eq!(counter.count(), 0);
+        assert!(increment.dispatch(&mut counter).should_notify());
+        assert_eq!(counter.count(), 1);
+    }
+}

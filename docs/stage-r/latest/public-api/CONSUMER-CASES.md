@@ -1,6 +1,6 @@
 # External consumer cases for LEDGER-3
 
-Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements for the future consumer test crate. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
+Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [external-consumer pilot](#external-consumer-pilot) identifies the three runtime checks run so far. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
 
 ## Paths
 
@@ -156,3 +156,34 @@ Build the consumer against the public RustUI dependency with the shipping featur
 | MACRO-004 | `rustui::HStack!` | Expand the nested horizontal stack and verify the resulting view order. See crates/rustui/examples/view_composition.rs:22. |
 
 The first case covers the whole-crate macro used in the inventory. The remaining cases cover macros re-exported directly by RustUI. There are no derive cases from the scanned whole-crate paths.
+
+## External-consumer pilot
+
+15 Dec 2026 · LOCAL on macOS arm64 · Rust 1.100.1 · foundation `c38467b0` plus these harness tests. The [typed App control](../../../../examples/external-consumer/src/main.rs#L32) (PATH-003) passed before any edit. It counts only as compilation. The pilot adds three runtime checks out of the 136 other requirements. **133 remain unverified.**
+
+| Case | Feature selection | Local result and observed behavior |
+|---|---|---|
+| [PATH-007](../../../../examples/external-consumer/src/main.rs#L51) | Default | PASS. `Bounds::new` preserved both coordinates and both dimensions for the 1200 × 800 fullscreen input and a second, asymmetric origin. |
+| [MACRO-001](../../../../examples/external-consumer/tests/mounted_view.rs#L6) | `rustui/test-support` | PASS. The external `#[rustui::gpui::test]` expansion supplied a test app. Drawing a mounted RustUI `Text` produced the expected label in the test window’s accessibility tree. |
+| [MACRO-002](../../../../examples/external-consumer/src/main.rs#L62) | Default | PASS. Dispatching the example counter’s generated action changed the public count from 0 to 1 and requested notification. This uses the callable, doc-hidden [dispatch method](../../../../crates/rustui-core/src/actions.rs#L43). It does not simulate a button click. |
+
+From the checkout root, run the control, then the two default tests together and the mounted case separately.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline -- --test-threads=1
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1
+```
+
+Before adding assertions, the unchanged binary test target built for each case. The default command below ran separately for PATH-007 and MACRO-002.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example --no-run
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example --features rustui/test-support --no-run
+```
+
+Both default tests and the mounted test passed, with zero ignored and zero filtered. A fresh workspace from `create-local.py` also passed both selections using its copied lock. All three checks use shared native APIs on macOS, Linux and Windows. Only macOS ran. No CI job runs these assertions. The harness is a [separate workspace](../../../../examples/external-consumer/Cargo.toml#L1) outside [check.sh’s selection](../../../../scripts/check.sh#L31). The [release consumer step](../../../../scripts/verify-release.sh#L133) runs `cargo check`.
+
+### Pilot conclusion
+
+One external workspace can verify construction, generated action dispatch and a mounted element through RustUI re-exports. Headless mounting needs an initialized test app, a theme and explicit test support. A forwarding feature in a disposable manifest required a lock update under `--locked`. The [test target](../../../../examples/external-consumer/Cargo.toml#L36) instead requires the dependency feature directly. No selected case needed a lock or vendor change. Native window events, physical rendering and other platform backends need their own observations. Kit initialization here is setup only. No other inventory IDs receive credit.
