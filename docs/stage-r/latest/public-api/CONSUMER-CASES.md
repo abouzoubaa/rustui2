@@ -1,6 +1,6 @@
 # External consumer cases for LEDGER-3
 
-Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results) and [second batch](#batch-2-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
+Build the consumer against the public RustUI dependency with the shipping feature set. Run the GPUI testing cases in the explicit test-support configuration documented in [CONFIGURATIONS.md](CONFIGURATIONS.md). The cases below are requirements. The [pilot](#external-consumer-pilot), [first batch](#batch-1-results), [second batch](#batch-2-results) and [third batch](#batch-3-results) record the local runtime evidence. Group paths in shared fixtures where useful and assert the expected result for each covered ID. See [REEXPORT-USES.md](REEXPORT-USES.md) for the rest of the source locations.
 
 ## Batch 1 planning
 
@@ -246,7 +246,7 @@ These external tests run separately from `scripts/check.sh`. The [CI consumer st
 
 ## Batch 2 results
 
-**15 Dec 2026 · LOCAL on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **13/136 to 23/136**. Of the 113 unverified cases, 25 are still planned for HARNESS-RUNTIME. No reclassifications. PATH-003 remains a separate compile control. R-LATEST-V stays open.
+**15 Dec 2026 · LOCAL on macOS arm64 · Rust 1.100.1.** LEDGER-3 runtime coverage rose from **13/136 to 23/136**. At that checkpoint 113 cases remained unverified, including 25 planned for HARNESS-RUNTIME. No reclassifications. PATH-003 remains a separate compile control. R-LATEST-V stays open.
 
 The [reference inventory](REEXPORT-USES.md) records four references apiece for five remaining runtime paths and three apiece for another five. These were the ten most referenced remaining paths. The counts include imports. All ten cases apply to macOS, Linux and Windows. Linux and Windows were untested. Each link opens the corresponding external assertion.
 
@@ -288,3 +288,46 @@ python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --m
 ```
 
 The workspace check and CI do not run these external assertions. The counts above come from the two consumer targets alone.
+
+## Batch 3 results
+
+**15 Dec 2026 · Local on macOS arm64 · Rust 1.100.1.** Runtime coverage increased from **23/136 to 33/136**. Of the 103 unverified cases, 15 are planned for HARNESS-RUNTIME. No cases required reclassification. R-LATEST-V stays open.
+
+Selected all five remaining paths with two references, then five with one reference from the [re-export inventory](REEXPORT-USES.md). Counts include imports. PATH-061 exercises a single profile setting in fresh processes. PATH-060 combines several flags and remains a candidate for a separate case. The platform column indicates where each contract applies. Only macOS ran this batch.
+
+| Case | References and selection reason | Features | Suite | Result | Observed | Outside this check | Applicable platforms |
+|---|---|---|---|---|---|---|---|
+| [PATH-024](../../../../examples/external-consumer/tests/mounted_view.rs#L156) | 2 · generic child composition | `rustui/test-support` | B | PASS | A child attached through the ParentElement bound appears in the headless accessibility tree. | Native accessibility delivery | macOS, Linux, Windows |
+| [PATH-033](../../../../examples/external-consumer/src/main.rs#L276) | 2 · default drawing data | Default | A | PASS | A default quad has zero origin, extent and matching clipping bounds, with transparent border color. | Visibility in a rendered frame | macOS, Linux, Windows |
+| [PATH-057](../../../../examples/external-consumer/src/main.rs#L285) | 1 · fullscreen configuration | Default | A | PASS | The fullscreen variant returns the original 1200 × 800 restore bounds. | A native fullscreen transition | macOS, Linux, Windows |
+| [PATH-059](../../../../examples/external-consumer/tests/mounted_view.rs#L185) | 1 · mounting a GPUI div | `rustui/test-support` | B | PASS | A child div contributes a 41 × 29 quad in the requested color to the headless paint output. | GPU pixels | macOS, Linux, Windows |
+| [PATH-061](../../../../examples/external-consumer/src/main.rs#L293) | 1 · startup profile defaults | Default | A | PASS | A fresh process with the setting absent reports the macOS default enabled. Another with the setting set to 0 reports disabled. | Frame scheduling and performance | macOS default, Linux/Windows disabled |
+| [PATH-062](../../../../examples/external-consumer/src/main.rs#L332) | 2 · read ordering for diagnostic timestamps | Default | A | PASS | Thirty-two successive comparisons report no decreasing tick. | Clock resolution, units or timing accuracy | macOS, Linux, Windows |
+| [PATH-070](../../../../examples/external-consumer/tests/mounted_view.rs#L210) | 2 · reading the active Kit theme | `rustui/test-support` | B | PASS | A generic ActiveTheme bound returns the initialized Kit light mode. | RustUI theme synchronization or switching | macOS, Linux, Windows |
+| [PATH-076](../../../../examples/external-consumer/src/main.rs#L342) | 1 · custom indentation patterns | Default | A | PASS | The increase rule matches a trailing opening brace and the decrease rule matches a leading closing brace. Both reject the nonmatching sample. | Indentation after Enter | macOS, Linux, Windows |
+| [PATH-081](../../../../examples/external-consumer/src/main.rs#L353) | 1 · editor language defaults | Default | A | PASS | The default config has three expected bracket pairs, five auto-closing pairs and no custom indentation rules. | Actual insertions or language-specific defaults | macOS, Linux, Windows |
+| [PATH-082](../../../../examples/external-consumer/tests/mounted_view.rs#L224) | 2 · changing editor configuration | `rustui/test-support` | B | PASS | An existing JSON editor first inserts « alone. After registering a pair it inserts «». | Indentation, key delivery or other editors | macOS, Linux, Windows |
+
+### Batch 3 commands and counts
+
+Run the following locked, offline commands from the checkout root for PATH-003, A and B, in order. The same targets ran unfiltered before and after the edits.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo check --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1
+```
+
+| Run | PATH-003 | A | B | Failed / ignored / filtered in each suite |
+|---|---|---:|---:|---|
+| Baseline `06bbfa6f` | PASS | 15/15 | 8/8 | 0 / 0 / 0 |
+| Batch 3 | PASS | 21/21 | 12/12 | 0 / 0 / 0 |
+
+Each of the six A cases and four B cases passed the [matching preflight command](#batch-1-results) on the unchanged harness. These focused runs passed all ten new assertions before the final full runs.
+
+```sh
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --bin rustui-external-consumer-example -- --test-threads=1 path_033_ path_057_ path_061_ path_062_ path_076_ path_081_
+python3 scripts/rustui_native.py -- scripts/with-pinned-toolchain cargo test --manifest-path examples/external-consumer/Cargo.toml --profile headstart --locked --offline --features rustui/test-support --test mounted_view -- --test-threads=1 path_024_ path_059_ path_070_ path_082_
+```
+
+The external consumer targets run separately from the workspace check.

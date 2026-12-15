@@ -151,3 +151,103 @@ mod syntax_probes {
         });
     }
 }
+
+#[rustui::gpui::test]
+fn path_024_parent_element_bound_mounts_a_child(cx: &mut gpui::TestAppContext) {
+    use gpui::{IntoElement, ParentElement, Render, Window, div};
+
+    fn add_child<P: ParentElement>(parent: P, child: impl IntoElement) -> P {
+        parent.child(child)
+    }
+
+    struct Parent(gpui::AnyView);
+    impl Render for Parent {
+        fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+            add_child(div(), self.0.clone())
+        }
+    }
+
+    init_themed_app(cx);
+    let window = cx.add_window_with_accessibility(|_, cx| {
+        let child = cx.new(|cx| ComponentHost::new(Text("ParentElement child"), cx));
+        Parent(child.into())
+    });
+    window
+        .update(cx, |_, window, app| {
+            window.draw(app).clear(app);
+            let tree = window.debug_a11y_tree_json().unwrap();
+            assert!(tree.contains(r#""label": "ParentElement child""#), "{tree}");
+        })
+        .unwrap();
+}
+
+#[rustui::gpui::test]
+fn path_059_div_paints_its_styled_rectangle(cx: &mut gpui::TestAppContext) {
+    use gpui::{IntoElement, ParentElement, Render, Styled, Window, div, px, rgb};
+
+    struct Swatch;
+    impl Render for Swatch {
+        fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+            div().child(div().w(px(41.)).h(px(29.)).bg(rgb(0x4284d6)))
+        }
+    }
+
+    let window = cx.add_window(|_, _| Swatch);
+    window
+        .update(cx, |_, window, app| {
+            window.draw(app).clear(app);
+            let scale = window.scale_factor();
+            assert!(window.painted_quads().iter().any(|quad| {
+                (quad.bounds.size.width.0 - 41. * scale).abs() < 0.01
+                    && (quad.bounds.size.height.0 - 29. * scale).abs() < 0.01
+                    && quad.background.as_solid() == Some(rgb(0x4284d6).into())
+            }));
+        })
+        .unwrap();
+}
+
+#[rustui::gpui::test]
+fn path_070_active_theme_bound_reads_initialized_kit_theme(cx: &mut gpui::TestAppContext) {
+    use rustui::gpui_component::{ActiveTheme, ThemeMode};
+
+    fn read_mode(app: &impl ActiveTheme) -> ThemeMode {
+        app.theme().mode
+    }
+
+    cx.update(|app| {
+        rustui::gpui_component::init(app);
+        assert_eq!(read_mode(app), ThemeMode::Light);
+    });
+}
+
+#[rustui::gpui::test]
+fn path_082_language_config_changes_the_next_edit(cx: &mut gpui::TestAppContext) {
+    use gpui::EntityInputHandler;
+    use rustui::gpui_component::input::{
+        AutoClosingPair, EditorState, language_config::LanguageConfig, set_language_config,
+    };
+
+    cx.update(rustui::gpui_component::init);
+    let window = cx.add_window(|_, _| gpui::EmptyView);
+    window
+        .update(cx, |_, window, app| {
+            let editor = app.new(|cx| EditorState::new(window, cx).language("json"));
+            editor.update(app, |state, cx| {
+                state.replace_text_in_range(None, "«", window, cx);
+                assert_eq!(state.value().as_ref(), "«");
+                state.set_value("", window, cx);
+            });
+
+            set_language_config(
+                "json",
+                LanguageConfig::default().auto_closing_pairs([AutoClosingPair::new("«", "»")]),
+                app,
+            );
+
+            editor.update(app, |state, cx| {
+                state.replace_text_in_range(None, "«", window, cx);
+                assert_eq!(state.value().as_ref(), "«»");
+            });
+        })
+        .unwrap();
+}

@@ -264,3 +264,101 @@ fn path_037_default_scene_starts_empty_and_accepts_a_quad() {
     assert_eq!(scene.quads.len(), 1);
     assert_eq!(scene.quads[0].bounds, bounds);
 }
+
+#[cfg(test)]
+mod value_and_profile_paths {
+    use rustui::gpui::{
+        Bounds, Quad, WindowBounds, fast_g5_profile_enabled, fast_latency_tick, point, px, size,
+    };
+    use rustui::gpui_component::input::{IndentationRules, language_config::LanguageConfig};
+
+    #[test]
+    fn path_033_default_quad_has_no_paintable_area() {
+        let quad = Quad::default();
+        assert_eq!(quad.bounds.origin, point(0.0.into(), 0.0.into()));
+        assert_eq!(quad.bounds.size, size(0.0.into(), 0.0.into()));
+        assert_eq!(quad.content_mask.bounds, quad.bounds);
+        assert_eq!(quad.border_color.a, 0.);
+    }
+
+    #[test]
+    fn path_057_fullscreen_retains_restore_bounds() {
+        let bounds = Bounds::new(point(px(0.), px(0.)), size(px(1200.), px(800.)));
+        let fullscreen = WindowBounds::Fullscreen(bounds);
+        assert!(matches!(fullscreen, WindowBounds::Fullscreen(_)));
+        assert_eq!(fullscreen.get_bounds(), bounds);
+    }
+
+    #[test]
+    fn path_061_g5_profile_defaults_on_for_macos_and_can_be_disabled() {
+        // The flag is cached per process. Rerun this test with each setting
+        // in its own child, without mutating the current process environment.
+        const CHILD: &str = "RUSTUI_CONSUMER_PATH_061_CHILD";
+        const PROFILE: &str = "RUSTUI_G5_PROFILE";
+        if std::env::var_os(CHILD).is_some() {
+            let expected = cfg!(target_os = "macos") && std::env::var_os(PROFILE).is_none();
+            assert_eq!(fast_g5_profile_enabled(), expected);
+            return;
+        }
+
+        let binary = std::env::current_exe().unwrap();
+        for profile in [None, Some("0")] {
+            let mut child = std::process::Command::new(&binary);
+            child
+                .args([
+                    "--exact",
+                    concat!(
+                        "value_and_profile_paths::",
+                        "path_061_g5_profile_defaults_on_for_macos_and_can_be_disabled"
+                    ),
+                    "--test-threads=1",
+                ])
+                .env(CHILD, "1")
+                .env_remove(PROFILE);
+            if let Some(value) = profile {
+                child.env(PROFILE, value);
+            }
+            let output = child.output().unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && stdout.contains("1 passed; 0 failed; 0 ignored"),
+                "profile {profile:?}: {stdout}\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+    }
+
+    #[test]
+    fn path_062_latency_ticks_do_not_decrease() {
+        let mut previous = fast_latency_tick();
+        for _ in 0..32 {
+            let next = fast_latency_tick();
+            assert!(next >= previous);
+            previous = next;
+        }
+    }
+
+    #[test]
+    fn path_076_indentation_rules_keep_both_patterns() {
+        let rules = IndentationRules::new(r"\{\s*$".parse().unwrap(), r"^\}".parse().unwrap());
+        let increase = rules.increase_indent_pattern.as_ref().unwrap();
+        let decrease = rules.decrease_indent_pattern.as_ref().unwrap();
+        assert!(increase.is_match("fn demo() { "));
+        assert!(!increase.is_match("fn demo() {}"));
+        assert!(decrease.is_match("}"));
+        assert!(!decrease.is_match("fn demo() {}"));
+    }
+
+    #[test]
+    fn path_081_default_language_config_supplies_pairing_rules() {
+        let config = LanguageConfig::default();
+        let pairs: Vec<_> = config
+            .brackets
+            .iter()
+            .map(|pair| (pair.open.as_ref(), pair.close.as_ref()))
+            .collect();
+        assert_eq!(pairs, [("(", ")"), ("[", "]"), ("{", "}")]);
+        assert!(config.indentation_rules.is_none());
+        assert_eq!(config.auto_closing_pairs.unwrap().len(), 5);
+    }
+}
