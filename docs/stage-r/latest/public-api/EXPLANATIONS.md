@@ -4983,3 +4983,1006 @@ Group the addition lines in [For review](#for-review) by the first module after 
 | `K::tag` | 0 | 1 | 1 |
 | `K::tooltip` | 0 | 1 | 1 |
 | **Total** | 1,142 | 999 | 2,141 |
+
+## Fast consumer review
+
+**G** denotes [`rustui::gpui`](../../../../crates/rustui/src/lib.rs#L78-L80). Option B retains this re-export through U-2. Review removals and changed signatures first. This list grants no API approval. Compare shipped v0.6.0 with the saved report at `1b1f86d2`. Upstream origin is a separate question.
+
+| Snapshot | Removals | Changed pairs | Additions | Total records |
+|---|---:|---:|---:|---:|
+| [Default](gpui-fast-default.txt) | 433 | 10 | 1,550 | 1,993 |
+| [Test support](gpui-fast-test-support.txt) | 435 | 10 | 1,564 | 2,009 |
+| Both snapshots, counting occurrences | 868 | 20 | 3,114 | 4,002 |
+| Test-support-only surface within the second snapshot | 2 | 0 | 13 | 15 |
+
+Use the [report ranges](#changed-pairs) as occurrence IDs. Within each configuration start with the committed listing minus its header, subtract removals and old signatures, then add additions and new signatures. Compare full lines as multisets. Every default delta recurs in test support. Of the 16 extra occurrences, 15 have no default counterpart on the corresponding side (15 of 2,009 test-support records). Line 6547 is the second copy of the same `IteratorRandom` implementation on `CursorStyleIter` already present once in default. The additional copy does not make the impl exclusive to tests.
+
+The re-export exposes Fast’s crate surface. For impls use the receiver or the public trait, including `G::IntoElement` on strings. The shipped glob `pub use gpui::<<gpui_shared_string::*>>` supplies `G::SharedString`. For the old internal LayerContent spelling, review the conversion from the public `G::Scene` side. The listing does not establish a nameable public `fast::layers::scene` module. Generated records, including compiler traits, count even where callers cannot name a trait directly. Repeated rows identify separate report occurrences, not separate breakages.
+
+### Fast removals to review
+
+The item column identifies the declaration in the saved report. The path names its public receiver, member or trait route. The change column distinguishes a vanished type or member from a projection change or a lower occurrence count. Observing a replacement does not prove its cause. See the [changed pairs](#changed-pairs) for full signatures.
+
+| Item · line | Configuration | Public path or receiver | v0.6.0 → now | Cause | Consumer impact |
+|---|---|---|---|---|---|
+| `PathVertex<P>` · 5799 | default | `G::PathVertex` | `repr(C) struct → absent` | UNEXPLAINED | Replace the old vertex layout and any ABI assumptions. |
+| `Clone` · 5800 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Eq` · 5801 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `PartialEq` · 5802 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<Path<ScaledPixels>>` · 5803 | default | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `From<Path<ScaledPixels>>` · 5804 | default | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `From<Scene>` · 5805 | default | `G::Scene → G::LayerContent` | `internal LayerContent spelling → root export` | UNEXPLAINED | Conversion still appears. Use the root type if naming the result. |
+| `Debug` · 5806 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Hash` · 5807 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Copy` · 5808 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Freeze` · 5809 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Send` · 5810 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `StructuralPartialEq` · 5811 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Sync` · 5812 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Unpin` · 5813 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnsafeUnpin` · 5814 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `RefUnwindSafe` · 5815 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnwindSafe` · 5816 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 5817 | default | `<&'static str as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5818 | default | `<&'static str as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5819 | default | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5820 | default | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5821 | default | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5822 | default | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5823 | default | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5824 | default | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5825 | default | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5826 | default | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5827 | default | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5828 | default | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5829 | default | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5830 | default | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5831 | default | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5832 | default | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5833 | default | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5834 | default | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5835 | default | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5836 | default | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5837 | default | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5838 | default | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5839 | default | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5840 | default | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5841 | default | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5842 | default | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5843 | default | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5844 | default | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5845 | default | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5846 | default | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5847 | default | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5848 | default | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5849 | default | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5850 | default | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5851 | default | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5852 | default | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5853 | default | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5854 | default | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5855 | default | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5856 | default | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5857 | default | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5858 | default | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5859 | default | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5860 | default | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5861 | default | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5862 | default | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5863 | default | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5864 | default | `<G::SharedString as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5865 | default | `<G::SharedString as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `inherent impl` · 5866 | default | `G::Path` | `generic impl → absent` | UNEXPLAINED | Review the individual removed path methods below. |
+| `inherent impl` · 5867 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 5868 | default | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5869 | default | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5870 | default | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5871 | default | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5872 | default | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5873 | default | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5874 | default | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5875 | default | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5876 | default | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `Clone` · 5877 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Clone` · 5878 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Debug` · 5879 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Debug` · 5880 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Freeze` · 5881 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Freeze` · 5882 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Send` · 5883 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Send` · 5884 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Sync` · 5885 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Sync` · 5886 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Unpin` · 5887 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Unpin` · 5888 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnsafeUnpin` · 5889 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `UnsafeUnpin` · 5890 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `RefUnwindSafe` · 5891 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `RefUnwindSafe` · 5892 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnwindSafe` · 5893 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `UnwindSafe` · 5894 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent::Equivalent<K>` · 5895 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `hashbrown::Equivalent<K>` · 5896 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Initialized, Initialized>` · 5897 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CastableFrom<ST, Initialized, Initialized>` · 5898 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Initialized, Initialized>` · 5899 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Uninit, Uninit>` · 5900 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CastableFrom<ST, Uninit, Uninit>` · 5901 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Uninit, Uninit>` · 5902 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Into<U>` · 5903 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Into<U>` · 5904 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Into<U>` · 5905 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryFrom<U>` · 5906 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `TryFrom<U>` · 5907 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryFrom<U>` · 5908 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryInto<U>` · 5909 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `TryInto<U>` · 5910 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryInto<U>` · 5911 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 5912 | default | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5913 | default | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 5914 | default | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `alloc::borrow::ToOwned` · 5915 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `alloc::borrow::ToOwned` · 5916 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `alloc::borrow::ToOwned` · 5917 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::any::Any` · 5918 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::any::Any` · 5919 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::any::Any` · 5920 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::Borrow<T>` · 5921 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::borrow::Borrow<T>` · 5922 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::Borrow<T>` · 5923 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::BorrowMut<T>` · 5924 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::borrow::BorrowMut<T>` · 5925 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::BorrowMut<T>` · 5926 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CloneToUninit` · 5927 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CloneToUninit` · 5928 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CloneToUninit` · 5929 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<T>` · 5930 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `From<T>` · 5931 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<T>` · 5932 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `crossbeam_epoch::atomic::Pointable` · 5933 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `crossbeam_epoch::atomic::Pointable` · 5934 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `crossbeam_epoch::atomic::Pointable` · 5935 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `dyn_clone::DynClone` · 5936 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `dyn_clone::DynClone` · 5937 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `dyn_clone::DynClone` · 5938 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `either::into_either::IntoEither` · 5939 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `either::into_either::IntoEither` · 5940 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `either::into_either::IntoEither` · 5941 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `inherent impl` · 5942 | default | `G::Path` | `generic impl → absent` | UNEXPLAINED | Review the individual removed path methods below. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 5943 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 5944 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 5945 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::Instrument` · 5946 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `tracing::instrument::Instrument` · 5947 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::Instrument` · 5948 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::WithSubscriber` · 5949 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `tracing::instrument::WithSubscriber` · 5950 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::WithSubscriber` · 5951 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `yoke::erased::ErasedDestructor` · 5952 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `yoke::erased::ErasedDestructor` · 5953 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `yoke::erased::ErasedDestructor` · 5954 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Read<Exclusive, BecauseExclusive>` · 5955 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Read<Exclusive, BecauseExclusive>` · 5956 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Read<Exclusive, BecauseExclusive>` · 5957 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ppv_lite86::types::VZip<V>` · 5958 | default | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `ppv_lite86::types::VZip<V>` · 5959 | default | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ppv_lite86::types::VZip<V>` · 5960 | default | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ALIGN` · 5961 | default | `G::Path::ALIGN` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `ALIGN` · 5962 | default | `G::PathId::ALIGN` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ALIGN` · 5963 | default | `G::PathVertex::ALIGN` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into_any_element` · 5964 | default | `<&'static str as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_any_element` · 5965 | default | `<&'static str as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_element` · 5966 | default | `<&'static str as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5967 | default | `<&'static str as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5968 | default | `G::Anchored::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5969 | default | `G::Anchored::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5970 | default | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5971 | default | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5972 | default | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5973 | default | `G::AnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5974 | default | `G::AnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5975 | default | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5976 | default | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5977 | default | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5978 | default | `G::AnyElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5979 | default | `G::AnyElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5980 | default | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5981 | default | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5982 | default | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5983 | default | `G::Canvas::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5984 | default | `G::Canvas::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5985 | default | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5986 | default | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5987 | default | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5988 | default | `G::ContainerQuery::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5989 | default | `G::ContainerQuery::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5990 | default | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5991 | default | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5992 | default | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5993 | default | `G::Deferred::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5994 | default | `G::Deferred::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 5995 | default | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5996 | default | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 5997 | default | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 5998 | default | `G::Div::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 5999 | default | `G::Div::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6000 | default | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6001 | default | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6002 | default | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6003 | default | `G::Empty::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6004 | default | `G::Empty::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6005 | default | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6006 | default | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6007 | default | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6008 | default | `G::ImageCacheElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6009 | default | `G::ImageCacheElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6010 | default | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6011 | default | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6012 | default | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6013 | default | `G::Img::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6014 | default | `G::Img::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6015 | default | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6016 | default | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6017 | default | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6018 | default | `G::InteractiveText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6019 | default | `G::InteractiveText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6020 | default | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6021 | default | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6022 | default | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6023 | default | `G::List::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6024 | default | `G::List::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6025 | default | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6026 | default | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6027 | default | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `__clone_box` · 6028 | default | `G::Path::__clone_box` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `borrow` · 6029 | default | `G::Path::borrow` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `borrow_mut` · 6030 | default | `G::Path::borrow_mut` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone` · 6031 | default | `G::Path::clone` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone_into` · 6032 | default | `G::Path::clone_into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `fmt` · 6033 | default | `G::Path::fmt` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `from` · 6034 | default | `G::Path::from` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `into` · 6035 | default | `G::Path::into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `to_owned` · 6036 | default | `G::Path::to_owned` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `try_from` · 6037 | default | `G::Path::try_from` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `try_into` · 6038 | default | `G::Path::try_into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `type_id` · 6039 | default | `G::Path::type_id` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `vzip` · 6040 | default | `G::Path::vzip` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clipped_bounds` · 6041 | default | `G::Path::clipped_bounds` | `clipped_bounds() → absent` | UNEXPLAINED | Compute clipping independently of the old path helper. |
+| `curve_to` · 6042 | default | `G::Path::curve_to` | `Path method → PathBuilder method` | UNEXPLAINED | Build the curve before finishing the path. |
+| `line_to` · 6043 | default | `G::Path::line_to` | `Path method → PathBuilder method` | UNEXPLAINED | Add segments to the builder. |
+| `move_to` · 6044 | default | `G::Path::move_to` | `Path method → PathBuilder method` | UNEXPLAINED | Move the cursor on the builder. |
+| `new` · 6045 | default | `G::Path::new` | `new(point) → absent` | UNEXPLAINED | Choose a builder and supply the starting point. |
+| `push_triangle` · 6046 | default | `G::Path::push_triangle` | `push_triangle → absent` | UNEXPLAINED | Review direct triangle submission separately. |
+| `scale` · 6047 | default | `G::Path::scale` | `scaled path result → absent` | UNEXPLAINED | Move scaling to the builder and check the transform. |
+| `build_path` · 6048 | default | `G::PathBuilder::build_path` | `VertexBuffers helper → absent` | UNEXPLAINED | Replace the direct tessellation-buffer conversion. |
+| `__clone_box` · 6049 | default | `G::PathId::__clone_box` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow` · 6050 | default | `G::PathId::borrow` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow_mut` · 6051 | default | `G::PathId::borrow_mut` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone` · 6052 | default | `G::PathId::clone` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_into` · 6053 | default | `G::PathId::clone_into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `eq` · 6054 | default | `G::PathId::eq` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent` · 6055 | default | `G::PathId::equivalent` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent` · 6056 | default | `G::PathId::equivalent` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `fmt` · 6057 | default | `G::PathId::fmt` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `from` · 6058 | default | `G::PathId::from` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `hash` · 6059 | default | `G::PathId::hash` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into` · 6060 | default | `G::PathId::into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `to_owned` · 6061 | default | `G::PathId::to_owned` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_from` · 6062 | default | `G::PathId::try_from` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_into` · 6063 | default | `G::PathId::try_into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `type_id` · 6064 | default | `G::PathId::type_id` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `vzip` · 6065 | default | `G::PathId::vzip` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `__clone_box` · 6066 | default | `G::PathVertex::__clone_box` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow` · 6067 | default | `G::PathVertex::borrow` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow_mut` · 6068 | default | `G::PathVertex::borrow_mut` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone` · 6069 | default | `G::PathVertex::clone` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_into` · 6070 | default | `G::PathVertex::clone_into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `fmt` · 6071 | default | `G::PathVertex::fmt` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `from` · 6072 | default | `G::PathVertex::from` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into` · 6073 | default | `G::PathVertex::into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `to_owned` · 6074 | default | `G::PathVertex::to_owned` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_from` · 6075 | default | `G::PathVertex::try_from` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_into` · 6076 | default | `G::PathVertex::try_into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `type_id` · 6077 | default | `G::PathVertex::type_id` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `vzip` · 6078 | default | `G::PathVertex::vzip` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `scale` · 6079 | default | `G::PathVertex::scale` | `scaled vertex result → absent` | UNEXPLAINED | Replace vertex-level scaling. |
+| `from(Path<ScaledPixels>)` · 6080 | default | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `from(Path<ScaledPixels>)` · 6081 | default | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `into_any_element` · 6082 | default | `G::SpringAnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6083 | default | `G::SpringAnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6084 | default | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6085 | default | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6086 | default | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6087 | default | `G::Stateful::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6088 | default | `G::Stateful::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6089 | default | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6090 | default | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6091 | default | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6092 | default | `G::StyledText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6093 | default | `G::StyledText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6094 | default | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6095 | default | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6096 | default | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6097 | default | `G::Surface::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6098 | default | `G::Surface::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6099 | default | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6100 | default | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6101 | default | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6102 | default | `G::Svg::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6103 | default | `G::Svg::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6104 | default | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6105 | default | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6106 | default | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6107 | default | `G::Text::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6108 | default | `G::Text::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6109 | default | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6110 | default | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6111 | default | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 6112 | default | `G::UniformList::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 6113 | default | `G::UniformList::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 6114 | default | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6115 | default | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6116 | default | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `from(Scene)` · 6117 | default | `G::Scene → G::LayerContent` | `internal LayerContent spelling → root export` | UNEXPLAINED | Conversion still appears. Use the root type if naming the result. |
+| `into_any_element` · 6118 | default | `<G::SharedString as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_any_element` · 6119 | default | `<G::SharedString as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_element` · 6120 | default | `<G::SharedString as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 6121 | default | `<G::SharedString as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `pad` · 6122 | default | `G::MonochromeSprite::pad` | `pad: u32 → absent` | UNEXPLAINED | Update struct literals for the new animation field. |
+| `bounds` · 6123 | default | `G::Path::bounds` | `G::Bounds<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `color` · 6124 | default | `G::Path::color` | `G::Background field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `content_mask` · 6125 | default | `G::Path::content_mask` | `G::ContentMask<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `id` · 6126 | default | `G::Path::id` | `G::PathId field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `order` · 6127 | default | `G::Path::order` | `G::DrawOrder field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `vertices` · 6128 | default | `G::Path::vertices` | `alloc::vec::Vec<G::PathVertex<P>> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `Fill` · 6129 | default | `G::PathStyle::Fill` | `lyon FillOptions → G::FillOptions` | UNEXPLAINED | Use Fast’s fill options in variant construction. |
+| `Stroke` · 6130 | default | `G::PathStyle::Stroke` | `lyon StrokeOptions → G::StrokeOptions` | UNEXPLAINED | Use Fast’s stroke options in variant construction. |
+| `content_mask` · 6131 | default | `G::PathVertex::content_mask` | `G::ContentMask<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `st_position` · 6132 | default | `G::PathVertex::st_position` | `G::Point<f32> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `xy_position` · 6133 | default | `G::PathVertex::xy_position` | `G::Point<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `Path` · 6134 | default | `G::Primitive::Path` | `Path<ScaledPixels> → PaintedPath` | UNEXPLAINED | Update variant construction and pattern bindings. |
+| `layers` · 6135 | default | `G::Scene::layers` | `internal SceneLayers path → G::SceneLayers` | UNEXPLAINED | Use the public type for the field. |
+| `paths` · 6136 | default | `G::Scene::paths` | `Vec<Path<ScaledPixels>> → Vec<PaintedPath>` | UNEXPLAINED | Update the element type and iteration code. |
+| `element_bounds` · 6137 | default | `G::Shadow::element_bounds` | `element_bounds → shape_bounds` | UNEXPLAINED | Review field access and struct literals. |
+| `element_corner_radii` · 6138 | default | `G::Shadow::element_corner_radii` | `element_corner_radii → shape_corner_radii` | UNEXPLAINED | Review field access and struct literals. |
+| `inset` · 6139 | default | `G::Shadow::inset` | `u32 → PaddedBool32` | UNEXPLAINED | Replace integer assignments and comparisons. |
+| `PathId` · 6140 | default | `G::PathId` | `tuple struct → absent` | UNEXPLAINED | Remove the old numeric path ID dependency. |
+| `Element` · 6141 | default | `<&'static str as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6142 | default | `<&'static str as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6143 | default | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6144 | default | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6145 | default | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6146 | default | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6147 | default | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6148 | default | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6149 | default | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6150 | default | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6151 | default | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6152 | default | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6153 | default | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6154 | default | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6155 | default | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6156 | default | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6157 | default | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6158 | default | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6159 | default | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6160 | default | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6161 | default | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6162 | default | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6163 | default | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6164 | default | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6165 | default | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6166 | default | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6167 | default | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6168 | default | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6169 | default | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6170 | default | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6171 | default | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6172 | default | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6173 | default | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6174 | default | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6175 | default | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6176 | default | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6177 | default | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6178 | default | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 6179 | default | `G::Path::Error` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Error = never` · 6180 | default | `G::Path::Error` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Init = T` · 6181 | default | `G::Path::Init` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Owned = T` · 6182 | default | `G::Path::Owned` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 6183 | default | `G::PathId::Error` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = never` · 6184 | default | `G::PathId::Error` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Init = T` · 6185 | default | `G::PathId::Init` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Owned = T` · 6186 | default | `G::PathId::Owned` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 6187 | default | `G::PathVertex::Error` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = never` · 6188 | default | `G::PathVertex::Error` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Init = T` · 6189 | default | `G::PathVertex::Init` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Owned = T` · 6190 | default | `G::PathVertex::Owned` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `PathVertex_ScaledPixels` · 6191 | default | `G::PathVertex_ScaledPixels` | `alias → absent` | UNEXPLAINED | Remove the scaled vertex alias from signatures. |
+| `Element` · 6192 | default | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6193 | default | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6194 | default | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6195 | default | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6196 | default | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6197 | default | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6198 | default | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6199 | default | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6200 | default | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6201 | default | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6202 | default | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6203 | default | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6204 | default | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6205 | default | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6206 | default | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6207 | default | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6208 | default | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6209 | default | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6210 | default | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6211 | default | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6212 | default | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6213 | default | `<G::SharedString as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 6214 | default | `<G::SharedString as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `clone_to_uninit` · 6215 | default | `G::Path::clone_to_uninit` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `deref` · 6216 | default | `G::Path::deref` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `deref_mut` · 6217 | default | `G::Path::deref_mut` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `drop` · 6218 | default | `G::Path::drop` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `init` · 6219 | default | `G::Path::init` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone_to_uninit` · 6220 | default | `G::PathId::clone_to_uninit` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref` · 6221 | default | `G::PathId::deref` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref_mut` · 6222 | default | `G::PathId::deref_mut` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `drop` · 6223 | default | `G::PathId::drop` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `init` · 6224 | default | `G::PathId::init` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_to_uninit` · 6225 | default | `G::PathVertex::clone_to_uninit` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref` · 6226 | default | `G::PathVertex::deref` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref_mut` · 6227 | default | `G::PathVertex::deref_mut` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `drop` · 6228 | default | `G::PathVertex::drop` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `init` · 6229 | default | `G::PathVertex::init` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `FillOptions` · 6230 | default | `G::FillOptions` | `lyon re-export → Fast struct` | UNEXPLAINED | Check constructors, fields and type identity. |
+| `StrokeOptions` · 6231 | default | `G::StrokeOptions` | `lyon re-export → Fast struct` | UNEXPLAINED | Check constructors, fields and type identity. |
+| `PathVertex<P>` · 7820 | test-support | `G::PathVertex` | `repr(C) struct → absent` | UNEXPLAINED | Replace the old vertex layout and any ABI assumptions. |
+| `Clone` · 7821 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Eq` · 7822 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `PartialEq` · 7823 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<Path<ScaledPixels>>` · 7824 | test-support | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `From<Path<ScaledPixels>>` · 7825 | test-support | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `From<Scene>` · 7826 | test-support | `G::Scene → G::LayerContent` | `internal LayerContent spelling → root export` | UNEXPLAINED | Conversion still appears. Use the root type if naming the result. |
+| `Debug` · 7827 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Hash` · 7828 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Copy` · 7829 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Freeze` · 7830 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Send` · 7831 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `StructuralPartialEq` · 7832 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Sync` · 7833 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Unpin` · 7834 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnsafeUnpin` · 7835 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `RefUnwindSafe` · 7836 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnwindSafe` · 7837 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 7838 | test-support | `<&'static str as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7839 | test-support | `<&'static str as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7840 | test-support | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7841 | test-support | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7842 | test-support | `G::Anchored` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7843 | test-support | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7844 | test-support | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7845 | test-support | `G::AnyElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7846 | test-support | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7847 | test-support | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7848 | test-support | `G::ContainerQuery` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7849 | test-support | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7850 | test-support | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7851 | test-support | `G::Deferred` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7852 | test-support | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7853 | test-support | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7854 | test-support | `G::Div` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7855 | test-support | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7856 | test-support | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7857 | test-support | `G::Empty` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7858 | test-support | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7859 | test-support | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7860 | test-support | `G::ImageCacheElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7861 | test-support | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7862 | test-support | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7863 | test-support | `G::Img` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7864 | test-support | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7865 | test-support | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7866 | test-support | `G::InteractiveText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7867 | test-support | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7868 | test-support | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7869 | test-support | `G::List` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7870 | test-support | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7871 | test-support | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7872 | test-support | `G::StyledText` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7873 | test-support | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7874 | test-support | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7875 | test-support | `G::Surface` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7876 | test-support | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7877 | test-support | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7878 | test-support | `G::Svg` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7879 | test-support | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7880 | test-support | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7881 | test-support | `G::Text` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7882 | test-support | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7883 | test-support | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7884 | test-support | `G::UniformList` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7885 | test-support | `<G::SharedString as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7886 | test-support | `<G::SharedString as G::IntoElement>` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `inherent impl` · 7887 | test-support | `G::Path` | `generic impl → absent` | UNEXPLAINED | Review the individual removed path methods below. |
+| `inherent impl` · 7888 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 7889 | test-support | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7890 | test-support | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7891 | test-support | `G::AnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7892 | test-support | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7893 | test-support | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7894 | test-support | `G::SpringAnimationElement` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7895 | test-support | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7896 | test-support | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7897 | test-support | `G::Stateful` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `Clone` · 7898 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Clone` · 7899 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Debug` · 7900 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Debug` · 7901 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Freeze` · 7902 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Freeze` · 7903 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Send` · 7904 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Send` · 7905 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Sync` · 7906 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Sync` · 7907 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Unpin` · 7908 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Unpin` · 7909 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnsafeUnpin` · 7910 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `UnsafeUnpin` · 7911 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `RefUnwindSafe` · 7912 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `RefUnwindSafe` · 7913 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `UnwindSafe` · 7914 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `UnwindSafe` · 7915 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent::Equivalent<K>` · 7916 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `hashbrown::Equivalent<K>` · 7917 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Initialized, Initialized>` · 7918 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CastableFrom<ST, Initialized, Initialized>` · 7919 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Initialized, Initialized>` · 7920 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Uninit, Uninit>` · 7921 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CastableFrom<ST, Uninit, Uninit>` · 7922 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CastableFrom<ST, Uninit, Uninit>` · 7923 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Into<U>` · 7924 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Into<U>` · 7925 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Into<U>` · 7926 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryFrom<U>` · 7927 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `TryFrom<U>` · 7928 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryFrom<U>` · 7929 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryInto<U>` · 7930 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `TryInto<U>` · 7931 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `TryInto<U>` · 7932 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `IntoElement` · 7933 | test-support | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7934 | test-support | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `IntoElement` · 7935 | test-support | `G::Canvas` | `specific impl → blanket for Element` | UNEXPLAINED | Check Element bounds. Conversion remains available through the blanket impl. |
+| `alloc::borrow::ToOwned` · 7936 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `alloc::borrow::ToOwned` · 7937 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `alloc::borrow::ToOwned` · 7938 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::any::Any` · 7939 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::any::Any` · 7940 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::any::Any` · 7941 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::Borrow<T>` · 7942 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::borrow::Borrow<T>` · 7943 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::Borrow<T>` · 7944 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::BorrowMut<T>` · 7945 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `core::borrow::BorrowMut<T>` · 7946 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `core::borrow::BorrowMut<T>` · 7947 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CloneToUninit` · 7948 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `CloneToUninit` · 7949 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `CloneToUninit` · 7950 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<T>` · 7951 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `From<T>` · 7952 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `From<T>` · 7953 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `crossbeam_epoch::atomic::Pointable` · 7954 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `crossbeam_epoch::atomic::Pointable` · 7955 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `crossbeam_epoch::atomic::Pointable` · 7956 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `dyn_clone::DynClone` · 7957 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `dyn_clone::DynClone` · 7958 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `dyn_clone::DynClone` · 7959 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `either::into_either::IntoEither` · 7960 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `either::into_either::IntoEither` · 7961 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `either::into_either::IntoEither` · 7962 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `inherent impl` · 7963 | test-support | `G::Path` | `generic impl → absent` | UNEXPLAINED | Review the individual removed path methods below. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 7964 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 7965 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `objc2::rc::autorelease::AutoreleaseSafe` · 7966 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::Instrument` · 7967 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `tracing::instrument::Instrument` · 7968 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::Instrument` · 7969 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::WithSubscriber` · 7970 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `tracing::instrument::WithSubscriber` · 7971 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `tracing::instrument::WithSubscriber` · 7972 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `yoke::erased::ErasedDestructor` · 7973 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `yoke::erased::ErasedDestructor` · 7974 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `yoke::erased::ErasedDestructor` · 7975 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Read<Exclusive, BecauseExclusive>` · 7976 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Read<Exclusive, BecauseExclusive>` · 7977 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Read<Exclusive, BecauseExclusive>` · 7978 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ppv_lite86::types::VZip<V>` · 7979 | test-support | `G::Path` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `ppv_lite86::types::VZip<V>` · 7980 | test-support | `G::PathId` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ppv_lite86::types::VZip<V>` · 7981 | test-support | `G::PathVertex` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ALIGN` · 7982 | test-support | `G::Path::ALIGN` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `ALIGN` · 7983 | test-support | `G::PathId::ALIGN` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `ALIGN` · 7984 | test-support | `G::PathVertex::ALIGN` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into_any_element` · 7985 | test-support | `<&'static str as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_any_element` · 7986 | test-support | `<&'static str as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_element` · 7987 | test-support | `<&'static str as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 7988 | test-support | `<&'static str as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 7989 | test-support | `G::Anchored::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 7990 | test-support | `G::Anchored::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 7991 | test-support | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 7992 | test-support | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 7993 | test-support | `G::Anchored::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 7994 | test-support | `G::AnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 7995 | test-support | `G::AnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 7996 | test-support | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 7997 | test-support | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 7998 | test-support | `G::AnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 7999 | test-support | `G::AnyElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8000 | test-support | `G::AnyElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8001 | test-support | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8002 | test-support | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8003 | test-support | `G::AnyElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8004 | test-support | `G::Canvas::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8005 | test-support | `G::Canvas::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8006 | test-support | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8007 | test-support | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8008 | test-support | `G::Canvas::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8009 | test-support | `G::ContainerQuery::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8010 | test-support | `G::ContainerQuery::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8011 | test-support | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8012 | test-support | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8013 | test-support | `G::ContainerQuery::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8014 | test-support | `G::Deferred::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8015 | test-support | `G::Deferred::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8016 | test-support | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8017 | test-support | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8018 | test-support | `G::Deferred::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8019 | test-support | `G::Div::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8020 | test-support | `G::Div::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8021 | test-support | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8022 | test-support | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8023 | test-support | `G::Div::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8024 | test-support | `G::Empty::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8025 | test-support | `G::Empty::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8026 | test-support | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8027 | test-support | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8028 | test-support | `G::Empty::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8029 | test-support | `G::ImageCacheElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8030 | test-support | `G::ImageCacheElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8031 | test-support | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8032 | test-support | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8033 | test-support | `G::ImageCacheElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8034 | test-support | `G::Img::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8035 | test-support | `G::Img::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8036 | test-support | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8037 | test-support | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8038 | test-support | `G::Img::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8039 | test-support | `G::InteractiveText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8040 | test-support | `G::InteractiveText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8041 | test-support | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8042 | test-support | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8043 | test-support | `G::InteractiveText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8044 | test-support | `G::List::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8045 | test-support | `G::List::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8046 | test-support | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8047 | test-support | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8048 | test-support | `G::List::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `__clone_box` · 8049 | test-support | `G::Path::__clone_box` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `borrow` · 8050 | test-support | `G::Path::borrow` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `borrow_mut` · 8051 | test-support | `G::Path::borrow_mut` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone` · 8052 | test-support | `G::Path::clone` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone_into` · 8053 | test-support | `G::Path::clone_into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `fmt` · 8054 | test-support | `G::Path::fmt` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `from` · 8055 | test-support | `G::Path::from` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `into` · 8056 | test-support | `G::Path::into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `to_owned` · 8057 | test-support | `G::Path::to_owned` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `try_from` · 8058 | test-support | `G::Path::try_from` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `try_into` · 8059 | test-support | `G::Path::try_into` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `type_id` · 8060 | test-support | `G::Path::type_id` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `vzip` · 8061 | test-support | `G::Path::vzip` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clipped_bounds` · 8062 | test-support | `G::Path::clipped_bounds` | `clipped_bounds() → absent` | UNEXPLAINED | Compute clipping independently of the old path helper. |
+| `curve_to` · 8063 | test-support | `G::Path::curve_to` | `Path method → PathBuilder method` | UNEXPLAINED | Build the curve before finishing the path. |
+| `line_to` · 8064 | test-support | `G::Path::line_to` | `Path method → PathBuilder method` | UNEXPLAINED | Add segments to the builder. |
+| `move_to` · 8065 | test-support | `G::Path::move_to` | `Path method → PathBuilder method` | UNEXPLAINED | Move the cursor on the builder. |
+| `new` · 8066 | test-support | `G::Path::new` | `new(point) → absent` | UNEXPLAINED | Choose a builder and supply the starting point. |
+| `push_triangle` · 8067 | test-support | `G::Path::push_triangle` | `push_triangle → absent` | UNEXPLAINED | Review direct triangle submission separately. |
+| `scale` · 8068 | test-support | `G::Path::scale` | `scaled path result → absent` | UNEXPLAINED | Move scaling to the builder and check the transform. |
+| `build_path` · 8069 | test-support | `G::PathBuilder::build_path` | `VertexBuffers helper → absent` | UNEXPLAINED | Replace the direct tessellation-buffer conversion. |
+| `__clone_box` · 8070 | test-support | `G::PathId::__clone_box` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow` · 8071 | test-support | `G::PathId::borrow` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow_mut` · 8072 | test-support | `G::PathId::borrow_mut` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone` · 8073 | test-support | `G::PathId::clone` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_into` · 8074 | test-support | `G::PathId::clone_into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `eq` · 8075 | test-support | `G::PathId::eq` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent` · 8076 | test-support | `G::PathId::equivalent` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `equivalent` · 8077 | test-support | `G::PathId::equivalent` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `fmt` · 8078 | test-support | `G::PathId::fmt` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `from` · 8079 | test-support | `G::PathId::from` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `hash` · 8080 | test-support | `G::PathId::hash` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into` · 8081 | test-support | `G::PathId::into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `to_owned` · 8082 | test-support | `G::PathId::to_owned` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_from` · 8083 | test-support | `G::PathId::try_from` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_into` · 8084 | test-support | `G::PathId::try_into` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `type_id` · 8085 | test-support | `G::PathId::type_id` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `vzip` · 8086 | test-support | `G::PathId::vzip` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `__clone_box` · 8087 | test-support | `G::PathVertex::__clone_box` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow` · 8088 | test-support | `G::PathVertex::borrow` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `borrow_mut` · 8089 | test-support | `G::PathVertex::borrow_mut` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone` · 8090 | test-support | `G::PathVertex::clone` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_into` · 8091 | test-support | `G::PathVertex::clone_into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `fmt` · 8092 | test-support | `G::PathVertex::fmt` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `from` · 8093 | test-support | `G::PathVertex::from` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `into` · 8094 | test-support | `G::PathVertex::into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `to_owned` · 8095 | test-support | `G::PathVertex::to_owned` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_from` · 8096 | test-support | `G::PathVertex::try_from` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `try_into` · 8097 | test-support | `G::PathVertex::try_into` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `type_id` · 8098 | test-support | `G::PathVertex::type_id` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `vzip` · 8099 | test-support | `G::PathVertex::vzip` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `scale` · 8100 | test-support | `G::PathVertex::scale` | `scaled vertex result → absent` | UNEXPLAINED | Replace vertex-level scaling. |
+| `from(Path<ScaledPixels>)` · 8101 | test-support | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `from(Path<ScaledPixels>)` · 8102 | test-support | `G::Primitive` | `scaled Path → PaintedPath` | UNEXPLAINED | Convert the painted representation to Primitive. |
+| `into_any_element` · 8103 | test-support | `G::SpringAnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8104 | test-support | `G::SpringAnimationElement::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8105 | test-support | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8106 | test-support | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8107 | test-support | `G::SpringAnimationElement::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8108 | test-support | `G::Stateful::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8109 | test-support | `G::Stateful::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8110 | test-support | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8111 | test-support | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8112 | test-support | `G::Stateful::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8113 | test-support | `G::StyledText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8114 | test-support | `G::StyledText::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8115 | test-support | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8116 | test-support | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8117 | test-support | `G::StyledText::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8118 | test-support | `G::Surface::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8119 | test-support | `G::Surface::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8120 | test-support | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8121 | test-support | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8122 | test-support | `G::Surface::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8123 | test-support | `G::Svg::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8124 | test-support | `G::Svg::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8125 | test-support | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8126 | test-support | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8127 | test-support | `G::Svg::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8128 | test-support | `G::Text::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8129 | test-support | `G::Text::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8130 | test-support | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8131 | test-support | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8132 | test-support | `G::Text::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_any_element` · 8133 | test-support | `G::UniformList::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_any_element` · 8134 | test-support | `G::UniformList::into_any_element` | `3 → 1 receiver entries` | UNEXPLAINED | One identical entry remains. No method loss shown. |
+| `into_element` · 8135 | test-support | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8136 | test-support | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8137 | test-support | `G::UniformList::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `dismiss_system_notification` · 8138 | test-support only | `G::VisualTestPlatform::dismiss_system_notification` | `() → Task<()>` | UNEXPLAINED | Handle the returned task in test-platform callers. |
+| `dismiss_system_notification` · 8139 | test-support only | `G::VisualTestPlatform::dismiss_system_notification` | `() → Task<()>` | UNEXPLAINED | Handle the returned task in test-platform callers. |
+| `from(Scene)` · 8140 | test-support | `G::Scene → G::LayerContent` | `internal LayerContent spelling → root export` | UNEXPLAINED | Conversion still appears. Use the root type if naming the result. |
+| `into_any_element` · 8141 | test-support | `<G::SharedString as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_any_element` · 8142 | test-support | `<G::SharedString as G::IntoElement>::into_any_element` | `2 → 0 receiver entries` | UNEXPLAINED | Use the blanket trait method. |
+| `into_element` · 8143 | test-support | `<G::SharedString as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `into_element` · 8144 | test-support | `<G::SharedString as G::IntoElement>::into_element` | `Self::Element → <T as IntoElement>::Element` | UNEXPLAINED | Check projected result types for the blanket receiver. |
+| `pad` · 8145 | test-support | `G::MonochromeSprite::pad` | `pad: u32 → absent` | UNEXPLAINED | Update struct literals for the new animation field. |
+| `bounds` · 8146 | test-support | `G::Path::bounds` | `G::Bounds<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `color` · 8147 | test-support | `G::Path::color` | `G::Background field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `content_mask` · 8148 | test-support | `G::Path::content_mask` | `G::ContentMask<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `id` · 8149 | test-support | `G::Path::id` | `G::PathId field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `order` · 8150 | test-support | `G::Path::order` | `G::DrawOrder field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `vertices` · 8151 | test-support | `G::Path::vertices` | `alloc::vec::Vec<G::PathVertex<P>> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `Fill` · 8152 | test-support | `G::PathStyle::Fill` | `lyon FillOptions → G::FillOptions` | UNEXPLAINED | Use Fast’s fill options in variant construction. |
+| `Stroke` · 8153 | test-support | `G::PathStyle::Stroke` | `lyon StrokeOptions → G::StrokeOptions` | UNEXPLAINED | Use Fast’s stroke options in variant construction. |
+| `content_mask` · 8154 | test-support | `G::PathVertex::content_mask` | `G::ContentMask<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `st_position` · 8155 | test-support | `G::PathVertex::st_position` | `G::Point<f32> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `xy_position` · 8156 | test-support | `G::PathVertex::xy_position` | `G::Point<P> field → absent` | UNEXPLAINED | Replace direct field access and struct literals. |
+| `Path` · 8157 | test-support | `G::Primitive::Path` | `Path<ScaledPixels> → PaintedPath` | UNEXPLAINED | Update variant construction and pattern bindings. |
+| `layers` · 8158 | test-support | `G::Scene::layers` | `internal SceneLayers path → G::SceneLayers` | UNEXPLAINED | Use the public type for the field. |
+| `paths` · 8159 | test-support | `G::Scene::paths` | `Vec<Path<ScaledPixels>> → Vec<PaintedPath>` | UNEXPLAINED | Update the element type and iteration code. |
+| `element_bounds` · 8160 | test-support | `G::Shadow::element_bounds` | `element_bounds → shape_bounds` | UNEXPLAINED | Review field access and struct literals. |
+| `element_corner_radii` · 8161 | test-support | `G::Shadow::element_corner_radii` | `element_corner_radii → shape_corner_radii` | UNEXPLAINED | Review field access and struct literals. |
+| `inset` · 8162 | test-support | `G::Shadow::inset` | `u32 → PaddedBool32` | UNEXPLAINED | Replace integer assignments and comparisons. |
+| `PathId` · 8163 | test-support | `G::PathId` | `tuple struct → absent` | UNEXPLAINED | Remove the old numeric path ID dependency. |
+| `Element` · 8164 | test-support | `<&'static str as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8165 | test-support | `<&'static str as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8166 | test-support | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8167 | test-support | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8168 | test-support | `G::Anchored::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8169 | test-support | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8170 | test-support | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8171 | test-support | `G::AnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8172 | test-support | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8173 | test-support | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8174 | test-support | `G::AnyElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8175 | test-support | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8176 | test-support | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8177 | test-support | `G::Canvas::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8178 | test-support | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8179 | test-support | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8180 | test-support | `G::ContainerQuery::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8181 | test-support | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8182 | test-support | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8183 | test-support | `G::Deferred::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8184 | test-support | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8185 | test-support | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8186 | test-support | `G::Div::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8187 | test-support | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8188 | test-support | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8189 | test-support | `G::Empty::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8190 | test-support | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8191 | test-support | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8192 | test-support | `G::ImageCacheElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8193 | test-support | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8194 | test-support | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8195 | test-support | `G::Img::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8196 | test-support | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8197 | test-support | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8198 | test-support | `G::InteractiveText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8199 | test-support | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8200 | test-support | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8201 | test-support | `G::List::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 8202 | test-support | `G::Path::Error` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Error = never` · 8203 | test-support | `G::Path::Error` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Init = T` · 8204 | test-support | `G::Path::Init` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Owned = T` · 8205 | test-support | `G::Path::Owned` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 8206 | test-support | `G::PathId::Error` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = never` · 8207 | test-support | `G::PathId::Error` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Init = T` · 8208 | test-support | `G::PathId::Init` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Owned = T` · 8209 | test-support | `G::PathId::Owned` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = <U as core::convert::TryFrom<T>>::Error` · 8210 | test-support | `G::PathVertex::Error` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Error = never` · 8211 | test-support | `G::PathVertex::Error` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Init = T` · 8212 | test-support | `G::PathVertex::Init` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `Owned = T` · 8213 | test-support | `G::PathVertex::Owned` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `PathVertex_ScaledPixels` · 8214 | test-support | `G::PathVertex_ScaledPixels` | `alias → absent` | UNEXPLAINED | Remove the scaled vertex alias from signatures. |
+| `Element` · 8215 | test-support | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8216 | test-support | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8217 | test-support | `G::SpringAnimationElement::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8218 | test-support | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8219 | test-support | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8220 | test-support | `G::Stateful::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8221 | test-support | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8222 | test-support | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8223 | test-support | `G::StyledText::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8224 | test-support | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8225 | test-support | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8226 | test-support | `G::Surface::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8227 | test-support | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8228 | test-support | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8229 | test-support | `G::Svg::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8230 | test-support | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8231 | test-support | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8232 | test-support | `G::Text::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8233 | test-support | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8234 | test-support | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8235 | test-support | `G::UniformList::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8236 | test-support | `<G::SharedString as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `Element` · 8237 | test-support | `<G::SharedString as G::IntoElement>::Element` | `concrete receiver → blanket T` | UNEXPLAINED | The associated type still denotes the receiver. |
+| `clone_to_uninit` · 8238 | test-support | `G::Path::clone_to_uninit` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `deref` · 8239 | test-support | `G::Path::deref` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `deref_mut` · 8240 | test-support | `G::Path::deref_mut` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `drop` · 8241 | test-support | `G::Path::drop` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `init` · 8242 | test-support | `G::Path::init` | `Path<P> → Path` | UNEXPLAINED | Drop the type parameter. The concrete record remains. |
+| `clone_to_uninit` · 8243 | test-support | `G::PathId::clone_to_uninit` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref` · 8244 | test-support | `G::PathId::deref` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref_mut` · 8245 | test-support | `G::PathId::deref_mut` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `drop` · 8246 | test-support | `G::PathId::drop` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `init` · 8247 | test-support | `G::PathId::init` | `PathId → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `clone_to_uninit` · 8248 | test-support | `G::PathVertex::clone_to_uninit` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref` · 8249 | test-support | `G::PathVertex::deref` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `deref_mut` · 8250 | test-support | `G::PathVertex::deref_mut` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `drop` · 8251 | test-support | `G::PathVertex::drop` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `init` · 8252 | test-support | `G::PathVertex::init` | `PathVertex<P> → absent` | UNEXPLAINED | Replace uses of the removed receiver before relying on this member or bound. |
+| `FillOptions` · 8253 | test-support | `G::FillOptions` | `lyon re-export → Fast struct` | UNEXPLAINED | Check constructors, fields and type identity. |
+| `StrokeOptions` · 8254 | test-support | `G::StrokeOptions` | `lyon re-export → Fast struct` | UNEXPLAINED | Check constructors, fields and type identity. |
+
+### Fast changed signatures to review
+
+| Item · lines | Configuration | Public path | v0.6.0 → now | Cause | Consumer impact |
+|---|---|---|---|---|---|
+| `dismiss_system_notification` · 4227–4228 | default | `G::App::dismiss_system_notification` | `() → Task<()>` | [Notification task](#notification-task) | Handle the returned task and check callers expecting unit. |
+| `default` · 4229–4230 | default | `G::FontFeatures::default` | `FontFeatures → Self` | [Shared font default](#shared-font-default) | Same concrete return type. No call-site edit indicated. |
+| `build` · 4231–4232 | default | `G::PathBuilder::build` | `Result<Path<Pixels>, Error> → Result<Path, Error>` | [Fast path rendering](#fast-path-rendering) | Remove the pixel parameter from success type annotations. |
+| `dismiss_system_notification` · 4233–4234 | default | `G::Platform::dismiss_system_notification` | `() → Task<()>` | [Notification task](#notification-task) | Return a task from platform implementations. |
+| `paint_path` · 4235–4236 | default | `G::Window::paint_path` | `Path<Pixels> → Path` | [Fast path rendering](#fast-path-rendering) | Change path argument annotations and construction. |
+| `centered` · 4237–4238 | default | `G::WindowBounds::centered` | `(Size, &App) → (Option<DisplayId>, Size, &App)` | [Window display choice](#window-display-choice) | Pass a display choice or None first. |
+| `layout_line` · 4239–4240 | default | `G::WindowTextSystem::layout_line` | `&str → Text: AsRef<str>, SharedString: From<Text>` | [Owned shaped text](#owned-shaped-text) | Check borrowed lifetimes and supply owned text if conversion requires it. |
+| `Path` · 4241–4242 | default | `G::Path` | `Path<P> → Path` | [Fast path rendering](#fast-path-rendering) | Remove generic arguments and replace field-based construction. |
+| `Element` · 4243–4244 | default | `G::Element` | `'static + IntoElement → 'static + Sized` | [Fast Element bounds](#fast-element-bounds) | Check object use and remove conflicting explicit IntoElement impls. |
+| `Element` · 4245–4246 | default | `G::prelude::Element` | `'static + IntoElement → 'static + Sized` | [Fast Element bounds](#fast-element-bounds) | Same trait via prelude. Check generic bounds and impl coherence. |
+| `dismiss_system_notification` · 6234–6235 | test-support | `G::App::dismiss_system_notification` | `() → Task<()>` | [Notification task](#notification-task) | Handle the returned task and check callers expecting unit. |
+| `default` · 6236–6237 | test-support | `G::FontFeatures::default` | `FontFeatures → Self` | [Shared font default](#shared-font-default) | Same concrete return type. No call-site edit indicated. |
+| `build` · 6238–6239 | test-support | `G::PathBuilder::build` | `Result<Path<Pixels>, Error> → Result<Path, Error>` | [Fast path rendering](#fast-path-rendering) | Remove the pixel parameter from success type annotations. |
+| `dismiss_system_notification` · 6240–6241 | test-support | `G::Platform::dismiss_system_notification` | `() → Task<()>` | [Notification task](#notification-task) | Return a task from platform implementations. |
+| `paint_path` · 6242–6243 | test-support | `G::Window::paint_path` | `Path<Pixels> → Path` | [Fast path rendering](#fast-path-rendering) | Change path argument annotations and construction. |
+| `centered` · 6244–6245 | test-support | `G::WindowBounds::centered` | `(Size, &App) → (Option<DisplayId>, Size, &App)` | [Window display choice](#window-display-choice) | Pass a display choice or None first. |
+| `layout_line` · 6246–6247 | test-support | `G::WindowTextSystem::layout_line` | `&str → Text: AsRef<str>, SharedString: From<Text>` | [Owned shaped text](#owned-shaped-text) | Check borrowed lifetimes and supply owned text if conversion requires it. |
+| `Path` · 6248–6249 | test-support | `G::Path` | `Path<P> → Path` | [Fast path rendering](#fast-path-rendering) | Remove generic arguments and replace field-based construction. |
+| `Element` · 6250–6251 | test-support | `G::Element` | `'static + IntoElement → 'static + Sized` | [Fast Element bounds](#fast-element-bounds) | Check object use and remove conflicting explicit IntoElement impls. |
+| `Element` · 6252–6253 | test-support | `G::prelude::Element` | `'static + IntoElement → 'static + Sized` | [Fast Element bounds](#fast-element-bounds) | Same trait via prelude. Check generic bounds and impl coherence. |
+
+### Fast additions by module
+
+All additions route through the crate root. The [original index](#additions-and-removals-index) separates eight generic receiver entries in each snapshot. These route through `G::IntoElement` on T (default lines 4671–4672, 5049–5052 and 5569–5570). For readability the root is split below by its first item or receiver after `G::`. Use the impl receiver after `for` rather than the trait’s module. The last column counts entries absent from the default surface. The extra `CursorStyleIter` copy is counted only in the test-support total.
+
+| Root item or receiver group | Default | Test support | Test-support only |
+|---|---:|---:|---:|
+| `G::NativeView` | 82 | 82 | 0 |
+| `G::TileCoord` | 74 | 74 | 0 |
+| `G::TimedTransformation` | 73 | 73 | 0 |
+| `G::CursorStyleIter` | 71 | 72 | 0 |
+| `G::Easing` | 70 | 70 | 0 |
+| `G::SpriteAnimationId` | 67 | 67 | 0 |
+| `G::NativeViewId` | 64 | 66 | 2 |
+| `G::PathTile` | 66 | 66 | 0 |
+| `G::ClusterAffinity` | 64 | 64 | 0 |
+| `G::LayerKey` | 64 | 64 | 0 |
+| `G::StrokeOptions` | 64 | 64 | 0 |
+| `G::VisualSide` | 64 | 64 | 0 |
+| `G::LayerContent` | 63 | 63 | 0 |
+| `G::PathCurve` | 63 | 63 | 0 |
+| `G::FillOptions` | 61 | 61 | 0 |
+| `G::LayerFrame` | 60 | 60 | 0 |
+| `G::PaintNativeView` | 60 | 60 | 0 |
+| `G::PaintedPath` | 59 | 59 | 0 |
+| `G::PathPaint` | 59 | 59 | 0 |
+| `G::SvgTextFont` | 58 | 58 | 0 |
+| `G::Path` | 52 | 52 | 0 |
+| `G::SceneLayers` | 47 | 47 | 0 |
+| `G::Primitive` | 10 | 10 | 0 |
+| `G::IntoElement (generic T)` | 8 | 8 | 0 |
+| `G::VisualTestPlatform` | 0 | 8 | 8 |
+| `G::PlatformWindow` | 7 | 7 | 0 |
+| `G::ScaledPixels` | 7 | 7 | 0 |
+| `G::App` | 5 | 5 | 0 |
+| `G::Svg` | 4 | 4 | 0 |
+| `G::Window` | 4 | 4 | 0 |
+| `G::Anchored` | 3 | 3 | 0 |
+| `G::AnimationElement` | 3 | 3 | 0 |
+| `G::AnyElement` | 3 | 3 | 0 |
+| `G::Canvas` | 3 | 3 | 0 |
+| `G::ContainerQuery` | 3 | 3 | 0 |
+| `G::CursorStyle` | 3 | 3 | 0 |
+| `G::Deferred` | 3 | 3 | 0 |
+| `G::Div` | 3 | 3 | 0 |
+| `G::Empty` | 3 | 3 | 0 |
+| `G::ImageCacheElement` | 3 | 3 | 0 |
+| `G::Img` | 3 | 3 | 0 |
+| `G::InteractiveText` | 3 | 3 | 0 |
+| `G::LineLayout` | 3 | 3 | 0 |
+| `G::List` | 3 | 3 | 0 |
+| `G::Platform` | 3 | 3 | 0 |
+| `G::Scene` | 3 | 3 | 0 |
+| `G::Shadow` | 3 | 3 | 0 |
+| `G::SpringAnimationElement` | 3 | 3 | 0 |
+| `G::Stateful` | 3 | 3 | 0 |
+| `G::StyledText` | 3 | 3 | 0 |
+| `G::Surface` | 3 | 3 | 0 |
+| `G::Text` | 3 | 3 | 0 |
+| `G::UniformList` | 3 | 3 | 0 |
+| `G::WrappedLineLayout` | 3 | 3 | 0 |
+| `G::Animation` | 2 | 2 | 0 |
+| `G::BackendWrappedRow` | 2 | 2 | 0 |
+| `G::PaddedBool32` | 2 | 2 | 0 |
+| `G::PathStyle` | 2 | 2 | 0 |
+| `G::TestAppContext` | 0 | 2 | 2 |
+| `G::Transformation` | 2 | 2 | 0 |
+| `G::WrappedGlyphCluster` | 2 | 2 | 0 |
+| `G::Bounds` | 1 | 1 | 0 |
+| `G::FocusHandle` | 1 | 1 | 0 |
+| `G::GraphicalEnvironment` | 1 | 1 | 0 |
+| `G::HeadlessAppContext` | 0 | 1 | 1 |
+| `G::LAYER_TILE_TEXTURE_BASE` | 1 | 1 | 0 |
+| `G::LineCap` | 1 | 1 | 0 |
+| `G::LineJoin` | 1 | 1 | 0 |
+| `G::MonochromeSprite` | 1 | 1 | 0 |
+| `G::PrimitiveBatch` | 1 | 1 | 0 |
+| `G::SvgRenderer` | 1 | 1 | 0 |
+| `G::decode_layer_tile` | 1 | 1 | 0 |
+| `G::heartbeat` | 1 | 1 | 0 |
+| `G::layer_tile_id` | 1 | 1 | 0 |
+| `G::layer_tile_texture_id` | 1 | 1 | 0 |
+| `G::painted_path_key` | 1 | 1 | 0 |
+| `G::quad_depth` | 1 | 1 | 0 |
+| `G::quad_depth_scale` | 1 | 1 | 0 |
+| **G total** | 1,550 | 1,564 | 13 |
+
+Test-support-only additions occur on lines 6524, 7149, 7244, 7417–7418 and 7487–7494. The two removal occurrences are lines 8138–8139. No changed pair requires test support.
