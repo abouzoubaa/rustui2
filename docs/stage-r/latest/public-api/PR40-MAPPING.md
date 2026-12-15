@@ -1,6 +1,6 @@
 # PR #40 API mapping
 
-**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources)
+**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage)
 
 ## What the rows mean
 
@@ -4348,3 +4348,283 @@ fn check(cache:&mut K::plot::PathCache,key:u64,offset:G::Point<G::Pixels>,make:i
 ```
 
 </details>
+
+## API-B-3 baseline triage
+
+**PR #40 only · 15 December 2026 · macOS arm64.** [Triage register](#first-errors-by-usage) · [Evidence](#triage-rules-and-evidence) · [One repair](#repair-u1_012). PR #40 stays on hold. These local source probes cover only the expressions shown. No API outcome, fix or merge is approved.
+
+All 8,156 report keys, 1,303 usage links and 106 multi-usage rows remain. The 147 usages appear in 330 links on 308 report rows. The original 20 TSV columns preserve API-B-2. The four appended columns b3_triage, b3_reason, b3_evidence and b3_result follow usage_ids positionally, including multi-usage rows. A dash marks a slot outside the 147 or a row without a usage. Follow the evidence anchor to the diagnostic and the named reason to its source check. The earlier 78 reconstructed proofs and 8,078 OPEN outcomes are unchanged.
+
+### Counts by usage
+
+The first five numeric columns partition the original 147. The last three cover all 433 after the repair. FAIL includes the 221 earlier PROBE-BREAK usage results under this ticket’s PROBE-FAIL wording. The prior probes were not rerun.
+
+| Theme | Dependency | Unstable | Test-support | Snippet error | Not public | PROBE-PASS | PROBE-FAIL | OPEN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| T1 | 69 | 13 | 0 | 1 | 0 | 3 | 92 | 82 |
+| T2 | 7 | 0 | 0 | 0 | 0 | 52 | 3 | 7 |
+| T3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| T4 | 1 | 0 | 3 | 0 | 0 | 2 | 4 | 4 |
+| T5 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 0 |
+| T6 | 0 | 0 | 0 | 0 | 0 | 4 | 18 | 0 |
+| T7 | 1 | 0 | 0 | 0 | 0 | 0 | 69 | 1 |
+| T8 | 0 | 3 | 0 | 0 | 0 | 0 | 18 | 3 |
+| T9 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 |
+| UNTHEMED | 48 | 1 | 0 | 0 | 0 | 1 | 0 | 49 |
+| Total | 126 | 17 | 3 | 1 | 0 | 65 | 222 | 146 |
+
+The initial 126 unavailable imports include U1_012, whose explicit annotation was unnecessary. The incomplete Platform implementation (U4_010) needs a dependency to supply required signatures. These two classifications offset one another in the dependency total. No result here clears any other usage of the same declaration.
+
+### Triage rules and evidence
+
+The [API-B-2 logs](#method-and-evidence-locations) supply the first v0.6.0 error for each usage. The register quotes the compiler’s message field, with the diagnostic code and one-based line in `baseline.rest.jsonl`. The [original modules](#exact-disposable-sources) remain intact. The register names the first blocker only. A later diagnostic cannot establish a public route past an earlier one.
+
+For this comparison, a usage is public if the shipped API exposes it. Being listed in a dependency snapshot does not by itself give the external consumer an import. The shipped harness declares only rustui (v0.6.0 `examples/external-consumer/Cargo.toml:20–21`). RustUI depends on Base, Component and Fast (`crates/rustui/Cargo.toml:18–21`), and exposes Fast and Component through [rustui-default.txt:38228–38229](rustui-default.txt#L38228-L38229). A package in Cargo.lock is insufficient to put its crate name in scope.
+
+**BLOCKER-DEPENDENCY.** The counts below are usages. Source paths in this section refer to shipped commit `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. Fast, Base and Component denote `crates/rustui-gpui-{fast,base,component}/src` respectively. Vendor paths start under `vendor/`.
+
+| Name | Count | Why the original expression stays OPEN |
+|---|---:|---|
+| gpui_base | 54 | The harness cannot import the Base crate directly. See the receiver checks below. |
+| crossbeam_epoch | 21 | Pointable, its associated items and pointer operations need the trait. See crossbeam-epoch-0.9.21/src/lib.rs:174–175 and src/atomic.rs:150. |
+| zerocopy | 9 | CastableFrom and Read require the invariant traits and markers. See zerocopy-0.8.63/src/lib.rs:356–358 and src/pointer/invariant.rs:140,178,223,252,273,281. |
+| lyon_tessellation | 8 | U1_021–026 and U1_217–218 require independent Lyon option values or explicit Lyon type identity. Fast path_builder.rs:12–22 and [the old variants](gpui-fast-default.txt#L138691-L138692) show the old payloads. Spelling both sides through Fast would allow the underlying type to change. U1_215–216 already cover Fast defaults. |
+| ppv_lite86 | 7 | The types module is private but VZip is re-exported at the crate root. Its MultiLane condition still matters. See ppv-lite86-0.2.21/src/lib.rs:9–10 and src/types.rs:217–228. |
+| dyn_clone | 6 | DynClone and clone_box are in dyn-clone-1.0.20/src/lib.rs:127,142. Replacing them with Clone would probe a different operation. |
+| tracing | 6 | Instrument and WithSubscriber are in tracing-0.1.44/src/instrument.rs:20,136. See src/lib.rs:956,982. |
+| either | 3 | IntoEither is exported at either-1.19.0/src/lib.rs:211. |
+| objc2 | 3 | The autorelease module is private but rc re-exports AutoreleaseSafe. See objc2-0.5.3/src/rc/mod.rs:52,61–63 and objc2-0.6.5/src/rc/mod.rs:53,62–64. |
+| yoke | 3 | ErasedDestructor is in yoke-0.8.4/src/erased.rs:21, under the public module at src/lib.rs:50. |
+| equivalent | 2 | The explicit Equivalent path needs equivalent-1.0.3/src/lib.rs:78. |
+| hashbrown | 2 | The other Equivalent path needs hashbrown. See hashbrown-0.15.5/src/lib.rs:138–153, hashbrown-0.16.1/src/lib.rs:140–155 and hashbrown-0.17.1/src/lib.rs:123–138. |
+| itertools | 1 | U0_008 can name the [re-exported RopeLines](gpui-component-fast-rust.txt#L30003) but needs Itertools for collect_vec. See [Base’s iterator entries](gpui-base-fast.txt#L16420-L16423). U0_009 fails first on gpui_base. |
+| futures_channel | 1 | U4_010 fails first on incomplete implementation (E0046). The missing methods require a receiver type. See the implementor check below. |
+
+**Base receivers.** The following checks distinguish receiver identity from a similar name.
+
+- U2_090, 093, 096, 105, 108 and 129 name Positioner, RoundedFrameCover, ScrollBounce, SelectableText, TextSelectionLayer and MotionReveal. See gpui-base-fast.txt:36270,36289–36290,36300,36334,36253. Component lib.rs:102–107 re-exports animation and selected Base items. MotionReveal comes from Base motion.rs:25. No matching public route through the harness was established.
+- U2_132 and U0_001–004 need Base TextView and its prepaint state (gpui-base-fast.txt:36607,36611). Component text/mod.rs:7–16 exports its own types from text/compat.rs:40–42,273–277. The two [FrontmatterPlugin setup signatures](gpui-component-fast-rust.txt#L23895-L23896) come from different traits. The Component trait at text/compat.rs:449–460 takes its own wrapper. The Base trait at text/text_view.rs:222–230 requires a separate import.
+- U0_005–006 and the Editor cases from U0_011 onward use Base Editor (gpui-base-fast.txt:36226,36463). Component input/mod.rs:49–53 exports its own struct from input/editor.rs:18. U0_056 first fails on ppv_lite86. U0_009 names the Base SearchMatcher (gpui-base-fast.txt:36517). Base lib.rs:152 and observe.rs:50–63 expose TestTextExt independently of the observation feature, so a method name beginning with test does not establish a test-support blocker.
+- U7_001 needs [Base Calendar](gpui-base-fast.txt#L21797). Component time/calendar.rs:10–11,36–44 imports it privately and defines a separate Calendar. Shared state does not make the two types interchangeable.
+
+**Platform implementor.** U4_010’s [dismiss method](gpui-fast-default.txt#L78988) is public. E0046 lists 53 other required members, including [both prompts](gpui-fast-default.txt#L79025-L79026). Fast platform.rs:54,451–459 privately imports the channel module and requires its concrete receivers. Fast gpui.rs:120 re-exports Result. I found no matching receiver export through the harness. This dependency classification follows from the missing signatures, not an unresolved-import message. A caller-side function pointer or a different trait would lose the downstream implementation requirement. This remains OPEN.
+
+**BLOCKER-UNSTABLE.** The first error is E0658 in all 17 cases. Six require freeze, six clone_to_uninit, four unsafe_unpin and one structural_match. The shipped entries are visible in gpui-fast-default.txt:2116,2683,3634,5396–5397,5408–5409,9832–9833,9835, gpui-component-fast-rust.txt:1591,6976,6982 and gpui-base-fast.txt:2433. The stable harness cannot name the corresponding feature-gated traits or method. No feature was enabled.
+
+**BLOCKER-TEST-SUPPORT.** U4_007–009 depend on VisualTestPlatform. Fast platform.rs:20–21,184–185 gates it on macOS and either internal tests or test-support. See [the support snapshot](gpui-fast-test-support.txt#L134858-L134859) and its [type entry](gpui-fast-test-support.txt#L140717). The consumer uses the default dependency with neither forwarding feature in RustUI Cargo.toml:10–12.
+
+**NOT-PUBLIC-IN-V060.** Zero established. An unavailable import, private implementation module with a public re-export, conditional blanket impl or compiler feature restriction does not prove that the underlying usage was absent. The blocked rows remain OPEN.
+
+### Repair U1_012
+
+**SNIPPET-ERROR.** Report lines 6048 and 8069 refer to one usage, T1-012. Shipped [Fast default:78761](gpui-fast-default.txt#L78761) and [Fast test-support:79365](gpui-fast-test-support.txt#L79365) give the identical argument `VertexBuffers<lyon_path::math::Point, u16>`. The [Fast re-export](rustui-default.txt#L38228) makes the associated function reachable. In v0.6.0 Fast path_builder.rs:313–317, build_path takes that concrete buffer and handles an empty input. Lyon derives Default for the buffer (vendor/lyon_tessellation-1.0.22/src/geometry_builder.rs:260–265). Its Point is Point2D<f32> (vendor/lyon_path-1.0.19/src/lib.rs:100 and vendor/euclid-0.22.14/src/point.rs:143–146).
+
+The old helper named a transitive crate in its parameter. Letting the same function infer its argument from Default removes that import. The consumer still calls build_path with the same concrete type. This checks the call only. It does not check an explicit external Lyon import, tessellation or rendering. Both disposable projects used the following complete src/bin/u1_012.rs.
+
+```rust
+#![allow(dead_code,unused)]
+use rustui::{gpui as G, gpui_component as K};
+fn main() {}
+mod probe {
+    use super::*;
+    fn check() {
+        let buffers = Default::default();
+        let p = G::PathBuilder::build_path(buffers);
+    }
+}
+```
+
+Local evidence directory `/Users/Abium/Developer/rustui2-evidence/API-B-3-c25bfe869` contains triage.tsv, the two projects, run.sh, check.status, the JSONL diagnostics and stderr logs. Each project was created with its own examples/external-consumer/create-local.py and tracked Cargo.lock. The harness manifests matched API-B-2. Each check ran once from the corresponding disposable directory with C set to the candidate checkout.
+
+```sh
+export GIT_OPTIONAL_LOCKS=0 CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$HOME/.cache/rustui-target"
+python3 "$C/scripts/rustui_native.py" -- "$C/scripts/with-pinned-toolchain" cargo check --locked --offline --keep-going --message-format=json -j1 --bin u1_012
+```
+
+| Side | SDK commit | Exit | Receipt | Artifact or first error |
+| --- | --- | ---: | --- | --- |
+| baseline | `b9a7a5040188eb7ff44677c3e7476fdb8022e594` | 0 | baseline.jsonl:836 | compiler-artifact for u1_012 |
+| candidate | `c25bfe869069c0eeffa15dcc78c091d7df18b6e2` | 101 | candidate.jsonl:677 | <code>E0599 no associated function or constant named &#96;build_path&#96; found for struct &#96;PathBuilder&#96; in the current scope</code> |
+
+**PROBE-FAIL for U1_012.** The baseline produced an artifact. The candidate’s first error at `src/bin/u1_012.rs:8:33` names the missing function itself, matching the removal at report lines 6048 and 8069. Candidate Fast path_builder.rs:285 exposes a different method, `build(self)`. No substitute or second attempt was used. This is a single default-feature usage probe, with no separate test-support run.
+
+### First errors by usage
+
+The line column refers to API-B-2 baseline.rest.jsonl. Each quoted message is the first v0.6.0 error for that binary. The result column includes only API-B-3. The named blockers stay OPEN. See the [original usage links](#per-usage-receipts) for the case IDs and [TSV](PR40-MAPPING.tsv) for the report lines.
+
+#### T1 baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u1-012"></a>U1_012 | 1487 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | SNIPPET-ERROR | `build_path` | PROBE-FAIL |
+| <a id="b3-u1-021"></a>U1_021 | 1274 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-022"></a>U1_022 | 1398 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-023"></a>U1_023 | 854 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-024"></a>U1_024 | 988 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-025"></a>U1_025 | 1114 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-026"></a>U1_026 | 1232 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-051"></a>U1_051 | 1303 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u1-053"></a>U1_053 | 885 | <code>E0658 use of unstable library feature &#96;structural_match&#96;</code> | BLOCKER-UNSTABLE | `structural_match` | OPEN |
+| <a id="b3-u1-056"></a>U1_056 | 1255 | <code>E0658 use of unstable library feature &#96;unsafe_unpin&#96;</code> | BLOCKER-UNSTABLE | `unsafe_unpin` | OPEN |
+| <a id="b3-u1-063"></a>U1_063 | 1454 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u1-064"></a>U1_064 | 917 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u1-071"></a>U1_071 | 1125 | <code>E0658 use of unstable library feature &#96;unsafe_unpin&#96;</code> | BLOCKER-UNSTABLE | `unsafe_unpin` | OPEN |
+| <a id="b3-u1-072"></a>U1_072 | 1241 | <code>E0658 use of unstable library feature &#96;unsafe_unpin&#96;</code> | BLOCKER-UNSTABLE | `unsafe_unpin` | OPEN |
+| <a id="b3-u1-077"></a>U1_077 | 1197 | <code>E0433 cannot find module or crate &#96;equivalent&#96; in this scope</code> | BLOCKER-DEPENDENCY | `equivalent` | OPEN |
+| <a id="b3-u1-078"></a>U1_078 | 1320 | <code>E0433 cannot find module or crate &#96;hashbrown&#96; in this scope</code> | BLOCKER-DEPENDENCY | `hashbrown` | OPEN |
+| <a id="b3-u1-079"></a>U1_079 | 1439 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-080"></a>U1_080 | 1380 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-081"></a>U1_081 | 837 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-082"></a>U1_082 | 973 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-083"></a>U1_083 | 1099 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-084"></a>U1_084 | 1217 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-106"></a>U1_106 | 1277 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-107"></a>U1_107 | 1401 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-108"></a>U1_108 | 857 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-112"></a>U1_112 | 1356 | <code>E0433 cannot find module or crate &#96;crossbeam_epoch&#96; in this scope</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-113"></a>U1_113 | 1476 | <code>E0433 cannot find module or crate &#96;crossbeam_epoch&#96; in this scope</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-114"></a>U1_114 | 942 | <code>E0433 cannot find module or crate &#96;crossbeam_epoch&#96; in this scope</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-115"></a>U1_115 | 1067 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-116"></a>U1_116 | 1190 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-117"></a>U1_117 | 1311 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-118"></a>U1_118 | 1430 | <code>E0433 cannot find module or crate &#96;either&#96; in this scope</code> | BLOCKER-DEPENDENCY | `either` | OPEN |
+| <a id="b3-u1-119"></a>U1_119 | 892 | <code>E0433 cannot find module or crate &#96;either&#96; in this scope</code> | BLOCKER-DEPENDENCY | `either` | OPEN |
+| <a id="b3-u1-120"></a>U1_120 | 1022 | <code>E0433 cannot find module or crate &#96;either&#96; in this scope</code> | BLOCKER-DEPENDENCY | `either` | OPEN |
+| <a id="b3-u1-121"></a>U1_121 | 1148 | <code>E0433 cannot find module or crate &#96;objc2&#96; in this scope</code> | BLOCKER-DEPENDENCY | `objc2` | OPEN |
+| <a id="b3-u1-122"></a>U1_122 | 905 | <code>E0433 cannot find module or crate &#96;objc2&#96; in this scope</code> | BLOCKER-DEPENDENCY | `objc2` | OPEN |
+| <a id="b3-u1-123"></a>U1_123 | 1034 | <code>E0433 cannot find module or crate &#96;objc2&#96; in this scope</code> | BLOCKER-DEPENDENCY | `objc2` | OPEN |
+| <a id="b3-u1-124"></a>U1_124 | 1156 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-125"></a>U1_125 | 1271 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-126"></a>U1_126 | 1395 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-127"></a>U1_127 | 851 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-128"></a>U1_128 | 985 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-129"></a>U1_129 | 1111 | <code>E0433 cannot find module or crate &#96;tracing&#96; in this scope</code> | BLOCKER-DEPENDENCY | `tracing` | OPEN |
+| <a id="b3-u1-130"></a>U1_130 | 1229 | <code>E0433 cannot find module or crate &#96;yoke&#96; in this scope</code> | BLOCKER-DEPENDENCY | `yoke` | OPEN |
+| <a id="b3-u1-131"></a>U1_131 | 1351 | <code>E0433 cannot find module or crate &#96;yoke&#96; in this scope</code> | BLOCKER-DEPENDENCY | `yoke` | OPEN |
+| <a id="b3-u1-132"></a>U1_132 | 1470 | <code>E0433 cannot find module or crate &#96;yoke&#96; in this scope</code> | BLOCKER-DEPENDENCY | `yoke` | OPEN |
+| <a id="b3-u1-133"></a>U1_133 | 933 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-134"></a>U1_134 | 1059 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-135"></a>U1_135 | 1182 | <code>E0433 cannot find module or crate &#96;zerocopy&#96; in this scope</code> | BLOCKER-DEPENDENCY | `zerocopy` | OPEN |
+| <a id="b3-u1-136"></a>U1_136 | 1305 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-137"></a>U1_137 | 1425 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-138"></a>U1_138 | 887 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-139"></a>U1_139 | 1017 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-140"></a>U1_140 | 1142 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-141"></a>U1_141 | 1257 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-142"></a>U1_142 | 1376 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-154"></a>U1_154 | 964 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-155"></a>U1_155 | 1091 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-161"></a>U1_161 | 1334 | <code>E0433 cannot find module or crate &#96;equivalent&#96; in this scope</code> | BLOCKER-DEPENDENCY | `equivalent` | OPEN |
+| <a id="b3-u1-162"></a>U1_162 | 1456 | <code>E0433 cannot find module or crate &#96;hashbrown&#96; in this scope</code> | BLOCKER-DEPENDENCY | `hashbrown` | OPEN |
+| <a id="b3-u1-171"></a>U1_171 | 919 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-172"></a>U1_172 | 1047 | <code>E0433 cannot find module or crate &#96;dyn_clone&#96; in this scope</code> | BLOCKER-DEPENDENCY | `dyn_clone` | OPEN |
+| <a id="b3-u1-184"></a>U1_184 | 1288 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u1-187"></a>U1_187 | 1409 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-191"></a>U1_191 | 870 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-195"></a>U1_195 | 1001 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-197"></a>U1_197 | 1127 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-198"></a>U1_198 | 1243 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-199"></a>U1_199 | 1364 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-200"></a>U1_200 | 1484 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-201"></a>U1_201 | 952 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-202"></a>U1_202 | 1075 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-203"></a>U1_203 | 1199 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-204"></a>U1_204 | 1322 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-205"></a>U1_205 | 1266 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-206"></a>U1_206 | 1388 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-207"></a>U1_207 | 845 | <code>E0658 use of unstable library feature &#96;clone_to_uninit&#96;</code> | BLOCKER-UNSTABLE | `clone_to_uninit` | OPEN |
+| <a id="b3-u1-208"></a>U1_208 | 981 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-209"></a>U1_209 | 1107 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-210"></a>U1_210 | 1225 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-211"></a>U1_211 | 1347 | <code>E0432 unresolved import &#96;crossbeam_epoch&#96;</code> | BLOCKER-DEPENDENCY | `crossbeam_epoch` | OPEN |
+| <a id="b3-u1-217"></a>U1_217 | 1420 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+| <a id="b3-u1-218"></a>U1_218 | 882 | <code>E0433 cannot find module or crate &#96;lyon_tessellation&#96; in this scope</code> | BLOCKER-DEPENDENCY | `lyon_tessellation` | OPEN |
+
+#### T2 baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u2-090"></a>U2_090 | 1145 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-093"></a>U2_093 | 1261 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-096"></a>U2_096 | 1378 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-105"></a>U2_105 | 1097 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-108"></a>U2_108 | 1215 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-129"></a>U2_129 | 1413 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u2-132"></a>U2_132 | 874 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+
+#### T4 baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u4-007"></a>U4_007 | 1153 | <code>E0425 cannot find type &#96;VisualTestPlatform&#96; in crate &#96;G&#96;</code> | BLOCKER-TEST-SUPPORT | `VisualTestPlatform` | OPEN |
+| <a id="b3-u4-008"></a>U4_008 | 1268 | <code>E0425 cannot find type &#96;VisualTestPlatform&#96; in crate &#96;G&#96;</code> | BLOCKER-TEST-SUPPORT | `VisualTestPlatform` | OPEN |
+| <a id="b3-u4-009"></a>U4_009 | 1390 | <code>E0433 cannot find &#96;VisualTestPlatform&#96; in &#96;G&#96;</code> | BLOCKER-TEST-SUPPORT | `VisualTestPlatform` | OPEN |
+| <a id="b3-u4-010"></a>U4_010 | 848 | <code>E0046 not all trait items implemented, missing: &#96;platform_info&#96;, &#96;background_executor&#96;, &#96;foreground_executor&#96;, &#96;text_system&#96;, &#96;run&#96;, &#96;quit&#96;, &#96;restart&#96;, &#96;activate&#96;, &#96;hide&#96;, &#96;hide_other_apps&#96;, &#96;unhide_other_apps&#96;, &#96;displays&#96;, &#96;primary_display&#96;, &#96;on_displays_changed&#96;, &#96;active_window&#96;, &#96;open_window&#96;, &#96;window_appearance&#96;, &#96;open_url&#96;, &#96;on_open_urls&#96;, &#96;register_url_scheme&#96;, &#96;prompt_for_paths&#96;, &#96;prompt_for_new_path&#96;, &#96;can_select_mixed_files_and_dirs&#96;, &#96;reveal_path&#96;, &#96;open_with_system&#96;, &#96;on_quit&#96;, &#96;on_reopen&#96;, &#96;on_system_sleep&#96;, &#96;on_system_wake&#96;, &#96;set_menus&#96;, &#96;set_dock_menu&#96;, &#96;on_app_menu_action&#96;, &#96;on_will_open_app_menu&#96;, &#96;on_validate_app_menu_command&#96;, &#96;thermal_state&#96;, &#96;on_thermal_state_change&#96;, &#96;prevent_idle_sleep&#96;, &#96;app_path&#96;, &#96;path_for_auxiliary_executable&#96;, &#96;set_cursor_style&#96;, &#96;hide_cursor_until_mouse_moves&#96;, &#96;is_cursor_visible&#96;, &#96;should_auto_hide_scrollbars&#96;, &#96;read_from_clipboard&#96;, &#96;write_to_clipboard&#96;, &#96;read_from_find_pasteboard&#96;, &#96;write_to_find_pasteboard&#96;, &#96;write_credentials&#96;, &#96;read_credentials&#96;, &#96;delete_credentials&#96;, &#96;keyboard_layout&#96;, &#96;keyboard_mapper&#96;, &#96;on_keyboard_layout_change&#96;</code> | BLOCKER-DEPENDENCY | `futures_channel` | OPEN |
+
+#### T7 baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u7-001"></a>U7_001 | 867 | <code>E0433 cannot find module or crate &#96;gpui_base&#96; in this scope</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+
+#### T8 baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u8-017"></a>U8_017 | 1472 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u8-018"></a>U8_018 | 938 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u8-021"></a>U8_021 | 1307 | <code>E0658 use of unstable library feature &#96;unsafe_unpin&#96;</code> | BLOCKER-UNSTABLE | `unsafe_unpin` | OPEN |
+
+#### UNTHEMED baseline triage
+
+| Usage | Line | First v0.6.0 error | Class | Reason | Result |
+| --- | ---: | --- | --- | --- | --- |
+| <a id="b3-u0-001"></a>U0_001 | 1318 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-002"></a>U0_002 | 1437 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-003"></a>U0_003 | 903 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-004"></a>U0_004 | 1328 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-005"></a>U0_005 | 1449 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-006"></a>U0_006 | 912 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-007"></a>U0_007 | 1041 | <code>E0658 use of unstable library feature &#96;freeze&#96;</code> | BLOCKER-UNSTABLE | `freeze` | OPEN |
+| <a id="b3-u0-008"></a>U0_008 | 1163 | <code>E0433 cannot find module or crate &#96;itertools&#96; in this scope</code> | BLOCKER-DEPENDENCY | `itertools` | OPEN |
+| <a id="b3-u0-009"></a>U0_009 | 1280 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-011"></a>U0_011 | 860 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-012"></a>U0_012 | 993 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-013"></a>U0_013 | 1119 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-014"></a>U0_014 | 1237 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-015"></a>U0_015 | 1359 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-016"></a>U0_016 | 1479 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-017"></a>U0_017 | 945 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-018"></a>U0_018 | 1070 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-019"></a>U0_019 | 1193 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-020"></a>U0_020 | 1314 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-021"></a>U0_021 | 1433 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-022"></a>U0_022 | 895 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-023"></a>U0_023 | 1026 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-024"></a>U0_024 | 1151 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-025"></a>U0_025 | 1264 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-026"></a>U0_026 | 1386 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-027"></a>U0_027 | 843 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-028"></a>U0_028 | 979 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-029"></a>U0_029 | 1105 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-030"></a>U0_030 | 1223 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-031"></a>U0_031 | 1343 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-032"></a>U0_032 | 1463 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-033"></a>U0_033 | 928 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-034"></a>U0_034 | 1054 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-035"></a>U0_035 | 1174 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-036"></a>U0_036 | 1296 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-037"></a>U0_037 | 1416 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-038"></a>U0_038 | 878 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-039"></a>U0_039 | 1008 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-040"></a>U0_040 | 1135 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-041"></a>U0_041 | 1250 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-044"></a>U0_044 | 1371 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-047"></a>U0_047 | 1493 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-052"></a>U0_052 | 959 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-056"></a>U0_056 | 1084 | <code>E0433 cannot find module or crate &#96;ppv_lite86&#96; in this scope</code> | BLOCKER-DEPENDENCY | `ppv_lite86` | OPEN |
+| <a id="b3-u0-060"></a>U0_060 | 1500 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-061"></a>U0_061 | 969 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-062"></a>U0_062 | 1094 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-063"></a>U0_063 | 1210 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+| <a id="b3-u0-064"></a>U0_064 | 1337 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
