@@ -272,6 +272,36 @@ An item means one occurrence on one numbered report line. For the rules below, B
 |---|---:|---:|---:|---:|---:|---:|
 | `gpui-base-fast` | 400 | 111 | 2,520 | 44 | 2,920 / 155 | 1,142 / 26 |
 | `gpui-component-fast-rust` | 221 | 10 | 778 | 8 | 999 / 18 | 999 / 18 |
+| **Kit total** | **621** | **121** | **3,298** | **52** | **3,919 / 173** | **2,141 / 44** |
+
+### Kit upstream origin check
+
+**15 Dec 2026 · incomplete.** The [latest-first upgrade](../../IMPLEMENTATION-PLAN.md#L13) identifies the releases to compare. It does not establish the origin of a particular API item. The [consumer review](#kit-consumer-review) uses shipped v0.6.0 for compatibility. This check uses the two [pristine Kit trees](../../upstream/INVENTORY.md#L30-L33) for attribution only.
+
+| Pristine release | Base | Component | Evidence |
+|---|---|---|---|
+| 0.9.1 · `39ab849a` | 41,859 lines | 30,029 lines | Both listing commands exited 0. Cargo doc fingerprints `eab618c7823520de` and `f00eb48439f62568` showed the [snapshot features](CONFIGURATIONS.md#L12-L13). |
+| 0.12.0 · `7fa360ad` | No listing | No listing | Cargo doc exited 101 before rustdoc. [gpui-shell](https://github.com/longbridge/gpui-kit/blob/7fa360ad951364126c9d76b4842e2765b054c19f/crates/shell/Cargo.toml#L73) requests `wry ^0.57.3`. The [workspace lock](https://github.com/longbridge/gpui-kit/blob/7fa360ad951364126c9d76b4842e2765b054c19f/Cargo.lock#L12857-L12858) pins 0.57.3. The offline index offered only 0.24.8 (`0.12.0-doc.log` lines 4–7). |
+
+Local evidence lives outside the repository in `~/rustui2-tools/api-kit-2b-8g14uMds/`. Each release directory is a Git archive of its tag with its own unchanged lock. Under the native lock and a network-denying sandbox, use the isolated `~/rustui2-tools/cargo-public-api-0.52.0/bin` first on PATH and a separate empty target directory for each tag. The first 0.9.1 rustdoc invocation rejected `-Z` (`0.9.1-doc.log` lines 392–403). Explicit nightly compiler paths fixed tool selection (`0.9.1-pinned-doc.log`). The listing tool warned about falling back to nightly for gathering. Its `--rustdoc-json` mode reads the already generated pinned JSON directly (cargo-public-api 0.52.0, `src/main.rs` lines 363–365 and `src/api_source.rs` lines 100–103).
+
+```sh
+export PATH="$HOME/rustui2-tools/cargo-public-api-0.52.0/bin:$PATH"
+export LC_ALL=C CARGO_NET_OFFLINE=true RUSTUP_AUTO_INSTALL=0
+export CARGO_TARGET_DIR="$PWD/../target-${PWD##*/}"
+export CARGO_BUILD_BUILD_DIR="$HOME/.cache/rustui-target/public-api-build"
+export RUSTC="$(rustup which --toolchain nightly-2026-09-01 rustc)"
+export RUSTDOC="$(rustup which --toolchain nightly-2026-09-01 rustdoc)"
+export RUSTDOCFLAGS='-Z unstable-options --output-format json'
+unset CARGO_ENCODED_RUSTDOCFLAGS RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+rustup run nightly-2026-09-01 cargo doc -Z build-dir --locked --offline --lib --no-deps \
+  --target aarch64-apple-darwin -p gpui-base -p gpui-component --no-default-features \
+  --features gpui-base/gpui-fast,gpui-component/gpui-fast,gpui-component/tree-sitter,gpui-component/tree-sitter-rust
+```
+
+After successful generation, run `rustup run nightly-2026-09-01 cargo public-api --color never --rustdoc-json "$CARGO_TARGET_DIR/aarch64-apple-darwin/doc/$lib.json" | sort` for `gpui_base` and `gpui_component`. The two local outputs are `0.9.1-gpui_base.txt` and `0.9.1-gpui_component.txt`.
+
+**Zero new matches credited.** Without both releases there is no comparable item delta. File identity alone cannot establish a declaration, a re-export route or the source of a generated impl. Base retains 511 explained and 2,564 UNEXPLAINED occurrences. Component retains 231 explained and 786 UNEXPLAINED. The lists below still account for all 4,092 occurrences exactly once, including 3,350 UNEXPLAINED.
 
 ### Evidence-backed groups
 
