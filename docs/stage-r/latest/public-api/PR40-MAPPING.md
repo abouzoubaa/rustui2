@@ -1,6 +1,6 @@
 # PR #40 API mapping
 
-**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage) · [API-B-4 evidence](#api-b-4-additions-and-blocked-usages)
+**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage) · [API-B-4 evidence](#api-b-4-additions-and-blocked-usages) · [API-B-5 reliance check](#api-b-5-reliance-check)
 
 ## What the rows mean
 
@@ -6262,3 +6262,141 @@ impl G::Element for LocalElement {
 }
 impl G::IntoElement for LocalElement { type Element = G::Div; fn into_element(self) -> G::Div { G::div() } }
 ```
+
+## API-B-5 reliance check
+
+**PR #40 · v3 §4 · 15 December 2026.** Source review of `d8e531b96d73345963c7f1a123678e53a354ade6` against shipped v0.6.0 (`b9a7a5040188eb7ff44677c3e7476fdb8022e594`). Chorus is **OUT OF SCOPE**. PR #40 stays on hold. No usage outcome or release gate changes.
+
+No RustUI2 caller was found switching from a caller extension to one of the three new methods. No reliance on the failing usages was found in the seven workspace members' unselected code. Two **private Apple test fixtures** outside that membership still express old drawing usages through a direct Fast dependency. These are source findings only. No new compile, runtime or CI result is claimed.
+
+### Silent method resolution
+
+I searched the Rust sources under `apps/`, `crates/`, `examples/` and `scripts/` without filtering by target or feature. I checked declarations, imports, dot calls, qualified calls and function references, including multiline expressions. The search includes tests and excluded owned crates. Archived source, dependency vendor trees and generated build output are outside the workspace caller set. I compared the receiver after dereferencing, argument list and expected result with [MB006, MB014 and MB035](#conflict-inventory). Their old result came from a **probe-defined** trait. No such competing extension is in scope at these sites. Source resolves the calls, so no disposable probe was needed.
+
+| Name | Source occurrences | RELIES | NOT AFFECTED | UNCLEAR |
+|---|---:|---:|---:|---:|
+| `text_scale_factor` | 1 | 0 | 1 | 0 |
+| `as_bool` | 54 | 0 | 54 | 0 |
+| `row_count` | 24 | 0 | 24 | 0 |
+
+The inventory includes two qualified free calls, one function reference and one binding input so they cannot be mistaken for additional dispatches. Each line in a row has the same receiver and resolution. “Same” means the named API on that receiver on either side where used. It does not imply that the enclosing source existed in both revisions. “Absent” means no corresponding old call or applicable old method was found. The last column identifies what today's caller expects and resolves to. All rows are **NOT AFFECTED**.
+
+| Candidate file and lines | Receiver | v0.6.0 | Candidate method (inherent unless noted) |
+|---|---|---|---|
+| `crates/rustui-gpui-fast/src/app.rs:1991` | `Rc<dyn Platform>` → `dyn Platform` | Absent | `Platform::text_scale_factor` (trait) |
+| `crates/rustui-gpui-base/src/reduce_motion.rs:191` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/direct_write.rs:752, 1416, 1754, 1762` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/directx_devices.rs:186` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/directx_renderer.rs:418` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/display.rs:178, 223` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/events.rs:897, 1197` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/fast/app_borrow.rs:180` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/fast/font_fallback.rs:65` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/fast/frame.rs:101` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/fast/frame_schedule.rs:131` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/fast/native_tests.rs:52, 113` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/platform.rs:616, 1364` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast-windows/src/window.rs:212, 478, 829, 868, 955, 965, 1722 ×2` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast/src/profiler/journal.rs:934` | Win32 `BOOL` | Same | `BOOL::as_bool` |
+| `crates/rustui-gpui-fast/src/fast/layers/scene.rs:249` | `PaddedBool32` | Absent | `PaddedBool32::as_bool` |
+| `crates/rustui-gpui-fast/src/fast/layers/tiles.rs:235, 252` | `PaddedBool32` | Absent | `PaddedBool32::as_bool` |
+| `crates/rustui-gpui-base/src/macos_accessibility.rs:64` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/fast/composition.rs:202, 242, 448, 461` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/fast/menu_tests.rs:141, 436, 449` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/platform.rs:1442` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/system_notifications.rs:194` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/window.rs:3436` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui-gpui-fast-macos/src/window/native_views.rs:1075, 1277, 1282, 1386, 1434` | `objc2::runtime::Bool` | Same | `Bool::as_bool` |
+| `crates/rustui/examples/cache_comparison.rs:83, 88` | `serde_json::Value` | Same | `Value::as_bool` |
+| `crates/rustui/src/components/data/editable_data_grid_tests.rs:1260, 1261` | `serde_json::Value` | Same | `Value::as_bool` |
+| `crates/rustui/src/components/data/list.rs:1154` | `serde_json::Value` | Same | `Value::as_bool` |
+| `crates/rustui/tests/native_release_controls.rs:153` | `serde_json::Value` | Same | `Value::as_bool` |
+| `crates/rustui/examples/cache_drag_benchmark.rs:292` | `serde_json::Value` | Same | `Value::as_bool` (function reference) |
+| `apps/rustui-lab/src/g0/budgets.rs:44, 163` | None | Same | `audit::row_count` (free) |
+| `crates/rustui-gpui-base/src/text/inline.rs:668, 1127, 1132, 1736` | `Arc<WrappedLineLayout>` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-base/src/text/inline/selection_paint.rs:109, 114` | `Arc<WrappedLineLayout>` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-base/src/text_selection.rs:618` | `Arc<WrappedLineLayout>` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-fast/src/text_system.rs:806` | `Arc<WrappedLineLayout>` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui/tests/gpui_bidi_cluster_controls.rs:607` | `Arc<WrappedLineLayout>` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-base/src/input/editor/display_map/display_map.rs:124, 215, 278` | `SpacerMap` | Absent | `SpacerMap::row_count` |
+| `crates/rustui-gpui-base/src/input/editor/display_map/spacer_map.rs:213` | `SpacerMap` | Absent | `SpacerMap::row_count` |
+| `crates/rustui-gpui-fast/src/text_system/line_layout.rs:931` | `WrappedLineLayout` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-fast/src/fast/truncation.rs:171, 175` | `WrappedLine` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui/tests/gpui_bidi_cluster_controls.rs:567, 568` | `WrappedLine` | Absent | `WrappedLineLayout::row_count` |
+| `crates/rustui-gpui-fast/src/window/a11y/debug.rs:331` | `accesskit::Node` | Same | `Node::row_count` |
+| `crates/rustui/src/components/data/data_grid.rs:264` | `accesskit::Node` | Same | `Node::row_count` |
+| `crates/rustui/src/components/data/editable_data_grid_tests.rs:1324` | `accesskit::Node` | Same | `Node::row_count` |
+| `crates/rustui-gpui-fast-apple/src/fast/release_gpui/src/window/a11y/debug.rs:303` | `accesskit::Node` | Same | `Node::row_count` (binding input only) |
+
+**Resolution evidence.** Here `Fast` means `crates/rustui-gpui-fast/src/` and `Base` means `crates/rustui-gpui-base/src/`.
+
+- MB006 concerns `App`. The body in Fast `app.rs:1990–1991` calls through its platform field (`app.rs:889`) and returns `f32` from `platform.rs:476`. There is no call on `App` in this inventory.
+- MB014 concerns `PaddedBool32`. Fast `scene.rs:37,984,1301` gives the inherent boolean conversion and the fields `Shadow::inset` and `PathPaint::even_odd`. In v0.6.0 `scene.rs:32–36,597` the wrapper had a conversion **from** bool and the shadow stored a `u32`. No old extension supplies these three calls. Other boolean receivers have their own methods in `vendor/objc2-0.6.5/src/runtime/bool.rs:153`, `vendor/windows-result-0.4.1/src/bool.rs:12` (also 0.3.4:12) and `vendor/serde_json-1.0.154/src/value/mod.rs:708`. The two calls at Windows `window.rs:1722` consume `IsWindowVisible` and `IsIconic`.
+- MB035 concerns `WrappedLineLayout`. Compare the v0.6.0 Fast `text_system/line_layout.rs:371,393` type and impl with today's `:857,897`. The new calls expect a native row count (`usize`). `shape_text` yields `WrappedLine` (`text_system.rs:731–738`), whose deref target is `Arc<WrappedLineLayout>` (`text_system/line.rs:477–481`). Also see `text_system/line_layout.rs:1264–1271`, `elements/text.rs:768` and Base `text/inline.rs:628,1654` and `text/inline/selection_paint.rs:8`. Neither shipped Fast listing has an exact `::row_count(` method for that receiver.
+- The other counts come from Base `input/editor/display_map/spacer_map.rs:53,100`, `vendor/accesskit-0.24.1/src/lib.rs:1993` (the Node property) and `apps/rustui-lab/src/g0/audit.rs:56`. The Apple source copy is an input to binding generation (`crates/rustui-gpui-fast-apple/build.rs:106–110`). The Base table builder at `table.rs:94` is a declaration with a count argument.
+
+### Failing usages in code outside the normal selections
+
+The [combined counts](#combined-usage-counts) give **469 PROBE-FAIL** (222 original, 56 import collisions and 191 method conflicts, with CO001/002 already counted as U2_003/004) plus **51 DERIVED-FAIL**. I used the saved usage bodies and paths, keeping derivations separate. The 273 original failed or derived usages split across T1–T9 as 143, 3, 2, 4, 2, 18, 69, 18 and 14. All 51 derivations concern T1. I checked receiver, field, expected type, trait bounds, competing imports and argument forms in the unselected portions below. Source declarations elsewhere supply type evidence.
+
+**Selection boundary.** `Cargo.toml:3–25` distinguishes seven members from excluded path dependencies. `scripts/check.sh:16–17,31–37,44–48` checks all default workspace targets and selects the library tests, work counters, native rendering and Lab library variants. See also `scripts/verify-release.sh:30` and `.github/workflows/ci.yml:183,248,392–401,447–453` for Source, Linux with a separate X11 window target, and Windows including the Fast Windows library tests (`scripts/test_windows_platform.py:103`). A dependency compiled by a member does not thereby have its own private tests compiled.
+
+| Unselected source examined | Why it can escape those selections |
+|---|---|
+| Lab `benches/headless.rs`, counter-enabled launcher, motion and frame-observation branches | `apps/rustui-lab/Cargo.toml:10–19`, `src/main.rs:3`, `src/g0.rs:794`, `src/g0/motion.rs:10`. The feature-specific Lab commands select `--lib`. The ordinary headless library path is covered. |
+| Other combinations of RustUI features and cfg-only member code | `crates/rustui/Cargo.toml:10–14,20–23,39–44`. Checked distinct unselected bodies, including disabled `cfg(any())` tokens in macro fixtures. Recombining already compiled bodies does not create a new source site. |
+| Standalone latency reference sources, external example and historical script fixtures | Outside `Cargo.toml:16–24`. The external example points back to RustUI (`examples/external-consumer/Cargo.toml:21`). Script fixtures are separate unless explicitly included, e.g. `crates/rustui/tests/native_release_controls.rs:22–23,44–49,92–93,173–191`. |
+| Excluded Kit, Fast, platform and other owned dependency test modules, benches and examples | Private `cfg(test)`, optional test support and targets outside workspace membership. Excluded the separately selected Windows library and workspace inclusions such as `crates/rustui/tests/gpui_bidi_cluster_controls.rs:3` and `crates/rustui/tests/path_60_coverage.rs:9,52`. |
+| Optional and platform-specific branches in those dependencies | Base `Cargo.toml:39–49` and Component `Cargo.toml:41–87,222–225` cover decimal, inspector, Kit test support, speech, syntect and additional grammars. Fast `Cargo.toml:47–92` covers frame observation, bench support, profiler, hot reload, inspector, leak detection, screen capture and stacker. Included alternative backend, target architecture, shader, manifest and non-debug branches where distinct. |
+
+**RELIES in excluded tests.** There are 21 expressions in six mapped usage families and two related field reads. The two files below are under `crates/rustui-gpui-fast-apple/src/fast/layers/fixtures/`. The Apple crate imports the same owned Fast package directly (`crates/rustui-gpui-fast-apple/Cargo.toml:53–62`, root `Cargo.toml:44`). Follow `src/gpui_apple.rs:2,11` → `fast/mod.rs:25` → `fast/layers/mod.rs:14–15` (`cfg(test)`) → `fast/layers/tests.rs:30–31,1011–1012`. The workspace Path 60 target imports **different** files. No listed reliance is a call through `rustui::gpui` or `rustui::gpui_component` (`crates/rustui/src/lib.rs:78–80`).
+
+| Fixture and line | Old usage | Source finding |
+|---|---|---|
+| `rounded_clip.rs:485` | U1_004 · `let mut path = Path::new(bounds.origin);` | RELIES on the old drawing sequence to construct `Path<Pixels>` from a point |
+| `rounded_clip.rs:486` | U1_006 · `path.line_to(bounds.top_right());` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:487` | U1_006 · `path.line_to(bounds.bottom_right());` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:488` | U1_006 · `path.line_to(bounds.bottom_left());` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:489` | U1_006 · `path.line_to(bounds.origin);` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:490` | U1_013 · `window.paint_path(path, gpui::black());` | RELIES on the old drawing sequence to pass the old path to `Window` |
+| `rounded_clip.rs:518` | U1_004 · `let mut path = Path::new(start);` | RELIES on the old drawing sequence to construct `Path<Pixels>` from a point |
+| `rounded_clip.rs:519` | U1_006 · `path.line_to(start + gpui::point(px(16.), px(0.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:520` | U1_006 · `path.line_to(start + gpui::point(px(16.), px(16.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:521` | U1_006 · `path.line_to(start + gpui::point(px(0.), px(16.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:522` | U1_006 · `path.line_to(start);` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:523` | U1_013 · `window.paint_path(path, gpui::rgb(0xff0000));` | RELIES on the old drawing sequence to pass the old path to `Window` |
+| `rounded_clip.rs:542` | U1_004 · `let mut path = Path::new(start);` | RELIES on the old drawing sequence to construct `Path<Pixels>` from a point |
+| `rounded_clip.rs:543` | U1_006 · `path.line_to(start + gpui::point(px(16.), px(0.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:544` | U1_006 · `path.line_to(start + gpui::point(px(16.), px(16.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:545` | U1_006 · `path.line_to(start + gpui::point(px(0.), px(16.)));` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:546` | U1_006 · `path.line_to(start);` | RELIES on the old drawing sequence to append to that path |
+| `rounded_clip.rs:547` | U1_013 · `window.paint_path(path, gpui::rgb(0x00ff00));` | RELIES on the old drawing sequence to pass the old path to `Window` |
+| `occluders.rs:167` | U6_016 · `element_bounds: scaled(500., 500., 100., 100.),` | RELIES on the old `Shadow` field |
+| `occluders.rs:168` | U6_019 · `element_corner_radii: Default::default(),` | RELIES on the old `Shadow` field |
+| `occluders.rs:169` | U6_022 · `inset: 0,` | RELIES on the old `u32` inset |
+
+The three sequences use `gpui::Path` (`rounded_clip.rs:5`) and canvas pixel points. In shipped Fast see `scene.rs:802–816,860` and `window.rs:5314`. Today `PathBuilder` owns `line_to` and produces a non-generic `Path` (`path_builder.rs:125,173,285,419–442`). `Window::paint_path` still exists (`window.rs:5600`). It is the old path fed into it that matters. Each sequence has a single first obstruction at `Path::new`. Subsequent lines document the dependency, not independent compiler errors. The `Shadow` at `occluders.rs:160` uses the old `scene.rs:594–597` shape. Compare today's `scene.rs:975–985` and a current literal at `fast/layers/tests.rs:739–750` in the Apple crate.
+
+Two further **RELIES** expressions on the same line are related to T1/T6. They are listed separately because the receiver comes from a scaled scene, whereas U1_027 and U1_031 use a builder. Neither is an additional probe result.
+
+| Fixture and expression | Old receiver and expectation | Candidate evidence |
+|---|---|---|
+| `occluders.rs:31` · `path.bounds` | `&Path<ScaledPixels>`, public field | RELIES on public access. `PaintedPath::bounds` is crate-private. |
+| `occluders.rs:31` · `&path.content_mask` | `&Path<ScaledPixels>`, public field | RELIES on field access. `PaintedPath` exposes a getter. |
+
+The collection at `occluders.rs:28–31` comes from `Scene::paths`. See shipped Fast `scene.rs:48,802–806` versus candidate `scene.rs:62,1322–1327,1363–1369`. Access from the separate Apple crate differs from internal access inside Fast.
+
+**Other matches.** No UNCLEAR site remained among the inspected expressions. The following examples show why name matches were set aside.
+
+| Usage family | NOT AFFECTED evidence |
+|---|---|
+| T1, T6 path and primitive members | Fast `fast/tests/layers.rs:340–347` uses painted geometry inside Fast and `:1566` passes a built path. `fast/tests/dynamic_textures.rs:210–211` reads the pad of a polychrome sprite. Apple `fast/layers/tests.rs:789–797,866–874` uses `animation` on monochrome sprites. Windows `build.rs:24,51` uses filesystem `Path`. |
+| T2 and CO | Fast `element.rs:53,146` supplies the blanket impl. Base `plot/appear.rs:268–281` converts a `Plot` recorder. Fast `hot_reload.rs:185–197` converts a `RenderOnce` component. Neither type implements `Element` itself. No `E: Element` call returning the old `E::Element` projection was found. |
+| T3, T4 | `apps/latency-ref/g5_gpui.rs:189` and `gpui.rs:47` supply `None` as the first of three arguments (`platform.rs:2942`). Fast `app/test_context.rs:1493,1568` detaches the returned task. Neither requires unit. |
+| T5 | Base `input/editor/display_map/text_wrapper.rs:1951–1954` and `text_wrapper/wrap_width/tests.rs:285–288` pass `&str` directly (see U5_001–003). Neither uses the deref-only wrapper or old function pointer of U5_004/005. Apple `text_system.rs:943,955–956` calls the three-argument platform method. |
+| T7, T9 calendar | Base `calendar.rs:12,25,1325–1340` stores the current `Date`. The historical `scripts/kit08_family_proofs/tests/calendar_date_picker.rs:50,58–59,79–83,97–104,113–114,132–135` still uses chrono and the no-argument getter in a separately staged stack (`scripts/check_kit09_family_stack.py:320–326,515–533`). It has no candidate workspace route. `crates/rustui/tests/native_release_controls.rs:177` selects its own version using Jiff and passing `cx` (`native_release_controls/calendar_date_picker.rs:13,114–115`). |
+| T8 | Base `slider.rs:1200–1230`, Component `sidebar/group.rs:151` and `chart/candlestick_chart.rs:576–579` construct values. No matching thread transfer, unwind boundary, lost trait bound or pinning requirement was found for the affected receivers. |
+| Other T9 | Base `plot/path_cache.rs:136–147` returns `Option<Path>`. Component `dialog/alert_dialog.rs:531–532` and `dialog/dialog.rs:1108–1115` supply literals or owned values. `tree.rs:188–197` forwards inferred context to the submenu without requiring `Context<TreeState>`. Base `input/base/element.rs:6111` accesses editor state, without requiring unit Extras on InputMode or TextareaMode. |
+| IA and MB additions | Checked 50 distinct IA spellings for a competing glob and an unqualified use, and 123 MB spellings for the receiver, trait in scope, arity and expected result. Base `tests/block_surface.rs:13` and Component `tests/integration/legacy_language_config_compat.rs:3,28–29` have no competing use of an inventoried name. Base `selectable_text.rs:646` passes an argument to `keep_text_selection`, `tree.rs:817` passes `cx` to `focus_handle` and Component `tab/tab_bar.rs:2288` supplies a callback to `context_menu`. None calls the old zero-argument extension. |
+
+These findings concern concrete source expressions in this tree. They give no assurance about arbitrary downstream traits, generated code unavailable in the checkout or untested configurations beyond the inspected branches.
