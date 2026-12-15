@@ -7620,7 +7620,9 @@ mod tests {
     #[cfg(feature = "gpui-fast")]
     #[gpui::test]
     fn drawing_an_input_leaves_the_view_around_it_clean(cx: &mut TestAppContext) {
-        use gpui::{InteractiveElement as _, ScrollDelta, ScrollEvent, StatefulInteractiveElement as _};
+        use gpui::{
+            InteractiveElement as _, ScrollDelta, ScrollEvent, StatefulInteractiveElement as _,
+        };
         use std::{cell::Cell, rc::Rc};
 
         struct Form(Entity<crate::input::InputState>);

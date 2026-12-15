@@ -8,7 +8,6 @@ use super::{
     quad_depth, quad_depth_scale,
 };
 
-
 impl MetalRenderer {
     pub(super) fn fast_frame(
         &mut self,

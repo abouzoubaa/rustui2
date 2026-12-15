@@ -51,8 +51,6 @@ mod kind;
 mod language;
 #[path = "editor/language_config.rs"]
 pub mod language_config;
-#[path = "base/prepaint_reuse.rs"]
-mod prepaint_reuse;
 #[path = "base/layout.rs"]
 mod layout;
 #[path = "editor/line_decorations.rs"]
@@ -67,6 +65,8 @@ mod mode;
 mod movement;
 #[path = "base/native.rs"]
 mod native;
+#[path = "base/prepaint_reuse.rs"]
+mod prepaint_reuse;
 #[path = "base/rope_ext.rs"]
 mod rope_ext;
 mod scrollbar_presentation;

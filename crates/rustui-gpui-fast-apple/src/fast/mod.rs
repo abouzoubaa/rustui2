@@ -15,16 +15,16 @@ pub(crate) mod composition;
 // Stage G planner and native Metal proofs (L-0121 and L-0124).
 pub(crate) mod damage;
 pub(crate) mod dynamic_textures;
-pub(crate) mod frame_pacing;
-pub(crate) mod immediate_present;
-pub(crate) mod present_order;
-pub(crate) mod presented;
-pub(crate) mod late_drawable;
 #[cfg(feature = "font-kit")]
 pub(crate) mod font_fallbacks;
 #[cfg(feature = "font-kit")]
 pub(crate) mod font_traits;
+pub(crate) mod frame_pacing;
+pub(crate) mod immediate_present;
+pub(crate) mod late_drawable;
 pub(crate) mod layers;
+pub(crate) mod present_order;
+pub(crate) mod presented;
 pub(crate) mod rounded_clip;
 #[cfg(feature = "font-kit")]
 pub(crate) mod text_system;

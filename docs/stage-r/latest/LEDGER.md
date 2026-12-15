@@ -2452,7 +2452,7 @@ The Apple standalone lock is out of sync with the vendor tree (known example: an
 The 14 Dec 2026 checks used macOS arm64 and the exact `1b1f86d24c9d95100cc6c52a640b6512cfb50798` code, from the docs-only checkout `2397a6e1b00f0e2e54d7f661b29bb03df2a8e64a`. Raw logs, command files and exit statuses are in `target/api-consumer-check/`. All Cargo checks used locked, offline inputs.
 
 - **Public API PASS.** Under the native lock, `scripts/public-api-snapshot.sh --gate` exited 0 with an empty diff against the committed RustUI baseline. The script selected `cargo-public-api` 0.52.0 and `nightly-2026-09-01`. See `api-gate-pinned.log`.
-- **Internal report generated.** Under the native lock, `scripts/public-api-snapshot.sh --report "$PWD/target/api-consumer-check/api-report.txt"` exited 0. The exact item diff is in `api-report.txt`. Four internal snapshots differ. Kit Assets had no entries in the report. The public RustUI baseline is checked in gate mode. No baseline was changed.
+- **Internal report generated.** Under the native lock, `scripts/public-api-snapshot.sh --report "$PWD/target/api-consumer-check/api-report.txt"` exited 0. The exact item diff is in `api-report.txt`. Four internal snapshots differ. Kit Assets had no entries in the report. The public RustUI baseline is checked in gate mode. No baseline was changed. The [part 1 explanations](public-api/EXPLANATIONS.md) cite the causes of all 82 changed pairs and index 7,033 additions and 1,041 removals by snapshot and public module. [Part 2](public-api/EXPLANATIONS.md#part-2--kit) assigns each Kit addition and removal to a verified cause or lists it as UNEXPLAINED, with reachable items flagged for review. The [Kit consumer review](public-api/EXPLANATIONS.md#kit-consumer-review) lists 44 removals and 49 changed signatures and groups 2,141 additions through `rustui::gpui_component`, retained through U-2. The [pristine comparison](public-api/EXPLANATIONS.md#kit-upstream-origin-check) produced both 0.9.1 listings. Offline resolution of 0.12.0 lacked locked `wry` 0.57.3. Kit attribution remains at 742 explained and 3,350 UNEXPLAINED additions and removals. The [Fast consumer review](public-api/EXPLANATIONS.md#fast-consumer-review) lists 868 removal and 20 changed-pair occurrences across both snapshots, plus 3,114 additions. Of 16 extra test-support occurrences, 15 are absent from default and one repeats an existing impl. The [offline inventory](public-api/EXPLANATIONS.md#fast-upstream-origin-and-kit-retry) confirms that both Fast tags lack the pinned `async-process` revision locally and the Kit retry still lacks `wry 0.57.3`. No new listings were built. All 3,982 Fast additions and removals remain UNEXPLAINED. The API review stays open. See [PR #40 owner decisions](#pr-40-owner-decisions) for the later usage dispositions.
 
 | Snapshot | Changed pairs | Added | Removed |
 |---|---:|---:|---:|
@@ -2473,3 +2473,68 @@ The PR #39 correction preserves Cargo's stdout and routes `--offline` and `--fro
 The full archive verifier remains the default for [Source release verification](../../../scripts/verify-release.sh#L28) and for [native release preflight](../../../scripts/check_native_release.py#L16), which [Source CI invokes](../../../.github/workflows/ci.yml#L169). The full path still authenticates the registry archive SHA-256 and compares the archived file contents and modes to the pinned vendor parent.
 
 **R-LATEST-V remains open.** The receipt covers macOS arm64. The 35 historical Base cases remain [open and unverified](KNOWN-FAILURES.md#base-dependency-work-parked).
+
+## PR #39 foundation receipt
+
+[PR #39](https://github.com/abouzoubaa/rustui2/pull/39) merged into `r-latest-foundation` at `556d7f253d2ebfb9ee4ef51b65051c6c85a077bc` with parents `1b1f86d2` and `b84f38fe`. On [push run 49383936991](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991), [attempt 1 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/151989866215) was cancelled before GitHub assigned a hosted `macos-15` runner and ran 0 steps. [Attempt 2 Source](https://github.com/abouzoubaa/rustui2/actions/runs/49383936991/job/152006107987) passed on NoMac with the owner-approved exact foundation ref and merge SHA. The authorization variables were cleared on assignment. Linux and Windows passed. **NoMac charge UNVERIFIED.** Check the balance before any further paid run.
+
+## Block2 active callback coverage
+
+| Row B callback | Status | Evidence |
+|---|---|---|
+| AppKit sheet response | **PROVEN-LOCAL** | [The selected integration test](../../../crates/rustui/tests/rendering_parity.rs) opens a real sheet via the default `Window::prompt` route and uses AppKit `endSheet:returnCode:`. The [shipping callback](../../../crates/rustui-gpui-fast-macos/src/window.rs#L2362) delivered `1001` through the caller's one-shot receiver. The sheet and response share a five-second deadline, with a 15-second child-process watchdog. A temporary test-only change sent `1000` and failed against the `1001` expectation. The restored [check.sh selection](../../../scripts/check.sh#L35) passed locally on macOS arm64 with 26 rendering tests and 3 bidi hit tests, zero ignored or filtered. Raw logs are in `target/block2-appkit-test/`. Hosted execution has no receipt. |
+| Metal buffer return | **ACTIVE-UNPROVEN** | [Metal pixel tests](../../../crates/rustui/tests/rendering_parity.rs#L425) exercise the [shipping completion callback](../../../crates/rustui-gpui-fast-apple/src/metal_renderer.rs#L748) indirectly. They have no direct assertion that the captured buffer returns to the pool. Adil parked the probe on 2026-12-14. |
+
+**Row B remains OPEN.** The frozen D5 residual, the XCB export question, the historical Block replay release check and R-LATEST-V remain open.
+
+## macOS release OSO strip attempt
+
+- **Baseline `56515aa1`, local run `20261215T001747Z`.** R-AX-FOCUS, R-FMT-WORKSPACE and R-APPLE-CLIP-FIXTURE each passed locally. Full native release exited 1 at the executable checkout-path gate. Five path occurrences matched `N_OSO` entries for `alloc`, `core`, `hashbrown`, `panic_unwind` and `std` link objects. Evidence is in `target/release-macos-local/20261215T001747Z/`.
+- **Local rerun `20261215T004544Z`, FAIL.** Adil approved adding `CARGO_PROFILE_RELEASE_STRIP=debuginfo` only to the macOS release build on 2026-12-15. The path check and other platform commands stayed unchanged. Cargo marked the release executable fresh. Its SHA-256 matched the preserved baseline (`83d26b650244e19aabb5c28dac530eed6df612d6cade78fff7f4084352c91e5e`), with five checkout-path matches, 13 OSO entries, and identical `__TEXT,__text` bytes and named text symbols. This was artifact reuse, so a newly linked binary with stripping remains unverified. The script stopped at the same checkout-path gate before packaging. Evidence is in `target/release-oso-fix/20261215T004544Z/`.
+- Retained function names support name-level backtraces. Neither run produced a dSYM or proved source-line crash symbolication. Both runs selected zero doctests, which provide zero coverage. Full native release and R-LATEST-V remain open.
+- Commit `839d7dea` reformatted 17 import-derived files. Their changes in that commit are confined to rustfmt output covering whitespace, punctuation and declaration order.
+
+## macOS release with a stripped copy
+
+- **PASS-LOCAL**, one `verify-release.sh macos` run on 2026-12-15, exit 0. Linker `N_OSO` entries survived the default Cargo strip. The owner-approved macOS recipe reverts `16b525bd`'s explicit profile override and uses [a private strip and verification step](../../../scripts/verify-release.sh#L179). The existing path check and the packager use the same stripped file. The gate, Linux and Windows release commands, and Cargo's own binary stayed unchanged.
+- Cargo's artifact SHA-256 was `83d26b650244e19aabb5c28dac530eed6df612d6cade78fff7f4084352c91e5e` before and after. The staged and packaged executable SHA-256 values both equal `b594cd9c891bf3c395009dfcc8781b40afc19dd1757e064ebb8631b7676a881c`. Both have zero checkout-path matches and zero OSO entries. The 40,272 named text symbols and all 25,142,760 bytes of `__TEXT,__text` match the preserved reference. The stripped copy was 46,630,608 bytes and passed strict ad hoc signature verification before packaging.
+- The staged executable retains name-level backtraces. There is no dSYM. Distribution signing follows stripping and is outside this receipt. A separate strict verification of the executable inside the app reported `code has no resources but signature indicates they must be present`. The packaged executable is byte-identical to the verified copy. The existing release recipe does not sign the whole app.
+- Native focus and formatting passed. Both window classes reported the named `AXTextField`. Rustfmt reported no missing Apple fixture. The doctest command exited 0 with zero tests and provides zero doctest coverage. Historic Block replay remains separate. This local pass leaves integration-head validation and R-LATEST-V open.
+- Logs, step durations and comparison proof are in `target/release-oso-strip/20261215T010152Z/`. Packaging created only the fresh `RustUI Playground.app` in that directory. Existing bundle snapshots matched before and after.
+
+## macOS packaged app signing receipt
+
+**NOT signing-qualified.** Both results are local to the macOS release run `20261215T010152Z` recorded above.
+
+| Verification | Result | Local evidence |
+|---|---|---|
+| Strict ad hoc verification of the staged stripped executable | **PASS-LOCAL**. `codesign --verify --strict` returned 0. | `target/release-oso-strip/20261215T010152Z/stripped.codesign.log` |
+| Strict verification in the packaged app's bundle context | **FAIL**. The diagnostic was `code has no resources but signature indicates they must be present`. | `target/release-oso-strip/20261215T010152Z/packaged.codesign.log` |
+
+The staged and packaged executables have the same SHA-256, `b594cd9c891bf3c395009dfcc8781b40afc19dd1757e064ebb8631b7676a881c`. This signing status leaves the local release-script result as recorded and leaves final validation open. Owning gate: not yet determined.
+
+## PR 40 owner decisions
+
+**Corrected option A · Adil, 2026-12-15 · PR #40 only · Fast 0.1.20 / Kit 0.12.0.** This supersedes the API-B-6 dispositions below for the saved comparison through `rustui::gpui` and `rustui::gpui_component`.
+
+- **D1-GUIDED** keeps 381 tested source incompatibilities with [migration actions](public-api/PR40-MIGRATION.md). One replacement is compile-verified (EVIDENCED) and 380 suggestions are UNTESTED. Count each IntoElement conflict once. No shims.
+- **CARRIED** includes the other 88 D1 tested failures and all 51 D2 failures (derived, not tested, default PathId/PathVertex). These [139 usages](public-api/PR40-MIGRATION.md#migration-guidance-owed-carried-open-for-r-latest-v) retain their IDs and failure evidence. Migration guidance is owed for each. Together with 109 originally OPEN usages they make **248 carried usages**.
+- **D3** keeps [three separate silent-switch notes](public-api/PR40-MIGRATION.md#silent-switches) for `text_scale_factor`, `as_bool` and `row_count`. The three untested actions are separate from D1. Compiler resolution changed. API-B-5 found zero affected RustUI callers. No renames or runtime-equivalence claim.
+
+The [742 usages](public-api/PR40-MAPPING.md#api-b-7-corrected-option-a) also include 110 other passes with no decision. Count the 78 report-row proofs separately. The [248 usages and 267 addition groups](KNOWN-FAILURES.md#pr-40-unverified-api-blockers) remain OPEN, UNVERIFIED and **block closing R-LATEST-V**. There is no standing waiver. New or unmatched final-head differences stay OPEN under [IP line 126](../IMPLEMENTATION-PLAN.md?plain=1#L126). Chorus is out of scope. PR #40 is on hold. No merge is approved.
+
+### Historical API-B-6 decisions (superseded by corrected option A)
+
+```text
+Owner decisions (Adil, 2026-12-15, PR #40 ONLY, Fast 0.1.20 / Kit 0.12.0 upgrade):
+D1 — the 469 tested failing usage probes are accepted as source-incompatible changes of rustui::gpui /
+     rustui::gpui_component, each with a documented migration action. IntoElement conflicts count once. No shims.
+D2 — the 51 derived failures (E0425 on PathId/PathVertex, default configuration) are accepted on the same
+     terms, labelled "derived, not tested", recorded separately from D1.
+D3 — the 3 silent switches (text_scale_factor, as_bool, row_count) are each documented individually. No
+     renames. Compiler-proven switch; 0 affected RustUI callers (API-B-5); runtime impact not proven.
+D4 — exception for this PR only: the 109 OPEN usages and the 267 addition groups with no conflict found
+     are carried forward as named items, UNVERIFIED, and still block closing R-LATEST-V.
+Scope limits: not a general rule; no later PRs; doesn't cover any new or unmatched difference in the
+final-head report (those stay OPEN under IP:126). Chorus out of scope. No merge approved; PR #40 on hold.
+```

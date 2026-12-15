@@ -1094,10 +1094,7 @@ fn anchored_popup_frame(
             .position(|screen| Retained::as_ptr(&screen) == Retained::as_ptr(&main_screen))
             .unwrap_or(0);
         let screen_index = popup_screen_index(anchor_center, &visible_frames, main_screen_index);
-        let selected_screen = screens
-            .iter()
-            .nth(screen_index)
-            .unwrap_or(main_screen);
+        let selected_screen = screens.iter().nth(screen_index).unwrap_or(main_screen);
         let visible = selected_screen.visibleFrame();
         let (frame, popup_size) =
             popup_frame_for_visible_screen(anchor, visible, popup_size, options);
@@ -1301,7 +1298,10 @@ mod anchored_popup_placement_tests {
     #[test]
     fn anchor_and_gravity_flip_together_at_screen_edges() {
         let right = popup_anchor_x(PopupAnchor::BottomRight, 10.0, 20.0);
-        assert_eq!(flip_popup_anchor_x(PopupAnchor::BottomLeft), PopupAnchor::BottomRight);
+        assert_eq!(
+            flip_popup_anchor_x(PopupAnchor::BottomLeft),
+            PopupAnchor::BottomRight
+        );
         assert_eq!(
             popup_origin(
                 flip_popup_gravity_x(PopupGravity::BottomRight),
@@ -1316,7 +1316,10 @@ mod anchored_popup_placement_tests {
 
         let top = popup_anchor_y(PopupAnchor::TopLeft, 5.0, 8.0);
         let bottom = popup_anchor_y(PopupAnchor::BottomLeft, 5.0, 8.0);
-        assert_eq!(flip_popup_anchor_y(PopupAnchor::BottomLeft), PopupAnchor::TopLeft);
+        assert_eq!(
+            flip_popup_anchor_y(PopupAnchor::BottomLeft),
+            PopupAnchor::TopLeft
+        );
         assert_eq!(
             popup_origin(
                 flip_popup_gravity_y(PopupGravity::BottomRight),
@@ -1452,7 +1455,6 @@ pub(crate) struct MacWindow(
     /// waits on it. `None` when a `CVDisplayLink` paces frames.
     Option<Rc<DisplayLinkFrames>>,
 );
-
 
 impl MacWindow {
     pub fn open(
@@ -1611,7 +1613,11 @@ impl MacWindow {
                     patchVersion: 0,
                 });
                 let has_selector: bool = msg_send![native_view, respondsToSelector: sel!(displayLinkWithTarget:selector:)];
-                let frames = crate::fast::frame_pacing::use_view_link(supported_os, has_selector, gpui::fast_force_legacy_link())
+                let frames = crate::fast::frame_pacing::use_view_link(
+                    supported_os,
+                    has_selector,
+                    gpui::fast_force_legacy_link(),
+                )
                 .then(|| {
                     let weak_state = weak_state.clone();
                     let native_view = native_view_ptr.cast::<NSView>();
@@ -2022,7 +2028,12 @@ impl PlatformWindow for MacWindow {
 
     fn set_anchored_popup_anchor_rect(&mut self, anchor_rect: Bounds<Pixels>) -> bool {
         let (frame, native_window, closed, executor) = {
-            let parent_handle = self.0.lock().popup_options.as_ref().map(|popup| popup.parent);
+            let parent_handle = self
+                .0
+                .lock()
+                .popup_options
+                .as_ref()
+                .map(|popup| popup.parent);
             let Some(parent) = parent_handle.and_then(Self::native_window_for_handle) else {
                 return false;
             };
@@ -2810,7 +2821,9 @@ impl PlatformWindow for MacWindow {
     // GPUI calls this without waking the frame waker when a window only needs
     // a present, so a paused view link must resume here too.
     fn schedule_frame(&self) {
-        if gpui::fast_immediate_demand(self.0.lock().handle.window_id()) { return; }
+        if gpui::fast_immediate_demand(self.0.lock().handle.window_id()) {
+            return;
+        }
         if let Some(view_link) = &self.2 {
             view_link.wake();
         }
@@ -2822,16 +2835,21 @@ impl PlatformWindow for MacWindow {
         let executor = state.foreground_executor.clone();
         let view = self.2.as_ref().map(Rc::downgrade);
         let weak_state = Rc::downgrade(&self.0);
-        Some(crate::fast::immediate_present::frame_waker(id, view, executor, move || {
-            if let Some(state) = weak_state.upgrade() {
-                let mut state = state.lock();
-                if matches!(&state.frame_source, FrameSource::DisplayLink(source)
+        Some(crate::fast::immediate_present::frame_waker(
+            id,
+            view,
+            executor,
+            move || {
+                if let Some(state) = weak_state.upgrade() {
+                    let mut state = state.lock();
+                    if matches!(&state.frame_source, FrameSource::DisplayLink(source)
                     if source.as_ref().is_none_or(|source| !source.is_running()))
-                {
-                    state.start_display_link();
+                    {
+                        state.start_display_link();
+                    }
                 }
-            }
-        }))
+            },
+        ))
     }
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {

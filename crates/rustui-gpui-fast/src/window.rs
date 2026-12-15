@@ -194,7 +194,10 @@ impl WindowInvalidator {
             cx.push_effect(Effect::Notify { emitter: entity });
             if let Some(waker) = waker {
                 let _wake = crate::fast::native_scheduler::fast_wake_cause(
-                    match crate::fast::native_scheduler::cause() { 0 => 5, cause => cause },
+                    match crate::fast::native_scheduler::cause() {
+                        0 => 5,
+                        cause => cause,
+                    },
                 );
                 waker();
             }
@@ -227,7 +230,10 @@ impl WindowInvalidator {
         }
         if let Some(waker) = waker {
             let _wake = crate::fast::native_scheduler::fast_wake_cause(
-                match crate::fast::native_scheduler::cause() { 0 => 5, cause => cause },
+                match crate::fast::native_scheduler::cause() {
+                    0 => 5,
+                    cause => cause,
+                },
             );
             waker();
         }
@@ -2020,15 +2026,20 @@ impl Window {
                 if scene_animation_interval.get().is_none()
                     && !force_render
                     && crate::fast::immediate_present::route_native_frame_callback(
-                        handle.window_id(), has_frame_demand,
+                        handle.window_id(),
+                        has_frame_demand,
                     )
                 {
                     return;
                 }
                 if scene_animation_interval.get().is_none()
                     && crate::fast::immediate_present::scheduled(
-                        handle, force_render || (!crate::fast_coalesce_enabled()
-                            && (request_frame_options.require_presentation || needs_present.get() || high_rate_input)),
+                        handle,
+                        force_render
+                            || (!crate::fast_coalesce_enabled()
+                                && (request_frame_options.require_presentation
+                                    || needs_present.get()
+                                    || high_rate_input)),
                         &mut cx,
                     )
                 {
@@ -2140,7 +2151,9 @@ impl Window {
                                     // atlas tile references after a GPU device recovery.
                                     window.refresh();
                                 }
-                                if !force_render && !crate::fast::change_present::before_build(window, cx) {
+                                if !force_render
+                                    && !crate::fast::change_present::before_build(window, cx)
+                                {
                                     return;
                                 }
                                 let arena_clear_needed = window.draw(cx);

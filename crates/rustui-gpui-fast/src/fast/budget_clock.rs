@@ -1,7 +1,10 @@
 //! Advance the production admission state from a deterministic Lab refresh clock.
 use super::Surface;
 use crate::WindowId;
-use std::{cell::RefCell, time::{Duration, Instant}};
+use std::{
+    cell::RefCell,
+    time::{Duration, Instant},
+};
 
 struct BudgetClock {
     window: WindowId,

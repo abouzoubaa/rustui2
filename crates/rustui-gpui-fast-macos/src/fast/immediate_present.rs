@@ -1,6 +1,6 @@
 // RustUI G5-1: restore detached frame sources for asynchronous invalidation.
-use gpui_apple::display_link::DisplayLinkFrames;
 use gpui::{ForegroundExecutor, WindowId};
+use gpui_apple::display_link::DisplayLinkFrames;
 use std::{
     cell::Cell,
     rc::{Rc, Weak},
@@ -30,11 +30,18 @@ pub(crate) fn frame_waker(
             return;
         }
         if let Some(view) = &view {
-            if let Some(view) = view.upgrade() { view.wake(); }
+            if let Some(view) = view.upgrade() {
+                view.wake();
+            }
         } else if gpui::fast_immediate_enabled() && pending.queue() {
             // Invalidation can hold the native window lock; restore CV on the foreground executor.
             let (pending, restore_cv) = (pending.clone(), restore_cv.clone());
-            executor.spawn(async move { restore_cv(); pending.finished(); }).detach();
+            executor
+                .spawn(async move {
+                    restore_cv();
+                    pending.finished();
+                })
+                .detach();
         }
     })
 }

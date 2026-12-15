@@ -48,7 +48,10 @@ impl OrderState {
         })
     }
     pub(crate) fn has_capacity(&self, limit: usize) -> bool {
-        let live = self.live.get().map_or(0, |s| s.lock().unwrap().tickets.len());
+        let live = self
+            .live
+            .get()
+            .map_or(0, |s| s.lock().unwrap().tickets.len());
         acquisition_allowed(self.live.get().is_some(), false, live, limit)
     }
     pub(crate) fn drained(&self, window: gpui::WindowId) -> bool {
@@ -61,7 +64,9 @@ impl OrderState {
         let live = self.live.get().cloned();
         Box::new(move || {
             let wake = live.as_ref().and_then(|s| s.lock().unwrap().wake.clone());
-            if let Some(wake) = wake { wake(); }
+            if let Some(wake) = wake {
+                wake();
+            }
         })
     }
     pub(crate) fn set_waker(&self, wake: Box<dyn Fn() + Send + Sync>) {
