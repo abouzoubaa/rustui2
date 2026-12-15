@@ -1,6 +1,6 @@
 # PR #40 API mapping
 
-**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage) · [API-B-4 evidence](#api-b-4-additions-and-blocked-usages) · [API-B-5 reliance check](#api-b-5-reliance-check) · [API-B-6 decisions](#api-b-6-owner-decisions) · [Migration note](PR40-MIGRATION.md)
+**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage) · [API-B-4 evidence](#api-b-4-additions-and-blocked-usages) · [API-B-5 reliance check](#api-b-5-reliance-check) · [Corrected option A](#api-b-7-corrected-option-a) · [Migration note](PR40-MIGRATION.md)
 
 ## What the rows mean
 
@@ -6401,24 +6401,32 @@ The collection at `occluders.rs:28–31` comes from `Scene::paths`. See shipped 
 
 These findings concern concrete source expressions in this tree. They give no assurance about arbitrary downstream traits, generated code unavailable in the checkout or untested configurations beyond the inspected branches.
 
-## API-B-6 owner decisions
+<a id="api-b-6-owner-decisions"></a>
 
-**15 December 2026 · Adil · PR #40 only · Fast 0.1.20 / Kit 0.12.0.** [Decision text](../LEDGER.md#pr-40-owner-decisions) · [Migration note](PR40-MIGRATION.md) · [Named D4 blockers](../KNOWN-FAILURES.md#pr-40-unverified-api-blockers). These decisions apply to the [saved comparison](#what-the-rows-mean). Earlier results below the original headings retain their historical meaning. Every new or unmatched final-head difference remains OPEN under [IP line 126](../../IMPLEMENTATION-PLAN.md?plain=1#L126). No later PR inherits this exception. Chorus is out of scope. PR #40 stays on hold.
+## API-B-7 corrected option A
 
-| Owner decision | Source evidence | Original usages | Distinct additions | Total usages |
+**Adil, 2026-12-15 · PR #40 only · Fast 0.1.20 / Kit 0.12.0.** The [corrected decision](../LEDGER.md#pr-40-owner-decisions) supersedes the API-B-6 dispositions. The original compiler receipts and [saved comparison](#what-the-rows-mean) remain unchanged. See the [migration note](PR40-MIGRATION.md) and [named blockers](../KNOWN-FAILURES.md#pr-40-unverified-api-blockers).
+
+| `owner_decision` | `owner_detail` | Original usages | Distinct additional usages | Total |
 |---|---|---:|---:|---:|
-| D1 | Tested failures accepted as source-incompatible, no shims | 222 | 247 | 469 |
-| D2 | Default E0425, derived, not tested, accepted separately | 51 | 0 | 51 |
-| D3 | Compiler-proven change of resolution, no renames | 0 | 3 | 3 |
-| D4 | OPEN and UNVERIFIED, still blocks R-LATEST-V | 95 | 14 | 109 |
-| none | Other passing probes, no decision | 65 | 45 | 110 |
+| D1-GUIDED | EVIDENCED · U1_013 | 1 | 0 | 1 |
+| D1-GUIDED | UNTESTED | 133 | 247 | 380 |
+| D3 | UNTESTED · [three silent switches](PR40-MIGRATION.md#silent-switches) | 0 | 3 | 3 |
+| CARRIED | OPEN-ORIGINAL | 95 | 14 | 109 |
+| CARRIED | D1-GUIDANCE-OWED | 88 | 0 | 88 |
+| CARRIED | D2-GUIDANCE-OWED-DERIVED · derived, not tested | 51 | 0 | 51 |
+| none | Other passing probes | 65 | 45 | 110 |
 | **Total** | | **433** | **309** | **742** |
 
-The [TSV](PR40-MAPPING.tsv) retains 8,156 unique report rows and every original field, including 1,303 original usage links and 451 addition links. The 106 original multi-usage rows retain all links. Read the two appended fields as follows.
+**742 = 381 D1-GUIDED + 3 D3 + 110 other passes + 248 CARRIED.** Of 469 tested failures, 381 have guidance and 88 still need it. The 248 carried usages include 109 originally open and [139 with migration guidance owed](PR40-MIGRATION.md#migration-guidance-owed-carried-open-for-r-latest-v) (88 tested and 51 derived). The three D3 actions are separate from the 380 untested D1 suggestions. No renames or claim of runtime equivalence.
 
-- `owner_decision` lists one value per link, in `usage_ids` then `b4_addition_ids` order, ignoring empty fields and dashes. Count distinct IDs, treating CO001 as U2_003 and CO002 as U2_004. Each decision covers only the exact usage and configuration in its receipt. Historical PROBE-BREAK entries count as tested failures after the API-B-3 correction for U1_012. The three PROBE-PASS-CHANGED IDs are [documented individually](PR40-MIGRATION.md#silent-switches).
-- For D2, count only the 53 default DERIVED-FAIL links. They yield 28 distinct PathId and 23 PathVertex usages. Their 53 test-support links retain OPEN with `none` for the decision. They do not create another 51 usages.
-- For a row with no direct usage link, `owner_decision` is D4 only for an addition group with **no conflict found by the step 3 inventory**. Count the 267 distinct group IDs (2,587 occurrences) separately from the 109 OPEN usages. Other unlinked rows get `none`. Membership in one of the other 163 groups conveys no probe result to untested members.
-- `proof_owner_decision` is `none` on the **78** reconstructed declaration-presence proofs and `-` elsewhere. These proofs are separate from the usage counts. U0_008 and U0_009 remain D4 even though each links to a verified occurrence. Neither proof establishes a working downstream import. The [reconstruction limits and final-head recheck](#reconstruct-the-78-surviving-entries) still apply.
+### Reading the decision fields
 
-The evidence fields, including `outcome`, retain the original 78 reconstructed and 8,078 OPEN rows. A usage disposition neither rewrites a compiler result nor establishes an upstream origin. The [migration guide](PR40-MIGRATION.md) distinguishes evidenced and untested forms and [flags missing actions](PR40-MIGRATION.md#flagged-actions). D4 still blocks R-LATEST-V. No merge is approved.
+The [TSV](PR40-MAPPING.tsv) retains 8,156 unique report rows, 1,303 original usage links and 451 addition links, including all 106 original multi-usage rows. Read `owner_decision` and `owner_detail` in parallel, one comma-separated value per link in `usage_ids` then `b4_addition_ids` order. Ignore empty and dash-only ID fields. A dash in the detail field holds the position of a `none` decision.
+
+- Count distinct usage IDs. Count each IntoElement conflict once by treating CO001 as U2_003 and CO002 as U2_004. Use the corrected API-B-3 result for U1_012. The saved PROBE-BREAK results remain intact.
+- Count the 53 default DERIVED-FAIL links as 28 distinct PathId and 23 PathVertex usages. The 53 corresponding test-support links retain OPEN and `none`. These duplicate IDs contribute neither a second usage nor a passing result.
+- Count **267 addition groups** separately by `addition_group`. Their 2,587 unlinked occurrences carry `CARRIED` with detail `GROUP-NO-CONFLICT-FOUND`. The step 3 inventory found no conflict, which leaves each group UNVERIFIED. Other unlinked rows get `none`. Membership in any of the other 163 groups conveys no result to untested members.
+- Count the **78 reconstructed report-row proofs** separately. `proof_owner_decision` is `none` for these and `-` elsewhere. The original `outcome` field still records 78 reconstructed and 8,078 OPEN rows. U0_008 and U0_009 remain CARRIED even where linked to a verified occurrence. Identical declarations do not prove a working downstream import. The [reconstruction limits and final-head recheck](#reconstruct-the-78-surviving-entries) still apply.
+
+The 248 usages and 267 groups remain OPEN, UNVERIFIED and block closing R-LATEST-V. This decision grants no standing waiver. New or unmatched final-head differences stay OPEN under [IP line 126](../../IMPLEMENTATION-PLAN.md?plain=1#L126). Chorus is out of scope. PR #40 stays on hold. No merge is approved.

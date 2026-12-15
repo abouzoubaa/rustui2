@@ -103,7 +103,7 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 
 ## F. Final migration blockers and measurement (Phase 1M)
 
-- ⬜ API report explanations — [PR #40 only, Adil, 15 Dec 2026](latest/LEDGER.md#pr-40-owner-decisions). D1 accepts 469 tested source incompatibilities and D2 separately accepts 51 derived failures. D3 documents three silent switches. [D4](latest/KNOWN-FAILURES.md#pr-40-unverified-api-blockers) keeps 109 OPEN usages and 267 addition groups UNVERIFIED and blocking R-LATEST-V. [Migration evidence](latest/public-api/PR40-MIGRATION.md) and final-head reconciliation remain incomplete. PR #40 is on hold.
+- ⬜ API report explanations — [Corrected option A, Adil, 2026-12-15, PR #40 only](latest/LEDGER.md#pr-40-owner-decisions). [381 D1-GUIDED](latest/public-api/PR40-MIGRATION.md) (1 compile-verified, 380 untested), 3 separate D3 switches (untested actions, no renames or runtime claim), 110 other passes. [248 carried usages](latest/KNOWN-FAILURES.md#pr-40-unverified-api-blockers) (109 originally OPEN plus guidance owed for 88 tested and 51 derived, not tested) and 267 addition groups remain UNVERIFIED and block R-LATEST-V. No standing waiver. New or unmatched final-head differences stay OPEN. Chorus out of scope. PR #40 on hold, no merge approved.
 - ⬜ R-FIX-2: cosmic-text source ownership and complete patch/graph equivalence.
 - 🔧 R-AX-FOCUS: local pass on `e5caea5b` for the native window and panel.
 - 🔧 R-FMT-WORKSPACE: fixed locally at `839d7dea1` with pinned rustfmt across the 21 inherited files.

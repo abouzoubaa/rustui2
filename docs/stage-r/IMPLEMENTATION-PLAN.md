@@ -922,6 +922,16 @@ Adil’s 2026-12-14 rulings settle the nine items below and preserve each existi
 
 ## PR 40 owner decisions
 
+**Corrected option A · Adil, 2026-12-15 · PR #40 only · Fast 0.1.20 / Kit 0.12.0.** This supersedes the API-B-6 dispositions below for the saved comparison through `rustui::gpui` and `rustui::gpui_component`.
+
+- **D1-GUIDED** keeps 381 tested source incompatibilities with [migration actions](latest/public-api/PR40-MIGRATION.md). One replacement is compile-verified (EVIDENCED) and 380 suggestions are UNTESTED. Count each IntoElement conflict once. No shims.
+- **CARRIED** includes the other 88 D1 tested failures and all 51 D2 failures (derived, not tested, default PathId/PathVertex). These [139 usages](latest/public-api/PR40-MIGRATION.md#migration-guidance-owed-carried-open-for-r-latest-v) retain their IDs and failure evidence. Migration guidance is owed for each. Together with 109 originally OPEN usages they make **248 carried usages**.
+- **D3** keeps [three separate silent-switch notes](latest/public-api/PR40-MIGRATION.md#silent-switches) for `text_scale_factor`, `as_bool` and `row_count`. The three untested actions are separate from D1. Compiler resolution changed. API-B-5 found zero affected RustUI callers. No renames or runtime-equivalence claim.
+
+The [742 usages](latest/public-api/PR40-MAPPING.md#api-b-7-corrected-option-a) also include 110 other passes with no decision. Count the 78 report-row proofs separately. The [248 usages and 267 addition groups](latest/KNOWN-FAILURES.md#pr-40-unverified-api-blockers) remain OPEN, UNVERIFIED and **block closing R-LATEST-V**. There is no standing waiver. New or unmatched final-head differences stay OPEN under [IP line 126](IMPLEMENTATION-PLAN.md?plain=1#L126). Chorus is out of scope. PR #40 is on hold. No merge is approved.
+
+### Historical API-B-6 decisions (superseded by corrected option A)
+
 ```text
 Owner decisions (Adil, 2026-12-15, PR #40 ONLY, Fast 0.1.20 / Kit 0.12.0 upgrade):
 D1 — the 469 tested failing usage probes are accepted as source-incompatible changes of rustui::gpui /
@@ -935,5 +945,3 @@ D4 — exception for this PR only: the 109 OPEN usages and the 267 addition grou
 Scope limits: not a general rule; no later PRs; doesn't cover any new or unmatched difference in the
 final-head report (those stay OPEN under IP:126). Chorus out of scope. No merge approved; PR #40 on hold.
 ```
-
-The [usage reconciliation](latest/public-api/PR40-MAPPING.md#api-b-6-owner-decisions) covers 742 usages in the saved report. The [migration note](latest/public-api/PR40-MIGRATION.md) separates one replacement with an existing passing probe from 383 untested forms and [139 usages without an evidenced migration action](latest/public-api/PR40-MIGRATION.md#flagged-actions). The decisions concern source compatibility. They supply no missing replacement or runtime evidence. The [D4 items](latest/KNOWN-FAILURES.md#pr-40-unverified-api-blockers) remain UNVERIFIED. R-LATEST-V stays OPEN. Final-head comparison is pending under [the existing rule](IMPLEMENTATION-PLAN.md?plain=1#L126).
