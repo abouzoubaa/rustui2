@@ -141,7 +141,7 @@ PY
     build_release() (
       CARGO_ENCODED_RUSTFLAGS="$(python3 scripts/release_remap_flags.py "$repository_root" "${CARGO_TARGET_DIR:-$repository_root/target/headstart}")" || return $?
       export CARGO_ENCODED_RUSTFLAGS
-      CARGO_PROFILE_RELEASE_STRIP=debuginfo pinned_cargo build -p rustui-playground --release --locked --offline \
+      pinned_cargo build -p rustui-playground --release --locked --offline \
         --message-format=json > "$evidence/native-build.jsonl"
     )
     build_ok=false
@@ -176,10 +176,19 @@ if len(executables) != 1:
 print(executables.pop())
 PY
     }
+    prepare_release_binary() {
+      local stripped="$evidence/rustui-playground"
+      cp -p "$binary" "$stripped" || return
+      xcrun strip -S "$stripped" || return
+      codesign --verify --strict "$stripped" || return
+      binary="$stripped"
+    }
     if "$build_ok"; then
       if ! binary=$(select_binary) || [[ ! -x "$binary" ]]; then
         echo "missing release executable: $binary" >&2
         failures+=("release executable")
+      elif ! native_step release-strip prepare_release_binary; then
+        : # native_step recorded the failure.
       elif LC_ALL=C grep -aFq -- "$repository_root" "$binary"; then
         echo 'native release binary embeds its build checkout path' >&2
         failures+=("checkout path in executable")
