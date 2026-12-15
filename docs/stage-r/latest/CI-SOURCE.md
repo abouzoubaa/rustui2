@@ -38,4 +38,8 @@ The historical Block replay fixture is still **OUTSTANDING** due to its inherite
 
 ## Stage R validation cadence
 
-The [owner-approved Stage R plan](../CI-VALIDATION-PLAN.md) uses one active ticket and one phase branch. Routine full Source, Linux and Windows CI runs on an explicitly labelled same-repository phase-close candidate and on its integrated foundation SHA, not on intermediate tickets. An unlabelled Stage R PR has no full CI receipt. The standing fallback above applies when required Source CI is due. Source commands, timeouts and required checks are unchanged.
+The [owner-approved Stage R plan](../CI-VALIDATION-PLAN.md) uses one active ticket and one phase branch. The local cadence candidate is pending a separately approved rollout. Routine full Source, Linux and Windows CI runs on an explicitly labelled same-repository phase-close candidate and on its integrated foundation SHA, not on intermediate tickets. An unlabelled Stage R PR has no full CI receipt. The standing fallback above applies when required Source CI is due. Source commands, timeouts and required checks are unchanged.
+
+For a phase-close PR, the [read-only verifier](../CI-VALIDATION-PLAN.md#read-only-phase-close-receipt) prints the run, attempt, checkout SHA and runner for each required job, plus the separate owner-review result. Its output is the receipt at the stated UTC evaluation time. GitHub's checks box and skipped jobs on the rolling PR into main do not supply receipt evidence. An unlabelled PR can save runner time without erasing earlier receipts. It cannot receive a new passing receipt while unlabelled.
+
+Immediately before an approved merge, run `--pre-merge` with the pinned head and base, then merge with `--match-head-commit` under the existing requirements. Run `--post-merge` to verify only the merge parents. Foundation push CI remains a separate check. The phase label grants neither merge nor paid-run approval, and main's merge requirements stay in force.
