@@ -104,9 +104,11 @@ Source on foundation `5340b5fc` is **NOT ACQUIRED** due to hosted macOS capacity
 ## F. Final migration blockers and measurement (Phase 1M)
 
 - ⬜ R-FIX-2: cosmic-text source ownership and complete patch/graph equivalence.
-- ⬜ R-AX-FOCUS: native foreground window/panel must expose the actual focused text input.
-- ⬜ R-FMT-WORKSPACE: resolve full workspace formatting covenant (21 files).
-- ⬜ R-APPLE-CLIP-FIXTURE: recover missing native rounded-clip fixture.
+- 🔧 R-AX-FOCUS: local pass on `e5caea5b` for the native window and panel.
+- 🔧 R-FMT-WORKSPACE: fixed locally at `839d7dea1` with pinned rustfmt across the 21 inherited files.
+- 🔧 R-APPLE-CLIP-FIXTURE: local pass on `e5caea5b` after PC-9 fixture recovery.
+
+All three await full `verify-release.sh macos` at phase close. [Local receipts](latest/KNOWN-FAILURES.md#local-macos-release-blocker-receipts)
 - ⬜ R-PERF-1g: close all editor timing regressions; no deferred visible work or hidden counters.
 - ⬜ R-MEASURE-1:
   • P1M-01/GX-0: GPU time/p95, power, memory traffic by workload, fullscreen/windowed.

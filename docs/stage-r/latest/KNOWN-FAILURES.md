@@ -2,7 +2,7 @@
 
 ### R-FIX-1c inherited full macOS release blockers
 
-Each row blocks final release. The owner authorized a matched comparison specifically for integrating the adapter ownership PR into foundation.
+The table preserves the historical failures from the matched comparison that qualified the adapter ownership PR. Final closure of all three waits for the full macOS release check at phase close.
 
 | Proposed ticket | Blocker | First failure |
 | --- | --- | --- |
@@ -10,6 +10,16 @@ Each row blocks final release. The owner authorized a matched comparison specifi
 | R-FMT-WORKSPACE | The full pinned workspace formatter reports differences in 21 files. | [First formatting difference](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-base/src/alert_dialog.rs#L1) |
 | R-APPLE-CLIP-FIXTURE | The Apple layers test module references a rounded-clip fixture that the formatter cannot load. | [Missing module](https://github.com/abouzoubaa/rustui2/blob/cdb2bcf46240d3c7fe050ce0cd7976ca93d056ad/crates/rustui-gpui-fast-apple/src/fast/layers/tests.rs#L31) |
 
+
+#### Local macOS release blocker receipts
+
+| Proposed ticket | Current local evidence | Closure |
+|---|---|---|
+| R-AX-FOCUS | **NOT REPRODUCED** on `e5caea5b3ef0adfd8aafdb998deac976fe3d66c4`. The pinned `headstart` focus binary passed the unchanged Swift probe. The normal window and floating panel each reported `AXTextField` titled `RustUI release focus`. | Full `verify-release.sh macos` pending at phase close. |
+| R-FMT-WORKSPACE | **FIXED LOCALLY** at `839d7dea1295a754fd9bf479454e3f3a468e50fd`. Pinned rustfmt changed exactly the 21 inherited files and cleared all 54 baseline hunks. Release formatting and `check.sh` exited 0. Before and after each recorded 1,925 passed, zero failed, seven ignored and 33 filtered, with nine work-budget workloads and nine expected rejections. The owned-source verifier and native release preflight passed on both commits. | Full `verify-release.sh macos` pending at phase close. |
+| R-APPLE-CLIP-FIXTURE | **NOT REPRODUCED** on `e5caea5b3ef0adfd8aafdb998deac976fe3d66c4`. The release format step reported no missing module after the PC-9 fixture recovery. The post-format release check exited 0. | Full `verify-release.sh macos` pending at phase close. |
+
+Local evidence is in `target/r-ax-focus-repro/` and `target/r-fmt-workspace-fix/`. No full release run was made for these receipts.
 
 The locked, offline macOS workspace check and Clippy pass on GPUI Fast 0.1.20 and GPUI Kit 0.12.0. The two historical exact typing-budget failures are covered by the [L-0202 owner decision](#owner-decisions). The R-PERF-1 table tracks performance separately. The ledger IDs identify who owns the next test or port. They do not establish a root cause.
 

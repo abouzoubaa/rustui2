@@ -663,6 +663,8 @@ Ownership acceptance requires its exact-head native CI, release checks and revie
 
 R-FIX-1c qualified and merged the adapter PR into foundation. The three inherited full-release blockers remain mandatory. [Qualification](https://github.com/abouzoubaa/rustui2/pull/24#issuecomment-7452509222).
 
+The local release probe on `e5caea5b` did not reproduce R-AX-FOCUS or R-APPLE-CLIP-FIXTURE. R-FMT-WORKSPACE was fixed locally by pinned rustfmt at `839d7dea1`. The workspace format check, matching `check.sh` selection and both provenance checks passed after formatting. Final closure of all three requires the full `verify-release.sh macos` at phase close. [Local receipts](latest/KNOWN-FAILURES.md#local-macos-release-blocker-receipts)
+
 PR #23 carries the mixed-direction repair on the qualified foundation. Closing R-FIX-1 requires the platform controls, P3 work counts, release gates and review of the same candidate. R-FIX-2 has owner authorization to relocate cosmic-text 0.19.0. The [ownership ledger](latest/LEDGER.md#r-fix-2--cosmic-text-source-ownership) records the candidate and its acceptance gates.
 
 R-FIX-1c stopped on a consumer outside the approved map. Authorizing row-aware interactive hitboxes and the related retained measurements is an open owner decision. PR #23 stays a draft. [Scope finding](https://github.com/abouzoubaa/rustui2/pull/23#discussion_r4815420181)
