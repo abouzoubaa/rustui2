@@ -1,6 +1,6 @@
 # PR #40 API mapping
 
-**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage)
+**API-B-1 · 15 December 2026 · analysis only.** PR #40 remains on hold. The [occurrence map](PR40-MAPPING.tsv) covers the saved [foundation receipt](../LEDGER.md#L2454) for STAR row F, API report explanations. No compatibility decision, fix or merge is approved here. Final-head reconciliation under v3 §§5–6 is pending. **API-B-2** · [Usage consolidation](#api-b-2-usage-consolidation) · [Compile results](#api-b-2-compile-evidence) · [First errors](#per-usage-receipts) · [Probe sources](#exact-disposable-sources) · [API-B-3 triage and updated totals](#api-b-3-baseline-triage) · [API-B-4 evidence](#api-b-4-additions-and-blocked-usages)
 
 ## What the rows mean
 
@@ -4628,3 +4628,1637 @@ The line column refers to API-B-2 baseline.rest.jsonl. Each quoted message is th
 | <a id="b3-u0-062"></a>U0_062 | 1094 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
 | <a id="b3-u0-063"></a>U0_063 | 1210 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
 | <a id="b3-u0-064"></a>U0_064 | 1337 | <code>E0432 unresolved import &#96;gpui_base&#96;</code> | BLOCKER-DEPENDENCY | `gpui_base` | OPEN |
+
+## API-B-4 additions and blocked usages
+
+**PR #40 only · macOS arm64 · 15 December 2026.** [Derivations](#strict-derivation) · [Inventory](#conflict-inventory) · [Group index](#addition-group-index) · [Results](#addition-probe-receipts) · [Exact probes](#addition-probe-sources). This is source evidence for STAR F. PR #40 remains on hold. Nothing here decides compatibility, authorizes a change or clears a group.
+
+The [TSV](PR40-MAPPING.tsv) keeps all 8,156 occurrences, the original 24 columns and all 1,303 prior usage links, including the 106 rows with multiple usages. The 78 reconstructed outcomes and 8,078 OPEN outcomes are unchanged. The new columns are independent of outcome.
+
+- `b4_derivation` and `b4_basis` align with `usage_ids` for the previously blocked usages. A dash leaves an unrelated slot alone. The original `b3_triage` and `b3_reason` still apply.
+- `b4_inventory` gives the group-level search result. `b4_addition_ids` and `b4_addition_results` pair IDs with results only on the exact addition rows inventoried for those probes. A dash here means no direct probe for that occurrence. For CO001 and CO002 the older IDs remain on the original rows, and the new links are on addition rows. The receipts below identify the checked configuration. Shared wording in the other Fast snapshot never inherits a result.
+
+### Strict derivation
+
+Only the default harness gives the two exact missing-type diagnostics below. The [public route](rustui-default.txt#L38228) is `rustui::gpui`, named `G` in both compilations. The [API-B-2 receipts](#method-and-evidence-locations) used `efe34d0bc`. The diff through `c2cf08af87317d544eb479da2f409ab2afdf830b` contains only the two mapping files. The same candidate code applies. No new probes were used for this part.
+
+| Basis | Exact required type in the blocked source | Existing PROBE-FAIL and raw candidate.rest.jsonl line | Distinct default usages |
+|---|---|---|---:|
+| U1_019 | [G::PathId](gpui-fast-default.txt#L139400) | U1_019, 1440, <code>E0425 cannot find type `PathId` in crate `G`</code> | 28 |
+| U1_014 | [G::PathVertex&lt;G::Pixels&gt;](gpui-fast-default.txt#L18) | U1_014, 1526, <code>E0425 cannot find type `PathVertex` in crate `G`</code> | 23 |
+
+For each [old module](#exact-disposable-sources), require the same import and literal type path, including the same parameter for PathVertex. Each cited compiler error fails lookup at that public path. The 51 usages below have 53 default links and 53 test-support links. Count each usage once in its original default configuration. All 53 test-support links stay OPEN. No exact test-support missing-path diagnostic or complete current listing was established. A removed line, a differently shaped signature or a missing third-party import does not establish absence.
+
+| Theme | Prior OPEN | DERIVED-FAIL | Still OPEN | Dependency / unstable / test-support still OPEN |
+|---|---|---|---|---|
+| T1 | 82 | 51 | 31 | 27 / 4 / 0 |
+| T2 | 7 | 0 | 7 | 7 / 0 / 0 |
+| T3 | 0 | 0 | 0 | 0 / 0 / 0 |
+| T4 | 4 | 0 | 4 | 1 / 0 / 3 |
+| T5 | 0 | 0 | 0 | 0 / 0 / 0 |
+| T6 | 0 | 0 | 0 | 0 / 0 / 0 |
+| T7 | 1 | 0 | 1 | 1 / 0 / 0 |
+| T8 | 3 | 0 | 3 | 0 / 3 / 0 |
+| T9 | 0 | 0 | 0 | 0 / 0 / 0 |
+| UNTHEMED | 49 | 0 | 49 | 48 / 1 / 0 |
+| Total | 146 | 51 | 95 | 84 / 8 / 3 |
+
+The [first errors by usage](#first-errors-by-usage) still govern the 95 OPEN usages. The other T1 cases require a changed Path type argument or independently named Lyon types. T2 and T7 require direct Base access. T4 needs either test-support or the complete Platform dependency surface. T8 tests unstable traits. The unthemed cases have unresolved imports or an unstable bound. None has the required exact missing-path proof.
+
+| Usage | Original blocker | Basis | Default report lines, DERIVED-FAIL | Test-support report lines, OPEN |
+|---|---|---|---|---|
+| [U1_051](#b3-u1-051) | BLOCKER-UNSTABLE | U1_019 | 5809 | 7830 |
+| [U1_053](#b3-u1-053) | BLOCKER-UNSTABLE | U1_019 | 5811 | 7832 |
+| [U1_056](#b3-u1-056) | BLOCKER-UNSTABLE | U1_019 | 5814 | 7835 |
+| [U1_064](#b3-u1-064) | BLOCKER-UNSTABLE | U1_014 | 5882 | 7903 |
+| [U1_072](#b3-u1-072) | BLOCKER-UNSTABLE | U1_014 | 5890 | 7911 |
+| [U1_077](#b3-u1-077) | BLOCKER-DEPENDENCY | U1_019 | 5895 | 7916 |
+| [U1_078](#b3-u1-078) | BLOCKER-DEPENDENCY | U1_019 | 5896 | 7917 |
+| [U1_080](#b3-u1-080) | BLOCKER-DEPENDENCY | U1_019 | 5898 | 7919 |
+| [U1_081](#b3-u1-081) | BLOCKER-DEPENDENCY | U1_014 | 5899 | 7920 |
+| [U1_083](#b3-u1-083) | BLOCKER-DEPENDENCY | U1_019 | 5901 | 7922 |
+| [U1_084](#b3-u1-084) | BLOCKER-DEPENDENCY | U1_014 | 5902 | 7923 |
+| [U1_107](#b3-u1-107) | BLOCKER-UNSTABLE | U1_019 | 5928 | 7949 |
+| [U1_108](#b3-u1-108) | BLOCKER-UNSTABLE | U1_014 | 5929 | 7950 |
+| [U1_113](#b3-u1-113) | BLOCKER-DEPENDENCY | U1_019 | 5934 | 7955 |
+| [U1_114](#b3-u1-114) | BLOCKER-DEPENDENCY | U1_014 | 5935 | 7956 |
+| [U1_116](#b3-u1-116) | BLOCKER-DEPENDENCY | U1_019 | 5937 | 7958 |
+| [U1_117](#b3-u1-117) | BLOCKER-DEPENDENCY | U1_014 | 5938 | 7959 |
+| [U1_119](#b3-u1-119) | BLOCKER-DEPENDENCY | U1_019 | 5940 | 7961 |
+| [U1_120](#b3-u1-120) | BLOCKER-DEPENDENCY | U1_014 | 5941 | 7962 |
+| [U1_122](#b3-u1-122) | BLOCKER-DEPENDENCY | U1_019 | 5944 | 7965 |
+| [U1_123](#b3-u1-123) | BLOCKER-DEPENDENCY | U1_014 | 5945 | 7966 |
+| [U1_125](#b3-u1-125) | BLOCKER-DEPENDENCY | U1_019 | 5947 | 7968 |
+| [U1_126](#b3-u1-126) | BLOCKER-DEPENDENCY | U1_014 | 5948 | 7969 |
+| [U1_128](#b3-u1-128) | BLOCKER-DEPENDENCY | U1_019 | 5950 | 7971 |
+| [U1_129](#b3-u1-129) | BLOCKER-DEPENDENCY | U1_014 | 5951 | 7972 |
+| [U1_131](#b3-u1-131) | BLOCKER-DEPENDENCY | U1_019 | 5953 | 7974 |
+| [U1_132](#b3-u1-132) | BLOCKER-DEPENDENCY | U1_014 | 5954 | 7975 |
+| [U1_134](#b3-u1-134) | BLOCKER-DEPENDENCY | U1_019 | 5956 | 7977 |
+| [U1_135](#b3-u1-135) | BLOCKER-DEPENDENCY | U1_014 | 5957 | 7978 |
+| [U1_137](#b3-u1-137) | BLOCKER-DEPENDENCY | U1_019 | 5959 | 7980 |
+| [U1_138](#b3-u1-138) | BLOCKER-DEPENDENCY | U1_014 | 5960 | 7981 |
+| [U1_140](#b3-u1-140) | BLOCKER-DEPENDENCY | U1_019 | 5962 | 7983 |
+| [U1_141](#b3-u1-141) | BLOCKER-DEPENDENCY | U1_014 | 5963 | 7984 |
+| [U1_155](#b3-u1-155) | BLOCKER-DEPENDENCY | U1_019 | 6049 | 8070 |
+| [U1_161](#b3-u1-161) | BLOCKER-DEPENDENCY | U1_019 | 6055–6056 | 8076–8077 |
+| [U1_162](#b3-u1-162) | BLOCKER-DEPENDENCY | U1_019 | 6055–6056 | 8076–8077 |
+| [U1_171](#b3-u1-171) | BLOCKER-DEPENDENCY | U1_019 | 6065 | 8086 |
+| [U1_172](#b3-u1-172) | BLOCKER-DEPENDENCY | U1_014 | 6066 | 8087 |
+| [U1_184](#b3-u1-184) | BLOCKER-DEPENDENCY | U1_014 | 6078 | 8099 |
+| [U1_191](#b3-u1-191) | BLOCKER-DEPENDENCY | U1_019 | 6185 | 8208 |
+| [U1_195](#b3-u1-195) | BLOCKER-DEPENDENCY | U1_014 | 6189 | 8212 |
+| [U1_202](#b3-u1-202) | BLOCKER-UNSTABLE | U1_019 | 6220 | 8243 |
+| [U1_203](#b3-u1-203) | BLOCKER-DEPENDENCY | U1_019 | 6221 | 8244 |
+| [U1_204](#b3-u1-204) | BLOCKER-DEPENDENCY | U1_019 | 6222 | 8245 |
+| [U1_205](#b3-u1-205) | BLOCKER-DEPENDENCY | U1_019 | 6223 | 8246 |
+| [U1_206](#b3-u1-206) | BLOCKER-DEPENDENCY | U1_019 | 6224 | 8247 |
+| [U1_207](#b3-u1-207) | BLOCKER-UNSTABLE | U1_014 | 6225 | 8248 |
+| [U1_208](#b3-u1-208) | BLOCKER-DEPENDENCY | U1_014 | 6226 | 8249 |
+| [U1_209](#b3-u1-209) | BLOCKER-DEPENDENCY | U1_014 | 6227 | 8250 |
+| [U1_210](#b3-u1-210) | BLOCKER-DEPENDENCY | U1_014 | 6228 | 8251 |
+| [U1_211](#b3-u1-211) | BLOCKER-DEPENDENCY | U1_014 | 6229 | 8252 |
+
+### Conflict inventory
+
+Search input was the [saved report](#what-the-rows-mean), all 7,033 additions in 430 groups. Join by snapshot and report line, including repeated occurrences. Search each added declaration against the shipped names, receiver, parent scope, impl heads and trait methods. Check the public routes through [Fast and Component](rustui-default.txt#L38228-L38229), including Base aliases and globs. Collapse repeated declarations for the same proposed call. A probe is a constructed example of old source, with no claim that a particular application contains it.
+
+**IA · imports.** Compare type, value, module, function, constant and variant names under scopes that existed before. Check [Fast prelude](gpui-fast-default.txt#L139247), root and nested module globs, RustUI prelude and other RustUI exports. Look through the [grid](gpui-component-fast-rust.txt#L29899) and [plot](gpui-component-fast-rust.txt#L30036) re-exports. Include the old Primitive, PrimitiveBatch and InlineTokenError variant scopes. There is no added Fast prelude spelling in the saved delta. Component has no separate prelude in its shipped listing. New child modules lack an old child glob, so check the new module name in its parent. Exclude names already present under the same spelling, including [FillOptions](gpui-fast-default.txt#L143389) and [StrokeOptions](gpui-fast-default.txt#L143398).
+
+IA001–061 supply a second, caller-owned glob with a same-namespace item. IA062–069 use actual RustUI globs for ThemeLoadError and Spacer. The second is a value call competing with a named-field struct in the type namespace. A typed result and the old function path distinguish it. The additions index also links the public input, dock, scroll and slider aliases to the matching Base declarations. See `crates/rustui-gpui-component/src/` at `input/mod.rs:30–52`, `dock/mod.rs:51`, `scroll/mod.rs:5–8` and `slider.rs:4`.
+
+**MB · method resolution.** Compare added inherent methods and callable trait items with existing receiver paths and aliases. Include names a caller could supply by an extension trait, even when the new method takes more arguments. Probe the receiver form shown, with no conversion to a different type. Inspect the actual old type bounds, including [InputModeKind](gpui-base-fast.txt#L38227), [Plot](gpui-base-fast.txt#L36670), [Sizable](gpui-component-fast-rust.txt#L26491) and [Platform](gpui-fast-default.txt#L139538). Check the input, editor and textarea aliases separately. For projected Extras, the test imports only the traits in its source. Explicit equivalent and hashbrown imports need crates the consumer does not declare. They stay OPEN.
+
+Most method probes require a result of the caller's private `Prior` type, constructible by the local extension. For MB006, MB014 and MB035, both alternatives compile. The only applicable witness methods carry different deprecation messages for Prior and for the exact primitive return type. The two compiler messages identify which method won. No binary was executed.
+
+**CO · coherence.** Check blanket bounds, self types, and trait arguments for a position a downstream local type could legally occupy. [Element](gpui-fast-default.txt#L139517) used to require [IntoElement](gpui-fast-default.txt#L139531). The new blanket at report 4671–4672 overlaps an old local Element with either an identity or a Div conversion. CO001 and CO002 use the exact U2_003 and U2_004 sources. They add evidence against the new blanket without adding two distinct usages to the combined count.
+
+**Limits of the search.** No extra collision was selected solely for a new type's generated methods, a changed payload under the same variant name, a field, a repeated rendering of an existing impl, or a foreign trait on a foreign concrete type without a downstream-local argument. For example, old Editor already had entity_id and render ([B22953](gpui-base-fast.txt#L22953), [B22965](gpui-base-fast.txt#L22965)). The added LogicalStyledExt blanket (report 458, `crates/rustui-gpui-base/src/layout_direction.rs:121,254`) has no old trait for a consumer to implement and no matching named Component export in this inventory. [StyledExt](gpui-component-fast-rust.txt#L29846) is a different trait. A Base-only receiver and a same-named Component wrapper are distinct. An added receiver-specific expansion of the Element blanket does not establish a new downstream impl opportunity. These exclusions say nothing about other source changes, exhaustive patterns, runtime effects or arbitrary combinations of imports and features.
+
+| Kind | Probes | PROBE-PASS-SAME | PROBE-PASS-CHANGED | PROBE-FAIL | OPEN |
+|---|---|---|---|---|---|
+| IA | 69 | 4 | 0 | 56 | 9 |
+| MB | 240 | 41 | 3 | 191 | 5 |
+| CO | 2 | 0 | 0 | 2 | 0 |
+| All | 311 | 45 | 3 | 249 | 14 |
+
+Of 249 PROBE-FAIL results, 56 concern ambiguous imports (E0659), 106 a call selecting an incompatible argument list (E0061), 54 a different result type (E0308), 31 ambiguous methods (E0034) and two overlapping implementations (E0119). The two actual RustUI glob comparisons distinguish [ThemeLoadError](#b4-ia062), ambiguous in all four combinations, from [Spacer()](#b4-ia066), which retained the original function in all four. The caller-defined examples show possible old source, without measuring how common it is.
+
+Three calls still compile but no longer select the extension method. [App::text_scale_factor](#b4-mb006) returns `f32`, [PaddedBool32::as_bool](#b4-mb014) returns `bool` and [WrappedLineLayout::row_count](#b4-mb035) returns `usize` in these candidate probes. All three previously selected the caller's `Prior` result.
+
+### Combined usage counts
+
+PROBE-PASS includes both compiling subtypes. A changed resolution is flagged separately above. DERIVED-FAIL never counts as a compiled failure. The final row counts U2_003 and U2_004 once.
+
+| Set | Usages | PROBE-PASS | PROBE-FAIL | DERIVED-FAIL | OPEN |
+|---|---|---|---|---|---|
+| Original usages | 433 | 65 | 222 | 51 | 95 |
+| Additional distinct usages | 309 | 48 | 247 | 0 | 14 |
+| Combined | 742 | 113 | 469 | 51 | 109 |
+
+### Addition group index
+
+There are 451 probe links on 317 addition rows. Of 430 groups, 163 have at least one direct probe link and 267 have **no conflict found by the step 3 inventory**. Every group stays OPEN. “None” in the last column means exactly “no conflict found by the step 3 inventory” under the search above. A group with a probe has evidence only for that probe. The TSV gives the exact link on each tested declaration. Elsewhere a group match alone carries no result. Ranges after IA, MB and CO denote inclusive ID suffixes.
+
+| Group | Receiver or module | Additions | Probe IDs or None |
+|---|---|---|---|
+| A001 | <code>Anchored</code> | 6 | None |
+| A002 | <code>Animation</code> | 4 | MB: 1 |
+| A003 | <code>AnimationElement</code> | 6 | None |
+| A004 | <code>AnyElement</code> | 6 | None |
+| A005 | <code>App</code> | 10 | MB: 2–6 |
+| A006 | <code>BackendWrappedRow</code> | 4 | MB: 7 |
+| A007 | <code>Bounds</code> | 2 | MB: 8 |
+| A008 | <code>Canvas</code> | 6 | None |
+| A009 | <code>ClusterAffinity</code> | 128 | IA: 5 |
+| A010 | <code>ContainerQuery</code> | 6 | None |
+| A011 | <code>CursorStyle</code> | 6 | MB: 9 |
+| A012 | <code>CursorStyleIter</code> | 143 | IA: 8 |
+| A013 | <code>Deferred</code> | 6 | None |
+| A014 | <code>Div</code> | 6 | None |
+| A015 | <code>Easing</code> | 140 | IA: 6 |
+| A016 | <code>Empty</code> | 6 | None |
+| A017 | <code>FillOptions</code> | 122 | None |
+| A018 | <code>FocusHandle</code> | 2 | MB: 10 |
+| A019 | <code>GraphicalEnvironment</code> | 2 | MB: 11 |
+| A020 | <code>HeadlessAppContext</code> | 1 | MB: 37 |
+| A021 | <code>ImageCacheElement</code> | 6 | None |
+| A022 | <code>Img</code> | 6 | None |
+| A023 | <code>InteractiveText</code> | 6 | None |
+| A024 | <code>IntoElement (generic T)</code> | 16 | CO: 1–2 |
+| A025 | <code>LAYER_TILE_TEXTURE_BASE</code> | 2 | IA: 29 |
+| A026 | <code>LayerContent</code> | 126 | IA: 9 |
+| A027 | <code>LayerFrame</code> | 120 | IA: 10 |
+| A028 | <code>LayerKey</code> | 128 | IA: 11 |
+| A029 | <code>LineCap</code> | 2 | IA: 20 |
+| A030 | <code>LineJoin</code> | 2 | IA: 21 |
+| A031 | <code>LineLayout</code> | 6 | MB: 12–13 |
+| A032 | <code>List</code> | 6 | None |
+| A033 | <code>MonochromeSprite</code> | 2 | None |
+| A034 | <code>NativeView</code> | 164 | IA: 12 |
+| A035 | <code>NativeViewId</code> | 130 | IA: 13 |
+| A036 | <code>PaddedBool32</code> | 4 | MB: 14 |
+| A037 | <code>PaintNativeView</code> | 120 | IA: 14 |
+| A038 | <code>PaintedPath</code> | 118 | IA: 15 |
+| A039 | <code>Path</code> | 104 | None |
+| A040 | <code>PathCurve</code> | 126 | IA: 1 |
+| A041 | <code>PathPaint</code> | 118 | IA: 2 |
+| A042 | <code>PathStyle</code> | 4 | None |
+| A043 | <code>PathTile</code> | 132 | IA: 3 |
+| A044 | <code>Platform</code> | 6 | MB: 15–17 |
+| A045 | <code>PlatformWindow</code> | 14 | MB: 18–23 |
+| A046 | <code>Primitive</code> | 20 | IA: 30 |
+| A047 | <code>PrimitiveBatch</code> | 2 | IA: 61 |
+| A048 | <code>ScaledPixels</code> | 14 | MB: 24–25 |
+| A049 | <code>Scene</code> | 6 | None |
+| A050 | <code>SceneLayers</code> | 94 | IA: 16 |
+| A051 | <code>Shadow</code> | 6 | None |
+| A052 | <code>SpringAnimationElement</code> | 6 | None |
+| A053 | <code>SpriteAnimationId</code> | 134 | IA: 4 |
+| A054 | <code>Stateful</code> | 6 | None |
+| A055 | <code>StrokeOptions</code> | 128 | None |
+| A056 | <code>StyledText</code> | 6 | None |
+| A057 | <code>Surface</code> | 6 | None |
+| A058 | <code>Svg</code> | 8 | MB: 26 |
+| A059 | <code>SvgRenderer</code> | 2 | MB: 27 |
+| A060 | <code>SvgTextFont</code> | 116 | IA: 17 |
+| A061 | <code>TestAppContext</code> | 2 | MB: 38–39 |
+| A062 | <code>Text</code> | 6 | None |
+| A063 | <code>TileCoord</code> | 148 | IA: 18 |
+| A064 | <code>TimedTransformation</code> | 146 | IA: 19 |
+| A065 | <code>Transformation</code> | 4 | MB: 28–29 |
+| A066 | <code>UniformList</code> | 6 | None |
+| A067 | <code>VisualSide</code> | 128 | IA: 7 |
+| A068 | <code>VisualTestPlatform</code> | 8 | MB: 40–42 |
+| A069 | <code>Window</code> | 8 | MB: 30–32 |
+| A070 | <code>WrappedGlyphCluster</code> | 4 | MB: 33 |
+| A071 | <code>WrappedLineLayout</code> | 6 | MB: 34–36 |
+| A072 | <code>decode_layer_tile</code> | 2 | IA: 22 |
+| A073 | <code>heartbeat</code> | 2 | IA: 23 |
+| A074 | <code>layer_tile_id</code> | 2 | IA: 24 |
+| A075 | <code>layer_tile_texture_id</code> | 2 | IA: 25 |
+| A076 | <code>painted_path_key</code> | 2 | IA: 26 |
+| A077 | <code>quad_depth</code> | 2 | IA: 27 |
+| A078 | <code>quad_depth_scale</code> | 2 | IA: 28 |
+| A079 | <code>()</code> | 5 | MB: 224, 228, 232, 236, 240 |
+| A080 | <code>T</code> | 17 | MB: 128 |
+| A081 | <code>gpui_base</code> | 2 | None |
+| A082 | <code>gpui_base::Accordion</code> | 17 | None |
+| A083 | <code>gpui_base::AccordionHeader</code> | 17 | None |
+| A084 | <code>gpui_base::AccordionItem</code> | 17 | None |
+| A085 | <code>gpui_base::AccordionPanel</code> | 17 | None |
+| A086 | <code>gpui_base::AccordionTrigger</code> | 17 | None |
+| A087 | <code>gpui_base::AlertDialog</code> | 17 | None |
+| A088 | <code>gpui_base::AlertDialogAction</code> | 17 | None |
+| A089 | <code>gpui_base::AlertDialogBackdrop</code> | 17 | None |
+| A090 | <code>gpui_base::AlertDialogCancel</code> | 17 | None |
+| A091 | <code>gpui_base::AlertDialogClose</code> | 17 | None |
+| A092 | <code>gpui_base::AlertDialogDescription</code> | 17 | None |
+| A093 | <code>gpui_base::AlertDialogPopup</code> | 17 | None |
+| A094 | <code>gpui_base::AlertDialogTitle</code> | 17 | None |
+| A095 | <code>gpui_base::Avatar</code> | 16 | None |
+| A096 | <code>gpui_base::AvatarFallback</code> | 17 | None |
+| A097 | <code>gpui_base::AvatarImage</code> | 16 | None |
+| A098 | <code>gpui_base::Button</code> | 22 | None |
+| A099 | <code>gpui_base::Calendar</code> | 16 | None |
+| A100 | <code>gpui_base::CalendarItem</code> | 17 | None |
+| A101 | <code>gpui_base::CalendarState</code> | 3 | MB: 119 |
+| A102 | <code>gpui_base::Checkbox</code> | 17 | None |
+| A103 | <code>gpui_base::CheckboxIndicator</code> | 17 | None |
+| A104 | <code>gpui_base::Collapsible</code> | 17 | None |
+| A105 | <code>gpui_base::ColorPicker</code> | 17 | None |
+| A106 | <code>gpui_base::ColorSwatch</code> | 17 | None |
+| A107 | <code>gpui_base::Combobox</code> | 17 | None |
+| A108 | <code>gpui_base::Date</code> | 6 | None |
+| A109 | <code>gpui_base::DatePicker</code> | 17 | None |
+| A110 | <code>gpui_base::Dialog</code> | 17 | None |
+| A111 | <code>gpui_base::DialogBackdrop</code> | 17 | None |
+| A112 | <code>gpui_base::DialogClose</code> | 17 | None |
+| A113 | <code>gpui_base::DialogDescription</code> | 17 | None |
+| A114 | <code>gpui_base::DialogPopup</code> | 17 | None |
+| A115 | <code>gpui_base::DialogTitle</code> | 17 | None |
+| A116 | <code>gpui_base::Editor</code> | 102 | None |
+| A117 | <code>gpui_base::ElementExt</code> | 1 | MB: 128 |
+| A118 | <code>gpui_base::GridItem</code> | 34 | MB: 218 |
+| A119 | <code>gpui_base::GridLayout</code> | 32 | None |
+| A120 | <code>gpui_base::HoverCard</code> | 16 | None |
+| A121 | <code>gpui_base::InputBase</code> | 34 | None |
+| A122 | <code>gpui_base::LayoutDirection</code> | 75 | None |
+| A123 | <code>gpui_base::Link</code> | 17 | None |
+| A124 | <code>gpui_base::LogicalStyledExt</code> | 16 | None |
+| A125 | <code>gpui_base::Matcher</code> | 2 | None |
+| A126 | <code>gpui_base::MotionReveal</code> | 6 | None |
+| A127 | <code>gpui_base::NavPage</code> | 16 | None |
+| A128 | <code>gpui_base::NavStack</code> | 16 | None |
+| A129 | <code>gpui_base::NumberInput</code> | 18 | None |
+| A130 | <code>gpui_base::NumberInputText</code> | 17 | None |
+| A131 | <code>gpui_base::OtpInput</code> | 17 | None |
+| A132 | <code>gpui_base::Pagination</code> | 17 | None |
+| A133 | <code>gpui_base::Popover</code> | 17 | None |
+| A134 | <code>gpui_base::Popup</code> | 17 | None |
+| A135 | <code>gpui_base::Positioner</code> | 3 | None |
+| A136 | <code>gpui_base::Progress</code> | 17 | None |
+| A137 | <code>gpui_base::ProgressIndicator</code> | 17 | None |
+| A138 | <code>gpui_base::ProgressTrack</code> | 17 | None |
+| A139 | <code>gpui_base::Radio</code> | 17 | None |
+| A140 | <code>gpui_base::RadioGroup</code> | 17 | None |
+| A141 | <code>gpui_base::ReduceMotionPreference</code> | 68 | None |
+| A142 | <code>gpui_base::ResizablePanel</code> | 17 | MB: 217 |
+| A143 | <code>gpui_base::ResizableState</code> | 1 | MB: 120 |
+| A144 | <code>gpui_base::ResizeHandle</code> | 6 | None |
+| A145 | <code>gpui_base::Root</code> | 16 | None |
+| A146 | <code>gpui_base::RootPlugin</code> | 1 | None |
+| A147 | <code>gpui_base::RoundedFrameCover</code> | 1 | None |
+| A148 | <code>gpui_base::ScrollBounce</code> | 1 | None |
+| A149 | <code>gpui_base::ScrollableMask</code> | 1 | None |
+| A150 | <code>gpui_base::Scrollbar</code> | 2 | MB: 121 |
+| A151 | <code>gpui_base::ScrollbarPlacement</code> | 72 | IA: 56 |
+| A152 | <code>gpui_base::Select</code> | 17 | None |
+| A153 | <code>gpui_base::SelectableText</code> | 4 | None |
+| A154 | <code>gpui_base::Sheet</code> | 16 | None |
+| A155 | <code>gpui_base::StateStyle</code> | 16 | None |
+| A156 | <code>gpui_base::Switch</code> | 17 | None |
+| A157 | <code>gpui_base::SwitchThumb</code> | 17 | None |
+| A158 | <code>gpui_base::SwitchTrack</code> | 17 | None |
+| A159 | <code>gpui_base::Tab</code> | 18 | None |
+| A160 | <code>gpui_base::Table</code> | 17 | None |
+| A161 | <code>gpui_base::TableBody</code> | 17 | None |
+| A162 | <code>gpui_base::TableCaption</code> | 17 | None |
+| A163 | <code>gpui_base::TableCell</code> | 17 | None |
+| A164 | <code>gpui_base::TableHead</code> | 17 | None |
+| A165 | <code>gpui_base::TableHeader</code> | 17 | None |
+| A166 | <code>gpui_base::TableRow</code> | 17 | None |
+| A167 | <code>gpui_base::Tabs</code> | 18 | None |
+| A168 | <code>gpui_base::TextSelectionLayer</code> | 1 | None |
+| A169 | <code>gpui_base::TimeField</code> | 16 | None |
+| A170 | <code>gpui_base::TimeFieldEvent</code> | 1 | None |
+| A171 | <code>gpui_base::TimeFieldSegment</code> | 17 | None |
+| A172 | <code>gpui_base::Toast</code> | 17 | None |
+| A173 | <code>gpui_base::ToastStack</code> | 17 | None |
+| A174 | <code>gpui_base::Toggle</code> | 17 | None |
+| A175 | <code>gpui_base::ToggleGroup</code> | 17 | None |
+| A176 | <code>gpui_base::Toolbar</code> | 17 | None |
+| A177 | <code>gpui_base::ToolbarGroup</code> | 17 | None |
+| A178 | <code>gpui_base::Tooltip</code> | 17 | None |
+| A179 | <code>gpui_base::TooltipPositioner</code> | 2 | None |
+| A180 | <code>gpui_base::TooltipRequest</code> | 1 | None |
+| A181 | <code>gpui_base::Tree</code> | 16 | None |
+| A182 | <code>gpui_base::TreeState</code> | 2 | MB: 122 |
+| A183 | <code>gpui_base::ValueMapping</code> | 67 | IA: 57 |
+| A184 | <code>gpui_base::VirtualList</code> | 17 | None |
+| A185 | <code>gpui_base::dock::CLOSED_BOTTOM_STRIP</code> | 1 | IA: 42 |
+| A186 | <code>gpui_base::dock::DockAreaRenderer</code> | 1 | MB: 216 |
+| A187 | <code>gpui_base::dock::DockPlacement</code> | 1 | MB: 123 |
+| A188 | <code>gpui_base::input::CorrectSpelling</code> | 73 | IA: 43 |
+| A189 | <code>gpui_base::input::DisplayMap</code> | 2 | MB: 124–125 |
+| A190 | <code>gpui_base::input::EditorExtras</code> | 10 | MB: 208–212 |
+| A191 | <code>gpui_base::input::EditorScrollbarContext</code> | 3 | None |
+| A192 | <code>gpui_base::input::GutterColumn</code> | 66 | IA: 44 |
+| A193 | <code>gpui_base::input::InlineTokenError</code> | 1 | IA: 60 |
+| A194 | <code>gpui_base::input::InputBaseState</code> | 39 | MB: 129–207 |
+| A195 | <code>gpui_base::input::InputExtras</code> | 5 | MB: 208–212, 221–240 |
+| A196 | <code>gpui_base::input::InputHit</code> | 65 | IA: 45 |
+| A197 | <code>gpui_base::input::InputHitArea</code> | 66 | IA: 46 |
+| A198 | <code>gpui_base::input::InputMode</code> | 2 | MB: 221, 225, 229, 233, 237 |
+| A199 | <code>gpui_base::input::InputPresentation</code> | 1 | None |
+| A200 | <code>gpui_base::input::LearnSpelling</code> | 69 | IA: 47 |
+| A201 | <code>gpui_base::input::LineDecoration</code> | 63 | IA: 48 |
+| A202 | <code>gpui_base::input::LineDecorationCollection</code> | 58 | IA: 49 |
+| A203 | <code>gpui_base::input::LineDecorationProvider</code> | 3 | IA: 50 |
+| A204 | <code>gpui_base::input::Misspelling</code> | 64 | IA: 51 |
+| A205 | <code>gpui_base::input::ShowHover</code> | 69 | IA: 52 |
+| A206 | <code>gpui_base::input::Spacer</code> | 64 | IA: 53, 66–69 |
+| A207 | <code>gpui_base::input::SpacerProvider</code> | 2 | IA: 54 |
+| A208 | <code>gpui_base::input::SpellChecker</code> | 4 | IA: 55 |
+| A209 | <code>gpui_base::input::TextareaExtras</code> | 78 | MB: 221–222, 225–226, 229–230, 233–234, 237–238 |
+| A210 | <code>gpui_base::input::TextareaMode</code> | 2 | MB: 222, 226, 230, 234, 238 |
+| A211 | <code>gpui_base::plot::Plot</code> | 1 | MB: 47, 49, 51, 54, 56, 58, 60, 213 |
+| A212 | <code>gpui_base::plot::PlotAppearScope</code> | 1 | None |
+| A213 | <code>gpui_base::plot::PlotElement</code> | 3 | MB: 214–215 |
+| A214 | <code>gpui_base::slider::Slider</code> | 34 | None |
+| A215 | <code>gpui_base::slider::SliderIndicator</code> | 34 | None |
+| A216 | <code>gpui_base::slider::SliderState</code> | 5 | MB: 126 |
+| A217 | <code>gpui_base::slider::SliderThumb</code> | 34 | None |
+| A218 | <code>gpui_base::slider::SliderTrack</code> | 34 | None |
+| A219 | <code>gpui_base::text::Link</code> | 67 | None |
+| A220 | <code>gpui_base::text::MarkdownExtensions</code> | 2 | MB: 127 |
+| A221 | <code>gpui_base::text::TextView</code> | 46 | None |
+| A222 | <code>gpui_base::text::TextViewPrepaintState</code> | 2 | None |
+| A223 | <code>gpui_base::text::TextViewStyle</code> | 4 | None |
+| A224 | <code>&amp;'static str</code> | 2 | MB: 113–114 |
+| A225 | <code>alloc::string::String</code> | 2 | MB: 115–116 |
+| A226 | <code>gpui_component::Icon</code> | 1 | None |
+| A227 | <code>gpui_component::ThemeColor</code> | 1 | None |
+| A228 | <code>gpui_component::ThemeConfigColors</code> | 1 | None |
+| A229 | <code>gpui_component::ThemeLoadError</code> | 117 | IA: 31, 62–63 |
+| A230 | <code>gpui_component::ThemeRegistry</code> | 4 | MB: 43–44 |
+| A231 | <code>gpui_component::ThemeTokens</code> | 1 | None |
+| A232 | <code>gpui_component::TitleBar</code> | 1 | None |
+| A233 | <code>gpui_component::accordion::Accordion</code> | 1 | None |
+| A234 | <code>gpui_component::accordion::AccordionItem</code> | 1 | None |
+| A235 | <code>gpui_component::alert::Alert</code> | 1 | None |
+| A236 | <code>gpui_component::attachment::Attachment</code> | 1 | None |
+| A237 | <code>gpui_component::attachment::AttachmentActions</code> | 1 | None |
+| A238 | <code>gpui_component::attachment::AttachmentContent</code> | 1 | None |
+| A239 | <code>gpui_component::attachment::AttachmentDescription</code> | 1 | None |
+| A240 | <code>gpui_component::attachment::AttachmentGroup</code> | 1 | None |
+| A241 | <code>gpui_component::attachment::AttachmentMedia</code> | 1 | None |
+| A242 | <code>gpui_component::attachment::AttachmentTitle</code> | 1 | None |
+| A243 | <code>gpui_component::avatar::Avatar</code> | 1 | None |
+| A244 | <code>gpui_component::avatar::AvatarGroup</code> | 1 | None |
+| A245 | <code>gpui_component::breadcrumb::Breadcrumb</code> | 1 | None |
+| A246 | <code>gpui_component::breadcrumb::BreadcrumbItem</code> | 1 | None |
+| A247 | <code>gpui_component::bubble::Bubble</code> | 1 | None |
+| A248 | <code>gpui_component::bubble::BubbleContent</code> | 1 | None |
+| A249 | <code>gpui_component::bubble::BubbleGroup</code> | 1 | None |
+| A250 | <code>gpui_component::bubble::BubbleReactions</code> | 1 | None |
+| A251 | <code>gpui_component::button::Button</code> | 2 | MB: 45 |
+| A252 | <code>gpui_component::button::ButtonCustomVariant</code> | 1 | MB: 46 |
+| A253 | <code>gpui_component::button::ButtonGroup</code> | 1 | None |
+| A254 | <code>gpui_component::button::DropdownButton</code> | 1 | None |
+| A255 | <code>gpui_component::button::Toggle</code> | 1 | None |
+| A256 | <code>gpui_component::button::ToggleGroup</code> | 1 | None |
+| A257 | <code>gpui_component::calendar::Calendar</code> | 1 | None |
+| A258 | <code>gpui_component::carousel::Carousel</code> | 1 | None |
+| A259 | <code>gpui_component::carousel::CarouselContent</code> | 1 | None |
+| A260 | <code>gpui_component::carousel::CarouselItem</code> | 1 | None |
+| A261 | <code>gpui_component::carousel::CarouselNext</code> | 1 | None |
+| A262 | <code>gpui_component::carousel::CarouselPagination</code> | 1 | None |
+| A263 | <code>gpui_component::carousel::CarouselPaginationItem</code> | 1 | None |
+| A264 | <code>gpui_component::carousel::CarouselPrevious</code> | 1 | None |
+| A265 | <code>gpui_component::chart::AreaChart</code> | 2 | MB: 47–48 |
+| A266 | <code>gpui_component::chart::BarChart</code> | 2 | MB: 49–50 |
+| A267 | <code>gpui_component::chart::CandlestickChart</code> | 6 | MB: 51–53 |
+| A268 | <code>gpui_component::chart::LineChart</code> | 2 | MB: 54–55 |
+| A269 | <code>gpui_component::chart::PieChart</code> | 2 | MB: 56–57 |
+| A270 | <code>gpui_component::chart::RadarChart</code> | 2 | MB: 58–59 |
+| A271 | <code>gpui_component::chart::SankeyChart</code> | 2 | MB: 60–61 |
+| A272 | <code>gpui_component::checkbox::Checkbox</code> | 2 | MB: 62 |
+| A273 | <code>gpui_component::clipboard::Clipboard</code> | 1 | MB: 63 |
+| A274 | <code>gpui_component::collapsible::Collapsible</code> | 1 | None |
+| A275 | <code>gpui_component::color_picker::ColorPicker</code> | 1 | None |
+| A276 | <code>gpui_component::color_picker::ColorSelect</code> | 1 | None |
+| A277 | <code>gpui_component::combobox::Combobox</code> | 2 | MB: 64 |
+| A278 | <code>gpui_component::command::Command</code> | 12 | MB: 65–69 |
+| A279 | <code>gpui_component::date_picker::DatePicker</code> | 1 | None |
+| A280 | <code>gpui_component::date_picker::DateRangePresetValue</code> | 2 | None |
+| A281 | <code>gpui_component::date_picker::DateTime</code> | 6 | None |
+| A282 | <code>gpui_component::dialog::AlertDialog</code> | 1 | None |
+| A283 | <code>gpui_component::dialog::Dialog</code> | 1 | None |
+| A284 | <code>gpui_component::dialog::DialogContent</code> | 1 | None |
+| A285 | <code>gpui_component::dialog::DialogDescription</code> | 1 | None |
+| A286 | <code>gpui_component::dialog::DialogFooter</code> | 1 | None |
+| A287 | <code>gpui_component::dialog::DialogHeader</code> | 1 | None |
+| A288 | <code>gpui_component::dialog::DialogTitle</code> | 1 | None |
+| A289 | <code>gpui_component::diff::Diff</code> | 7 | MB: 70–75 |
+| A290 | <code>gpui_component::diff::DiffFile</code> | 2 | MB: 76–77 |
+| A291 | <code>gpui_component::diff::DiffSpanHighlight</code> | 62 | IA: 34 |
+| A292 | <code>gpui_component::diff::DiffState</code> | 3 | MB: 78–80 |
+| A293 | <code>gpui_component::diff::DiffTextPosition</code> | 67 | IA: 35 |
+| A294 | <code>gpui_component::dock::CLOSED_BOTTOM_STRIP</code> | 1 | IA: 42 |
+| A295 | <code>gpui_component::dock::DockSkin</code> | 5 | MB: 81–85 |
+| A296 | <code>gpui_component::empty::Empty</code> | 1 | None |
+| A297 | <code>gpui_component::empty::EmptyContent</code> | 1 | None |
+| A298 | <code>gpui_component::empty::EmptyDescription</code> | 1 | None |
+| A299 | <code>gpui_component::empty::EmptyHeader</code> | 1 | None |
+| A300 | <code>gpui_component::empty::EmptyMedia</code> | 1 | None |
+| A301 | <code>gpui_component::empty::EmptyTitle</code> | 1 | None |
+| A302 | <code>gpui_component::form::Field</code> | 1 | None |
+| A303 | <code>gpui_component::form::Form</code> | 1 | None |
+| A304 | <code>gpui_component::group_box::GroupBox</code> | 1 | None |
+| A305 | <code>gpui_component::highlighter::SyntaxHighlighter</code> | 3 | MB: 219 |
+| A306 | <code>gpui_component::hover_card::HoverCard</code> | 1 | None |
+| A307 | <code>gpui_component::input</code> | 2 | IA: 58–59 |
+| A308 | <code>gpui_component::input::CorrectSpelling</code> | 1 | IA: 43 |
+| A309 | <code>gpui_component::input::GutterColumn</code> | 1 | IA: 44 |
+| A310 | <code>gpui_component::input::GutterStyle</code> | 72 | IA: 36 |
+| A311 | <code>gpui_component::input::Input</code> | 2 | MB: 86 |
+| A312 | <code>gpui_component::input::InputGroup</code> | 1 | None |
+| A313 | <code>gpui_component::input::InputGroupAddon</code> | 1 | None |
+| A314 | <code>gpui_component::input::InputGroupButton</code> | 1 | None |
+| A315 | <code>gpui_component::input::InputGroupText</code> | 1 | None |
+| A316 | <code>gpui_component::input::InputHit</code> | 1 | IA: 45 |
+| A317 | <code>gpui_component::input::InputHitArea</code> | 1 | IA: 46 |
+| A318 | <code>gpui_component::input::InputToken</code> | 1 | None |
+| A319 | <code>gpui_component::input::LearnSpelling</code> | 1 | IA: 47 |
+| A320 | <code>gpui_component::input::LineDecoration</code> | 1 | IA: 48 |
+| A321 | <code>gpui_component::input::LineDecorationCollection</code> | 1 | IA: 49 |
+| A322 | <code>gpui_component::input::LineDecorationProvider</code> | 1 | IA: 50 |
+| A323 | <code>gpui_component::input::Misspelling</code> | 1 | IA: 51 |
+| A324 | <code>gpui_component::input::NumberInput</code> | 2 | MB: 87 |
+| A325 | <code>gpui_component::input::ReplaceAll</code> | 71 | IA: 37 |
+| A326 | <code>gpui_component::input::ReplaceNext</code> | 71 | IA: 38 |
+| A327 | <code>gpui_component::input::ShowHover</code> | 1 | IA: 52 |
+| A328 | <code>gpui_component::input::Spacer</code> | 1 | IA: 53, 66–69 |
+| A329 | <code>gpui_component::input::SpacerProvider</code> | 1 | IA: 54 |
+| A330 | <code>gpui_component::input::SpellChecker</code> | 1 | IA: 55 |
+| A331 | <code>gpui_component::input::Textarea</code> | 1 | None |
+| A332 | <code>gpui_component::kbd::Kbd</code> | 2 | MB: 88 |
+| A333 | <code>gpui_component::label::Label</code> | 2 | MB: 89 |
+| A334 | <code>gpui_component::link::Link</code> | 1 | None |
+| A335 | <code>gpui_component::list::List</code> | 1 | None |
+| A336 | <code>gpui_component::list::ListItem</code> | 1 | None |
+| A337 | <code>gpui_component::live_region</code> | 1 | IA: 33 |
+| A338 | <code>gpui_component::live_region::LiveRegion</code> | 84 | None |
+| A339 | <code>gpui_component::marker::Marker</code> | 1 | None |
+| A340 | <code>gpui_component::marker::MarkerContent</code> | 1 | None |
+| A341 | <code>gpui_component::marker::MarkerIcon</code> | 1 | None |
+| A342 | <code>gpui_component::menu::ContextMenu</code> | 2 | None |
+| A343 | <code>gpui_component::menu::PopupMenu</code> | 1 | MB: 90 |
+| A344 | <code>gpui_component::menu::PopupMenuItem</code> | 4 | MB: 91–92 |
+| A345 | <code>gpui_component::menu::ShowContextMenu</code> | 71 | IA: 39 |
+| A346 | <code>gpui_component::message::Message</code> | 1 | None |
+| A347 | <code>gpui_component::message::MessageAvatar</code> | 1 | None |
+| A348 | <code>gpui_component::message::MessageContent</code> | 1 | None |
+| A349 | <code>gpui_component::message::MessageFooter</code> | 1 | None |
+| A350 | <code>gpui_component::message::MessageGroup</code> | 1 | None |
+| A351 | <code>gpui_component::message::MessageHeader</code> | 1 | None |
+| A352 | <code>gpui_component::message_scroller::MessageScroller</code> | 1 | None |
+| A353 | <code>gpui_component::message_scroller::MessageScrollerState</code> | 2 | MB: 93–94 |
+| A354 | <code>gpui_component::notification::Notification</code> | 1 | None |
+| A355 | <code>gpui_component::pagination::Pagination</code> | 1 | None |
+| A356 | <code>gpui_component::plot::tooltip::Tooltip</code> | 1 | None |
+| A357 | <code>gpui_component::popover::Popover</code> | 2 | MB: 95 |
+| A358 | <code>gpui_component::progress::Progress</code> | 1 | None |
+| A359 | <code>gpui_component::progress::ProgressCircle</code> | 1 | None |
+| A360 | <code>gpui_component::questionnaire::Questionnaire</code> | 1 | None |
+| A361 | <code>gpui_component::questionnaire::QuestionnaireActions</code> | 1 | None |
+| A362 | <code>gpui_component::questionnaire::QuestionnaireChoice</code> | 1 | None |
+| A363 | <code>gpui_component::questionnaire::QuestionnaireChoiceDescription</code> | 1 | None |
+| A364 | <code>gpui_component::questionnaire::QuestionnaireChoices</code> | 1 | None |
+| A365 | <code>gpui_component::questionnaire::QuestionnaireDescription</code> | 1 | None |
+| A366 | <code>gpui_component::questionnaire::QuestionnaireError</code> | 1 | None |
+| A367 | <code>gpui_component::questionnaire::QuestionnaireInput</code> | 1 | None |
+| A368 | <code>gpui_component::questionnaire::QuestionnaireItem</code> | 1 | None |
+| A369 | <code>gpui_component::questionnaire::QuestionnaireNext</code> | 1 | None |
+| A370 | <code>gpui_component::questionnaire::QuestionnairePrevious</code> | 1 | None |
+| A371 | <code>gpui_component::questionnaire::QuestionnaireProgress</code> | 1 | None |
+| A372 | <code>gpui_component::questionnaire::QuestionnaireSkip</code> | 1 | None |
+| A373 | <code>gpui_component::questionnaire::QuestionnaireSubmit</code> | 1 | None |
+| A374 | <code>gpui_component::questionnaire::QuestionnaireTitle</code> | 1 | None |
+| A375 | <code>gpui_component::radio::Radio</code> | 1 | None |
+| A376 | <code>gpui_component::radio::RadioGroup</code> | 1 | None |
+| A377 | <code>gpui_component::rating::Rating</code> | 1 | None |
+| A378 | <code>gpui_component::scroll::Scrollable</code> | 1 | None |
+| A379 | <code>gpui_component::scroll::ScrollbarPlacement</code> | 1 | IA: 56 |
+| A380 | <code>gpui_component::searchable_list::SearchableListItem</code> | 1 | MB: 113, 115, 117 |
+| A381 | <code>gpui_component::searchable_list::SearchableListItemElement</code> | 2 | None |
+| A382 | <code>gpui_component::select::Select</code> | 2 | MB: 96 |
+| A383 | <code>gpui_component::select::SelectItem</code> | 1 | MB: 114, 116, 118 |
+| A384 | <code>gpui_component::separator::Separator</code> | 1 | None |
+| A385 | <code>gpui_component::setting::SelectIndex</code> | 10 | MB: 97–100, 220 |
+| A386 | <code>gpui_component::setting::SettingField</code> | 1 | None |
+| A387 | <code>gpui_component::setting::SettingGroup</code> | 1 | None |
+| A388 | <code>gpui_component::setting::SettingSection</code> | 47 | IA: 40 |
+| A389 | <code>gpui_component::setting::Settings</code> | 2 | MB: 101–102 |
+| A390 | <code>gpui_component::setting::SettingsState</code> | 50 | IA: 41 |
+| A391 | <code>gpui_component::sheet::Sheet</code> | 1 | None |
+| A392 | <code>gpui_component::shimmer::ShimmerText</code> | 1 | None |
+| A393 | <code>gpui_component::sidebar::Sidebar</code> | 1 | None |
+| A394 | <code>gpui_component::sidebar::SidebarFooter</code> | 1 | None |
+| A395 | <code>gpui_component::sidebar::SidebarGroup</code> | 5 | MB: 103 |
+| A396 | <code>gpui_component::sidebar::SidebarHeader</code> | 1 | None |
+| A397 | <code>gpui_component::sidebar::SidebarMenu</code> | 1 | None |
+| A398 | <code>gpui_component::sidebar::SidebarMenuItem</code> | 1 | None |
+| A399 | <code>gpui_component::skeleton::Skeleton</code> | 1 | None |
+| A400 | <code>gpui_component::slider::Slider</code> | 3 | MB: 104–105 |
+| A401 | <code>gpui_component::slider::ValueMapping</code> | 1 | IA: 57 |
+| A402 | <code>gpui_component::speech::SpeechButton</code> | 1 | None |
+| A403 | <code>gpui_component::speech::SpeechWaveform</code> | 1 | None |
+| A404 | <code>gpui_component::status_bar::StatusBar</code> | 1 | None |
+| A405 | <code>gpui_component::stepper::Stepper</code> | 1 | None |
+| A406 | <code>gpui_component::stepper::StepperItem</code> | 1 | None |
+| A407 | <code>gpui_component::switch::Switch</code> | 2 | MB: 106 |
+| A408 | <code>gpui_component::tab::Tab</code> | 2 | MB: 107 |
+| A409 | <code>gpui_component::tab::TabBar</code> | 2 | MB: 108 |
+| A410 | <code>gpui_component::table::DataTable</code> | 1 | MB: 109 |
+| A411 | <code>gpui_component::table::Table</code> | 1 | None |
+| A412 | <code>gpui_component::table::TableBody</code> | 1 | None |
+| A413 | <code>gpui_component::table::TableCaption</code> | 1 | None |
+| A414 | <code>gpui_component::table::TableCell</code> | 1 | None |
+| A415 | <code>gpui_component::table::TableFooter</code> | 1 | None |
+| A416 | <code>gpui_component::table::TableHead</code> | 1 | None |
+| A417 | <code>gpui_component::table::TableHeader</code> | 1 | None |
+| A418 | <code>gpui_component::table::TableRow</code> | 3 | MB: 110–111 |
+| A419 | <code>gpui_component::tag::Tag</code> | 1 | None |
+| A420 | <code>gpui_component::text::TextView</code> | 3 | MB: 112 |
+| A421 | <code>gpui_component::theme::ThemeColor</code> | 1 | None |
+| A422 | <code>gpui_component::theme::ThemeConfigColors</code> | 1 | None |
+| A423 | <code>gpui_component::theme::ThemeLoadError</code> | 3 | IA: 32, 64–65 |
+| A424 | <code>gpui_component::theme::ThemeTokens</code> | 1 | None |
+| A425 | <code>gpui_component::time_field::TimeField</code> | 1 | None |
+| A426 | <code>gpui_component::toolbar::Toolbar</code> | 1 | None |
+| A427 | <code>gpui_component::toolbar::ToolbarGroup</code> | 1 | None |
+| A428 | <code>gpui_component::tooltip::Tooltip</code> | 1 | None |
+| A429 | <code>gpui_component::tree::Tree</code> | 1 | None |
+| A430 | <code>gpui_shared_string::SharedString</code> | 2 | MB: 117–118 |
+
+### Addition probe receipts
+
+Each side used its own tracked `examples/external-consumer/create-local.py` and `Cargo.lock` in a fresh disposable directory outside both checkouts. The baseline was `r-base-v0.6.0` at `b9a7a5040188eb7ff44677c3e7476fdb8022e594`. The candidate was `c2cf08af87317d544eb479da2f409ab2afdf830b`. The compiler was Rust 1.100.1. MB037–042 were checked only with support enabled. All six compiled on v0.6.0. Candidate MB037–039 failed on argument count and MB040–042 on multiple applicable methods. The two copied locks match the [previously recorded checksums](#method-and-evidence-locations). The only input files added to the copies were `src/bin/<lowercase ID>.rs`. Each side checked each ID once.
+
+Raw logs and expanded command lines are local in `/Users/Abium/Developer/rustui2-evidence/API-B-4-c2cf08af8`. From each copy, C is the candidate checkout. Use `CARGO_NET_OFFLINE=true` and `CARGO_TARGET_DIR=$HOME/.cache/rustui-target`. Supply one `--bin` per ID in lowercase filename order. Only the support batch adds `--features rustui/test-support` to both sides (v0.6.0 and current `crates/rustui/Cargo.toml:12` and `:13`). No dependencies were added.
+
+```sh
+python3 "$C/scripts/rustui_native.py" -- "$C/scripts/with-pinned-toolchain" cargo check --locked --offline --keep-going --message-format=json -j1 [feature arguments] --bin <id> …
+```
+
+Each receipt number is a one-based line in the indicated side's JSONL, with the same stem for `.cmd` and stderr `.log`. OK requires the compiler artifact for that binary. An error is the first error for that binary. A batch exit of 101 includes failing probes and does not erase other binaries' artifacts. The final column quotes the first blocking error, or identifies the compile-time witness. The mapping does not infer a resolution from two successful exits.
+
+| IDs | v0.6.0 log · exit | Candidate log · exit |
+|---|---|---|
+| IA: 1–60 MB: 1–36, 43–218 CO: 1–2 | baseline.jsonl · 101 | candidate.jsonl · 101 |
+| MB: 37–42 | baseline.support.jsonl · 0 | candidate.support.jsonl · 101 |
+| IA: 61–69 MB: 219–240 | baseline.extra.jsonl · 0 | candidate.extra.jsonl · 101 |
+
+Nine names from [v0.6.0 gpui.rs:138–142](https://github.com/abouzoubaa/rustui2/blob/b9a7a5040188eb7ff44677c3e7476fdb8022e594/crates/rustui-gpui-fast/src/gpui.rs#L138-L142) already collided under the old glob. They were exported with `#[doc(hidden)]`. The saved addition alone would have overstated the impact. MB053, MB214 and MB215 also encounter existing trait methods ([Plot::prepaint](gpui-base-fast.txt#L32577), [Element::a11y_role](gpui-fast-default.txt#L46567), [Element::write_a11y_info](gpui-fast-default.txt#L46575)). All baseline failures stay OPEN.
+
+R, B, K, G and S link to one-based shipped RustUI, Base, Component, Fast default and Fast test-support lines. For a proposed collision the citation identifies the old import scope, receiver or bound. The report lines identify the additions. Each IA, MB and CO ID below links to the TSV by its ID and report lines. The source blocks follow in the same order.
+
+#### Import probes
+
+| ID | Old scope or call | Shipped listing | Report lines | v0.6.0 | Candidate | Result | First diagnostic or witness |
+|---|---|---|---|---|---|---|---|
+| <a id="b4-ia001"></a>IA001 | <code>G::PathCurve</code> | [R38228](rustui-default.txt#L38228) | 4248 | 890 OK | 1356 error | PROBE-FAIL | <code>E0659 `PathCurve` is ambiguous</code> |
+| <a id="b4-ia002"></a>IA002 | <code>G::PathPaint</code> | [R38228](rustui-default.txt#L38228) | 4249 | 943 OK | 765 error | PROBE-FAIL | <code>E0659 `PathPaint` is ambiguous</code> |
+| <a id="b4-ia003"></a>IA003 | <code>G::PathTile</code> | [R38228](rustui-default.txt#L38228) | 4250 | 998 OK | 995 error | PROBE-FAIL | <code>E0659 `PathTile` is ambiguous</code> |
+| <a id="b4-ia004"></a>IA004 | <code>G::SpriteAnimationId</code> | [R38228](rustui-default.txt#L38228) | 4251 | 1054 OK | 1130 error | PROBE-FAIL | <code>E0659 `SpriteAnimationId` is ambiguous</code> |
+| <a id="b4-ia005"></a>IA005 | <code>G::ClusterAffinity</code> | [R38228](rustui-default.txt#L38228) | 5046 | 948 OK | 1260 error | PROBE-FAIL | <code>E0659 `ClusterAffinity` is ambiguous</code> |
+| <a id="b4-ia006"></a>IA006 | <code>G::Easing</code> | [R38228](rustui-default.txt#L38228) | 5047 | 1004 OK | 1399 error | PROBE-FAIL | <code>E0659 `Easing` is ambiguous</code> |
+| <a id="b4-ia007"></a>IA007 | <code>G::VisualSide</code> | [R38228](rustui-default.txt#L38228) | 5048 | 1059 OK | 800 error | PROBE-FAIL | <code>E0659 `VisualSide` is ambiguous</code> |
+| <a id="b4-ia008"></a>IA008 | <code>G::CursorStyleIter</code> | [R38228](rustui-default.txt#L38228) | 5555 | 1114 OK | 940 error | PROBE-FAIL | <code>E0659 `CursorStyleIter` is ambiguous</code> |
+| <a id="b4-ia009"></a>IA009 | <code>G::LayerContent</code> | [R38228](rustui-default.txt#L38228) | 5557 | 873 error | 1080 error | OPEN | v0.6.0 <code>E0659 `LayerContent` is ambiguous</code> |
+| <a id="b4-ia010"></a>IA010 | <code>G::LayerFrame</code> | [R38228](rustui-default.txt#L38228) | 5558 | 925 error | 1210 error | OPEN | v0.6.0 <code>E0659 `LayerFrame` is ambiguous</code> |
+| <a id="b4-ia011"></a>IA011 | <code>G::LayerKey</code> | [R38228](rustui-default.txt#L38228) | 5559 | 980 error | 1350 error | OPEN | v0.6.0 <code>E0659 `LayerKey` is ambiguous</code> |
+| <a id="b4-ia012"></a>IA012 | <code>G::NativeView</code> | [R38228](rustui-default.txt#L38228) | 5560 | 1039 OK | 759 error | PROBE-FAIL | <code>E0659 `NativeView` is ambiguous</code> |
+| <a id="b4-ia013"></a>IA013 | <code>G::NativeViewId</code> | [R38228](rustui-default.txt#L38228) | 5561 | 1094 OK | 895 error | PROBE-FAIL | <code>E0659 `NativeViewId` is ambiguous</code> |
+| <a id="b4-ia014"></a>IA014 | <code>G::PaintNativeView</code> | [R38228](rustui-default.txt#L38228) | 5562 | 853 OK | 1034 error | PROBE-FAIL | <code>E0659 `PaintNativeView` is ambiguous</code> |
+| <a id="b4-ia015"></a>IA015 | <code>G::PaintedPath</code> | [R38228](rustui-default.txt#L38228) | 5563 | 907 OK | 1163 error | PROBE-FAIL | <code>E0659 `PaintedPath` is ambiguous</code> |
+| <a id="b4-ia016"></a>IA016 | <code>G::SceneLayers</code> | [R38228](rustui-default.txt#L38228) | 5564 | 961 error | 1298 error | OPEN | v0.6.0 <code>E0659 `SceneLayers` is ambiguous</code> |
+| <a id="b4-ia017"></a>IA017 | <code>G::SvgTextFont</code> | [R38228](rustui-default.txt#L38228) | 5566 | 1019 OK | 708 error | PROBE-FAIL | <code>E0659 `SvgTextFont` is ambiguous</code> |
+| <a id="b4-ia018"></a>IA018 | <code>G::TileCoord</code> | [R38228](rustui-default.txt#L38228) | 5567 | 1073 error | 838 error | OPEN | v0.6.0 <code>E0659 `TileCoord` is ambiguous</code> |
+| <a id="b4-ia019"></a>IA019 | <code>G::TimedTransformation</code> | [R38228](rustui-default.txt#L38228) | 5568 | 1127 OK | 977 error | PROBE-FAIL | <code>E0659 `TimedTransformation` is ambiguous</code> |
+| <a id="b4-ia020"></a>IA020 | <code>G::LineCap</code> | [R38228](rustui-default.txt#L38228) | 5796 | 887 OK | 1116 error | PROBE-FAIL | <code>E0659 `LineCap` is ambiguous</code> |
+| <a id="b4-ia021"></a>IA021 | <code>G::LineJoin</code> | [R38228](rustui-default.txt#L38228) | 5797 | 940 OK | 1244 error | PROBE-FAIL | <code>E0659 `LineJoin` is ambiguous</code> |
+| <a id="b4-ia022"></a>IA022 | <code>G::decode_layer_tile</code> | [R38228](rustui-default.txt#L38228) | 5481 | 993 error | 1381 error | OPEN | v0.6.0 <code>E0659 `decode_layer_tile` is ambiguous</code> |
+| <a id="b4-ia023"></a>IA023 | <code>G::heartbeat</code> | [R38228](rustui-default.txt#L38228) | 5482 | 1051 OK | 789 error | PROBE-FAIL | <code>E0659 `heartbeat` is ambiguous</code> |
+| <a id="b4-ia024"></a>IA024 | <code>G::layer_tile_id</code> | [R38228](rustui-default.txt#L38228) | 5483 | 1106 error | 924 error | OPEN | v0.6.0 <code>E0659 `layer_tile_id` is ambiguous</code> |
+| <a id="b4-ia025"></a>IA025 | <code>G::layer_tile_texture_id</code> | [R38228](rustui-default.txt#L38228) | 5484 | 866 error | 1064 error | OPEN | v0.6.0 <code>E0659 `layer_tile_texture_id` is ambiguous</code> |
+| <a id="b4-ia026"></a>IA026 | <code>G::painted_path_key</code> | [R38228](rustui-default.txt#L38228) | 5485 | 918 OK | 1195 error | PROBE-FAIL | <code>E0659 `painted_path_key` is ambiguous</code> |
+| <a id="b4-ia027"></a>IA027 | <code>G::quad_depth</code> | [R38228](rustui-default.txt#L38228) | 5486 | 973 OK | 1336 error | PROBE-FAIL | <code>E0659 `quad_depth` is ambiguous</code> |
+| <a id="b4-ia028"></a>IA028 | <code>G::quad_depth_scale</code> | [R38228](rustui-default.txt#L38228) | 5487 | 1031 OK | 744 error | PROBE-FAIL | <code>E0659 `quad_depth_scale` is ambiguous</code> |
+| <a id="b4-ia029"></a>IA029 | <code>G::LAYER_TILE_TEXTURE_BASE</code> | [R38228](rustui-default.txt#L38228) | 5026 | 1086 error | 877 error | OPEN | v0.6.0 <code>E0659 `LAYER_TILE_TEXTURE_BASE` is ambiguous</code> |
+| <a id="b4-ia030"></a>IA030 | <code>G::Primitive::NativeView</code> | [G14805](gpui-fast-default.txt#L14805) | 5533 | 846 OK | 1017 error | PROBE-FAIL | <code>E0659 `NativeView` is ambiguous</code> |
+| <a id="b4-ia031"></a>IA031 | <code>K::ThemeLoadError</code> | [R38229](rustui-default.txt#L38229) | 3207 | 900 OK | 1148 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia032"></a>IA032 | <code>K::theme::ThemeLoadError</code> | [K26238](gpui-component-fast-rust.txt#L26238) | 3208 | 954 OK | 1282 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia033"></a>IA033 | <code>K::live_region</code> | [R38229](rustui-default.txt#L38229) | 4073 | 1011 OK | 685 error | PROBE-FAIL | <code>E0659 `live_region` is ambiguous</code> |
+| <a id="b4-ia034"></a>IA034 | <code>K::diff::DiffSpanHighlight</code> | [K26186](gpui-component-fast-rust.txt#L26186) | 4074 | 1065 OK | 824 error | PROBE-FAIL | <code>E0659 `DiffSpanHighlight` is ambiguous</code> |
+| <a id="b4-ia035"></a>IA035 | <code>K::diff::DiffTextPosition</code> | [K26186](gpui-component-fast-rust.txt#L26186) | 4075 | 1120 OK | 955 error | PROBE-FAIL | <code>E0659 `DiffTextPosition` is ambiguous</code> |
+| <a id="b4-ia036"></a>IA036 | <code>K::input::GutterStyle</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 4076 | 880 OK | 1099 error | PROBE-FAIL | <code>E0659 `GutterStyle` is ambiguous</code> |
+| <a id="b4-ia037"></a>IA037 | <code>K::input::ReplaceAll</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 4077 | 933 OK | 1226 error | PROBE-FAIL | <code>E0659 `ReplaceAll` is ambiguous</code> |
+| <a id="b4-ia038"></a>IA038 | <code>K::input::ReplaceNext</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 4078 | 987 OK | 1365 error | PROBE-FAIL | <code>E0659 `ReplaceNext` is ambiguous</code> |
+| <a id="b4-ia039"></a>IA039 | <code>K::menu::ShowContextMenu</code> | [K26203](gpui-component-fast-rust.txt#L26203) | 4080 | 1045 OK | 774 error | PROBE-FAIL | <code>E0659 `ShowContextMenu` is ambiguous</code> |
+| <a id="b4-ia040"></a>IA040 | <code>K::setting::SettingSection</code> | [K26223](gpui-component-fast-rust.txt#L26223) | 4081 | 1100 OK | 910 error | PROBE-FAIL | <code>E0659 `SettingSection` is ambiguous</code> |
+| <a id="b4-ia041"></a>IA041 | <code>K::setting::SettingsState</code> | [K26223](gpui-component-fast-rust.txt#L26223) | 4082 | 860 OK | 1050 error | PROBE-FAIL | <code>E0659 `SettingsState` is ambiguous</code> |
+| <a id="b4-ia042"></a>IA042 | <code>K::dock::CLOSED_BOTTOM_STRIP</code> | [K26187](gpui-component-fast-rust.txt#L26187) | 835, 4190 | 913 OK | 1181 error | PROBE-FAIL | <code>E0659 `CLOSED_BOTTOM_STRIP` is ambiguous</code> |
+| <a id="b4-ia043"></a>IA043 | <code>K::input::CorrectSpelling</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2834, 4191 | 968 OK | 1320 error | PROBE-FAIL | <code>E0659 `CorrectSpelling` is ambiguous</code> |
+| <a id="b4-ia044"></a>IA044 | <code>K::input::GutterColumn</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 94, 4192 | 1025 OK | 726 error | PROBE-FAIL | <code>E0659 `GutterColumn` is ambiguous</code> |
+| <a id="b4-ia045"></a>IA045 | <code>K::input::InputHit</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 98, 4193 | 1081 OK | 1191 error | PROBE-FAIL | <code>E0659 `InputHit` is ambiguous</code> |
+| <a id="b4-ia046"></a>IA046 | <code>K::input::InputHitArea</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 95, 4194 | 840 OK | 1330 error | PROBE-FAIL | <code>E0659 `InputHitArea` is ambiguous</code> |
+| <a id="b4-ia047"></a>IA047 | <code>K::input::LearnSpelling</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2835, 4195 | 1029 OK | 740 error | PROBE-FAIL | <code>E0659 `LearnSpelling` is ambiguous</code> |
+| <a id="b4-ia048"></a>IA048 | <code>K::input::LineDecoration</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2836, 4196 | 1084 OK | 871 error | PROBE-FAIL | <code>E0659 `LineDecoration` is ambiguous</code> |
+| <a id="b4-ia049"></a>IA049 | <code>K::input::LineDecorationCollection</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2837, 4197 | 843 OK | 1013 error | PROBE-FAIL | <code>E0659 `LineDecorationCollection` is ambiguous</code> |
+| <a id="b4-ia050"></a>IA050 | <code>K::input::LineDecorationProvider</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2843, 4198 | 898 OK | 1142 error | PROBE-FAIL | <code>E0659 `LineDecorationProvider` is ambiguous</code> |
+| <a id="b4-ia051"></a>IA051 | <code>K::input::Misspelling</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2838, 4199 | 952 OK | 1278 error | PROBE-FAIL | <code>E0659 `Misspelling` is ambiguous</code> |
+| <a id="b4-ia052"></a>IA052 | <code>K::input::ShowHover</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2839, 4200 | 1008 OK | 681 error | PROBE-FAIL | <code>E0659 `ShowHover` is ambiguous</code> |
+| <a id="b4-ia053"></a>IA053 | <code>K::input::Spacer</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2840, 4201 | 1063 OK | 818 error | PROBE-FAIL | <code>E0659 `Spacer` is ambiguous</code> |
+| <a id="b4-ia054"></a>IA054 | <code>K::input::SpacerProvider</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2844, 4202 | 1118 OK | 951 error | PROBE-FAIL | <code>E0659 `SpacerProvider` is ambiguous</code> |
+| <a id="b4-ia055"></a>IA055 | <code>K::input::SpellChecker</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 2845, 4203 | 878 OK | 1095 error | PROBE-FAIL | <code>E0659 `SpellChecker` is ambiguous</code> |
+| <a id="b4-ia056"></a>IA056 | <code>K::scroll::ScrollbarPlacement</code> | [K26217](gpui-component-fast-rust.txt#L26217) | 850, 4204 | 931 OK | 1223 error | PROBE-FAIL | <code>E0659 `ScrollbarPlacement` is ambiguous</code> |
+| <a id="b4-ia057"></a>IA057 | <code>K::slider::ValueMapping</code> | [K26228](gpui-component-fast-rust.txt#L26228) | 851, 4205 | 985 OK | 1362 error | PROBE-FAIL | <code>E0659 `ValueMapping` is ambiguous</code> |
+| <a id="b4-ia058"></a>IA058 | <code>K::input::default_context_menu</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 3943 | 1043 OK | 771 error | PROBE-FAIL | <code>E0659 `default_context_menu` is ambiguous</code> |
+| <a id="b4-ia059"></a>IA059 | <code>K::input::spelling_context_menu</code> | [K26196](gpui-component-fast-rust.txt#L26196) | 3944 | 1098 OK | 906 error | PROBE-FAIL | <code>E0659 `spelling_context_menu` is ambiguous</code> |
+| <a id="b4-ia060"></a>IA060 | <code>K::input::InlineTokenError::SplitsSelection</code> | [K29955](gpui-component-fast-rust.txt#L29955) | 2823 | 858 OK | 1046 error | PROBE-FAIL | <code>E0659 `SplitsSelection` is ambiguous</code> |
+| <a id="b4-ia061"></a>IA061 | <code>G::PrimitiveBatch::NativeViews</code> | [G14806](gpui-fast-default.txt#L14806) | 5535 | 863 OK | 680 error | PROBE-FAIL | <code>E0659 `NativeViews` is ambiguous</code> |
+| <a id="b4-ia062"></a>IA062 | <code>K::ThemeLoadError × rustui::theme</code> | [R20248](rustui-default.txt#L20248)/[R38229](rustui-default.txt#L38229) | 3207 | 843 OK | 695 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia063"></a>IA063 | <code>K::ThemeLoadError × rustui::theme::loader</code> | [R20253](rustui-default.txt#L20253)/[R38229](rustui-default.txt#L38229) | 3207 | 854 OK | 709 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia064"></a>IA064 | <code>K::theme::ThemeLoadError × rustui::theme</code> | [R20248](rustui-default.txt#L20248)/[K26238](gpui-component-fast-rust.txt#L26238) | 3208 | 867 OK | 685 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia065"></a>IA065 | <code>K::theme::ThemeLoadError × rustui::theme::loader</code> | [R20253](rustui-default.txt#L20253)/[K26238](gpui-component-fast-rust.txt#L26238) | 3208 | 846 OK | 700 error | PROBE-FAIL | <code>E0659 `ThemeLoadError` is ambiguous</code> |
+| <a id="b4-ia066"></a>IA066 | <code>K::input::Spacer × rustui::prelude</code> | [R27904](rustui-default.txt#L27904)/[R32699](rustui-default.txt#L32699)/[K26196](gpui-component-fast-rust.txt#L26196) | 2840, 4201 | 857 OK | 714 OK | PROBE-PASS-SAME | Old Spacer() value and SpacerView result |
+| <a id="b4-ia067"></a>IA067 | <code>K::input::Spacer × rustui::layout</code> | [R25333](rustui-default.txt#L25333)/[R32699](rustui-default.txt#L32699)/[K26196](gpui-component-fast-rust.txt#L26196) | 2840, 4201 | 838 OK | 690 OK | PROBE-PASS-SAME | Old Spacer() value and SpacerView result |
+| <a id="b4-ia068"></a>IA068 | <code>K::input::Spacer × rustui::layout::spacer</code> | [R26033](rustui-default.txt#L26033)/[R32699](rustui-default.txt#L32699)/[K26196](gpui-component-fast-rust.txt#L26196) | 2840, 4201 | 850 OK | 704 OK | PROBE-PASS-SAME | Old Spacer() value and SpacerView result |
+| <a id="b4-ia069"></a>IA069 | <code>K::input::Spacer × rustui::constructors</code> | [R24856](rustui-default.txt#L24856)/[R32699](rustui-default.txt#L32699)/[K26196](gpui-component-fast-rust.txt#L26196) | 2840, 4201 | 861 OK | 679 OK | PROBE-PASS-SAME | Old Spacer() value and SpacerView result |
+
+#### Method probes
+
+| ID | Old scope or call | Shipped listing | Report lines | v0.6.0 | Candidate | Result | First diagnostic or witness |
+|---|---|---|---|---|---|---|---|
+| <a id="b4-mb001"></a>MB001 | <code>G::Animation::with_steps</code> | [G139255](gpui-fast-default.txt#L139255) | 5054 | 911 OK | 1177 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Animation`</code> |
+| <a id="b4-mb002"></a>MB002 | <code>G::App::active_display</code> | [G139267](gpui-fast-default.txt#L139267) | 5057 | 966 OK | 1316 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;Rc&lt;dyn PlatformDisplay&gt;&gt;`</code> |
+| <a id="b4-mb003"></a>MB003 | <code>G::App::debug_state</code> | [G139267](gpui-fast-default.txt#L139267) | 5058 | 1023 OK | 722 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Value`</code> |
+| <a id="b4-mb004"></a>MB004 | <code>G::App::is_read_without_view</code> | [G139267](gpui-fast-default.txt#L139267) | 5059 | 1079 OK | 854 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb005"></a>MB005 | <code>G::App::on_text_scale_factor_change</code> | [G139267](gpui-fast-default.txt#L139267) | 5060 | 838 OK | 987 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb006"></a>MB006 | <code>G::App::text_scale_factor</code> | [G139267](gpui-fast-default.txt#L139267) | 5061 | 893 OK | 1125 OK | PROBE-PASS-CHANGED | 892 <code>use of deprecated method `probe::Prior::witness`: prior witness</code> → 1124 <code>use of deprecated method `probe::New::witness`: f32 witness</code> |
+| <a id="b4-mb007"></a>MB007 | <code>G::BackendWrappedRow::alignment_shift</code> | [G139274](gpui-fast-default.txt#L139274) | 5062 | 945 OK | 1252 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb008"></a>MB008 | <code>G::Bounds&lt;G::Pixels&gt;::join</code> | [G9](gpui-fast-default.txt#L9) | 5063 | 1000 OK | 1393 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb009"></a>MB009 | <code>G::CursorStyle::iter</code> | [G14757](gpui-fast-default.txt#L14757) | 4524, 5082 | 1056 OK | 797 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb010"></a>MB010 | <code>G::FocusHandle::is_rendered</code> | [G139316](gpui-fast-default.txt#L139316) | 5138 | 1111 OK | 934 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb011"></a>MB011 | <code>G::GraphicalEnvironment::desktop_environment</code> | [G139332](gpui-fast-default.txt#L139332) | 5139 | 870 OK | 1076 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;String&gt;`</code> |
+| <a id="b4-mb012"></a>MB012 | <code>G::LineLayout::caret_for_x</code> | [G139369](gpui-fast-default.txt#L139369) | 5192 | 922 OK | 1205 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb013"></a>MB013 | <code>G::LineLayout::x_for_index_with_affinity</code> | [G139369](gpui-fast-default.txt#L139369) | 5193 | 977 OK | 1344 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb014"></a>MB014 | <code>G::PaddedBool32::as_bool</code> | [G34](gpui-fast-default.txt#L34) | 5242 | 1036 OK | 757 OK | PROBE-PASS-CHANGED | 1035 <code>use of deprecated method `probe::Prior::witness`: prior witness</code> → 756 <code>use of deprecated method `probe::New::witness`: bool witness</code> |
+| <a id="b4-mb015"></a>MB015 | <code>G::Platform::debug_state</code> | [G139538](gpui-fast-default.txt#L139538) | 5328 | 1091 OK | 889 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Value`</code> |
+| <a id="b4-mb016"></a>MB016 | <code>G::Platform::on_text_scale_factor_change</code> | [G139538](gpui-fast-default.txt#L139538) | 5329 | 850 OK | 1026 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb017"></a>MB017 | <code>G::Platform::text_scale_factor</code> | [G139538](gpui-fast-default.txt#L139538) | 5330 | 904 OK | 1160 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f32`</code> |
+| <a id="b4-mb018"></a>MB018 | <code>G::PlatformWindow::debug_state</code> | [G139546](gpui-fast-default.txt#L139546) | 5331 | 958 OK | 1292 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Value`</code> |
+| <a id="b4-mb019"></a>MB019 | <code>G::PlatformWindow::on_hit_test_native_view</code> | [G139546](gpui-fast-default.txt#L139546) | 5332 | 1015 OK | 700 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb020"></a>MB020 | <code>G::PlatformWindow::on_key_down_before_native_view</code> | [G139546](gpui-fast-default.txt#L139546) | 5333 | 1069 OK | 830 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb021"></a>MB021 | <code>G::PlatformWindow::on_native_view_focused</code> | [G139546](gpui-fast-default.txt#L139546) | 5334 | 1124 OK | 969 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb022"></a>MB022 | <code>G::PlatformWindow::set_focused_native_view</code> | [G139546](gpui-fast-default.txt#L139546) | 5335 | 884 OK | 1108 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb023"></a>MB023 | <code>G::PlatformWindow::set_native_titlebar_visibility</code> | [G139546](gpui-fast-default.txt#L139546) | 5336 | 937 OK | 1240 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `()`</code> |
+| <a id="b4-mb024"></a>MB024 | <code>G::ScaledPixels::neg</code> | [G38](gpui-fast-default.txt#L38) | 4472, 5341 | 991 OK | 1377 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb025"></a>MB025 | <code>G::ScaledPixels::sum</code> | [G38](gpui-fast-default.txt#L38) | 4346, 4527, 5342–5343 | 1049 OK | 785 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb026"></a>MB026 | <code>G::Svg::with_timed_transformation</code> | [G139452](gpui-fast-default.txt#L139452) | 5391 | 1104 OK | 920 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb027"></a>MB027 | <code>G::SvgRenderer::measure_text_width</code> | [G139453](gpui-fast-default.txt#L139453) | 5392 | 864 OK | 1387 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb028"></a>MB028 | <code>G::Transformation::alpha</code> | [G139473](gpui-fast-default.txt#L139473) | 5455 | 917 OK | 793 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Transformation`</code> |
+| <a id="b4-mb029"></a>MB029 | <code>G::Transformation::with_alpha</code> | [G139473](gpui-fast-default.txt#L139473) | 5456 | 896 OK | 928 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Transformation`</code> |
+| <a id="b4-mb030"></a>MB030 | <code>G::Window::request_keyed_measured_layout</code> | [G139484](gpui-fast-default.txt#L139484) | 5474 | 950 OK | 1068 error | PROBE-FAIL | <code>E0061 this method takes 3 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb031"></a>MB031 | <code>G::Window::set_native_titlebar_visibility</code> | [G139484](gpui-fast-default.txt#L139484) | 5475 | 1006 OK | 1199 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `()`</code> |
+| <a id="b4-mb032"></a>MB032 | <code>G::Window::surface_clip</code> | [G139484](gpui-fast-default.txt#L139484) | 5476 | 1061 OK | 1340 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Bounds&lt;Pixels&gt;`</code> |
+| <a id="b4-mb033"></a>MB033 | <code>G::WrappedGlyphCluster::from_shaper</code> | [G139495](gpui-fast-default.txt#L139495) | 5477 | 1116 OK | 750 error | PROBE-FAIL | <code>E0061 this function takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb034"></a>MB034 | <code>G::WrappedLineLayout::position_for_index_with_affinity</code> | [G139497](gpui-fast-default.txt#L139497) | 5478 | 876 OK | 883 error | PROBE-FAIL | <code>E0061 this method takes 3 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb035"></a>MB035 | <code>G::WrappedLineLayout::row_count</code> | [G139497](gpui-fast-default.txt#L139497) | 5479 | 929 OK | 1024 OK | PROBE-PASS-CHANGED | 928 <code>use of deprecated method `probe::Prior::witness`: prior witness</code> → 1023 <code>use of deprecated method `probe::New::witness`: usize witness</code> |
+| <a id="b4-mb036"></a>MB036 | <code>G::WrappedLineLayout::row_width</code> | [G139497](gpui-fast-default.txt#L139497) | 5480 | 983 OK | 1154 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Pixels`</code> |
+| <a id="b4-mb037"></a>MB037 | <code>G::HeadlessAppContext::simulate_window_scale_factor_change</code> | [S140560](gpui-fast-test-support.txt#L140560) | 7149 | 868 OK | 710 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 1 argument was supplied</code> |
+| <a id="b4-mb038"></a>MB038 | <code>G::TestAppContext::add_window_with_accessibility</code> | [S140686](gpui-fast-test-support.txt#L140686) | 7417 | 870 OK | 716 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb039"></a>MB039 | <code>G::TestAppContext::simulate_window_decorations_change</code> | [S140686](gpui-fast-test-support.txt#L140686) | 7418 | 866 OK | 704 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb040"></a>MB040 | <code>G::VisualTestPlatform::debug_state</code> | [S140717](gpui-fast-test-support.txt#L140717) | 7487–7488 | 869 OK | 714 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb041"></a>MB041 | <code>G::VisualTestPlatform::on_text_scale_factor_change</code> | [S140717](gpui-fast-test-support.txt#L140717) | 7491–7492 | 865 OK | 702 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb042"></a>MB042 | <code>G::VisualTestPlatform::text_scale_factor</code> | [S140717](gpui-fast-test-support.txt#L140717) | 7493–7494 | 867 OK | 708 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb043"></a>MB043 | <code>K::ThemeRegistry::failed_files</code> | [K26248](gpui-component-fast-rust.txt#L26248) | 3777–3778 | 1041 OK | 1286 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `&amp;[ThemeLoadError]`</code> |
+| <a id="b4-mb044"></a>MB044 | <code>K::ThemeRegistry::theme_path</code> | [K26248](gpui-component-fast-rust.txt#L26248) | 3779–3780 | 1096 OK | 692 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb045"></a>MB045 | <code>K::button::Button::aria_expanded</code> | [K26272](gpui-component-fast-rust.txt#L26272) | 3781 | 855 OK | 827 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Button`</code> |
+| <a id="b4-mb046"></a>MB046 | <code>K::button::ButtonCustomVariant::hover_foreground</code> | [K26273](gpui-component-fast-rust.txt#L26273) | 3782 | 909 OK | 961 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb047"></a>MB047 | <code>K::chart::AreaChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26287](gpui-component-fast-rust.txt#L26287) | 2602, 3783 | 964 OK | 1105 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb048"></a>MB048 | <code>K::chart::AreaChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26287](gpui-component-fast-rust.txt#L26287) | 3784 | 1021 OK | 1232 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb049"></a>MB049 | <code>K::chart::BarChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26288](gpui-component-fast-rust.txt#L26288) | 2602, 3785 | 1076 OK | 1371 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb050"></a>MB050 | <code>K::chart::BarChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26288](gpui-component-fast-rust.txt#L26288) | 3786 | 1129 OK | 780 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb051"></a>MB051 | <code>K::chart::CandlestickChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26289](gpui-component-fast-rust.txt#L26289) | 2602, 3787 | 889 OK | 914 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb052"></a>MB052 | <code>K::chart::CandlestickChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26289](gpui-component-fast-rust.txt#L26289) | 3788 | 942 OK | 1054 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb053"></a>MB053 | <code>K::chart::CandlestickChart&lt;(), String, f32&gt;::prepaint</code> | [K26289](gpui-component-fast-rust.txt#L26289) | 3789 | 996 error | 1185 error | OPEN | v0.6.0 <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb054"></a>MB054 | <code>K::chart::LineChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26290](gpui-component-fast-rust.txt#L26290) | 2602, 3790 | 1053 OK | 1324 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb055"></a>MB055 | <code>K::chart::LineChart&lt;(), String, f32&gt;::accessibility_label</code> | [K26290](gpui-component-fast-rust.txt#L26290) | 3791 | 1109 OK | 732 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb056"></a>MB056 | <code>K::chart::PieChart&lt;()&gt;::accessibility_label</code> | [K26291](gpui-component-fast-rust.txt#L26291) | 2602, 3792 | 868 OK | 868 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb057"></a>MB057 | <code>K::chart::PieChart&lt;()&gt;::accessibility_label</code> | [K26291](gpui-component-fast-rust.txt#L26291) | 3793 | 920 OK | 1005 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb058"></a>MB058 | <code>K::chart::RadarChart&lt;(), f32&gt;::accessibility_label</code> | [K26292](gpui-component-fast-rust.txt#L26292) | 2602, 3794 | 975 OK | 1136 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb059"></a>MB059 | <code>K::chart::RadarChart&lt;(), f32&gt;::accessibility_label</code> | [K26292](gpui-component-fast-rust.txt#L26292) | 3795 | 1033 OK | 1270 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb060"></a>MB060 | <code>K::chart::SankeyChart&lt;()&gt;::accessibility_label</code> | [K26293](gpui-component-fast-rust.txt#L26293) | 2602, 3796 | 1089 OK | 1409 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb061"></a>MB061 | <code>K::chart::SankeyChart&lt;()&gt;::accessibility_label</code> | [K26293](gpui-component-fast-rust.txt#L26293) | 3797 | 848 OK | 810 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb062"></a>MB062 | <code>K::checkbox::Checkbox::indeterminate</code> | [K26295](gpui-component-fast-rust.txt#L26295) | 3798 | 902 OK | 945 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Checkbox`</code> |
+| <a id="b4-mb063"></a>MB063 | <code>K::clipboard::Clipboard::label</code> | [K26296](gpui-component-fast-rust.txt#L26296) | 3799 | 956 OK | 1087 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb064"></a>MB064 | <code>K::combobox::Combobox&lt;Vec&lt;String&gt;&gt;::highlight_matches</code> | [K26301](gpui-component-fast-rust.txt#L26301) | 3800 | 1013 OK | 1217 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Combobox&lt;Vec&lt;String&gt;&gt;`</code> |
+| <a id="b4-mb065"></a>MB065 | <code>K::command::Command::highlight_matches</code> | [K26304](gpui-component-fast-rust.txt#L26304) | 3801 | 1067 OK | 1359 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Command`</code> |
+| <a id="b4-mb066"></a>MB066 | <code>K::command::Command::large</code> | [K26304](gpui-component-fast-rust.txt#L26304) | 3334–3335, 3802–3803 | 1122 OK | 768 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb067"></a>MB067 | <code>K::command::Command::small</code> | [K26304](gpui-component-fast-rust.txt#L26304) | 3334–3335, 3804–3805 | 882 OK | 903 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb068"></a>MB068 | <code>K::command::Command::with_size</code> | [K26304](gpui-component-fast-rust.txt#L26304) | 3334–3335, 3806–3807 | 935 OK | 1040 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb069"></a>MB069 | <code>K::command::Command::xsmall</code> | [K26304](gpui-component-fast-rust.txt#L26304) | 3334–3335, 3808–3809 | 989 OK | 1171 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb070"></a>MB070 | <code>K::diff::Diff::on_text_click</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3812 | 1047 OK | 1308 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb071"></a>MB071 | <code>K::diff::Diff::on_text_hover</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3813 | 1102 OK | 716 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb072"></a>MB072 | <code>K::diff::Diff::span_highlights</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3814 | 862 OK | 846 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb073"></a>MB073 | <code>K::diff::Diff::split_ratio</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3815 | 915 OK | 981 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Diff`</code> |
+| <a id="b4-mb074"></a>MB074 | <code>K::diff::Diff::sticky_header</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3816 | 970 OK | 1122 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Diff`</code> |
+| <a id="b4-mb075"></a>MB075 | <code>K::diff::Diff::text_cursor</code> | [K26322](gpui-component-fast-rust.txt#L26322) | 3817 | 1027 OK | 860 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb076"></a>MB076 | <code>K::diff::DiffFile::excerpts</code> | [K26326](gpui-component-fast-rust.txt#L26326) | 3818 | 1083 OK | 997 error | PROBE-FAIL | <code>E0061 this function takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb077"></a>MB077 | <code>K::diff::DiffFile::source_lines</code> | [K26326](gpui-component-fast-rust.txt#L26326) | 3819 | 972 OK | 1132 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found opaque type</code> |
+| <a id="b4-mb078"></a>MB078 | <code>K::diff::DiffState::has_line</code> | [K26332](gpui-component-fast-rust.txt#L26332) | 3840 | 1030 OK | 1262 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb079"></a>MB079 | <code>K::diff::DiffState::set_all_files_collapsed</code> | [K26332](gpui-component-fast-rust.txt#L26332) | 3841 | 1085 OK | 1401 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb080"></a>MB080 | <code>K::diff::DiffState::set_files_collapsed</code> | [K26332](gpui-component-fast-rust.txt#L26332) | 3842 | 844 OK | 802 error | PROBE-FAIL | <code>E0061 this method takes 3 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb081"></a>MB081 | <code>K::dock::DockSkin::closed_dock_extent</code> | [K26334](gpui-component-fast-rust.txt#L26334) | 3862 | 899 OK | 942 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb082"></a>MB082 | <code>K::dock::DockSkin::is_collapsed_tab_bar_visible</code> | [K26334](gpui-component-fast-rust.txt#L26334) | 3863 | 953 OK | 1082 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb083"></a>MB083 | <code>K::dock::DockSkin::is_split_divider_line_visible</code> | [K26334](gpui-component-fast-rust.txt#L26334) | 3864 | 1009 OK | 1212 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb084"></a>MB084 | <code>K::dock::DockSkin::set_collapsed_tab_bar_visible</code> | [K26334](gpui-component-fast-rust.txt#L26334) | 3865 | 1064 OK | 1352 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb085"></a>MB085 | <code>K::dock::DockSkin::set_split_divider_line_visible</code> | [K26334](gpui-component-fast-rust.txt#L26334) | 3866 | 1119 OK | 761 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb086"></a>MB086 | <code>K::input::Input::list</code> | [K26355](gpui-component-fast-rust.txt#L26355) | 3893 | 879 OK | 897 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb087"></a>MB087 | <code>K::input::NumberInput::stepper</code> | [K26362](gpui-component-fast-rust.txt#L26362) | 3894 | 932 OK | 1036 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `NumberInput`</code> |
+| <a id="b4-mb088"></a>MB088 | <code>K::kbd::Kbd::label</code> | [K26365](gpui-component-fast-rust.txt#L26365) | 3945 | 986 OK | 1165 error | PROBE-FAIL | <code>E0061 this function takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb089"></a>MB089 | <code>K::label::Label::id</code> | [K26366](gpui-component-fast-rust.txt#L26366) | 3946 | 1044 OK | 1300 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb090"></a>MB090 | <code>K::menu::PopupMenu::accessibility_label</code> | [K26378](gpui-component-fast-rust.txt#L26378) | 3982 | 1099 OK | 710 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb091"></a>MB091 | <code>K::menu::PopupMenuItem::accessibility_label</code> | [K13191](gpui-component-fast-rust.txt#L13191) | 3983 | 859 OK | 840 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb092"></a>MB092 | <code>K::menu::PopupMenuItem::danger</code> | [K13191](gpui-component-fast-rust.txt#L13191) | 3984 | 912 OK | 979 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `PopupMenuItem`</code> |
+| <a id="b4-mb093"></a>MB093 | <code>K::message_scroller::MessageScrollerState::scroll_to_offset</code> | [K26386](gpui-component-fast-rust.txt#L26386) | 4009 | 967 OK | 1118 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb094"></a>MB094 | <code>K::message_scroller::MessageScrollerState::with_uniform_item_height</code> | [K26386](gpui-component-fast-rust.txt#L26386) | 4010 | 1024 OK | 1246 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb095"></a>MB095 | <code>K::popover::Popover::boundary</code> | [K26394](gpui-component-fast-rust.txt#L26394) | 4011 | 1080 OK | 1383 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb096"></a>MB096 | <code>K::select::Select&lt;Vec&lt;String&gt;&gt;::highlight_matches</code> | [K26423](gpui-component-fast-rust.txt#L26423) | 4013 | 839 OK | 791 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Select&lt;Vec&lt;String&gt;&gt;`</code> |
+| <a id="b4-mb097"></a>MB097 | <code>K::setting::SelectIndex::eq</code> | [K26430](gpui-component-fast-rust.txt#L26430) | 3237, 3279, 4015 | 894 OK | 926 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb098"></a>MB098 | <code>K::setting::SelectIndex::equivalent</code> | [K26430](gpui-component-fast-rust.txt#L26430) | 3350, 4016 | 946 error | 1066 error | OPEN | v0.6.0 <code>E0432 unresolved import `equivalent`</code> |
+| <a id="b4-mb099"></a>MB099 | <code>K::setting::SelectIndex::equivalent</code> | [K26430](gpui-component-fast-rust.txt#L26430) | 3352, 4017 | 1002 error | 1197 error | OPEN | v0.6.0 <code>E0432 unresolved import `hashbrown`</code> |
+| <a id="b4-mb100"></a>MB100 | <code>K::setting::SelectIndex::fmt</code> | [K26430](gpui-component-fast-rust.txt#L26430) | 3251, 4018 | 1058 OK | 1338 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb101"></a>MB101 | <code>K::setting::Settings::section</code> | [K26434](gpui-component-fast-rust.txt#L26434) | 4030 | 1113 OK | 746 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb102"></a>MB102 | <code>K::setting::Settings::state</code> | [K26434](gpui-component-fast-rust.txt#L26434) | 4031 | 872 OK | 879 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb103"></a>MB103 | <code>K::sidebar::SidebarGroup&lt;E&gt;::suffix</code> | [K26440](gpui-component-fast-rust.txt#L26440) | 4045 | 924 OK | 1019 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb104"></a>MB104 | <code>K::slider::Slider::tab_index</code> | [K26446](gpui-component-fast-rust.txt#L26446) | 4046 | 979 OK | 1150 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb105"></a>MB105 | <code>K::slider::Slider::tab_stop</code> | [K26446](gpui-component-fast-rust.txt#L26446) | 4047 | 1038 OK | 1284 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Slider`</code> |
+| <a id="b4-mb106"></a>MB106 | <code>K::switch::Switch::label_side</code> | [K26458](gpui-component-fast-rust.txt#L26458) | 4048 | 1093 OK | 688 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb107"></a>MB107 | <code>K::tab::Tab::track_focus</code> | [K26459](gpui-component-fast-rust.txt#L26459) | 4049 | 852 OK | 826 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb108"></a>MB108 | <code>K::tab::TabBar::context_menu</code> | [K26460](gpui-component-fast-rust.txt#L26460) | 4050 | 906 OK | 957 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb109"></a>MB109 | <code>K::table::DataTable&lt;D&gt;::scrollbar_mode</code> | [K26463](gpui-component-fast-rust.txt#L26463) | 4051 | 960 OK | 1101 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb110"></a>MB110 | <code>K::table::TableRow::hover</code> | [K26471](gpui-component-fast-rust.txt#L26471) | 4052 | 1018 OK | 1228 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb111"></a>MB111 | <code>K::table::TableRow::id</code> | [K26471](gpui-component-fast-rust.txt#L26471) | 4053 | 1072 OK | 1367 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb112"></a>MB112 | <code>K::text::TextView::link</code> | [K26476](gpui-component-fast-rust.txt#L26476) | 4054 | 1126 OK | 776 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb113"></a>MB113 | <code>&amp;'static str::render_highlighted</code> | [K26507](gpui-component-fast-rust.txt#L26507) | 3745–3746, 4012 | 886 OK | 912 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb114"></a>MB114 | <code>&amp;'static str::render_highlighted</code> | [K26509](gpui-component-fast-rust.txt#L26509) | 3745–3746, 4014 | 939 OK | 1052 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb115"></a>MB115 | <code>String::render_highlighted</code> | [K26507](gpui-component-fast-rust.txt#L26507) | 3747–3748, 4012 | 992 OK | 1183 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb116"></a>MB116 | <code>String::render_highlighted</code> | [K26509](gpui-component-fast-rust.txt#L26509) | 3747–3748, 4014 | 1050 OK | 1322 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb117"></a>MB117 | <code>G::SharedString::render_highlighted</code> | [K26507](gpui-component-fast-rust.txt#L26507) | 4012, 4055–4056 | 1105 OK | 1062 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb118"></a>MB118 | <code>G::SharedString::render_highlighted</code> | [K26509](gpui-component-fast-rust.txt#L26509) | 4014, 4055–4056 | 865 OK | 1193 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb119"></a>MB119 | <code>K::calendar::CalendarState::handle_key</code> | [K29854](gpui-component-fast-rust.txt#L29854) | 1179 | 842 OK | 1332 error | PROBE-FAIL | <code>E0061 this method takes 4 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb120"></a>MB120 | <code>K::ResizableState::is_resizing</code> | [K29835](gpui-component-fast-rust.txt#L29835) | 1824 | 897 OK | 742 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb121"></a>MB121 | <code>K::scroll::Scrollbar::placement</code> | [K30071](gpui-component-fast-rust.txt#L30071) | 1843 | 951 OK | 873 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb122"></a>MB122 | <code>K::tree::TreeState::focus_handle</code> | [K30117](gpui-component-fast-rust.txt#L30117) | 303, 2267 | 1007 OK | 1015 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb123"></a>MB123 | <code>K::dock::DockPlacement::physical</code> | [K29870](gpui-component-fast-rust.txt#L29870) | 2302 | 1062 OK | 1144 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb124"></a>MB124 | <code>K::input::DisplayMap::is_spacer_row</code> | [K29933](gpui-component-fast-rust.txt#L29933) | 2328 | 1117 OK | 1280 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb125"></a>MB125 | <code>K::input::DisplayMap::version</code> | [K29933](gpui-component-fast-rust.txt#L29933) | 2329 | 877 OK | 683 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `usize`</code> |
+| <a id="b4-mb126"></a>MB126 | <code>K::slider::SliderState::mapping</code> | [K30082](gpui-component-fast-rust.txt#L30082) | 2670 | 930 OK | 820 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb127"></a>MB127 | <code>K::text::MarkdownExtensions::raw_html</code> | [K30088](gpui-component-fast-rust.txt#L30088) | 2754–2755 | 984 OK | 953 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `MarkdownExtensions`</code> |
+| <a id="b4-mb128"></a>MB128 | <code>G::Div::keep_text_selection</code> | [G139298](gpui-fast-default.txt#L139298) | 864, 1416 | 1042 OK | 1097 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb129"></a>MB129 | <code>K::input::InputState::accepts_text_input</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2359 | 1097 OK | 1225 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb130"></a>MB130 | <code>K::input::EditorState::accepts_text_input</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2359 | 856 OK | 1364 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb131"></a>MB131 | <code>K::input::TextareaState::accepts_text_input</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2359 | 910 OK | 773 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb132"></a>MB132 | <code>K::input::InputState::content_height_f64</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2360 | 965 OK | 908 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb133"></a>MB133 | <code>K::input::EditorState::content_height_f64</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2360 | 1022 OK | 1048 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb134"></a>MB134 | <code>K::input::TextareaState::content_height_f64</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2360 | 1078 OK | 1179 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb135"></a>MB135 | <code>K::input::InputState::context_menu_hit</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2361 | 837 OK | 1318 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;InputHit&gt;`</code> |
+| <a id="b4-mb136"></a>MB136 | <code>K::input::EditorState::context_menu_hit</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2361 | 891 OK | 724 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;InputHit&gt;`</code> |
+| <a id="b4-mb137"></a>MB137 | <code>K::input::TextareaState::context_menu_hit</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2361 | 944 OK | 858 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;InputHit&gt;`</code> |
+| <a id="b4-mb138"></a>MB138 | <code>K::input::InputState::context_menu_misspelling</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2362 | 999 OK | 991 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb139"></a>MB139 | <code>K::input::EditorState::context_menu_misspelling</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2362 | 1055 OK | 1126 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb140"></a>MB140 | <code>K::input::TextareaState::context_menu_misspelling</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2362 | 1110 OK | 1256 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb141"></a>MB141 | <code>K::input::InputState::context_menu_offset</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2363 | 869 OK | 1397 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;usize&gt;`</code> |
+| <a id="b4-mb142"></a>MB142 | <code>K::input::EditorState::context_menu_offset</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2363 | 921 OK | 798 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;usize&gt;`</code> |
+| <a id="b4-mb143"></a>MB143 | <code>K::input::TextareaState::context_menu_offset</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2363 | 976 OK | 938 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;usize&gt;`</code> |
+| <a id="b4-mb144"></a>MB144 | <code>K::input::InputState::decorations</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2364 | 1034 OK | 1078 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `&amp;[TextDecoration]`</code> |
+| <a id="b4-mb145"></a>MB145 | <code>K::input::EditorState::decorations</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2364 | 1090 OK | 1209 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb146"></a>MB146 | <code>K::input::TextareaState::decorations</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2364 | 849 OK | 1348 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `&amp;[TextDecoration]`</code> |
+| <a id="b4-mb147"></a>MB147 | <code>K::input::InputState::gutter_order</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2365 | 903 OK | 758 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb148"></a>MB148 | <code>K::input::EditorState::gutter_order</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2365 | 957 OK | 891 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb149"></a>MB149 | <code>K::input::TextareaState::gutter_order</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2365 | 1014 OK | 1030 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb150"></a>MB150 | <code>K::input::InputState::gutter_side</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2366 | 1068 OK | 1162 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb151"></a>MB151 | <code>K::input::EditorState::gutter_side</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2366 | 1123 OK | 1294 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb152"></a>MB152 | <code>K::input::TextareaState::gutter_side</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2366 | 883 OK | 704 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb153"></a>MB153 | <code>K::input::InputState::hit_test</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2367 | 936 OK | 834 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb154"></a>MB154 | <code>K::input::EditorState::hit_test</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2367 | 990 OK | 973 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb155"></a>MB155 | <code>K::input::TextareaState::hit_test</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2367 | 1048 OK | 1112 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb156"></a>MB156 | <code>K::input::InputState::is_composing</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2368 | 1103 OK | 1242 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb157"></a>MB157 | <code>K::input::EditorState::is_composing</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2368 | 863 OK | 1379 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb158"></a>MB158 | <code>K::input::TextareaState::is_composing</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2368 | 916 OK | 787 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `bool`</code> |
+| <a id="b4-mb159"></a>MB159 | <code>K::input::InputState::row_bounds</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2369 | 971 OK | 1250 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;Bounds&lt;Pixels&gt;&gt;`</code> |
+| <a id="b4-mb160"></a>MB160 | <code>K::input::EditorState::row_bounds</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2369 | 1028 OK | 1391 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;Bounds&lt;Pixels&gt;&gt;`</code> |
+| <a id="b4-mb161"></a>MB161 | <code>K::input::TextareaState::row_bounds</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2369 | 919 OK | 795 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;Bounds&lt;Pixels&gt;&gt;`</code> |
+| <a id="b4-mb162"></a>MB162 | <code>K::input::InputState::scroll_by_y_f64</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2370 | 974 OK | 930 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb163"></a>MB163 | <code>K::input::EditorState::scroll_by_y_f64</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2370 | 1032 OK | 1072 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb164"></a>MB164 | <code>K::input::TextareaState::scroll_by_y_f64</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2370 | 1088 OK | 1201 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb165"></a>MB165 | <code>K::input::InputState::scroll_y_f64</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2371 | 847 OK | 1342 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb166"></a>MB166 | <code>K::input::EditorState::scroll_y_f64</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2371 | 901 OK | 754 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb167"></a>MB167 | <code>K::input::TextareaState::scroll_y_f64</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2371 | 955 OK | 887 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `f64`</code> |
+| <a id="b4-mb168"></a>MB168 | <code>K::input::InputState::scrollbar_placement</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2372 | 1012 OK | 1025 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb169"></a>MB169 | <code>K::input::EditorState::scrollbar_placement</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2372 | 1066 OK | 1156 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb170"></a>MB170 | <code>K::input::TextareaState::scrollbar_placement</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2372 | 1121 OK | 1288 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb171"></a>MB171 | <code>K::input::InputState::set_decorations</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2373 | 881 OK | 696 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb172"></a>MB172 | <code>K::input::EditorState::set_decorations</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2373 | 934 OK | 829 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb173"></a>MB173 | <code>K::input::TextareaState::set_decorations</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2373 | 988 OK | 965 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb174"></a>MB174 | <code>K::input::InputState::set_gutter_order</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2374 | 1046 OK | 1107 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb175"></a>MB175 | <code>K::input::EditorState::set_gutter_order</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2374 | 1101 OK | 1236 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb176"></a>MB176 | <code>K::input::TextareaState::set_gutter_order</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2374 | 861 OK | 1373 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb177"></a>MB177 | <code>K::input::InputState::set_gutter_side</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2375 | 914 OK | 784 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb178"></a>MB178 | <code>K::input::EditorState::set_gutter_side</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2375 | 969 OK | 916 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb179"></a>MB179 | <code>K::input::TextareaState::set_gutter_side</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2375 | 1026 OK | 1058 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb180"></a>MB180 | <code>K::input::InputState::set_scroll_y_f64</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2376 | 1082 OK | 1187 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb181"></a>MB181 | <code>K::input::EditorState::set_scroll_y_f64</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2376 | 841 OK | 1326 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb182"></a>MB182 | <code>K::input::TextareaState::set_scroll_y_f64</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2376 | 895 OK | 736 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb183"></a>MB183 | <code>K::input::InputState::set_scrollbar_placement</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2377 | 949 OK | 870 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb184"></a>MB184 | <code>K::input::EditorState::set_scrollbar_placement</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2377 | 1005 OK | 1009 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb185"></a>MB185 | <code>K::input::TextareaState::set_scrollbar_placement</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2377 | 1060 OK | 1138 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb186"></a>MB186 | <code>K::input::InputState::set_spell_checker</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2378 | 1115 OK | 1274 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb187"></a>MB187 | <code>K::input::EditorState::set_spell_checker</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2378 | 875 OK | 677 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb188"></a>MB188 | <code>K::input::TextareaState::set_spell_checker</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2378 | 927 OK | 814 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb189"></a>MB189 | <code>K::input::InputState::spell_checker</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2379 | 982 OK | 947 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb190"></a>MB190 | <code>K::input::EditorState::spell_checker</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2379 | 1040 OK | 1091 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb191"></a>MB191 | <code>K::input::TextareaState::spell_checker</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2379 | 1095 OK | 1219 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb192"></a>MB192 | <code>K::input::InputState::text_length_utf16</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2380 | 854 OK | 1361 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb193"></a>MB193 | <code>K::input::EditorState::text_length_utf16</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2380 | 908 OK | 770 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb194"></a>MB194 | <code>K::input::TextareaState::text_length_utf16</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2380 | 963 OK | 905 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb195"></a>MB195 | <code>K::input::EditorState::create_line_decorations_collection</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2381 | 1020 OK | 1042 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb196"></a>MB196 | <code>K::input::EditorState::fold_all</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2382 | 1075 OK | 1173 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb197"></a>MB197 | <code>K::input::EditorState::fold_at_level</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2383 | 1128 OK | 1312 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb198"></a>MB198 | <code>K::input::EditorState::fold_candidates</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2384 | 888 OK | 720 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `&amp;[FoldRange]`</code> |
+| <a id="b4-mb199"></a>MB199 | <code>K::input::EditorState::refresh_spacers</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2385 | 941 OK | 850 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb200"></a>MB200 | <code>K::input::EditorState::set_active_line_only_when_focused</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2386 | 995 OK | 983 error | PROBE-FAIL | <code>E0061 this method takes 3 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb201"></a>MB201 | <code>K::input::EditorState::set_folded</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2387 | 1052 OK | 728 error | PROBE-FAIL | <code>E0061 this method takes 3 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb202"></a>MB202 | <code>K::input::EditorState::set_spacer_provider</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2388 | 1108 OK | 864 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb203"></a>MB203 | <code>K::input::EditorState::show_hover</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2389 | 1001 OK | 1001 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb204"></a>MB204 | <code>K::input::EditorState::text_origin_offset</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2390 | 1057 OK | 1134 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;Pixels&gt;`</code> |
+| <a id="b4-mb205"></a>MB205 | <code>K::input::EditorState::unfold_all</code> | [K29939](gpui-component-fast-rust.txt#L29939) | 2391 | 1112 OK | 1266 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb206"></a>MB206 | <code>K::input::InputState::set_tokens</code> | [K29966](gpui-component-fast-rust.txt#L29966) | 2392 | 871 OK | 1405 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb207"></a>MB207 | <code>K::input::TextareaState::set_tokens</code> | [K30023](gpui-component-fast-rust.txt#L30023) | 2393 | 923 OK | 806 error | PROBE-FAIL | <code>E0061 this method takes 2 arguments but 0 arguments were supplied</code> |
+| <a id="b4-mb208"></a>MB208 | <code>&lt;K::input::EditorMode as K::input::InputModeKind&gt;::Extras::decorations_revision</code> | [K29938](gpui-component-fast-rust.txt#L29938)/[K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2330–2331, 2394 | 978 OK | 944 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb209"></a>MB209 | <code>&lt;K::input::EditorMode as K::input::InputModeKind&gt;::Extras::has_gutter_icons</code> | [K29938](gpui-component-fast-rust.txt#L29938)/[K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2332–2333, 2395 | 1037 OK | 1086 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb210"></a>MB210 | <code>&lt;K::input::EditorMode as K::input::InputModeKind&gt;::Extras::has_line_decorations</code> | [K29938](gpui-component-fast-rust.txt#L29938)/[K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2334–2335, 2396 | 1092 OK | 1216 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb211"></a>MB211 | <code>&lt;K::input::EditorMode as K::input::InputModeKind&gt;::Extras::line_decorations</code> | [K29938](gpui-component-fast-rust.txt#L29938)/[K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2336–2337, 2397 | 851 OK | 1358 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb212"></a>MB212 | <code>&lt;K::input::EditorMode as K::input::InputModeKind&gt;::Extras::spacer_provider</code> | [K29938](gpui-component-fast-rust.txt#L29938)/[K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2338–2339, 2398 | 905 OK | 767 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb213"></a>MB213 | <code>K::plot::Plot::accessibility_label</code> | [K30036](gpui-component-fast-rust.txt#L30036)/[B36670](gpui-base-fast.txt#L36670) | 2602 | 959 OK | 901 error | PROBE-FAIL | <code>E0308 mismatched types — expected `Prior`, found `Option&lt;SharedString&gt;`</code> |
+| <a id="b4-mb214"></a>MB214 | <code>K::plot::PlotElement&lt;P&gt;::a11y_role</code> | [K30036](gpui-component-fast-rust.txt#L30036)/[B36560](gpui-base-fast.txt#L36560) | 2603 | 1016 error | 1038 error | OPEN | v0.6.0 <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb215"></a>MB215 | <code>K::plot::PlotElement&lt;P&gt;::write_a11y_info</code> | [K30036](gpui-component-fast-rust.txt#L30036)/[B36560](gpui-base-fast.txt#L36560) | 2604 | 1070 error | 1169 error | OPEN | v0.6.0 <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb216"></a>MB216 | <code>K::dock::DockAreaRenderer::closed_dock_extent</code> | [K29865](gpui-component-fast-rust.txt#L29865) | 2301 | 1125 OK | 1304 error | PROBE-FAIL | <code>E0061 this method takes 1 argument but 0 arguments were supplied</code> |
+| <a id="b4-mb217"></a>MB217 | <code>K::ResizablePanel::keep_text_selection</code> | [K29832](gpui-component-fast-rust.txt#L29832) | 1815 | 885 OK | 714 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb218"></a>MB218 | <code>K::grid_layout::GridItem::keep_text_selection</code> | [K29899](gpui-component-fast-rust.txt#L29899)/[B36228](gpui-base-fast.txt#L36228) | 1431–1432 | 938 OK | 844 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb219"></a>MB219 | <code>K::highlighter::SyntaxHighlighter::drop</code> | [K26352](gpui-component-fast-rust.txt#L26352) | 3311, 3867 | 842 OK | 693 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb220"></a>MB220 | <code>K::setting::SelectIndex::ne</code> | [K26430](gpui-component-fast-rust.txt#L26430) | 3237 | 853 OK | 707 error | PROBE-FAIL | <code>E0034 multiple applicable items in scope</code> |
+| <a id="b4-mb221"></a>MB221 | <code>&lt;K::input::InputMode as K::input::InputModeKind&gt;::Extras::decorations_revision</code> | [K29964](gpui-component-fast-rust.txt#L29964)/[B38224](gpui-base-fast.txt#L38224)/[K29965](gpui-component-fast-rust.txt#L29965) | 2394, 2566–2567, 2890–2891 | 866 OK | 684 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb222"></a>MB222 | <code>&lt;K::input::TextareaMode as K::input::InputModeKind&gt;::Extras::decorations_revision</code> | [K30022](gpui-component-fast-rust.txt#L30022)/[B38436](gpui-base-fast.txt#L38436)/[K29965](gpui-component-fast-rust.txt#L29965) | 2394, 2566–2567, 2919–2920 | 845 OK | 699 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb223"></a>MB223 | <code>M::Extras::decorations_revision</code> | [K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2394 | 856 OK | 713 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb224"></a>MB224 | <code>()::decorations_revision</code> | [B38224](gpui-base-fast.txt#L38224)/[B38436](gpui-base-fast.txt#L38436) | 852, 2394 | 837 OK | 689 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb225"></a>MB225 | <code>&lt;K::input::InputMode as K::input::InputModeKind&gt;::Extras::has_gutter_icons</code> | [K29964](gpui-component-fast-rust.txt#L29964)/[B38224](gpui-base-fast.txt#L38224)/[K29965](gpui-component-fast-rust.txt#L29965) | 2395, 2576–2577, 2890–2891 | 848 OK | 703 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb226"></a>MB226 | <code>&lt;K::input::TextareaMode as K::input::InputModeKind&gt;::Extras::has_gutter_icons</code> | [K30022](gpui-component-fast-rust.txt#L30022)/[B38436](gpui-base-fast.txt#L38436)/[K29965](gpui-component-fast-rust.txt#L29965) | 2395, 2576–2577, 2919–2920 | 859 OK | 678 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb227"></a>MB227 | <code>M::Extras::has_gutter_icons</code> | [K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2395 | 840 OK | 692 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb228"></a>MB228 | <code>()::has_gutter_icons</code> | [B38224](gpui-base-fast.txt#L38224)/[B38436](gpui-base-fast.txt#L38436) | 853, 2395 | 851 OK | 706 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb229"></a>MB229 | <code>&lt;K::input::InputMode as K::input::InputModeKind&gt;::Extras::has_line_decorations</code> | [K29964](gpui-component-fast-rust.txt#L29964)/[B38224](gpui-base-fast.txt#L38224)/[K29965](gpui-component-fast-rust.txt#L29965) | 2396, 2578–2579, 2890–2891 | 864 OK | 683 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb230"></a>MB230 | <code>&lt;K::input::TextareaMode as K::input::InputModeKind&gt;::Extras::has_line_decorations</code> | [K30022](gpui-component-fast-rust.txt#L30022)/[B38436](gpui-base-fast.txt#L38436)/[K29965](gpui-component-fast-rust.txt#L29965) | 2396, 2578–2579, 2919–2920 | 844 OK | 698 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb231"></a>MB231 | <code>M::Extras::has_line_decorations</code> | [K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2396 | 855 OK | 712 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb232"></a>MB232 | <code>()::has_line_decorations</code> | [B38224](gpui-base-fast.txt#L38224)/[B38436](gpui-base-fast.txt#L38436) | 854, 2396 | 836 OK | 688 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb233"></a>MB233 | <code>&lt;K::input::InputMode as K::input::InputModeKind&gt;::Extras::line_decorations</code> | [K29964](gpui-component-fast-rust.txt#L29964)/[B38224](gpui-base-fast.txt#L38224)/[K29965](gpui-component-fast-rust.txt#L29965) | 2397, 2585–2586, 2890–2891 | 847 OK | 702 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb234"></a>MB234 | <code>&lt;K::input::TextareaMode as K::input::InputModeKind&gt;::Extras::line_decorations</code> | [K30022](gpui-component-fast-rust.txt#L30022)/[B38436](gpui-base-fast.txt#L38436)/[K29965](gpui-component-fast-rust.txt#L29965) | 2397, 2585–2586, 2919–2920 | 858 OK | 677 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb235"></a>MB235 | <code>M::Extras::line_decorations</code> | [K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2397 | 839 OK | 691 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb236"></a>MB236 | <code>()::line_decorations</code> | [B38224](gpui-base-fast.txt#L38224)/[B38436](gpui-base-fast.txt#L38436) | 855, 2397 | 849 OK | 705 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb237"></a>MB237 | <code>&lt;K::input::InputMode as K::input::InputModeKind&gt;::Extras::spacer_provider</code> | [K29964](gpui-component-fast-rust.txt#L29964)/[B38224](gpui-base-fast.txt#L38224)/[K29965](gpui-component-fast-rust.txt#L29965) | 2398, 2595–2596, 2890–2891 | 860 OK | 682 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb238"></a>MB238 | <code>&lt;K::input::TextareaMode as K::input::InputModeKind&gt;::Extras::spacer_provider</code> | [K30022](gpui-component-fast-rust.txt#L30022)/[B38436](gpui-base-fast.txt#L38436)/[K29965](gpui-component-fast-rust.txt#L29965) | 2398, 2595–2596, 2919–2920 | 841 OK | 697 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb239"></a>MB239 | <code>M::Extras::spacer_provider</code> | [K29965](gpui-component-fast-rust.txt#L29965)/[B38227](gpui-base-fast.txt#L38227) | 2398 | 852 OK | 711 OK | PROBE-PASS-SAME | Old method returns local Prior |
+| <a id="b4-mb240"></a>MB240 | <code>()::spacer_provider</code> | [B38224](gpui-base-fast.txt#L38224)/[B38436](gpui-base-fast.txt#L38436) | 856, 2398 | 865 OK | 687 OK | PROBE-PASS-SAME | Old method returns local Prior |
+
+#### Coherence probes
+
+| ID | Old scope or call | Shipped listing | Report lines | v0.6.0 | Candidate | Result | First diagnostic or witness |
+|---|---|---|---|---|---|---|---|
+| <a id="b4-co001"></a>CO001 | <code>LocalElement → Self</code> | [G139517](gpui-fast-default.txt#L139517)/[G139531](gpui-fast-default.txt#L139531) | 4671–4672, 5049–5052, 5569–5570 | 1077 OK | 1084 error | PROBE-FAIL | <code>E0119 conflicting implementations of trait `IntoElement` for type `LocalElement`</code> |
+| <a id="b4-co002"></a>CO002 | <code>LocalElement → Div</code> | [G139517](gpui-fast-default.txt#L139517)/[G139531](gpui-fast-default.txt#L139531) | 4671–4672, 5049–5052, 5569–5570 | 836 OK | 1214 error | PROBE-FAIL | <code>E0119 conflicting implementations of trait `IntoElement` for type `LocalElement`</code> |
+
+### Addition probe sources
+
+Use the following shared prefix, the exact body under its ID and a final `}` line. The file markers are separators, outside the source. Every body is independent.
+
+```rust
+#![allow(dead_code,unused)]
+use rustui::{gpui as G, gpui_component as K};
+fn main() {}
+mod probe {
+use super::*;
+```
+
+#### Glob imports · IA001–IA025
+
+```rust
+// IA001
+mod prior {pub struct PathCurve { pub old: () }} use prior::*; use G::*; fn check(v:PathCurve)->prior::PathCurve{v}
+// IA002
+mod prior {pub struct PathPaint { pub old: () }} use prior::*; use G::*; fn check(v:PathPaint)->prior::PathPaint{v}
+// IA003
+mod prior {pub struct PathTile { pub old: () }} use prior::*; use G::*; fn check(v:PathTile)->prior::PathTile{v}
+// IA004
+mod prior {pub struct SpriteAnimationId { pub old: () }} use prior::*; use G::*; fn check(v:SpriteAnimationId)->prior::SpriteAnimationId{v}
+// IA005
+mod prior {pub struct ClusterAffinity { pub old: () }} use prior::*; use G::*; fn check(v:ClusterAffinity)->prior::ClusterAffinity{v}
+// IA006
+mod prior {pub struct Easing { pub old: () }} use prior::*; use G::*; fn check(v:Easing)->prior::Easing{v}
+// IA007
+mod prior {pub struct VisualSide { pub old: () }} use prior::*; use G::*; fn check(v:VisualSide)->prior::VisualSide{v}
+// IA008
+mod prior {pub struct CursorStyleIter { pub old: () }} use prior::*; use G::*; fn check(v:CursorStyleIter)->prior::CursorStyleIter{v}
+// IA009
+mod prior {pub struct LayerContent { pub old: () }} use prior::*; use G::*; fn check(v:LayerContent)->prior::LayerContent{v}
+// IA010
+mod prior {pub struct LayerFrame { pub old: () }} use prior::*; use G::*; fn check(v:LayerFrame)->prior::LayerFrame{v}
+// IA011
+mod prior {pub struct LayerKey { pub old: () }} use prior::*; use G::*; fn check(v:LayerKey)->prior::LayerKey{v}
+// IA012
+mod prior {pub struct NativeView { pub old: () }} use prior::*; use G::*; fn check(v:NativeView)->prior::NativeView{v}
+// IA013
+mod prior {pub struct NativeViewId { pub old: () }} use prior::*; use G::*; fn check(v:NativeViewId)->prior::NativeViewId{v}
+// IA014
+mod prior {pub struct PaintNativeView { pub old: () }} use prior::*; use G::*; fn check(v:PaintNativeView)->prior::PaintNativeView{v}
+// IA015
+mod prior {pub struct PaintedPath { pub old: () }} use prior::*; use G::*; fn check(v:PaintedPath)->prior::PaintedPath{v}
+// IA016
+mod prior {pub struct SceneLayers { pub old: () }} use prior::*; use G::*; fn check(v:SceneLayers)->prior::SceneLayers{v}
+// IA017
+mod prior {pub struct SvgTextFont { pub old: () }} use prior::*; use G::*; fn check(v:SvgTextFont)->prior::SvgTextFont{v}
+// IA018
+mod prior {pub struct TileCoord { pub old: () }} use prior::*; use G::*; fn check(v:TileCoord)->prior::TileCoord{v}
+// IA019
+mod prior {pub struct TimedTransformation { pub old: () }} use prior::*; use G::*; fn check(v:TimedTransformation)->prior::TimedTransformation{v}
+// IA020
+mod prior {pub struct LineCap { pub old: () }} use prior::*; use G::*; fn check(v:LineCap)->prior::LineCap{v}
+// IA021
+mod prior {pub struct LineJoin { pub old: () }} use prior::*; use G::*; fn check(v:LineJoin)->prior::LineJoin{v}
+// IA022
+mod prior {pub fn decode_layer_tile()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=decode_layer_tile;}
+// IA023
+mod prior {pub fn heartbeat()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=heartbeat;}
+// IA024
+mod prior {pub fn layer_tile_id()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=layer_tile_id;}
+// IA025
+mod prior {pub fn layer_tile_texture_id()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=layer_tile_texture_id;}
+```
+
+#### Glob imports · IA026–IA050
+
+```rust
+// IA026
+mod prior {pub fn painted_path_key()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=painted_path_key;}
+// IA027
+mod prior {pub fn quad_depth()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=quad_depth;}
+// IA028
+mod prior {pub fn quad_depth_scale()->u8{0}} use prior::*; use G::*; fn check(){let _:fn()->u8=quad_depth_scale;}
+// IA029
+mod prior {pub const LAYER_TILE_TEXTURE_BASE:u8=0;} use prior::*; use G::*; fn check(){let _:u8=LAYER_TILE_TEXTURE_BASE;}
+// IA030
+mod prior {pub fn NativeView()->u8{0}} use prior::*; use G::Primitive::*; fn check(){let _:fn()->u8=NativeView;}
+// IA031
+mod prior {pub struct ThemeLoadError { pub old: () }} use prior::*; use K::*; fn check(v:ThemeLoadError)->prior::ThemeLoadError{v}
+// IA032
+mod prior {pub struct ThemeLoadError { pub old: () }} use prior::*; use K::theme::*; fn check(v:ThemeLoadError)->prior::ThemeLoadError{v}
+// IA033
+mod prior {pub struct live_region { pub old: () }} use prior::*; use K::*; fn check(v:live_region)->prior::live_region{v}
+// IA034
+mod prior {pub struct DiffSpanHighlight { pub old: () }} use prior::*; use K::diff::*; fn check(v:DiffSpanHighlight)->prior::DiffSpanHighlight{v}
+// IA035
+mod prior {pub struct DiffTextPosition { pub old: () }} use prior::*; use K::diff::*; fn check(v:DiffTextPosition)->prior::DiffTextPosition{v}
+// IA036
+mod prior {pub struct GutterStyle { pub old: () }} use prior::*; use K::input::*; fn check(v:GutterStyle)->prior::GutterStyle{v}
+// IA037
+mod prior {pub struct ReplaceAll { pub old: () }} use prior::*; use K::input::*; fn check(v:ReplaceAll)->prior::ReplaceAll{v}
+// IA038
+mod prior {pub struct ReplaceNext { pub old: () }} use prior::*; use K::input::*; fn check(v:ReplaceNext)->prior::ReplaceNext{v}
+// IA039
+mod prior {pub struct ShowContextMenu { pub old: () }} use prior::*; use K::menu::*; fn check(v:ShowContextMenu)->prior::ShowContextMenu{v}
+// IA040
+mod prior {pub struct SettingSection { pub old: () }} use prior::*; use K::setting::*; fn check(v:SettingSection)->prior::SettingSection{v}
+// IA041
+mod prior {pub struct SettingsState { pub old: () }} use prior::*; use K::setting::*; fn check(v:SettingsState)->prior::SettingsState{v}
+// IA042
+mod prior {pub const CLOSED_BOTTOM_STRIP:u8=0;} use prior::*; use K::dock::*; fn check(){let _:u8=CLOSED_BOTTOM_STRIP;}
+// IA043
+mod prior {pub struct CorrectSpelling { pub old: () }} use prior::*; use K::input::*; fn check(v:CorrectSpelling)->prior::CorrectSpelling{v}
+// IA044
+mod prior {pub struct GutterColumn { pub old: () }} use prior::*; use K::input::*; fn check(v:GutterColumn)->prior::GutterColumn{v}
+// IA045
+mod prior {pub struct InputHit { pub old: () }} use prior::*; use K::input::*; fn check(v:InputHit)->prior::InputHit{v}
+// IA046
+mod prior {pub struct InputHitArea { pub old: () }} use prior::*; use K::input::*; fn check(v:InputHitArea)->prior::InputHitArea{v}
+// IA047
+mod prior {pub struct LearnSpelling { pub old: () }} use prior::*; use K::input::*; fn check(v:LearnSpelling)->prior::LearnSpelling{v}
+// IA048
+mod prior {pub struct LineDecoration { pub old: () }} use prior::*; use K::input::*; fn check(v:LineDecoration)->prior::LineDecoration{v}
+// IA049
+mod prior {pub struct LineDecorationCollection { pub old: () }} use prior::*; use K::input::*; fn check(v:LineDecorationCollection)->prior::LineDecorationCollection{v}
+// IA050
+mod prior {pub struct LineDecorationProvider { pub old: () }} use prior::*; use K::input::*; fn check(v:LineDecorationProvider)->prior::LineDecorationProvider{v}
+```
+
+#### Glob imports · IA051–IA069
+
+```rust
+// IA051
+mod prior {pub struct Misspelling { pub old: () }} use prior::*; use K::input::*; fn check(v:Misspelling)->prior::Misspelling{v}
+// IA052
+mod prior {pub struct ShowHover { pub old: () }} use prior::*; use K::input::*; fn check(v:ShowHover)->prior::ShowHover{v}
+// IA053
+mod prior {pub struct Spacer { pub old: () }} use prior::*; use K::input::*; fn check(v:Spacer)->prior::Spacer{v}
+// IA054
+mod prior {pub struct SpacerProvider { pub old: () }} use prior::*; use K::input::*; fn check(v:SpacerProvider)->prior::SpacerProvider{v}
+// IA055
+mod prior {pub struct SpellChecker { pub old: () }} use prior::*; use K::input::*; fn check(v:SpellChecker)->prior::SpellChecker{v}
+// IA056
+mod prior {pub struct ScrollbarPlacement { pub old: () }} use prior::*; use K::scroll::*; fn check(v:ScrollbarPlacement)->prior::ScrollbarPlacement{v}
+// IA057
+mod prior {pub struct ValueMapping { pub old: () }} use prior::*; use K::slider::*; fn check(v:ValueMapping)->prior::ValueMapping{v}
+// IA058
+mod prior {pub fn default_context_menu()->u8{0}} use prior::*; use K::input::*; fn check(){let _:fn()->u8=default_context_menu;}
+// IA059
+mod prior {pub fn spelling_context_menu()->u8{0}} use prior::*; use K::input::*; fn check(){let _:fn()->u8=spelling_context_menu;}
+// IA060
+mod prior {pub fn SplitsSelection()->u8{0}} use prior::*; use K::input::InlineTokenError::*; fn check(){let _:fn()->u8=SplitsSelection;}
+// IA061
+mod prior {pub fn NativeViews()->u8{0}} use prior::*; use G::PrimitiveBatch::*; fn check(){let _:fn()->u8=NativeViews;}
+// IA062
+use rustui::theme::*; use K::*; fn check(v:ThemeLoadError)->rustui::theme::ThemeLoadError{v}
+// IA063
+use rustui::theme::loader::*; use K::*; fn check(v:ThemeLoadError)->rustui::theme::loader::ThemeLoadError{v}
+// IA064
+use rustui::theme::*; use K::theme::*; fn check(v:ThemeLoadError)->rustui::theme::ThemeLoadError{v}
+// IA065
+use rustui::theme::loader::*; use K::theme::*; fn check(v:ThemeLoadError)->rustui::theme::loader::ThemeLoadError{v}
+// IA066
+use rustui::prelude::*; use K::input::*; fn check(){let _:rustui::layout::spacer::SpacerView=Spacer();}
+// IA067
+use rustui::layout::*; use K::input::*; fn check(){let _:rustui::layout::spacer::SpacerView=Spacer();}
+// IA068
+use rustui::layout::spacer::*; use K::input::*; fn check(){let _:rustui::layout::spacer::SpacerView=Spacer();}
+// IA069
+use rustui::constructors::*; use K::input::*; fn check(){let _:rustui::layout::spacer::SpacerView=Spacer();}
+```
+
+#### Method calls · MB001–MB025
+
+```rust
+// MB001
+struct Prior; trait Old:Sized {fn with_steps(self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::Animation){let _:Prior=x.with_steps(1);}
+// MB002
+struct Prior; trait Old:Sized {fn active_display(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::App){let _:Prior=x.active_display();}
+// MB003
+struct Prior; trait Old:Sized {fn debug_state(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::App){let _:Prior=x.debug_state();}
+// MB004
+struct Prior; trait Old:Sized {fn is_read_without_view(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::App){let _:Prior=x.is_read_without_view();}
+// MB005
+struct Prior; trait Old:Sized {fn on_text_scale_factor_change(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::App){let _:Prior=x.on_text_scale_factor_change();}
+// MB006
+struct Prior; impl Prior {#[deprecated(note="prior witness")] fn witness(self){}} trait New {#[deprecated(note="f32 witness")] fn witness(self);} impl New for f32 {fn witness(self){}} trait Old:Sized {fn text_scale_factor(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::App){x.text_scale_factor().witness();}
+// MB007
+struct Prior; trait Old:Sized {fn alignment_shift(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::BackendWrappedRow){let _:Prior=x.alignment_shift();}
+// MB008
+struct Prior; trait Old:Sized {fn join(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::Bounds<G::Pixels>){let _:Prior=x.join();}
+// MB009
+struct Prior; trait Old:Sized {fn iter()->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=G::CursorStyle::iter();}
+// MB010
+struct Prior; trait Old:Sized {fn is_rendered(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::FocusHandle){let _:Prior=x.is_rendered();}
+// MB011
+struct Prior; trait Old:Sized {fn desktop_environment(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::GraphicalEnvironment){let _:Prior=x.desktop_environment();}
+// MB012
+struct Prior; trait Old:Sized {fn caret_for_x(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::LineLayout){let _:Prior=x.caret_for_x();}
+// MB013
+struct Prior; trait Old:Sized {fn x_for_index_with_affinity(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::LineLayout){let _:Prior=x.x_for_index_with_affinity();}
+// MB014
+struct Prior; impl Prior {#[deprecated(note="prior witness")] fn witness(self){}} trait New {#[deprecated(note="bool witness")] fn witness(self);} impl New for bool {fn witness(self){}} trait Old:Sized {fn as_bool(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::PaddedBool32){x.as_bool().witness();}
+// MB015
+struct Prior; trait Old:Sized {fn debug_state(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::Platform>(x:&X){let _:Prior=x.debug_state();}
+// MB016
+struct Prior; trait Old:Sized {fn on_text_scale_factor_change(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::Platform>(x:&X){let _:Prior=x.on_text_scale_factor_change();}
+// MB017
+struct Prior; trait Old:Sized {fn text_scale_factor(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::Platform>(x:&X){let _:Prior=x.text_scale_factor();}
+// MB018
+struct Prior; trait Old:Sized {fn debug_state(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.debug_state();}
+// MB019
+struct Prior; trait Old:Sized {fn on_hit_test_native_view(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.on_hit_test_native_view();}
+// MB020
+struct Prior; trait Old:Sized {fn on_key_down_before_native_view(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.on_key_down_before_native_view();}
+// MB021
+struct Prior; trait Old:Sized {fn on_native_view_focused(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.on_native_view_focused();}
+// MB022
+struct Prior; trait Old:Sized {fn set_focused_native_view(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.set_focused_native_view();}
+// MB023
+struct Prior; trait Old:Sized {fn set_native_titlebar_visibility(&self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check<X:G::PlatformWindow>(x:&X){let _:Prior=x.set_native_titlebar_visibility(true);}
+// MB024
+use std::ops::Neg; struct Prior; trait Old:Sized {fn neg(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::ScaledPixels){let _:Prior=x.neg();}
+// MB025
+use std::iter::Sum; struct Prior; trait Old:Sized {fn sum()->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=G::ScaledPixels::sum();}
+```
+
+#### Method calls · MB026–MB050
+
+```rust
+// MB026
+struct Prior; trait Old:Sized {fn with_timed_transformation(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::Svg){let _:Prior=x.with_timed_transformation();}
+// MB027
+struct Prior; trait Old:Sized {fn measure_text_width(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::SvgRenderer){let _:Prior=x.measure_text_width();}
+// MB028
+struct Prior; trait Old:Sized {fn alpha(_:f32)->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=G::Transformation::alpha(0.5);}
+// MB029
+struct Prior; trait Old:Sized {fn with_alpha(self, _:f32)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::Transformation){let _:Prior=x.with_alpha(0.5);}
+// MB030
+struct Prior; trait Old:Sized {fn request_keyed_measured_layout(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut G::Window){let _:Prior=x.request_keyed_measured_layout();}
+// MB031
+struct Prior; trait Old:Sized {fn set_native_titlebar_visibility(&self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::Window){let _:Prior=x.set_native_titlebar_visibility(true);}
+// MB032
+struct Prior; trait Old:Sized {fn surface_clip(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::Window){let _:Prior=x.surface_clip();}
+// MB033
+struct Prior; trait Old:Sized {fn from_shaper()->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=G::WrappedGlyphCluster::from_shaper();}
+// MB034
+struct Prior; trait Old:Sized {fn position_for_index_with_affinity(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::WrappedLineLayout){let _:Prior=x.position_for_index_with_affinity();}
+// MB035
+struct Prior; impl Prior {#[deprecated(note="prior witness")] fn witness(self){}} trait New {#[deprecated(note="usize witness")] fn witness(self);} impl New for usize {fn witness(self){}} trait Old:Sized {fn row_count(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::WrappedLineLayout){x.row_count().witness();}
+// MB036
+struct Prior; trait Old:Sized {fn row_width(&self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::WrappedLineLayout){let _:Prior=x.row_width(1);}
+// MB037
+struct Prior; trait Old:Sized {fn simulate_window_scale_factor_change(&mut self, _:f32)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut G::HeadlessAppContext){let _:Prior=x.simulate_window_scale_factor_change(0.5);}
+// MB038
+struct Prior; trait Old:Sized {fn add_window_with_accessibility(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut G::TestAppContext){let _:Prior=x.add_window_with_accessibility();}
+// MB039
+struct Prior; trait Old:Sized {fn simulate_window_decorations_change(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::TestAppContext){let _:Prior=x.simulate_window_decorations_change();}
+// MB040
+use G::Platform; struct Prior; trait Old:Sized {fn debug_state(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::VisualTestPlatform){let _:Prior=x.debug_state();}
+// MB041
+use G::Platform; struct Prior; trait Old:Sized {fn on_text_scale_factor_change(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::VisualTestPlatform){let _:Prior=x.on_text_scale_factor_change();}
+// MB042
+use G::Platform; struct Prior; trait Old:Sized {fn text_scale_factor(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::VisualTestPlatform){let _:Prior=x.text_scale_factor();}
+// MB043
+struct Prior; trait Old:Sized {fn failed_files(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::ThemeRegistry){let _:Prior=x.failed_files();}
+// MB044
+struct Prior; trait Old:Sized {fn theme_path(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::ThemeRegistry){let _:Prior=x.theme_path();}
+// MB045
+struct Prior; trait Old:Sized {fn aria_expanded(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::button::Button){let _:Prior=x.aria_expanded(true);}
+// MB046
+struct Prior; trait Old:Sized {fn hover_foreground(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::button::ButtonCustomVariant){let _:Prior=x.hover_foreground();}
+// MB047
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::AreaChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB048
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::AreaChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB049
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::BarChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB050
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::BarChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+```
+
+#### Method calls · MB051–MB075
+
+```rust
+// MB051
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::CandlestickChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB052
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::CandlestickChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB053
+use K::plot::Plot; struct Prior; trait Old:Sized {fn prepaint(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::chart::CandlestickChart<(), String, f32>){let _:Prior=x.prepaint();}
+// MB054
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::LineChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB055
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::LineChart<(), String, f32>){let _:Prior=x.accessibility_label();}
+// MB056
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::PieChart<()>){let _:Prior=x.accessibility_label();}
+// MB057
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::PieChart<()>){let _:Prior=x.accessibility_label();}
+// MB058
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::RadarChart<(), f32>){let _:Prior=x.accessibility_label();}
+// MB059
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::RadarChart<(), f32>){let _:Prior=x.accessibility_label();}
+// MB060
+use K::plot::Plot; struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::chart::SankeyChart<()>){let _:Prior=x.accessibility_label();}
+// MB061
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::chart::SankeyChart<()>){let _:Prior=x.accessibility_label();}
+// MB062
+struct Prior; trait Old:Sized {fn indeterminate(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::checkbox::Checkbox){let _:Prior=x.indeterminate(true);}
+// MB063
+struct Prior; trait Old:Sized {fn label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::clipboard::Clipboard){let _:Prior=x.label();}
+// MB064
+struct Prior; trait Old:Sized {fn highlight_matches(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::combobox::Combobox<Vec<String>>){let _:Prior=x.highlight_matches(true);}
+// MB065
+struct Prior; trait Old:Sized {fn highlight_matches(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::command::Command){let _:Prior=x.highlight_matches(true);}
+// MB066
+use K::Sizable; struct Prior; trait Old:Sized {fn large(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::command::Command){let _:Prior=x.large();}
+// MB067
+use K::Sizable; struct Prior; trait Old:Sized {fn small(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::command::Command){let _:Prior=x.small();}
+// MB068
+use K::Sizable; struct Prior; trait Old:Sized {fn with_size(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::command::Command){let _:Prior=x.with_size();}
+// MB069
+use K::Sizable; struct Prior; trait Old:Sized {fn xsmall(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::command::Command){let _:Prior=x.xsmall();}
+// MB070
+struct Prior; trait Old:Sized {fn on_text_click(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.on_text_click();}
+// MB071
+struct Prior; trait Old:Sized {fn on_text_hover(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.on_text_hover();}
+// MB072
+struct Prior; trait Old:Sized {fn span_highlights(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.span_highlights();}
+// MB073
+struct Prior; trait Old:Sized {fn split_ratio(self, _:f32)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.split_ratio(0.5);}
+// MB074
+struct Prior; trait Old:Sized {fn sticky_header(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.sticky_header(true);}
+// MB075
+struct Prior; trait Old:Sized {fn text_cursor(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::diff::Diff){let _:Prior=x.text_cursor();}
+```
+
+#### Method calls · MB076–MB100
+
+```rust
+// MB076
+struct Prior; trait Old:Sized {fn excerpts()->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=K::diff::DiffFile::excerpts();}
+// MB077
+struct Prior; trait Old:Sized {fn source_lines(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::diff::DiffFile){let _:Prior=x.source_lines();}
+// MB078
+struct Prior; trait Old:Sized {fn has_line(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::diff::DiffState){let _:Prior=x.has_line();}
+// MB079
+struct Prior; trait Old:Sized {fn set_all_files_collapsed(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::diff::DiffState){let _:Prior=x.set_all_files_collapsed();}
+// MB080
+struct Prior; trait Old:Sized {fn set_files_collapsed(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::diff::DiffState){let _:Prior=x.set_files_collapsed();}
+// MB081
+use K::dock::DockAreaRenderer; struct Prior; trait Old:Sized {fn closed_dock_extent(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::dock::DockSkin){let _:Prior=x.closed_dock_extent();}
+// MB082
+struct Prior; trait Old:Sized {fn is_collapsed_tab_bar_visible(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::dock::DockSkin){let _:Prior=x.is_collapsed_tab_bar_visible();}
+// MB083
+struct Prior; trait Old:Sized {fn is_split_divider_line_visible(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::dock::DockSkin){let _:Prior=x.is_split_divider_line_visible();}
+// MB084
+struct Prior; trait Old:Sized {fn set_collapsed_tab_bar_visible(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::dock::DockSkin){let _:Prior=x.set_collapsed_tab_bar_visible();}
+// MB085
+struct Prior; trait Old:Sized {fn set_split_divider_line_visible(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::dock::DockSkin){let _:Prior=x.set_split_divider_line_visible();}
+// MB086
+struct Prior; trait Old:Sized {fn list(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::Input){let _:Prior=x.list();}
+// MB087
+struct Prior; trait Old:Sized {fn stepper(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::NumberInput){let _:Prior=x.stepper(true);}
+// MB088
+struct Prior; trait Old:Sized {fn label()->Prior{Prior}} impl<T> Old for T {} fn check(){let _:Prior=K::kbd::Kbd::label();}
+// MB089
+struct Prior; trait Old:Sized {fn id(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::label::Label){let _:Prior=x.id();}
+// MB090
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::menu::PopupMenu){let _:Prior=x.accessibility_label();}
+// MB091
+struct Prior; trait Old:Sized {fn accessibility_label(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::menu::PopupMenuItem){let _:Prior=x.accessibility_label();}
+// MB092
+struct Prior; trait Old:Sized {fn danger(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::menu::PopupMenuItem){let _:Prior=x.danger();}
+// MB093
+struct Prior; trait Old:Sized {fn scroll_to_offset(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::message_scroller::MessageScrollerState){let _:Prior=x.scroll_to_offset();}
+// MB094
+struct Prior; trait Old:Sized {fn with_uniform_item_height(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::message_scroller::MessageScrollerState){let _:Prior=x.with_uniform_item_height();}
+// MB095
+struct Prior; trait Old:Sized {fn boundary(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::popover::Popover){let _:Prior=x.boundary();}
+// MB096
+struct Prior; trait Old:Sized {fn highlight_matches(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::select::Select<Vec<String>>){let _:Prior=x.highlight_matches(true);}
+// MB097
+struct Prior; trait Old:Sized {fn eq(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::setting::SelectIndex){let _:Prior=x.eq();}
+// MB098
+use equivalent::Equivalent; struct Prior; trait Old:Sized {fn equivalent(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::setting::SelectIndex){let _:Prior=x.equivalent();}
+// MB099
+use hashbrown::Equivalent; struct Prior; trait Old:Sized {fn equivalent(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::setting::SelectIndex){let _:Prior=x.equivalent();}
+// MB100
+use std::fmt::Debug; struct Prior; trait Old:Sized {fn fmt(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::setting::SelectIndex){let _:Prior=x.fmt();}
+```
+
+#### Method calls · MB101–MB125
+
+```rust
+// MB101
+struct Prior; trait Old:Sized {fn section(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::setting::Settings){let _:Prior=x.section();}
+// MB102
+struct Prior; trait Old:Sized {fn state(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::setting::Settings){let _:Prior=x.state();}
+// MB103
+struct Prior; trait Old:Sized {fn suffix(self)->Prior{Prior}} impl<T> Old for T {} fn check<E:K::sidebar::SidebarItem+'static>(x:K::sidebar::SidebarGroup<E>){let _:Prior=x.suffix();}
+// MB104
+struct Prior; trait Old:Sized {fn tab_index(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::slider::Slider){let _:Prior=x.tab_index();}
+// MB105
+struct Prior; trait Old:Sized {fn tab_stop(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::slider::Slider){let _:Prior=x.tab_stop(true);}
+// MB106
+struct Prior; trait Old:Sized {fn label_side(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::switch::Switch){let _:Prior=x.label_side();}
+// MB107
+struct Prior; trait Old:Sized {fn track_focus(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::tab::Tab){let _:Prior=x.track_focus();}
+// MB108
+struct Prior; trait Old:Sized {fn context_menu(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::tab::TabBar){let _:Prior=x.context_menu();}
+// MB109
+struct Prior; trait Old:Sized {fn scrollbar_mode(self)->Prior{Prior}} impl<T> Old for T {} fn check<D:K::table::TableDelegate>(x:K::table::DataTable<D>){let _:Prior=x.scrollbar_mode();}
+// MB110
+struct Prior; trait Old:Sized {fn hover(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::table::TableRow){let _:Prior=x.hover();}
+// MB111
+struct Prior; trait Old:Sized {fn id(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::table::TableRow){let _:Prior=x.id();}
+// MB112
+struct Prior; trait Old:Sized {fn link(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::text::TextView){let _:Prior=x.link();}
+// MB113
+use K::searchable_list::SearchableListItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&&'static str){let _:Prior=x.render_highlighted();}
+// MB114
+use K::select::SelectItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&&'static str){let _:Prior=x.render_highlighted();}
+// MB115
+use K::searchable_list::SearchableListItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&String){let _:Prior=x.render_highlighted();}
+// MB116
+use K::select::SelectItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&String){let _:Prior=x.render_highlighted();}
+// MB117
+use K::searchable_list::SearchableListItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::SharedString){let _:Prior=x.render_highlighted();}
+// MB118
+use K::select::SelectItem; struct Prior; trait Old:Sized {fn render_highlighted(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&G::SharedString){let _:Prior=x.render_highlighted();}
+// MB119
+struct Prior; trait Old:Sized {fn handle_key(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::calendar::CalendarState){let _:Prior=x.handle_key();}
+// MB120
+struct Prior; trait Old:Sized {fn is_resizing(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::ResizableState){let _:Prior=x.is_resizing();}
+// MB121
+struct Prior; trait Old:Sized {fn placement(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::scroll::Scrollbar){let _:Prior=x.placement();}
+// MB122
+use G::Focusable; struct Prior; trait Old:Sized {fn focus_handle(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::tree::TreeState){let _:Prior=x.focus_handle();}
+// MB123
+struct Prior; trait Old:Sized {fn physical(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::dock::DockPlacement){let _:Prior=x.physical();}
+// MB124
+struct Prior; trait Old:Sized {fn is_spacer_row(&self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::DisplayMap){let _:Prior=x.is_spacer_row(1);}
+// MB125
+struct Prior; trait Old:Sized {fn version(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::DisplayMap){let _:Prior=x.version();}
+```
+
+#### Method calls · MB126–MB150
+
+```rust
+// MB126
+struct Prior; trait Old:Sized {fn mapping(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::slider::SliderState){let _:Prior=x.mapping();}
+// MB127
+struct Prior; trait Old:Sized {fn raw_html(self, _:bool)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::text::MarkdownExtensions){let _:Prior=x.raw_html(true);}
+// MB128
+use K::ElementExt; struct Prior; trait Old:Sized {fn keep_text_selection(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:G::Div){let _:Prior=x.keep_text_selection();}
+// MB129
+struct Prior; trait Old:Sized {fn accepts_text_input(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.accepts_text_input();}
+// MB130
+struct Prior; trait Old:Sized {fn accepts_text_input(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.accepts_text_input();}
+// MB131
+struct Prior; trait Old:Sized {fn accepts_text_input(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.accepts_text_input();}
+// MB132
+struct Prior; trait Old:Sized {fn content_height_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.content_height_f64();}
+// MB133
+struct Prior; trait Old:Sized {fn content_height_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.content_height_f64();}
+// MB134
+struct Prior; trait Old:Sized {fn content_height_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.content_height_f64();}
+// MB135
+struct Prior; trait Old:Sized {fn context_menu_hit(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.context_menu_hit();}
+// MB136
+struct Prior; trait Old:Sized {fn context_menu_hit(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.context_menu_hit();}
+// MB137
+struct Prior; trait Old:Sized {fn context_menu_hit(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.context_menu_hit();}
+// MB138
+struct Prior; trait Old:Sized {fn context_menu_misspelling(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.context_menu_misspelling();}
+// MB139
+struct Prior; trait Old:Sized {fn context_menu_misspelling(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.context_menu_misspelling();}
+// MB140
+struct Prior; trait Old:Sized {fn context_menu_misspelling(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.context_menu_misspelling();}
+// MB141
+struct Prior; trait Old:Sized {fn context_menu_offset(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.context_menu_offset();}
+// MB142
+struct Prior; trait Old:Sized {fn context_menu_offset(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.context_menu_offset();}
+// MB143
+struct Prior; trait Old:Sized {fn context_menu_offset(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.context_menu_offset();}
+// MB144
+struct Prior; trait Old:Sized {fn decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.decorations();}
+// MB145
+struct Prior; trait Old:Sized {fn decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.decorations();}
+// MB146
+struct Prior; trait Old:Sized {fn decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.decorations();}
+// MB147
+struct Prior; trait Old:Sized {fn gutter_order(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::InputState){let _:Prior=x.gutter_order();}
+// MB148
+struct Prior; trait Old:Sized {fn gutter_order(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::EditorState){let _:Prior=x.gutter_order();}
+// MB149
+struct Prior; trait Old:Sized {fn gutter_order(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::TextareaState){let _:Prior=x.gutter_order();}
+// MB150
+struct Prior; trait Old:Sized {fn gutter_side(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::InputState){let _:Prior=x.gutter_side();}
+```
+
+#### Method calls · MB151–MB175
+
+```rust
+// MB151
+struct Prior; trait Old:Sized {fn gutter_side(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::EditorState){let _:Prior=x.gutter_side();}
+// MB152
+struct Prior; trait Old:Sized {fn gutter_side(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::TextareaState){let _:Prior=x.gutter_side();}
+// MB153
+struct Prior; trait Old:Sized {fn hit_test(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.hit_test();}
+// MB154
+struct Prior; trait Old:Sized {fn hit_test(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.hit_test();}
+// MB155
+struct Prior; trait Old:Sized {fn hit_test(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.hit_test();}
+// MB156
+struct Prior; trait Old:Sized {fn is_composing(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.is_composing();}
+// MB157
+struct Prior; trait Old:Sized {fn is_composing(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.is_composing();}
+// MB158
+struct Prior; trait Old:Sized {fn is_composing(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.is_composing();}
+// MB159
+struct Prior; trait Old:Sized {fn row_bounds(&self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.row_bounds(1);}
+// MB160
+struct Prior; trait Old:Sized {fn row_bounds(&self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.row_bounds(1);}
+// MB161
+struct Prior; trait Old:Sized {fn row_bounds(&self, _:usize)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.row_bounds(1);}
+// MB162
+struct Prior; trait Old:Sized {fn scroll_by_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.scroll_by_y_f64();}
+// MB163
+struct Prior; trait Old:Sized {fn scroll_by_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.scroll_by_y_f64();}
+// MB164
+struct Prior; trait Old:Sized {fn scroll_by_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.scroll_by_y_f64();}
+// MB165
+struct Prior; trait Old:Sized {fn scroll_y_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::InputState){let _:Prior=x.scroll_y_f64();}
+// MB166
+struct Prior; trait Old:Sized {fn scroll_y_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.scroll_y_f64();}
+// MB167
+struct Prior; trait Old:Sized {fn scroll_y_f64(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::TextareaState){let _:Prior=x.scroll_y_f64();}
+// MB168
+struct Prior; trait Old:Sized {fn scrollbar_placement(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::InputState){let _:Prior=x.scrollbar_placement();}
+// MB169
+struct Prior; trait Old:Sized {fn scrollbar_placement(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::EditorState){let _:Prior=x.scrollbar_placement();}
+// MB170
+struct Prior; trait Old:Sized {fn scrollbar_placement(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::TextareaState){let _:Prior=x.scrollbar_placement();}
+// MB171
+struct Prior; trait Old:Sized {fn set_decorations(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_decorations();}
+// MB172
+struct Prior; trait Old:Sized {fn set_decorations(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_decorations();}
+// MB173
+struct Prior; trait Old:Sized {fn set_decorations(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_decorations();}
+// MB174
+struct Prior; trait Old:Sized {fn set_gutter_order(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_gutter_order();}
+// MB175
+struct Prior; trait Old:Sized {fn set_gutter_order(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_gutter_order();}
+```
+
+#### Method calls · MB176–MB200
+
+```rust
+// MB176
+struct Prior; trait Old:Sized {fn set_gutter_order(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_gutter_order();}
+// MB177
+struct Prior; trait Old:Sized {fn set_gutter_side(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_gutter_side();}
+// MB178
+struct Prior; trait Old:Sized {fn set_gutter_side(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_gutter_side();}
+// MB179
+struct Prior; trait Old:Sized {fn set_gutter_side(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_gutter_side();}
+// MB180
+struct Prior; trait Old:Sized {fn set_scroll_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_scroll_y_f64();}
+// MB181
+struct Prior; trait Old:Sized {fn set_scroll_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_scroll_y_f64();}
+// MB182
+struct Prior; trait Old:Sized {fn set_scroll_y_f64(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_scroll_y_f64();}
+// MB183
+struct Prior; trait Old:Sized {fn set_scrollbar_placement(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_scrollbar_placement();}
+// MB184
+struct Prior; trait Old:Sized {fn set_scrollbar_placement(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_scrollbar_placement();}
+// MB185
+struct Prior; trait Old:Sized {fn set_scrollbar_placement(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_scrollbar_placement();}
+// MB186
+struct Prior; trait Old:Sized {fn set_spell_checker(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_spell_checker();}
+// MB187
+struct Prior; trait Old:Sized {fn set_spell_checker(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_spell_checker();}
+// MB188
+struct Prior; trait Old:Sized {fn set_spell_checker(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_spell_checker();}
+// MB189
+struct Prior; trait Old:Sized {fn spell_checker(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::InputState){let _:Prior=x.spell_checker();}
+// MB190
+struct Prior; trait Old:Sized {fn spell_checker(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::EditorState){let _:Prior=x.spell_checker();}
+// MB191
+struct Prior; trait Old:Sized {fn spell_checker(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::input::TextareaState){let _:Prior=x.spell_checker();}
+// MB192
+struct Prior; trait Old:Sized {fn text_length_utf16(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.text_length_utf16();}
+// MB193
+struct Prior; trait Old:Sized {fn text_length_utf16(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.text_length_utf16();}
+// MB194
+struct Prior; trait Old:Sized {fn text_length_utf16(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.text_length_utf16();}
+// MB195
+struct Prior; trait Old:Sized {fn create_line_decorations_collection(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.create_line_decorations_collection();}
+// MB196
+struct Prior; trait Old:Sized {fn fold_all(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.fold_all();}
+// MB197
+struct Prior; trait Old:Sized {fn fold_at_level(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.fold_at_level();}
+// MB198
+struct Prior; trait Old:Sized {fn fold_candidates(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.fold_candidates();}
+// MB199
+struct Prior; trait Old:Sized {fn refresh_spacers(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.refresh_spacers();}
+// MB200
+struct Prior; trait Old:Sized {fn set_active_line_only_when_focused(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_active_line_only_when_focused();}
+```
+
+#### Method calls · MB201–MB225
+
+```rust
+// MB201
+struct Prior; trait Old:Sized {fn set_folded(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_folded();}
+// MB202
+struct Prior; trait Old:Sized {fn set_spacer_provider(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.set_spacer_provider();}
+// MB203
+struct Prior; trait Old:Sized {fn show_hover(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.show_hover();}
+// MB204
+struct Prior; trait Old:Sized {fn text_origin_offset(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&K::input::EditorState){let _:Prior=x.text_origin_offset();}
+// MB205
+struct Prior; trait Old:Sized {fn unfold_all(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::EditorState){let _:Prior=x.unfold_all();}
+// MB206
+struct Prior; trait Old:Sized {fn set_tokens(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::InputState){let _:Prior=x.set_tokens();}
+// MB207
+struct Prior; trait Old:Sized {fn set_tokens(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::input::TextareaState){let _:Prior=x.set_tokens();}
+// MB208
+struct Prior; trait Old:Sized {fn decorations_revision(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::EditorMode as K::input::InputModeKind>::Extras){let _:Prior=x.decorations_revision();}
+// MB209
+struct Prior; trait Old:Sized {fn has_gutter_icons(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::EditorMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_gutter_icons();}
+// MB210
+struct Prior; trait Old:Sized {fn has_line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::EditorMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_line_decorations();}
+// MB211
+struct Prior; trait Old:Sized {fn line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::EditorMode as K::input::InputModeKind>::Extras){let _:Prior=x.line_decorations();}
+// MB212
+struct Prior; trait Old:Sized {fn spacer_provider(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::EditorMode as K::input::InputModeKind>::Extras){let _:Prior=x.spacer_provider();}
+// MB213
+struct Prior; trait Old:Sized {fn accessibility_label(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:K::plot::Plot>(x:&X){let _:Prior=x.accessibility_label();}
+// MB214
+use G::Element; struct Prior; trait Old:Sized {fn a11y_role(&self)->Prior{Prior}} impl<T> Old for T {} fn check<P:K::plot::Plot+'static>(x:&K::plot::PlotElement<P>){let _:Prior=x.a11y_role();}
+// MB215
+use G::Element; struct Prior; trait Old:Sized {fn write_a11y_info(&self)->Prior{Prior}} impl<T> Old for T {} fn check<P:K::plot::Plot+'static>(x:&K::plot::PlotElement<P>){let _:Prior=x.write_a11y_info();}
+// MB216
+struct Prior; trait Old:Sized {fn closed_dock_extent(&self)->Prior{Prior}} impl<T> Old for T {} fn check<X:K::dock::DockAreaRenderer>(x:&X){let _:Prior=x.closed_dock_extent();}
+// MB217
+use K::ElementExt; struct Prior; trait Old:Sized {fn keep_text_selection(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::ResizablePanel){let _:Prior=x.keep_text_selection();}
+// MB218
+use K::ElementExt; struct Prior; trait Old:Sized {fn keep_text_selection(self)->Prior{Prior}} impl<T> Old for T {} fn check(x:K::grid_layout::GridItem){let _:Prior=x.keep_text_selection();}
+// MB219
+struct Prior; trait Old:Sized {fn drop(&mut self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&mut K::highlighter::SyntaxHighlighter){let _:Prior=x.drop();}
+// MB220
+struct Prior; trait Old {fn ne(&self)->Prior{Prior}} impl Old for K::setting::SelectIndex{} fn check(x:&K::setting::SelectIndex){let _:Prior=x.ne();}
+// MB221
+struct Prior; trait Old:Sized {fn decorations_revision(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::InputMode as K::input::InputModeKind>::Extras){let _:Prior=x.decorations_revision();}
+// MB222
+struct Prior; trait Old:Sized {fn decorations_revision(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::TextareaMode as K::input::InputModeKind>::Extras){let _:Prior=x.decorations_revision();}
+// MB223
+struct Prior; trait Old:Sized {fn decorations_revision(&self)->Prior{Prior}} impl<T> Old for T {} fn check<M:K::input::InputModeKind>(x:&M::Extras){let _:Prior=x.decorations_revision();}
+// MB224
+struct Prior; trait Old:Sized {fn decorations_revision(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&()){let _:Prior=x.decorations_revision();}
+// MB225
+struct Prior; trait Old:Sized {fn has_gutter_icons(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::InputMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_gutter_icons();}
+```
+
+#### Method calls · MB226–MB240
+
+```rust
+// MB226
+struct Prior; trait Old:Sized {fn has_gutter_icons(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::TextareaMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_gutter_icons();}
+// MB227
+struct Prior; trait Old:Sized {fn has_gutter_icons(&self)->Prior{Prior}} impl<T> Old for T {} fn check<M:K::input::InputModeKind>(x:&M::Extras){let _:Prior=x.has_gutter_icons();}
+// MB228
+struct Prior; trait Old:Sized {fn has_gutter_icons(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&()){let _:Prior=x.has_gutter_icons();}
+// MB229
+struct Prior; trait Old:Sized {fn has_line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::InputMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_line_decorations();}
+// MB230
+struct Prior; trait Old:Sized {fn has_line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::TextareaMode as K::input::InputModeKind>::Extras){let _:Prior=x.has_line_decorations();}
+// MB231
+struct Prior; trait Old:Sized {fn has_line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check<M:K::input::InputModeKind>(x:&M::Extras){let _:Prior=x.has_line_decorations();}
+// MB232
+struct Prior; trait Old:Sized {fn has_line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&()){let _:Prior=x.has_line_decorations();}
+// MB233
+struct Prior; trait Old:Sized {fn line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::InputMode as K::input::InputModeKind>::Extras){let _:Prior=x.line_decorations();}
+// MB234
+struct Prior; trait Old:Sized {fn line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::TextareaMode as K::input::InputModeKind>::Extras){let _:Prior=x.line_decorations();}
+// MB235
+struct Prior; trait Old:Sized {fn line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check<M:K::input::InputModeKind>(x:&M::Extras){let _:Prior=x.line_decorations();}
+// MB236
+struct Prior; trait Old:Sized {fn line_decorations(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&()){let _:Prior=x.line_decorations();}
+// MB237
+struct Prior; trait Old:Sized {fn spacer_provider(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::InputMode as K::input::InputModeKind>::Extras){let _:Prior=x.spacer_provider();}
+// MB238
+struct Prior; trait Old:Sized {fn spacer_provider(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&<K::input::TextareaMode as K::input::InputModeKind>::Extras){let _:Prior=x.spacer_provider();}
+// MB239
+struct Prior; trait Old:Sized {fn spacer_provider(&self)->Prior{Prior}} impl<T> Old for T {} fn check<M:K::input::InputModeKind>(x:&M::Extras){let _:Prior=x.spacer_provider();}
+// MB240
+struct Prior; trait Old:Sized {fn spacer_provider(&self)->Prior{Prior}} impl<T> Old for T {} fn check(x:&()){let _:Prior=x.spacer_provider();}
+```
+
+#### Local implementations · CO001–CO002
+
+```rust
+// CO001
+struct LocalElement;
+impl G::Element for LocalElement {
+ type RequestLayoutState = (); type PrepaintState = ();
+ fn id(&self)->Option<G::ElementId>{None}
+ fn source_location(&self)->Option<&'static std::panic::Location<'static>>{None}
+ fn request_layout(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:&mut G::Window,_:&mut G::App)->(G::LayoutId,()){unimplemented!()}
+ fn prepaint(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:G::Bounds<G::Pixels>,_:&mut (),_:&mut G::Window,_:&mut G::App){}
+ fn paint(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:G::Bounds<G::Pixels>,_:&mut (),_:&mut (),_:&mut G::Window,_:&mut G::App){}
+}
+impl G::IntoElement for LocalElement { type Element = Self; fn into_element(self) -> Self { self } }
+// CO002
+struct LocalElement;
+impl G::Element for LocalElement {
+ type RequestLayoutState = (); type PrepaintState = ();
+ fn id(&self)->Option<G::ElementId>{None}
+ fn source_location(&self)->Option<&'static std::panic::Location<'static>>{None}
+ fn request_layout(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:&mut G::Window,_:&mut G::App)->(G::LayoutId,()){unimplemented!()}
+ fn prepaint(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:G::Bounds<G::Pixels>,_:&mut (),_:&mut G::Window,_:&mut G::App){}
+ fn paint(&mut self,_:Option<&G::GlobalElementId>,_:Option<&G::InspectorElementId>,_:G::Bounds<G::Pixels>,_:&mut (),_:&mut (),_:&mut G::Window,_:&mut G::App){}
+}
+impl G::IntoElement for LocalElement { type Element = G::Div; fn into_element(self) -> G::Div { G::div() } }
+```
