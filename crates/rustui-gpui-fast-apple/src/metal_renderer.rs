@@ -573,7 +573,10 @@ impl MetalRenderer {
         if !self.presents_with_transaction {
             match gpui::fast_surface_admit(self.order.surface()) {
                 1 => return,
-                2 => { gpui::fast_order_defer(); return; }
+                2 => {
+                    gpui::fast_order_defer();
+                    return;
+                }
                 _ => {}
             }
         }
@@ -587,7 +590,10 @@ impl MetalRenderer {
         {
             self.damage.acquisitions += 1;
         }
-        if !self.frame_ahead.ready() || !self.order.current_ready(0) || !self.order.has_capacity(layer.maximumDrawableCount()) {
+        if !self.frame_ahead.ready()
+            || !self.order.current_ready(0)
+            || !self.order.has_capacity(layer.maximumDrawableCount())
+        {
             gpui::fast_order_defer();
             return;
         }
@@ -609,7 +615,9 @@ impl MetalRenderer {
         } else {
             None
         };
-        let Some(drawable) = crate::fast::immediate_present::next_drawable(&layer, &self.immediate, false) else {
+        let Some(drawable) =
+            crate::fast::immediate_present::next_drawable(&layer, &self.immediate, false)
+        else {
             gpui::fast_order_defer();
             log::error!(
                 "failed to retrieve next drawable, drawable size: {:?}",
@@ -652,7 +660,8 @@ impl MetalRenderer {
             return;
         }
         if gpui::fast_frame_ahead_enabled() && !self.presents_with_transaction {
-            self.frame_ahead.observe(&command_buffer, self.order.wake_callback());
+            self.frame_ahead
+                .observe(&command_buffer, self.order.wake_callback());
         }
         if self.presents_with_transaction {
             command_buffer.commit();
@@ -1890,7 +1899,8 @@ impl MetalHeadlessRenderer {
             renderer.order.has_capacity(0),
             "a fresh standalone renderer registered order state"
         );
-        renderer.render_scene_to_image(&Scene::default(), size(DevicePixels(1), DevicePixels(1)))?;
+        renderer
+            .render_scene_to_image(&Scene::default(), size(DevicePixels(1), DevicePixels(1)))?;
         anyhow::ensure!(
             renderer.order.has_capacity(0),
             "headless rendering registered order state"
@@ -1965,7 +1975,10 @@ impl MetalHeadlessRenderer {
     #[cfg(feature = "test-support")]
     #[doc(hidden)]
     pub fn cached_rounded_geometry_count(&self) -> usize {
-        self.renderer.rounded_interiors.as_ref().map_or(0, |cache| cache.geometry_count())
+        self.renderer
+            .rounded_interiors
+            .as_ref()
+            .map_or(0, |cache| cache.geometry_count())
     }
 
     pub fn new() -> Result<Self> {

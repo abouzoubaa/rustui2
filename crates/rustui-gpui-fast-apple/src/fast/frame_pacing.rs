@@ -2,11 +2,11 @@
 use block2::RcBlock;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::MTLCommandBuffer;
+use std::ptr::NonNull;
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},
 };
-use std::ptr::NonNull;
 
 #[derive(Default)]
 struct Gate {

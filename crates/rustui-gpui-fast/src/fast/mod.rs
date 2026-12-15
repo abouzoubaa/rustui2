@@ -17,17 +17,17 @@
 
 pub(crate) mod a11y;
 pub(crate) mod app_borrow;
+pub(crate) mod change_present;
 pub(crate) mod clock;
 pub(crate) mod composition;
 pub(crate) mod dependencies;
 pub(crate) mod dispatch;
 pub(crate) mod dynamic_textures;
 pub(crate) mod edit_present;
-pub(crate) mod change_present;
+pub(crate) mod em_metrics;
 #[cfg(feature = "frame-observation")]
 pub(crate) mod frame_observation;
 pub(crate) mod g5_profile;
-pub(crate) mod em_metrics;
 pub(crate) mod global_id;
 pub(crate) mod glyphs;
 pub(crate) mod interactive_text;
@@ -62,9 +62,9 @@ pub(crate) mod truncation;
 #[cfg(test)]
 mod tests;
 
-pub(crate) mod present_hint;
 pub(crate) mod frame_pacing;
 pub(crate) mod immediate_present;
+pub(crate) mod present_hint;
 pub(crate) mod present_order;
 
 pub(crate) mod damage;

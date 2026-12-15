@@ -133,6 +133,12 @@ pub use elements::*;
 pub use executor::*;
 #[doc(hidden)]
 pub use fast::app_borrow::app_is_borrowed;
+#[doc(hidden)]
+pub use fast::change_present::{
+    fast_any_change_enabled, fast_coalesce_enabled, fast_refresh_slot_generation,
+    fast_refresh_slot_observe, fast_refresh_slot_requested, fast_refresh_slot_reset,
+    fast_refresh_slot_source, fast_surface_admit, fast_surface_build_admit, fast_surface_submitted,
+};
 pub use fast::composition::{
     ComposedScene, ComposedSceneLayer, CompositionSurfaceId, CompositionSurfaceKind,
     PlatformCompositionSurface, PlatformCompositionSurfaceContent, PlatformSurfaceAttachment,
@@ -144,20 +150,16 @@ pub use fast::dynamic_textures::{
 #[doc(hidden)]
 pub use fast::edit_present::fast_draw_first_enabled;
 #[doc(hidden)]
-pub use fast::change_present::{
-    fast_any_change_enabled, fast_coalesce_enabled, fast_refresh_slot_generation,
-    fast_refresh_slot_observe, fast_refresh_slot_requested, fast_refresh_slot_reset,
-    fast_refresh_slot_source, fast_surface_admit, fast_surface_build_admit, fast_surface_submitted,
+pub use fast::frame_pacing::{
+    fast_force_legacy_link, fast_frame_ahead_enabled, fast_frame_continuous,
+    fast_frame_input_active, fast_frame_uses_view, fast_view_link_requested,
 };
+#[doc(hidden)]
+pub use fast::g5_profile::fast_g5_profile_enabled;
 pub use fast::immediate_present::{
     fast_defer_native_layer_frame, fast_immediate_active, fast_immediate_demand,
     fast_immediate_enabled, fast_immediate_hold_active, fast_immediate_suspend,
 };
-#[doc(hidden)]
-pub use fast::g5_profile::fast_g5_profile_enabled;
-#[doc(hidden)]
-pub use fast::frame_pacing::{fast_frame_ahead_enabled, fast_force_legacy_link, fast_view_link_requested,
-    fast_frame_continuous, fast_frame_input_active, fast_frame_uses_view};
 #[doc(hidden)]
 pub use fast::latency_breakdown::fast_latency_tick;
 pub use fast::layers::scene::{
@@ -170,11 +172,13 @@ pub use fast::layers::tiles::hash_background as hash_damage_background;
 pub use fast::native_scheduler::{fast_native_callback, fast_wake_cause};
 #[doc(hidden)]
 pub use fast::present_hint::fast_present_required;
-#[doc(hidden)]
-pub use fast::present_order::{FastOrderTicket, fast_order_acquire, fast_order_defer,
-    fast_order_drained, fast_order_frame, fast_order_ready};
 #[cfg(any(test, feature = "test-support"))]
 pub use fast::present_hint::with_fast_present_required;
+#[doc(hidden)]
+pub use fast::present_order::{
+    FastOrderTicket, fast_order_acquire, fast_order_defer, fast_order_drained, fast_order_frame,
+    fast_order_ready,
+};
 #[doc(hidden)]
 pub use fast::scroll_damage::{FastScrollViewport, fast_scroll_shift_enabled};
 #[cfg(any(test, feature = "test-support"))]
