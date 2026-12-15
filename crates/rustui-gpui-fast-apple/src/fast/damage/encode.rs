@@ -32,11 +32,12 @@ fn regular(scene: &Scene) -> usize {
         + scene.monochrome_sprites.len()
         + scene.polychrome_sprites.len()
         + scene.surfaces.len()
+        + scene.paths.len()
+        + scene.native_views.len()
 }
 fn total(scene: &Scene) -> usize {
     regular(scene)
         + scene.subpixel_sprites.len()
-        + scene.paths.len()
         + scene
             .layers
             .frames

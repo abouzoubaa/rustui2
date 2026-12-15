@@ -34,6 +34,9 @@ class CandidateTargetTests(unittest.TestCase):
         rustc = self.root / "rustc"
         rustc.write_text('#!/bin/sh\nprintf "host: x86_64-unknown-linux-gnu\\n"\n')
         rustc.chmod(0o755)
+        uname = self.root / "uname"
+        uname.write_text("#!/bin/sh\nprintf '%s\\n' Linux\n")
+        uname.chmod(0o755)
         self.path = f"{self.root}:{os.environ['PATH']}"
 
     def tearDown(self):

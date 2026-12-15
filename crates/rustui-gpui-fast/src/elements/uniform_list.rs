@@ -58,12 +58,12 @@ where
 
 /// A list element for efficiently laying out and displaying a list of uniform-height elements.
 pub struct UniformList {
-    damage_revision: Option<u64>,
     item_count: usize,
     item_to_measure_index: usize,
     render_items: Box<
         dyn for<'a> Fn(Range<usize>, &'a mut Window, &'a mut App) -> SmallVec<[AnyElement; 64]>,
     >,
+    damage_revision: Option<u64>,
     decorations: Vec<Box<dyn UniformListDecoration>>,
     interactivity: Interactivity,
     scroll_handle: Option<UniformListScrollHandle>,
@@ -297,8 +297,9 @@ impl Element for UniformList {
             |style, window, cx| match self.sizing_behavior {
                 ListSizingBehavior::Infer => {
                     window.with_text_style(style.text_style().cloned(), |window| {
-                        window.request_measured_layout(
+                        window.request_keyed_measured_layout(
                             style,
+                            (item_size, max_items),
                             move |known_dimensions, available_space, _window, _cx| {
                                 let desired_height = item_size.height * max_items;
                                 let width = known_dimensions.width.unwrap_or(match available_space
@@ -330,7 +331,7 @@ impl Element for UniformList {
         (
             layout_id,
             UniformListFrameState {
-                row_height: Pixels::default(),
+                row_height: Pixels::ZERO,
                 items: SmallVec::new(),
                 decorations: SmallVec::new(),
             },
@@ -555,7 +556,7 @@ impl Element for UniformList {
                             );
                             frame_state.items.push(item);
                         }
-                        crate::fast::layers::lists::end_rows(window, cx, fast_rows);
+                        crate::fast::layers::lists::end_rows(window, cx, global_id, fast_rows);
 
                         let bounds =
                             Bounds::new(padded_bounds.origin + scroll_offset, padded_bounds.size);
@@ -595,6 +596,22 @@ impl Element for UniformList {
         window: &mut Window,
         cx: &mut App,
     ) {
+        #[cfg(feature = "frame-observation")]
+        if crate::fast::frame_observation::list_offsets_enabled()
+            && let Some(handle) = &self.scroll_handle
+        {
+            let offset = handle.0.borrow().base_handle.offset();
+            crate::fast::frame_observation::config(
+                window.window_handle().window_id(),
+                "g53_list_paint_offset",
+                [
+                    f64::from(f32::from(offset.x)),
+                    f64::from(f32::from(offset.y)),
+                    0.,
+                    0.,
+                ],
+            );
+        }
         self.interactivity.paint(
             global_id,
             inspector_id,
@@ -621,14 +638,6 @@ impl Element for UniformList {
                 }
             },
         )
-    }
-}
-
-impl IntoElement for UniformList {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 

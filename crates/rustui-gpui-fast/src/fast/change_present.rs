@@ -129,14 +129,14 @@ pub fn fast_refresh_slot_requested() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var("GPUI_FAST_REFRESH_SLOT_COALESCE").as_deref() == Ok("1"))
 }
-pub fn fast_refresh_slot_source(window: WindowId, metal: bool) {
+pub fn fast_refresh_slot_source(window: WindowId, has_presented_time: bool) {
     if !fast_refresh_slot_requested() {
         return;
     }
-    if metal {
+    if has_presented_time {
         state().lock().unwrap().clocks.insert(window, (0, None));
     } else {
-        eprintln!("GPUI_FAST_REFRESH_SLOT_COALESCE unsupported: no Metal display-link phase");
+        eprintln!("GPUI_FAST_REFRESH_SLOT_COALESCE unsupported: no synchronized drawable time");
     }
 }
 pub fn fast_refresh_slot_reset(window: WindowId) {
@@ -226,18 +226,26 @@ pub fn fast_surface_build_admit(w: WindowId, surface: u64) -> bool {
     let (surface, period) = s.surface_cadence(w, surface, now);
     surface.before_build(now, period)
 }
+#[cfg(any(test, feature = "test-support"))]
+#[path = "budget_clock.rs"]
+pub(crate) mod budget_clock;
+
 pub(crate) fn before_build(window: &Window, cx: &mut App) -> bool {
-    #[cfg(feature = "test-support")]
-    if let Some(admitted) = BUDGET_CLOCK.with_borrow_mut(|clock| {
-        let clock = clock.as_mut()?;
-        (clock.window == window.window_handle().window_id())
-            .then(|| clock.surface.before_build(clock.now, clock.period))
-    }) {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(admitted) = budget_clock::allow_build(window.window_handle().window_id()) {
         return admitted;
     }
     configure(window, cx);
     if !fast_coalesce_enabled() || window.platform_window.immediate_build_ready() {
         return true;
+    }
+    #[cfg(feature = "frame-observation")]
+    if super::frame_observation::attribution_enabled() {
+        super::frame_observation::config(
+            window.window_handle().window_id(),
+            "g53_cpu_build_deferred",
+            [0.; 4],
+        );
     }
     arm(window, cx);
     false
@@ -306,6 +314,8 @@ pub(crate) fn arm(window: &Window, cx: &mut App) -> bool {
     true
 }
 pub(crate) fn close(w: WindowId) {
+    #[cfg(feature = "frame-observation")]
+    super::frame_observation::close(w);
     if fast_coalesce_enabled() || fast_refresh_slot_requested() {
         let mut s = state().lock().unwrap();
         s.clocks.remove(&w);
@@ -438,41 +448,4 @@ mod tests {
         overlay.submitted(t, 2);
         assert_eq!(base.admit(t + p, p, 3), 0);
     }
-}
-
-#[cfg(feature = "test-support")]
-struct BudgetClock {
-    window: WindowId,
-    now: Instant,
-    period: Duration,
-    surface: Surface,
-}
-
-#[cfg(feature = "test-support")]
-thread_local! { static BUDGET_CLOCK: std::cell::RefCell<Option<BudgetClock>> = const { std::cell::RefCell::new(None) }; }
-
-#[cfg(feature = "test-support")]
-pub(crate) fn p3_start(window: WindowId, period: Duration) {
-    let now = Instant::now();
-    let phase = fast_refresh_slot_requested().then_some(now);
-    BUDGET_CLOCK.with_borrow_mut(|clock| {
-        *clock = Some(BudgetClock {
-            window,
-            now,
-            period,
-            surface: Surface {
-                phase,
-                ..Default::default()
-            },
-        });
-    });
-}
-
-#[cfg(feature = "test-support")]
-pub(crate) fn p3_tick(window: WindowId) {
-    BUDGET_CLOCK.with_borrow_mut(|clock| {
-        let clock = clock.as_mut().expect("budget clock initialized");
-        assert_eq!(clock.window, window);
-        clock.now += clock.period;
-    });
 }

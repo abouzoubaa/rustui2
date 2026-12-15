@@ -1,0 +1,10 @@
+workload,buffer_row,text_json,cache,observation
+block-close,5002,"""    /* context */""",exact,"same_text_current=0 same_text_previous=0 font_gen=0 cached_gen=0 size=13px font_runs=[FontRun { len: 17, font_id: FontId(27) }] force_width=None"
+block-close,5002,"""    /* context */""",previous row,"same_index=Some(""    /* context *"") previous_span=Some(4968)..Some(5004) same_text=0 matched_styles=0 matched_wrap=0 hit=false"
+block-close,5002,"""    /* context */""",recent,same_text_new=0 same_text_old=0 global_font_gen=0 recent_font_gen=0
+newline-middle,5001,"""""",exact,same_text_current=0 same_text_previous=0 font_gen=0 cached_gen=0 size=13px font_runs=[] force_width=None
+newline-middle,5001,"""""",previous row,"same_index=Some(""fn block_250() {"") previous_span=Some(4967)..Some(5003) same_text=0 matched_styles=0 matched_wrap=0 hit=false"
+newline-middle,5001,"""""",recent,same_text_new=0 same_text_old=0 global_font_gen=0 recent_font_gen=0
+string-close,5002,"""    let value = \""unfinished\"";""",exact,"same_text_current=0 same_text_previous=0 font_gen=0 cached_gen=0 size=13px font_runs=[FontRun { len: 4, font_id: FontId(27) }, FontRun { len: 3, font_id: FontId(27) }, FontRun { len: 22, font_id: FontId(27) }] force_width=None"
+string-close,5002,"""    let value = \""unfinished\"";""",previous row,"same_index=Some(""    let value = \""unfinished;"") previous_span=Some(4968)..Some(5004) same_text=0 matched_styles=0 matched_wrap=0 hit=false"
+string-close,5002,"""    let value = \""unfinished\"";""",recent,same_text_new=0 same_text_old=0 global_font_gen=0 recent_font_gen=0

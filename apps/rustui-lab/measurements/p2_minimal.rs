@@ -136,6 +136,7 @@ fn main() {
     gpui_platform::application().run(move |cx| {
         let options = gpui::WindowOptions {
             window_bounds: Some(gpui::WindowBounds::centered(
+                None,
                 gpui::size(gpui::px(1200.), gpui::px(800.)),
                 cx,
             )),

@@ -8,6 +8,14 @@ Process rules come only from this file, docs/TICKETS.md and the owner's current 
 - Touch only the files the ticket or owner message names. Other ideas go under "Follow-ups" in the report.
 - Do not touch verification scripts, release gates or CI unless the ticket says so.
 
+## Stage R workflow
+- Start each owner-approved WAL ticket in a fresh Codex chat from the stated clean base SHA. Keep one branch and one PR. Batch related edits and extend the existing tools and tests for repeatable work.
+- Before editing, batch source and test reads and trace all consumers of the changed behavior. Reproduce the failure first. Run the targeted selector and `scripts/rustui-tools pre-push` before full acceptance. Choose reasoning effort for the decision at hand.
+- Use `scripts/rustui-tools timing --help` for observed ticket and CI intervals. Write the handoff against the pushed SHA.
+- Record the base/head, exact commands and selection, local results, CI run and attempt IDs, open gates, and evidence paths in the PR or ticket handoff. Keep raw output in its named evidence directory outside Git. Preserve historical runs, captures and manifests. Inventory scratch before archiving. Deletion and CI gate changes require specific owner approval.
+- For a WAL handoff, link the Stage R ledger row and the exact-head PR receipt. Give the raw evidence directory, reference revision and receipt paths, the command to resume, and the open owner decisions. On the same host, use the recorded reference with `scripts/rustui-tools ref CHECKOUT` to verify and reuse its binaries.
+- Capture CI once with `scripts/rustui-tools ci-register PR --head SHA --output NEW.json`. For asynchronous draft PRs, hand off the receipt and review status. Use one bounded `ci-wait PR --head SHA --merge-dependent` only when the current ticket needs a merge. Leave other PR runs alone. Apply the standing merge requirements independently.
+
 ## Done
 1. Code written.
 2. One focused test (unit test or GPUI test window; prefer test windows over GUI automation).
@@ -71,8 +79,19 @@ When R-LATEST-V merges into main, that merge replaces this whole section with th
 - Before modifying, moving, renaming or deleting a file that existed at tag pre-reset-2026-11, copy its current version to archive/pre-reset-2026-11/<same path> (once, never overwrite). Files created later are not archived.
 
 ## Build
-- Daily: `rustup run 1.98.0 cargo …`. `./scripts/cargo-headstart` is optional only.
+- For Stage R screening use `scripts/rustui-tools test --fast` or add `--work-budgets` for all nine scenes and negative controls with a stable staged fixture. Use `ref`, `bench`, `pixels`, and `report` through the same command. Run the original pinned Cargo acceptance gates once on the final candidate and use the original profiles and harnesses for scored evidence.
+- The native tools and direct `scripts/check.sh` share the host lock. For other direct native build or evidence commands, prefix the command with `python3 scripts/rustui_native.py --`, including release source and public API verification. Keep builds and other native work idle during qualified measurements. Follow the existing host, A/A and paired-run rules.
+- `scripts/rustui-build-loop --screen` opts into the pinned screening profile for the Lab first-paint group. Use `scripts/rustui-build-loop --help` to reproduce the WAL measurements.
+- Daily from the repository root: `. scripts/pinned-toolchain.sh` then `pinned_cargo …`. The wrapper resolves the official toolchain from `rust-toolchain.toml`. `./scripts/cargo-headstart` is optional only.
 - Never run cargo clean. Use the shared cache CARGO_TARGET_DIR=$HOME/.cache/rustui-target for this repo and every disposable worktree; run `cargo sweep --time 7` on it weekly or when free disk < 50 GB.
 
 ## Report
 DONE / NOT DONE / GIT (branch, commit, pushed, PR, merged, final git status). Report only what a command verified in this session; otherwise write "NOT VERIFIED". Give scripts/check.sh as the full total of all test groups.
+
+## Parallel ticket work
+
+The coordinator owns one ticket branch, integrated acceptance and draft PR. Start from the verified base. Assign only useful independent roles across architecture/consumers, macOS, Windows, Linux, tests/historical parity, performance methodology, build/CI and docs/evidence. Read-only agents may share the clean base. Finish those reads before editing it. Use up to eight workers when the session permits. The coordinator owns the dependency order, including audit before edits, implementation before dependent tests/docs, and integrated review before acceptance.
+
+For writers, create a separate branch and worktree per assignment with `git -C REPO worktree add -b BRANCH CHECKOUT BASE`. Save one JSON array under the ticket evidence directory. Each row has `name`, absolute `checkout`, repository-relative `writes` (files or subtrees), and `after` (predecessor names). An optional `package` assigns a qualified CPU screen. Run `python3 scripts/rustui_parallel.py plan PLAN.json` before dispatch. Start each dependent assignment only after reviewing its predecessors. Inspect the actual worktree status, diff and test output before accepting a writer commit. Integrate reviewed branches in dependency order with ancestry intact. Retain branches, worktrees and evidence through handoff. Inventory them before any approved removal.
+
+For the measured M1 Max core/macros pair use `python3 scripts/rustui_parallel.py screen PLAN.json NAME` from the coordinator checkout, one process per assigned worktree. Each worktree gets its own target. Two jobs per Cargo process, one process per qualified package. Other builds, all native measurements and the single integrated acceptance follow the original lock and shared-target rules. Wait for independent builds to exit before native work. For every assignment preserve base/head, paths, command/exit, elapsed time, selected IDs, blockers and diff in the named evidence directory. The coordinator checks all handoffs, resolves conflicts, and publishes one exact-head receipt.

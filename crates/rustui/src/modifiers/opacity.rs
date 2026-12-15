@@ -142,14 +142,6 @@ fn retain_initial_configuration(
     state.unwrap_or(requested)
 }
 
-impl IntoElement for AnimatedOpacityElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for AnimatedOpacityElement {
     type RequestLayoutState = AnyElement;
     type PrepaintState = ();

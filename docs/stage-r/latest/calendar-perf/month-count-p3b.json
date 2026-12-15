@@ -1,0 +1,251 @@
+{
+  "binary_sha256": "a5018a435cfd8c974601280dbecac9ccd55044433c48d463181f5cb2320dc5f0",
+  "exit": 1,
+  "rows": {
+    "typing.immediate": {
+      "cpu_ms": 0.3446,
+      "wall_p10_ms": 0.2801,
+      "aa_cpu_percent": -2.03,
+      "aa_wall_percent": -1.23,
+      "limits": {
+        "cpu_ms": 0.3730725,
+        "wall_p10_ms": 0.302938
+      },
+      "verdict": "PASS"
+    },
+    "typing.total": {
+      "cpu_ms": 1.6525,
+      "wall_p10_ms": 1.067,
+      "aa_cpu_percent": -1.8,
+      "aa_wall_percent": -1.01,
+      "limits": {
+        "cpu_ms": 1.7398425,
+        "wall_p10_ms": 1.1137715
+      },
+      "verdict": "PASS"
+    },
+    "newline-start.immediate": {
+      "cpu_ms": 0.7061,
+      "wall_p10_ms": 0.6446,
+      "aa_cpu_percent": 0.26,
+      "aa_wall_percent": 0.97,
+      "limits": {
+        "cpu_ms": 0.785775,
+        "wall_p10_ms": 0.703854
+      },
+      "verdict": "PASS"
+    },
+    "newline-start.total": {
+      "cpu_ms": 2.4826,
+      "wall_p10_ms": 2.3119,
+      "aa_cpu_percent": 0.49,
+      "aa_wall_percent": 0.09,
+      "limits": {
+        "cpu_ms": 3.16425,
+        "wall_p10_ms": 2.9773955
+      },
+      "verdict": "PASS"
+    },
+    "newline-middle.immediate": {
+      "cpu_ms": 0.8978,
+      "wall_p10_ms": 0.809,
+      "aa_cpu_percent": 0.61,
+      "aa_wall_percent": 0.42,
+      "limits": {
+        "cpu_ms": 0.8505,
+        "wall_p10_ms": 0.7718545
+      },
+      "verdict": "REGRESSION"
+    },
+    "newline-middle.total": {
+      "cpu_ms": 3.7788,
+      "wall_p10_ms": 3.4969,
+      "aa_cpu_percent": 1.44,
+      "aa_wall_percent": 1.02,
+      "limits": {
+        "cpu_ms": 4.176375,
+        "wall_p10_ms": 3.8800415
+      },
+      "verdict": "PASS"
+    },
+    "newline-end.immediate": {
+      "cpu_ms": 0.7616,
+      "wall_p10_ms": 0.6946,
+      "aa_cpu_percent": 0.98,
+      "aa_wall_percent": 0.54,
+      "limits": {
+        "cpu_ms": 0.791025,
+        "wall_p10_ms": 0.7202085
+      },
+      "verdict": "PASS"
+    },
+    "newline-end.total": {
+      "cpu_ms": 3.3643,
+      "wall_p10_ms": 3.1182,
+      "aa_cpu_percent": 0.1,
+      "aa_wall_percent": 1.17,
+      "limits": {
+        "cpu_ms": 3.390075,
+        "wall_p10_ms": 3.1817495
+      },
+      "verdict": "PASS"
+    },
+    "block-close.immediate": {
+      "cpu_ms": 0.8014,
+      "wall_p10_ms": 0.7559,
+      "aa_cpu_percent": 10.12,
+      "aa_wall_percent": 2.65,
+      "limits": {
+        "cpu_ms": 0.86095,
+        "wall_p10_ms": 0.764583
+      },
+      "verdict": "PENDING"
+    },
+    "block-close.total": {
+      "cpu_ms": 14.9724,
+      "wall_p10_ms": 14.6871,
+      "aa_cpu_percent": 2.98,
+      "aa_wall_percent": 1.07,
+      "limits": {
+        "cpu_ms": 15.1841,
+        "wall_p10_ms": 14.699625
+      },
+      "verdict": "PASS"
+    },
+    "string-close.immediate": {
+      "cpu_ms": 0.8421,
+      "wall_p10_ms": 0.7936,
+      "aa_cpu_percent": 8.61,
+      "aa_wall_percent": 2.81,
+      "limits": {
+        "cpu_ms": 0.85235,
+        "wall_p10_ms": 0.77783375
+      },
+      "verdict": "PENDING"
+    },
+    "string-close.total": {
+      "cpu_ms": 11.9145,
+      "wall_p10_ms": 11.5645,
+      "aa_cpu_percent": 3.44,
+      "aa_wall_percent": 0.9,
+      "limits": {
+        "cpu_ms": 12.654475,
+        "wall_p10_ms": 11.9293335
+      },
+      "verdict": "PENDING"
+    },
+    "scroll": {
+      "cpu_ms": 0.1478,
+      "wall_p10_ms": 0.132,
+      "aa_cpu_percent": 0.39,
+      "aa_wall_percent": 0.7,
+      "limits": {
+        "cpu_ms": 0.1489925,
+        "wall_p10_ms": 0.1343125
+      },
+      "verdict": "PASS"
+    },
+    "log": {
+      "cpu_ms": 0.5952,
+      "wall_p10_ms": 0.5425,
+      "aa_cpu_percent": -1.12,
+      "aa_wall_percent": 0.05,
+      "limits": {
+        "cpu_ms": 0.5879775,
+        "wall_p10_ms": 0.5398225
+      },
+      "verdict": "REGRESSION"
+    }
+  },
+  "attempts": [
+    {
+      "label": "Identical-binary A/A attempt 1/2",
+      "rows": {
+        "typing.immediate": {
+          "cpu_ms": 0.3446,
+          "wall_p10_ms": 0.2801,
+          "aa_cpu_percent": -2.03,
+          "aa_wall_percent": -1.23
+        },
+        "typing.total": {
+          "cpu_ms": 1.6525,
+          "wall_p10_ms": 1.067,
+          "aa_cpu_percent": -1.8,
+          "aa_wall_percent": -1.01
+        },
+        "newline-start.immediate": {
+          "cpu_ms": 0.7061,
+          "wall_p10_ms": 0.6446,
+          "aa_cpu_percent": 0.26,
+          "aa_wall_percent": 0.97
+        },
+        "newline-start.total": {
+          "cpu_ms": 2.4826,
+          "wall_p10_ms": 2.3119,
+          "aa_cpu_percent": 0.49,
+          "aa_wall_percent": 0.09
+        },
+        "newline-middle.immediate": {
+          "cpu_ms": 0.8978,
+          "wall_p10_ms": 0.809,
+          "aa_cpu_percent": 0.61,
+          "aa_wall_percent": 0.42
+        },
+        "newline-middle.total": {
+          "cpu_ms": 3.7788,
+          "wall_p10_ms": 3.4969,
+          "aa_cpu_percent": 1.44,
+          "aa_wall_percent": 1.02
+        },
+        "newline-end.immediate": {
+          "cpu_ms": 0.7616,
+          "wall_p10_ms": 0.6946,
+          "aa_cpu_percent": 0.98,
+          "aa_wall_percent": 0.54
+        },
+        "newline-end.total": {
+          "cpu_ms": 3.3643,
+          "wall_p10_ms": 3.1182,
+          "aa_cpu_percent": 0.1,
+          "aa_wall_percent": 1.17
+        },
+        "block-close.immediate": {
+          "cpu_ms": 0.8014,
+          "wall_p10_ms": 0.7559,
+          "aa_cpu_percent": 10.12,
+          "aa_wall_percent": 2.65
+        },
+        "block-close.total": {
+          "cpu_ms": 14.9724,
+          "wall_p10_ms": 14.6871,
+          "aa_cpu_percent": 2.98,
+          "aa_wall_percent": 1.07
+        },
+        "string-close.immediate": {
+          "cpu_ms": 0.8421,
+          "wall_p10_ms": 0.7936,
+          "aa_cpu_percent": 8.61,
+          "aa_wall_percent": 2.81
+        },
+        "string-close.total": {
+          "cpu_ms": 11.9145,
+          "wall_p10_ms": 11.5645,
+          "aa_cpu_percent": 3.44,
+          "aa_wall_percent": 0.9
+        },
+        "scroll": {
+          "cpu_ms": 0.1478,
+          "wall_p10_ms": 0.132,
+          "aa_cpu_percent": 0.39,
+          "aa_wall_percent": 0.7
+        },
+        "log": {
+          "cpu_ms": 0.5952,
+          "wall_p10_ms": 0.5425,
+          "aa_cpu_percent": -1.12,
+          "aa_wall_percent": 0.05
+        }
+      }
+    }
+  ]
+}

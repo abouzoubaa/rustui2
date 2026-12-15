@@ -672,9 +672,10 @@ mod tests {
         window.update(|window, app| {
             let _ = window.draw(app);
             assert!(window.has_active_dialog(app));
-            window.focus_next(app);
-            let _ = window.draw(app);
         });
+        window.run_until_parked();
+        // Kit selects the first eligible child. Type immediately so a wrong
+        // initial target cannot be hidden by manually stepping to the field.
         window.simulate_input("RustUI");
         window.update(|window, app| {
             let _ = window.draw(app);
@@ -716,9 +717,8 @@ mod tests {
         window.update(|window, app| {
             let _ = window.draw(app);
             assert!(window.has_active_dialog(app));
-            window.focus_next(app);
-            let _ = window.draw(app);
         });
+        window.run_until_parked();
         window.simulate_input("!");
         window.update(|window, app| {
             let _ = window.draw(app);

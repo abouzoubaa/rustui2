@@ -96,6 +96,7 @@ fn text_style_stack_aligns_as_it_resolves() {
 
 fn line(len: usize) -> LineLayout {
     LineLayout {
+        bidi_clusters: None,
         font_size: px(14.),
         width: px(len as f32 * 7.),
         ascent: px(10.),

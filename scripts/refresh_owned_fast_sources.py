@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 
 from apply_f0_fast_candidate_patch import run as apply_patch
+from patch_replay_fixture import check_fixture_tree, fixture_target, isolated_fixture_root
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "patches/approved/fast/owned-fast-sources.json"
@@ -153,8 +154,20 @@ def check_copies(root: Path, wired: bool, stack_path=None):
     print(f"Owned Fast copies={len(copies)}; complete source/license snapshots=PASS; wired={wired}")
 
 
-def operate(action: str, root: Path = ROOT, stack_path=None):
+def operate(action: str, root: Path | None = None, stack_path=None):
+    if action in {"--apply", "--reverse"}:
+        root = isolated_fixture_root(root, ROOT)
+    elif root is None:
+        root = ROOT
     copies = json.loads(SOURCES.read_text())["copies"]
+    if action in {"--apply", "--reverse"}:
+        for copy in copies:
+            destination = fixture_target(root, copy["owned"])
+            fixture_target(root, copy["vendor"])
+            check_fixture_tree(destination)
+        for manifest in manifest_wiring(stack_path):
+            for name in json.loads(manifest.read_text())["files"]:
+                fixture_target(root, name)
     if action == "--apply":
         for copy in copies:
             if hashes(root / copy["vendor"]) != source_images(copy, stack_path):
@@ -200,7 +213,7 @@ def operate(action: str, root: Path = ROOT, stack_path=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--root", type=Path, help="explicit isolated temporary fixture for apply or reverse")
     parser.add_argument("--stack", type=Path, default=DAMAGE_STACK)
     mode = parser.add_mutually_exclusive_group(required=True)
     for option in ("apply", "check", "reverse"):
@@ -208,6 +221,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     action = next("--" + key for key in ("apply", "check", "reverse") if getattr(args, key))
     try:
-        operate(action, args.root.resolve(), args.stack.resolve())
+        operate(action, args.root, args.stack.resolve())
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"error: {error}\n")

@@ -12,20 +12,16 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+from scripts.tests.release_source_fixture import materialize, release_bytes
 from refresh_owned_fast_sources import SOURCES, WIRING, operate
 
 
 class OwnedFastSourceTests(unittest.TestCase):
     def fixture(self, root):
-        for copy in json.loads(SOURCES.read_text())["copies"]:
-            for key in ("vendor", "owned"):
-                destination = root / copy[key]
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copytree(ROOT / copy[key], destination)
-        for relative in json.loads(WIRING.read_text())["files"]:
-            target = root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / relative, target)
+        copies = json.loads(SOURCES.read_text())["copies"]
+        paths = {copy[key] for copy in copies for key in ("vendor", "owned")}
+        paths.update(json.loads(WIRING.read_text())["files"])
+        materialize(root, paths)
 
     def test_creation_wiring_reverse_and_recreation_restore_all_sources(self):
         with tempfile.TemporaryDirectory() as temporary, contextlib.redirect_stdout(io.StringIO()):
@@ -41,7 +37,7 @@ class OwnedFastSourceTests(unittest.TestCase):
             operate("--apply", root)
             operate("--check", root)
             for name in json.loads(WIRING.read_text())["files"]:
-                self.assertEqual((root / name).read_bytes(), (ROOT / name).read_bytes())
+                self.assertEqual((root / name).read_bytes(), release_bytes(name))
             operate("--reverse", root)
             self.assertEqual(originals, {name: (root / name).read_bytes() for name in originals})
 
@@ -103,7 +99,7 @@ class OwnedFastSourceTests(unittest.TestCase):
             for name in load_manifests(active_stack())[1]:
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes((ROOT / name).read_bytes())
+                target.write_bytes(release_bytes(name))
             copy = next(item for item in json.loads(SOURCES.read_text())["copies"]
                         if item["vendor"] == "vendor/gpui-fast-apple-0.1.14")
             original_owned = (root / copy["owned"] / "Cargo.toml").read_text()

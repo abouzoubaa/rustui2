@@ -4,4 +4,4 @@ pub(crate) mod replay;
 
 pub(crate) mod declared;
 
-pub(crate) mod scroll;
+pub(crate) use super::scroll_damage as scroll;

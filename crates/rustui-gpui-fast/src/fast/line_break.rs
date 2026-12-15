@@ -292,6 +292,7 @@ mod tests {
             })
             .collect();
         LineLayout {
+            bidi_clusters: None,
             font_size: px(16.),
             width: px(advance * glyphs.len() as f32),
             ascent: px(12.),

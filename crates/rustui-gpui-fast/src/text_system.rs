@@ -21,6 +21,7 @@ use anyhow::Context as _;
 use collections::{FxHashMap, FxHashSet};
 use core::fmt;
 use derive_more::{Add, Deref, FromStr, Sub};
+use gpui_util::canonical_float_bits;
 use itertools::Itertools;
 use parking_lot::{Mutex, RwLock, RwLockUpgradableReadGuard};
 use smallvec::{SmallVec, smallvec};
@@ -230,6 +231,7 @@ impl Drop for MissingGlyphReceiver {
 
 /// The GPUI text rendering sub system.
 pub struct TextSystem {
+    shape_counters: crate::fast::text::ShapeCounters,
     pub(crate) platform_text_system: Arc<dyn PlatformTextSystem>,
     pub(crate) font_ids_by_font: RwLock<FxHashMap<Font, CachedFont>>,
     font_metrics: RwLock<FxHashMap<FontId, FontMetrics>>,
@@ -254,6 +256,7 @@ impl TextSystem {
         let (sender, receiver) = async_channel::bounded(MAX_REPORTED_MISSING_GLYPHS);
         let missing_glyph_generation = Arc::<AtomicUsize>::default();
         TextSystem {
+            shape_counters: Default::default(),
             platform_text_system,
             font_metrics: RwLock::default(),
             raster_bounds: RwLock::default(),
@@ -408,21 +411,31 @@ impl TextSystem {
         Ok(result * font_size)
     }
 
+    pub(crate) fn shape_for_metrics(
+        &self,
+        text: &str,
+        size: Pixels,
+        runs: &[FontRun],
+    ) -> LineLayout {
+        crate::fast::text::measure_shared_shape(&self.shape_counters, || {
+            self.platform_text_system.layout_line(text, size, runs)
+        })
+    }
+
     // Consider removing this?
     /// Returns the shaped layout width of for the given character, in the given font and size.
     pub fn layout_width(&self, font_id: FontId, font_size: Pixels, ch: char) -> Pixels {
         let mut buffer = [0; 4];
         let buffer = ch.encode_utf8(&mut buffer);
-        self.platform_text_system
-            .layout_line(
-                buffer,
-                font_size,
-                &[FontRun {
-                    len: buffer.len(),
-                    font_id,
-                }],
-            )
-            .width
+        self.shape_for_metrics(
+            buffer,
+            font_size,
+            &[FontRun {
+                len: buffer.len(),
+                font_id,
+            }],
+        )
+        .width
     }
 
     /// Returns the width of an `em`.
@@ -648,6 +661,11 @@ impl WindowTextSystem {
         }
     }
 
+    /// Changes whenever fonts are added, which can change how any text is shaped.
+    pub(crate) fn font_generation(&self) -> usize {
+        self.text_system.font_generation.load(Ordering::Acquire)
+    }
+
     pub(crate) fn layout_index(&self) -> LineLayoutIndex {
         self.line_layout_cache.layout_index()
     }
@@ -785,7 +803,7 @@ impl WindowTextSystem {
                 wrap_width,
                 max_wrap_lines.map(|max| max.saturating_sub(wrapped_lines)),
             );
-            wrapped_lines += layout.wrap_boundaries.len();
+            wrapped_lines += layout.row_count() - 1;
 
             lines.push(WrappedLine {
                 layout,
@@ -846,13 +864,26 @@ impl WindowTextSystem {
     /// Subsets of the line can be styled independently with the `runs` parameter.
     /// Generally, you should prefer to use [`Self::shape_line`] instead, which
     /// can be painted directly.
-    pub fn layout_line(
+    pub fn layout_line<Text>(
         &self,
-        text: &str,
+        text: Text,
         font_size: Pixels,
         runs: &[TextRun],
         force_width: Option<Pixels>,
-    ) -> Arc<LineLayout> {
+    ) -> Arc<LineLayout>
+    where
+        Text: AsRef<str>,
+        SharedString: From<Text>,
+    {
+        let font_runs = self.font_runs(runs);
+        let layout = self
+            .line_layout_cache
+            .layout_line(text, font_size, &font_runs, force_width);
+        self.font_runs_buffer.set(font_runs);
+        layout
+    }
+
+    fn font_runs(&self, runs: &[TextRun]) -> Vec<FontRun> {
         let mut last_run = None::<&TextRun>;
         let mut font_runs = self.font_runs_buffer.take();
         font_runs.clear();
@@ -885,16 +916,7 @@ impl WindowTextSystem {
             }
         }
 
-        let layout = self.line_layout_cache.layout_line(
-            &SharedString::new(text),
-            font_size,
-            &font_runs,
-            force_width,
-        );
-
-        self.font_runs_buffer.set(font_runs);
-
-        layout
+        font_runs
     }
 
     /// Returns the shaped layout width of for the given character, in the given font and size.
@@ -1117,9 +1139,9 @@ impl Hash for RenderGlyphParams {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.font_id.0.hash(state);
         self.glyph_id.0.hash(state);
-        self.font_size.0.to_bits().hash(state);
+        self.font_size.hash(state);
         self.subpixel_variant.hash(state);
-        self.scale_factor.to_bits().hash(state);
+        canonical_float_bits(self.scale_factor).hash(state);
         self.is_emoji.hash(state);
         self.subpixel_rendering.hash(state);
         self.dilation.hash(state);

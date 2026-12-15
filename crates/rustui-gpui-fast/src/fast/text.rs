@@ -3,6 +3,7 @@
 //! carried from one frame to the next, and shaping statistics.
 
 use crate::fast::layout::Adopted;
+use crate::fast::truncation::{self, Room};
 use crate::{
     App, AvailableSpace, Bounds, DecorationRun, FontRun, FrameCache, Hsla, LayoutId, LineLayout,
     LineLayoutCache, LineLayoutIndex, Pixels, PlatformTextSystem, SharedString, Size,
@@ -43,6 +44,9 @@ pub(crate) struct TextMeasureInputs {
     text_style: Rc<TextStyle>,
     font_size: Pixels,
     line_height: Pixels,
+    /// The text system's font generation the text is shaped under: adding
+    /// fonts can change how any text shapes (upstream zed#67223).
+    font_generation: usize,
     /// The layout of the element whose inputs these are, or of a later one
     /// that took the measurement over while leaving the node with these.
     layout: RefCell<TextLayout>,
@@ -134,6 +138,7 @@ impl TextMeasureInputs {
         }
         let (style, other_style) = (&*self.text_style, &*other.text_style);
         if !(self.text == other.text
+            && self.font_generation == other.font_generation
             && self.font_size == other.font_size
             && self.line_height == other.line_height
             && style.white_space == other_style.white_space
@@ -230,6 +235,7 @@ fn measure_inputs(
         text_style,
         font_size,
         line_height,
+        font_generation: window.text_system().font_generation(),
         layout: RefCell::new(layout.clone()),
     }
 }
@@ -278,6 +284,12 @@ pub(crate) fn prepaint_text(
         measure_text(&inputs, known, available, window, cx);
     }
     if let Some(inner) = layout.0.borrow_mut().as_mut() {
+        for line in &mut inner.lines {
+            if line.backend_rows.is_some() {
+                let align = crate::fast::text_style::text_paint_style(window).text_align;
+                line.align_backend_hits(align, bounds.size.width);
+            }
+        }
         inner.bounds = Some(bounds);
     }
 }
@@ -382,6 +394,7 @@ fn measure_text(
         text_style,
         font_size,
         line_height,
+        font_generation: _,
         layout,
     } = inputs;
     let layout = &*layout.borrow();
@@ -420,7 +433,7 @@ fn measure_text(
                 && text_layout
                     .lines
                     .iter()
-                    .all(|line| line.wrap_boundaries.is_empty()))
+                    .all(|line| line.can_reuse_unconstrained_size()))
             || (text_layout.wrap_width.is_none()
                 && wrap_width.is_some_and(|wrap_width| size.width <= wrap_width)))
         && truncate_width.is_none()
@@ -442,13 +455,27 @@ fn measure_text(
         if let Some(max_lines) = text_style.line_clamp
             && let Some(wrap_width) = wrap_width
         {
-            line_wrapper.truncate_wrapped_line(
+            let truncated = line_wrapper.truncate_wrapped_line(
                 text.clone(),
                 wrap_width,
                 max_lines,
                 &truncation_affix,
                 runs,
                 truncate_from,
+            );
+            let room = Room::Lines {
+                wrap_width,
+                max_lines: max_lines.max(1),
+            };
+            truncation::fit(
+                text,
+                runs,
+                truncated,
+                &truncation_affix,
+                truncate_from,
+                room,
+                font_size,
+                window,
             )
         } else if let Some(unclipped) = window
             .text_system()
@@ -458,16 +485,28 @@ fn measure_text(
                 .iter()
                 .all(|line| line.size(line_height).width <= truncate_width)
         {
-            // Truncation sums per-character advances, which overestimates the
-            // shaped width, so text that fits once shaped is not truncated.
+            // Truncation sums per-character advances, which can be more than
+            // the shaped width, so text that fits once shaped is not truncated.
             (text.clone(), Cow::Borrowed(runs))
         } else {
-            line_wrapper.truncate_line(
+            // The sum can also be less than the shaped width, so what it cuts
+            // is fitted to the shaped width.
+            let truncated = line_wrapper.truncate_line(
                 text.clone(),
                 truncate_width,
                 &truncation_affix,
                 runs,
                 truncate_from,
+            );
+            truncation::fit(
+                text,
+                runs,
+                truncated,
+                &truncation_affix,
+                truncate_from,
+                Room::Line(truncate_width),
+                font_size,
+                window,
             )
         }
     } else {
@@ -714,7 +753,12 @@ pub(crate) struct LineShaping {
     /// Numbers put together from their glyphs rather than shaped by the
     /// platform.
     numbers: Mutex<crate::fast::number_shaping::NumberShaping>,
-    /// Lines handed to the platform to be shaped. See [`LineShaping::stats`].
+    pub(crate) counters: Arc<ShapeCounters>,
+}
+
+#[derive(Default)]
+pub(crate) struct ShapeCounters {
+    /// Lines handed to the platform to be shaped. See [`ShapeCounters::stats`].
     lines_shaped: AtomicU64,
     /// Time spent in those calls, in nanoseconds.
     shape_nanos: AtomicU64,
@@ -722,9 +766,33 @@ pub(crate) struct LineShaping {
     shape_timed: AtomicBool,
 }
 
-impl LineShaping {
+thread_local! {
+    static WRAP_SKIPPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static WINDOW_SHAPES: RefCell<Option<Arc<ShapeCounters>>> = const { RefCell::new(None) };
+}
+
+// The default native hook does no work. A backend that dispatched a shaper can
+// still return None when its rows cannot represent contiguous source ranges.
+pub(crate) fn skip_native_wrap() {
+    WRAP_SKIPPED.set(true);
+}
+
+pub(crate) fn with_window_shapes<T>(counters: Arc<ShapeCounters>, f: impl FnOnce() -> T) -> T {
+    let previous = WINDOW_SHAPES.replace(Some(counters));
+    let _restore = gpui_util::defer(|| {
+        WINDOW_SHAPES.replace(previous);
+    });
+    f()
+}
+
+pub(crate) fn measure_shared_shape<T>(app: &ShapeCounters, f: impl FnOnce() -> T) -> T {
+    let window = WINDOW_SHAPES.with_borrow(Clone::clone);
+    window.as_deref().unwrap_or(app).measure(f)
+}
+
+impl ShapeCounters {
     /// How many lines have been shaped, and how long that took, since the last
-    /// [`LineShaping::reset`]. A line answered from the cache is not counted,
+    /// [`ShapeCounters::reset`]. A line answered from the cache is not counted,
     /// so this is the text work the cache failed to save.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn stats(&self) -> (u64, std::time::Duration) {
@@ -734,7 +802,7 @@ impl LineShaping {
         )
     }
 
-    /// Zeroes the counters reported by [`LineShaping::stats`], and from then
+    /// Zeroes the counters reported by [`ShapeCounters::stats`], and from then
     /// on times shaping too.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn reset(&self) {
@@ -743,6 +811,37 @@ impl LineShaping {
         self.shape_timed.store(true, Ordering::Relaxed);
     }
 
+    fn start_timing(&self) -> Option<Instant> {
+        self.shape_timed.load(Ordering::Relaxed).then(Instant::now)
+    }
+
+    fn record(&self, started_at: Option<Instant>) {
+        self.lines_shaped.fetch_add(1, Ordering::Relaxed);
+        if let Some(started_at) = started_at {
+            self.shape_nanos
+                .fetch_add(started_at.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn measure<T>(&self, shape: impl FnOnce() -> T) -> T {
+        let start = self.start_timing();
+        let layout = shape();
+        self.record(start);
+        layout
+    }
+
+    pub(crate) fn wrapped<T>(&self, shape: impl FnOnce() -> Option<T>) -> Option<T> {
+        let start = self.start_timing();
+        let previous = WRAP_SKIPPED.replace(false);
+        let rows = shape();
+        if !WRAP_SKIPPED.replace(previous) {
+            self.record(start);
+        }
+        rows
+    }
+}
+
+impl LineShaping {
     /// Shapes a line the cache does not have, counting it, unless it was
     /// shaped lately and can be copied from [`RecentShapes`].
     pub(crate) fn shape_line(
@@ -770,18 +869,14 @@ impl LineShaping {
         font_size: Pixels,
         runs: &[FontRun],
     ) -> LineLayout {
-        let started_at = self.shape_timed.load(Ordering::Relaxed).then(Instant::now);
-        let layout = self
-            .numbers
+        let shape = |text: &str, size, runs: &[FontRun]| {
+            self.counters
+                .measure(|| platform_text_system.layout_line(text, size, runs))
+        };
+        self.numbers
             .lock()
-            .shape(platform_text_system, text, font_size, runs)
-            .unwrap_or_else(|| platform_text_system.layout_line(text, font_size, runs));
-        self.lines_shaped.fetch_add(1, Ordering::Relaxed);
-        if let Some(started_at) = started_at {
-            self.shape_nanos
-                .fetch_add(started_at.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        }
-        layout
+            .shape_with(&shape, text, font_size, runs)
+            .unwrap_or_else(|| shape(text, font_size, runs))
     }
 }
 
@@ -926,9 +1021,10 @@ impl RecentShapes {
 
 /// A copy of a shaped line. (`LineLayout` is public, and cloning it isn't
 /// part of upstream's API.)
-fn copy_layout(layout: &LineLayout) -> LineLayout {
+pub(crate) fn copy_layout(layout: &LineLayout) -> LineLayout {
     // Destructured, so that a field upstream adds can't be missed here.
     let LineLayout {
+        bidi_clusters,
         font_size,
         width,
         ascent,
@@ -937,6 +1033,7 @@ fn copy_layout(layout: &LineLayout) -> LineLayout {
         len,
     } = layout;
     LineLayout {
+        bidi_clusters: bidi_clusters.clone(),
         font_size: *font_size,
         width: *width,
         ascent: *ascent,
@@ -1023,13 +1120,13 @@ impl WindowTextSystem {
     /// [`Self::reset_shaping_stats`]. Lines answered from the cache do not count.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn shaping_stats(&self) -> (u64, std::time::Duration) {
-        self.line_layout_cache.shaping.stats()
+        self.line_layout_cache.shaping.counters.stats()
     }
 
     /// Zeroes the counters reported by [`Self::shaping_stats`].
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn reset_shaping_stats(&self) {
-        self.line_layout_cache.shaping.reset()
+        self.line_layout_cache.shaping.counters.reset()
     }
 }
 
@@ -1123,8 +1220,47 @@ fn resolve_font_uncached(text_system: &crate::TextSystem, font: &crate::Font) ->
         }
     }
     // No fallback has the font as asked: upstream's resolution takes the
-    // first fallback as the stack names it, or panics.
-    text_system.resolve_font_uncached(font)
+    // first fallback as the stack names it.
+    let plain_fallback = text_system
+        .fallback_font_stack
+        .iter()
+        .any(|fallback| cached_font_id(text_system, fallback, fallback, &mut None).is_some());
+    if plain_fallback {
+        return text_system.resolve_font_uncached(font);
+    }
+    // Upstream panics when no fallback resolves either. On macOS that
+    // happens with the system fonts on disk (Menlo, Helvetica, Arial)
+    // present but each with traits CoreText can't read, skipped as
+    // unusable, while the system UI font resolved: draw the text with a
+    // font that resolved rather than take the application down.
+    let Some(font_id) = first_resolved_font(text_system) else {
+        return text_system.resolve_font_uncached(font);
+    };
+    log::error!(
+        "failed to resolve font {font:?} or any of the fallbacks{}; using {font_id:?}, the first font that resolved",
+        font_error
+            .map(|error| format!(" ({error:#})"))
+            .unwrap_or_default(),
+    );
+    text_system.font_ids_by_font.write().insert(
+        font.clone(),
+        crate::text_system::CachedFont::Fallback(font_id),
+    );
+    font_id
+}
+
+/// The first font the text system resolved as asked: the lowest font id,
+/// since platforms number fonts as they load them. Usually the UI font.
+fn first_resolved_font(text_system: &crate::TextSystem) -> Option<crate::FontId> {
+    text_system
+        .font_ids_by_font
+        .read()
+        .values()
+        .filter_map(|cached| match cached {
+            crate::text_system::CachedFont::Direct(font_id) => Some(*font_id),
+            _ => None,
+        })
+        .min_by_key(|font_id| font_id.0)
 }
 
 /// `candidate`'s own font id, looked up once per text system and remembered
@@ -1189,6 +1325,7 @@ mod tests {
                 text_style,
                 font_size,
                 line_height,
+                font_generation: 0,
                 layout: RefCell::new(TextLayout::default()),
             };
             let probe = |width| Size {
@@ -1229,4 +1366,51 @@ mod tests {
         })
         .unwrap();
     }
+}
+
+/// The bounds a line painted at `origin` covers, its wrapped rows aligned:
+/// the bounds `Window::paint_layer` is given for the line's layer.
+pub(crate) fn line_paint_bounds(
+    origin: crate::Point<crate::Pixels>,
+    layout: &crate::LineLayout,
+    line_height: crate::Pixels,
+    align: crate::TextAlign,
+    align_width: Option<crate::Pixels>,
+    wrap_boundaries: &[crate::WrapBoundary],
+) -> crate::Bounds<crate::Pixels> {
+    let mut bounds = crate::Bounds::new(
+        origin,
+        crate::size(
+            layout.width,
+            line_height * (wrap_boundaries.len() as f32 + 1.),
+        ),
+    );
+    if align == crate::TextAlign::Left || layout.len == 0 {
+        return bounds;
+    }
+
+    let align_width = align_width.unwrap_or(layout.width);
+    let mut row_start = crate::Pixels::ZERO;
+    let row_ends = wrap_boundaries
+        .iter()
+        .map(|boundary| {
+            layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix]
+                .position
+                .x
+        })
+        .chain([layout.width]);
+    for (row, row_end) in row_ends.enumerate() {
+        let width = row_end - row_start;
+        let offset = match align {
+            crate::TextAlign::Left => crate::Pixels::ZERO,
+            crate::TextAlign::Center => (align_width - width) / 2.,
+            crate::TextAlign::Right => align_width - width,
+        };
+        bounds = bounds.union(&crate::Bounds::new(
+            crate::point(origin.x + offset, origin.y + line_height * row as f32),
+            crate::size(width, line_height),
+        ));
+        row_start = row_end;
+    }
+    bounds
 }

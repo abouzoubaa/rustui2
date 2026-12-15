@@ -225,7 +225,7 @@ impl Window {
             };
 
             if subpixel_rendering {
-                self.fast_damage_insert_primitive(SubpixelSprite {
+                self.next_frame.scene.insert_primitive(SubpixelSprite {
                     order: 0,
                     pad: 0,
                     bounds,
@@ -235,9 +235,9 @@ impl Window {
                     transformation: TransformationMatrix::unit(),
                 });
             } else {
-                self.fast_damage_insert_primitive(MonochromeSprite {
+                self.next_frame.scene.insert_primitive(MonochromeSprite {
                     order: 0,
-                    pad: 0,
+                    animation: Default::default(),
                     bounds,
                     content_mask,
                     color: color.opacity(element_opacity),

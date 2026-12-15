@@ -344,6 +344,11 @@ impl ColorPickerState {
 
     /// Commits a color and closes the picker, as a palette selection does.
     pub fn select_color(&mut self, value: Hsla, window: &mut Window, cx: &mut Context<Self>) {
+        // Return focus before the selection removes the focused swatch or
+        // hex input from the dispatch tree.
+        if self.focus_handle.contains_focused(window, cx) {
+            self.focus_handle.focus(window, cx);
+        }
         self.open = false;
         self.update_value(Some(value), true, window, cx);
     }

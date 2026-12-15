@@ -4,33 +4,29 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 . scripts/pinned-toolchain.sh
 export CARGO_TARGET_DIR="$HOME/.cache/rustui-target"
-# The owned Kit package is intentionally excluded from the workspace. Exercise
-# its real private oracle tests in a disposable source copy, without changing
-# the owned manifest, its lockfile, or the release workspace.
-python3 - <<'PY'
-from pathlib import Path
-import re,shutil
-root=Path.cwd()
-source=root/'crates/rustui-gpui-component'
-fixture=root/'target/headstart/px3/kit-oracle'
-if fixture.exists(): shutil.rmtree(fixture)
-shutil.copytree(source,fixture)
-# Other upstream unit modules reference files outside the published package.
-# Exclude those unrelated tests in the copy; leave the entire real highlighter
-# (including its production code and PX-3 oracle module) byte-for-byte intact.
-for file in (fixture/'src').rglob('*.rs'):
-    if file.parent == fixture/'src/highlighter': continue
-    text=file.read_text()
-    text=text.replace('#[cfg(test)]', '#[cfg(any())]')
-    text=re.sub(r'#\[cfg\(all\(test,[^\n]+\)\)\]', '#[cfg(any())]', text)
-    file.write_text(text)
-manifest=(fixture/'Cargo.toml').read_text()
-manifest=re.sub(r'path = "(\.\./[^"]+)"',lambda m:'path = "'+str((source/m[1]).resolve())+'"',manifest)
-patches=(root/'Cargo.toml').read_text().split('[patch.crates-io]\n',1)[1].split('\n[profile.release]',1)[0]
-patches=re.sub(r'path = "([^"]+)"',lambda m:'path = "'+str(root/m[1])+'"',patches)
-(fixture/'Cargo.toml').write_text(manifest+'\n[workspace]\n\n[patch.crates-io]\n'+patches)
-shutil.copy2(root/'Cargo.lock',fixture/'Cargo.lock')
-PY
-pinned_cargo test --manifest-path target/headstart/px3/kit-oracle/Cargo.toml \
-  --lib --no-default-features --features gpui-fast,tree-sitter-rust,gpui-fast/test-support \
-  --offline px3_ -- --test-threads=1
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/rustui-editor-oracles.XXXXXXXX")"
+trap 'rm -rf -- "$fixture"' EXIT
+python3 scripts/stage_editor_oracles.py "$fixture"
+export RUSTUI_G5_L9_SCOPED=1
+run_oracles() {
+    local package="$1" features="$2" group
+    shift 2
+    local args=(--manifest-path "$fixture/$package/Cargo.toml" --lib --no-default-features
+                --features "$features" --offline)
+    pinned_cargo test "${args[@]}" -- --list > "$fixture/$package.tests"
+    for group in "$@"; do
+        if ! grep -F "$group" "$fixture/$package.tests" > /dev/null; then
+            echo "Missing $package oracle group $group" >&2
+            return 1
+        fi
+    done
+    pinned_cargo test "${args[@]}" -- --test-threads=1 "$@"
+}
+run_oracles component gpui-fast,tree-sitter-rust,gpui-fast/test-support \
+    px3_ draw_first_folds scoped_fold_tests fold_end_tests mapped_colors worker_parity_tests
+run_oracles base gpui-fast,test-support \
+    longest_line_reuse_tests visible_row_reuse display_map::text_wrapper::tests \
+    render_local_foregrounds_keep_reused_leaf_geometry
+if [[ "$(uname -s)" == Darwin ]]; then
+    run_oracles native-text "" font_resolution:: truncation::
+fi

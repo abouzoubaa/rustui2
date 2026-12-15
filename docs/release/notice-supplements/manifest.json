@@ -596,6 +596,26 @@
           "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
         }
       ],
+      "manifest_sha256": "3a8a1cd082ba4d328efb9e347584940f782eb6245ae179a6afd40750d31dc0c3",
+      "name": "objc2-core-services",
+      "note": "The exact revision provides licensing guidance and external license links, without full standalone permission texts. It also records Apple SDK derivation concerns. License-text and compatibility review remain open.",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "upstream": {
+        "package_path": "framework-crates/objc2-core-services",
+        "repository": "madsmtm/objc2",
+        "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+      },
+      "version": "0.3.2"
+    },
+    {
+      "files": [
+        {
+          "path": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "upstream_path": "LICENSE.md",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+        }
+      ],
       "manifest_sha256": "ee9c5dd4f36414afdf971820df60d8b4ea4f0767f93c6ea7fdbcf71e6cbab250",
       "name": "objc2-core-text",
       "note": "The exact revision provides licensing guidance and external license links, without full standalone permission texts. It also records Apple SDK derivation concerns. License-text and compatibility review remain open.",

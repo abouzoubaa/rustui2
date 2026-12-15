@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Weekday};
 use gpui::{
     App, AppContext, Bounds, ClickEvent, Context, ElementId, Empty, Entity, EventEmitter,
     FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyBinding, MouseButton,
     ParentElement as _, Pixels, Render, RenderOnce, SharedString, StatefulInteractiveElement as _,
     StyleRefinement, Styled, Subscription, Window, deferred, div, prelude::FluentBuilder as _, px,
 };
+use jiff::civil::{self, Weekday};
 use rust_i18n::t;
 
 use crate::ThemeStyled as _;
@@ -23,7 +23,9 @@ use super::calendar::{Calendar, CalendarEvent, CalendarState, Date, Matcher};
 use super::time_field::{
     HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision, tabular_figures,
 };
-use gpui_base::{DatePicker as BaseDatePicker, ElementExt as _};
+use gpui_base::{
+    DatePicker as BaseDatePicker, ElementExt as _, WideCalendarDate, WideCalendarSelection,
+};
 
 const CONTEXT: &'static str = "DatePicker";
 pub(crate) fn init(cx: &mut App) {
@@ -43,6 +45,18 @@ pub enum DatePickerEvent {
     Change(DateTime),
 }
 
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct WideDatePickerChange {
+    pub previous: Option<WideCalendarDate>,
+    pub date: Option<WideCalendarDate>,
+}
+
+fn wide_calendar_date(date: civil::Date) -> WideCalendarDate {
+    WideCalendarDate::from_ymd_opt(date.year().into(), date.month() as u32, date.day() as u32)
+        .expect("every Kit date fits the extended civil range")
+}
+
 /// The value of a [`DatePicker`]: the selected date or dates combined with
 /// their times of day.
 ///
@@ -50,18 +64,18 @@ pub enum DatePickerEvent {
 /// [`DatePickerState::default_time`], `00:00` unless configured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateTime {
-    Single(Option<NaiveDateTime>),
-    Range(Option<NaiveDateTime>, Option<NaiveDateTime>),
+    Single(Option<civil::DateTime>),
+    Range(Option<civil::DateTime>, Option<civil::DateTime>),
 }
 
-impl From<NaiveDateTime> for DateTime {
-    fn from(value: NaiveDateTime) -> Self {
+impl From<civil::DateTime> for DateTime {
+    fn from(value: civil::DateTime) -> Self {
         Self::Single(Some(value))
     }
 }
 
-impl From<(NaiveDateTime, NaiveDateTime)> for DateTime {
-    fn from((start, end): (NaiveDateTime, NaiveDateTime)) -> Self {
+impl From<(civil::DateTime, civil::DateTime)> for DateTime {
+    fn from((start, end): (civil::DateTime, civil::DateTime)) -> Self {
         Self::Range(Some(start), Some(end))
     }
 }
@@ -75,13 +89,13 @@ impl DateTime {
         self.date().is_complete()
     }
 
-    pub fn start(&self) -> Option<NaiveDateTime> {
+    pub fn start(&self) -> Option<civil::DateTime> {
         match self {
             Self::Single(v) | Self::Range(v, _) => *v,
         }
     }
 
-    pub fn end(&self) -> Option<NaiveDateTime> {
+    pub fn end(&self) -> Option<civil::DateTime> {
         match self {
             Self::Range(_, v) => *v,
             Self::Single(_) => None,
@@ -99,9 +113,9 @@ impl DateTime {
     /// Format a complete value, joining a range with ` - `.
     pub fn format(&self, format: &str) -> Option<SharedString> {
         match self {
-            Self::Single(Some(v)) => Some(v.format(format).to_string().into()),
+            Self::Single(Some(v)) => Some(v.strftime(format).to_string().into()),
             Self::Range(Some(a), Some(b)) => {
-                Some(format!("{} - {}", a.format(format), b.format(format)).into())
+                Some(format!("{} - {}", a.strftime(format), b.strftime(format)).into())
             }
             _ => None,
         }
@@ -111,8 +125,8 @@ impl DateTime {
 /// Preset value for DateRangePreset.
 #[derive(Clone)]
 pub enum DateRangePresetValue {
-    Single(NaiveDate),
-    Range(NaiveDate, NaiveDate),
+    Single(civil::Date),
+    Range(civil::Date, civil::Date),
     DateTime(DateTime),
 }
 
@@ -125,14 +139,14 @@ pub struct DateRangePreset {
 
 impl DateRangePreset {
     /// Creates a new DateRangePreset with a date.
-    pub fn single(label: impl Into<SharedString>, date: NaiveDate) -> Self {
+    pub fn single(label: impl Into<SharedString>, date: civil::Date) -> Self {
         DateRangePreset {
             label: label.into(),
             value: DateRangePresetValue::Single(date),
         }
     }
     /// Creates a new DateRangePreset with a range of dates.
-    pub fn range(label: impl Into<SharedString>, start: NaiveDate, end: NaiveDate) -> Self {
+    pub fn range(label: impl Into<SharedString>, start: civil::Date, end: civil::Date) -> Self {
         DateRangePreset {
             label: label.into(),
             value: DateRangePresetValue::Range(start, end),
@@ -153,6 +167,7 @@ impl DateRangePreset {
 pub struct DatePickerState {
     focus_handle: FocusHandle,
     date: Date,
+    wide_date: Option<WideCalendarDate>,
     open: bool,
     calendar: Entity<CalendarState>,
     date_format: Option<SharedString>,
@@ -161,11 +176,11 @@ pub struct DatePickerState {
     /// `None` edits dates only.
     time_precision: Option<TimePrecision>,
     hour_cycle: HourCycle,
-    default_time: NaiveTime,
-    start_time: NaiveTime,
+    default_time: civil::Time,
+    start_time: civil::Time,
     /// The time of a range's end. Only [`DatePickerState::set_date_time`]
     /// sets it, since a range picker edits dates only.
-    end_time: NaiveTime,
+    end_time: civil::Time,
     time_field: Entity<TimeFieldState>,
     time_field_pushed: bool,
     _subscriptions: Vec<Subscription>,
@@ -180,6 +195,7 @@ impl Focusable for DatePickerState {
     }
 }
 impl EventEmitter<DatePickerEvent> for DatePickerState {}
+impl EventEmitter<WideDatePickerChange> for DatePickerState {}
 
 impl DatePickerState {
     /// Create a date state.
@@ -231,6 +247,7 @@ impl DatePickerState {
         Self {
             focus_handle: cx.focus_handle(),
             date,
+            wide_date: None,
             calendar,
             open: false,
             date_format: None,
@@ -238,13 +255,13 @@ impl DatePickerState {
             disabled_matcher: None,
             time_precision: None,
             hour_cycle: HourCycle::default(),
-            default_time: NaiveTime::MIN,
-            start_time: NaiveTime::MIN,
-            end_time: NaiveTime::MIN,
+            default_time: civil::Time::midnight(),
+            start_time: civil::Time::midnight(),
+            end_time: civil::Time::midnight(),
             time_field,
             time_field_pushed: false,
             _subscriptions,
-            first_day_of_week: Weekday::Sun,
+            first_day_of_week: Weekday::Sunday,
             bounds: Bounds::default(),
         }
     }
@@ -283,7 +300,7 @@ impl DatePickerState {
     }
 
     /// Set the time given to a date before the user edits it, default: `00:00`.
-    pub fn default_time(mut self, time: NaiveTime) -> Self {
+    pub fn default_time(mut self, time: civil::Time) -> Self {
         let time = self.truncate_time(time);
         self.default_time = time;
         self.start_time = time;
@@ -304,31 +321,68 @@ impl DatePickerState {
         self
     }
 
-    /// Read the first day of the calendar week.
+    /// Get the date part of the value.
     pub fn week_start(&self) -> Weekday {
         self.first_day_of_week
     }
 
-    /// Update the first day without replacing the retained picker state.
     pub fn set_week_start(&mut self, day: Weekday, cx: &mut Context<Self>) {
-        if self.first_day_of_week != day {
-            self.first_day_of_week = day;
-            cx.notify();
-        }
+        self.first_day_of_week = day;
+        cx.notify();
     }
 
-    /// Get the date part of the value.
     pub fn date(&self) -> Date {
         self.date
+    }
+
+    #[doc(hidden)]
+    pub fn enable_wide_dates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.calendar.update(cx, |view, _| view.enable_wide_dates());
+        self._subscriptions.push(cx.subscribe_in(
+            &self.calendar,
+            window,
+            |this, _, event: &WideCalendarSelection, window, cx| {
+                this.update_wide_date(event.0, true, cx);
+                this.focus_handle.focus(window, cx);
+            },
+        ));
+    }
+
+    #[doc(hidden)]
+    pub fn wide_date(&self) -> Option<WideCalendarDate> {
+        self.wide_date
+    }
+
+    #[doc(hidden)]
+    pub fn set_wide_date(&mut self, date: WideCalendarDate, cx: &mut Context<Self>) {
+        self.update_wide_date(date, false, cx);
+    }
+
+    fn update_wide_date(&mut self, date: WideCalendarDate, emit: bool, cx: &mut Context<Self>) {
+        let previous = self
+            .wide_date
+            .or_else(|| self.date.start().map(wide_calendar_date));
+        self.date = Date::Single(None);
+        self.wide_date = Some(date);
+        self.calendar
+            .update(cx, |view, cx| view.set_wide_date(date, cx));
+        self.open = false;
+        if emit {
+            cx.emit(WideDatePickerChange {
+                previous,
+                date: Some(date),
+            });
+        }
+        cx.notify();
     }
 
     /// Get the value, combining the date with its time of day.
     pub fn date_time(&self) -> DateTime {
         match self.date {
-            Date::Single(date) => DateTime::Single(date.map(|d| d.and_time(self.start_time))),
+            Date::Single(date) => DateTime::Single(date.map(|d| d.to_datetime(self.start_time))),
             Date::Range(start, end) => DateTime::Range(
-                start.map(|d| d.and_time(self.start_time)),
-                end.map(|d| d.and_time(self.end_time)),
+                start.map(|d| d.to_datetime(self.start_time)),
+                end.map(|d| d.to_datetime(self.end_time)),
             ),
         }
     }
@@ -373,15 +427,15 @@ impl DatePickerState {
         self.time_precision.filter(|_| self.date.is_single())
     }
 
-    fn truncate_time(&self, time: NaiveTime) -> NaiveTime {
+    fn truncate_time(&self, time: civil::Time) -> civil::Time {
         self.time_precision
             .map_or(time, |precision| precision.truncate(time))
     }
 
     fn set_times(
         &mut self,
-        start: NaiveTime,
-        end: NaiveTime,
+        start: civil::Time,
+        end: civil::Time,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -431,6 +485,7 @@ impl DatePickerState {
     }
 
     fn update_date(&mut self, date: Date, emit: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let previous_wide = self.wide_date.take();
         self.date = date;
         self.calendar.update(cx, |view, cx| {
             view.set_date(date, window, cx);
@@ -438,7 +493,14 @@ impl DatePickerState {
         });
         self.open = false;
         if emit {
-            cx.emit(DatePickerEvent::Change(self.date_time()));
+            if let Some(previous) = previous_wide {
+                cx.emit(WideDatePickerChange {
+                    previous: Some(previous),
+                    date: date.start().map(wide_calendar_date),
+                });
+            } else {
+                cx.emit(DatePickerEvent::Change(self.date_time()));
+            }
         }
         cx.notify();
     }
@@ -459,7 +521,11 @@ impl DatePickerState {
         if !open {
             self.focus_back_if_need(window, cx);
             self.calendar.update(cx, |calendar, cx| {
-                calendar.set_date(self.date, window, cx);
+                if let Some(date) = self.wide_date {
+                    calendar.set_wide_date(date, cx);
+                } else {
+                    calendar.set_date(self.date, window, cx);
+                }
                 calendar.set_keyboard_cursor(None, cx);
             });
         }
@@ -478,54 +544,33 @@ impl DatePickerState {
             || event.prefer_character_input
             || event.keystroke.is_ime_in_progress()
             || event.keystroke.modifiers.modified()
-            || !self.calendar.read(cx).view().is_day()
         {
             return;
         }
-        let current = self
-            .calendar
-            .read(cx)
-            .keyboard_cursor()
-            .or_else(|| self.date.start())
-            .unwrap_or_else(|| self.calendar.read(cx).today());
-        let delta = match event.keystroke.key.as_str() {
-            "left" => {
-                if self.calendar.read(cx).right_to_left() {
-                    1
-                } else {
-                    -1
-                }
-            }
-            "right" => {
-                if self.calendar.read(cx).right_to_left() {
-                    -1
-                } else {
-                    1
-                }
-            }
-            "up" => -7,
-            "down" => 7,
-            _ => return,
-        };
-        if let Some(next) = current.checked_add_signed(chrono::Duration::days(delta)) {
-            self.calendar.update(cx, |calendar, cx| {
-                calendar.set_keyboard_cursor(Some(next), cx)
-            });
+        let key = event.keystroke.key.as_str();
+        if matches!(
+            key,
+            "left" | "right" | "up" | "down" | "home" | "end" | "pageup" | "pagedown"
+        ) && self.calendar.update(cx, |calendar, cx| {
+            calendar.handle_key(
+                key,
+                event.keystroke.modifiers.shift,
+                self.first_day_of_week,
+                cx,
+            )
+        }) {
+            cx.stop_propagation();
         }
-        cx.stop_propagation();
     }
 
     fn on_calendar_confirm(&mut self, _: &Confirm, window: &mut Window, cx: &mut Context<Self>) {
         if self.open
             && self.focus_handle.is_focused(window)
-            && self.calendar.read(cx).view().is_day()
+            && self
+                .calendar
+                .update(cx, |calendar, cx| calendar.confirm_keyboard_cursor(cx))
         {
-            if let Some(date) = self.calendar.read(cx).keyboard_cursor() {
-                self.calendar.update(cx, |calendar, cx| {
-                    calendar.activate_date(date, cx);
-                });
-                cx.stop_propagation();
-            }
+            cx.stop_propagation();
         }
     }
 
@@ -625,15 +670,15 @@ pub struct DatePicker {
     state: Entity<DatePickerState>,
     cleanable: bool,
     placeholder: Option<SharedString>,
+    display_value: Option<SharedString>,
+    accessibility_label: Option<SharedString>,
+    rtl_override: Option<bool>,
     size: Size,
     number_of_months: usize,
     presets: Option<Vec<DateRangePreset>>,
     appearance: bool,
     focus_ring_enabled: bool,
     disabled: bool,
-    accessibility_label: Option<SharedString>,
-    display_value: Option<SharedString>,
-    right_to_left: bool,
 }
 
 impl Sizable for DatePicker {
@@ -686,6 +731,9 @@ impl DatePicker {
             state: state.clone(),
             cleanable: false,
             placeholder: None,
+            display_value: None,
+            accessibility_label: None,
+            rtl_override: None,
             size: Size::default(),
             style: StyleRefinement::default(),
             number_of_months: 1,
@@ -693,27 +741,24 @@ impl DatePicker {
             appearance: true,
             focus_ring_enabled: true,
             disabled: false,
-            accessibility_label: None,
-            display_value: None,
-            right_to_left: false,
         }
     }
 
-    /// Set an accessible name for the date picker.
-    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.accessibility_label = Some(label.into());
-        self
-    }
-
-    /// Align the calendar with the logical start of a right-to-left trigger.
-    pub fn right_to_left(mut self, value: bool) -> Self {
-        self.right_to_left = value;
-        self
-    }
-
-    /// Override the displayed value when a date is selected.
+    /// Set the localized representation of the owner's selected date.
     pub fn display_value(mut self, value: impl Into<SharedString>) -> Self {
         self.display_value = Some(value.into());
+        self
+    }
+
+    /// Override the direction of this picker and its calendar.
+    pub fn right_to_left(mut self, rtl: bool) -> Self {
+        self.rtl_override = Some(rtl);
+        self
+    }
+
+    /// Set the accessible name of the date picker.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
         self
     }
 
@@ -776,10 +821,13 @@ impl DatePicker {
 
 impl RenderOnce for DatePicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let rtl = self
+            .rtl_override
+            .unwrap_or_else(|| gpui_base::LayoutDirection::global(cx).is_rtl());
         self.state.update(cx, |state, cx| {
-            state.calendar.update(cx, |calendar, _| {
-                calendar.set_right_to_left(self.right_to_left)
-            });
+            state
+                .calendar
+                .update(cx, |calendar, _| calendar.set_right_to_left(rtl));
             state.sync_children(window, cx);
         });
         let month_count = self.number_of_months.max(1) as f32;
@@ -787,39 +835,42 @@ impl RenderOnce for DatePicker {
         // This for keep focus border style, when click on the popup.
         let is_focused = self.focus_handle(cx).contains_focused(window, cx);
         let state = self.state.read(cx);
-        let show_clean = self.cleanable && state.date.is_some();
+        let has_date = state.date.is_some() || state.wide_date.is_some();
+        let show_clean = self.cleanable && has_date;
         let placeholder = self
             .placeholder
             .clone()
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
-        let display_title = if state.date.is_some() {
-            self.display_value
-                .clone()
-                .or_else(|| state.date_time().format(&state.display_format()))
-        } else {
-            None
-        }
-        .unwrap_or(placeholder.clone());
+        let has_value = self.display_value.is_some() || has_date;
+        let display_title = self
+            .display_value
+            .or_else(|| state.date_time().format(&state.display_format()))
+            .unwrap_or(placeholder);
 
         let (bg, fg) = input_style(self.disabled, cx);
 
         let picker_state = self.state.clone();
 
         BaseDatePicker::new(self.id, &state.focus_handle)
+            .open(state.open)
             .when_some(self.accessibility_label, |this, label| {
                 this.aria_label(label)
             })
-            .open(state.open)
-            .when(state.date.is_some(), |this| {
-                this.aria_value(display_title.clone())
-            })
+            .when(has_value, |this| this.aria_value(display_title.clone()))
             .disabled(self.disabled)
             .on_open_change(move |open, window, cx| {
                 picker_state.update(cx, |state, cx| state.set_open(open, window, cx));
             })
             .key_context(CONTEXT)
-            .on_key_down(window.listener_for(&self.state, DatePickerState::on_calendar_key_down))
-            .capture_action(window.listener_for(&self.state, DatePickerState::on_calendar_confirm))
+            .when(!self.disabled, |picker| {
+                picker
+                    .on_key_down(
+                        window.listener_for(&self.state, DatePickerState::on_calendar_key_down),
+                    )
+                    .capture_action(
+                        window.listener_for(&self.state, DatePickerState::on_calendar_confirm),
+                    )
+            })
             .on_action(window.listener_for(&self.state, DatePickerState::on_delete))
             .flex_none()
             .w_full()
@@ -879,7 +930,7 @@ impl RenderOnce for DatePicker {
                                     .when(state.edited_time_precision().is_some(), |this| {
                                         this.font_features(tabular_figures())
                                     })
-                                    .when(!state.date.is_some(), |this| {
+                                    .when(!has_value, |this| {
                                         this.text_color(cx.theme().muted_foreground)
                                     })
                                     .child(display_title),
@@ -976,7 +1027,7 @@ impl RenderOnce for DatePicker {
                                 ),
                             cx,
                         )
-                        .align(if self.right_to_left {
+                        .align(if rtl {
                             gpui_base::Align::End
                         } else {
                             gpui_base::Align::Start

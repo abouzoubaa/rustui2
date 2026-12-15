@@ -1,29 +1,10 @@
 {
   "complete_license_or_compatibility_claim": false,
   "inputs": {
-    "cargo_lock_sha256": "64725a40aca6678ee317b48722135e8406eed0ad88b73e78885ec6a87108f0b5",
-    "supplement_manifest_sha256": "67fb8a1669613fd6e29f9514363a96aaefe547e8b94048c6873bff0b12f4ad92"
+    "cargo_lock_sha256": "8e51cbccce9ed9b1a5a651e4b42bd8f2fa96db3be0e86e4ec7b165d1d7fa3d39",
+    "supplement_manifest_sha256": "c76f63b4852345898bd8558cdd9bb8253e157a8c849ba8be582a90a311cd8426"
   },
   "packages": [
-    {
-      "license_expression": "MIT",
-      "manifest_path": "repository:apps/rustui-lab/Cargo.toml",
-      "manifest_sha256": "dde91c68b42f2d90932324eba4fdf800b3a24e9ea6d346732b2870bca1db96f5",
-      "name": "rustui-lab",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/rustui-lab-0.6.0-64096bca3d86/01-LICENSE",
-          "sha256": "969321ba9468d373a994d1a0aa55f036e1382181af1565ae0b5e79cc0cd2320e",
-          "size_bytes": 1071,
-          "source": "repository:LICENSE"
-        }
-      ],
-      "package_id": "path+repository:apps/rustui-lab#0.6.0",
-      "source": null,
-      "version": "0.6.0",
-      "workspace_member": true
-    },
     {
       "license_expression": "MIT",
       "manifest_path": "repository:apps/rustui-playground/Cargo.toml",
@@ -46,7 +27,7 @@
     {
       "license_expression": "MIT",
       "manifest_path": "repository:crates/rustui/Cargo.toml",
-      "manifest_sha256": "b64991382fcca4bf2bd883c6b729a70fbb46b71b096876f4d3c7d1088e6f42b5",
+      "manifest_sha256": "5ef5398c871119737fb2206f75262bfb3acd3a3b230e845116a9ee8dd71863ee",
       "name": "rustui",
       "notice_review_notes": [],
       "notices": [
@@ -55,6 +36,12 @@
           "sha256": "969321ba9468d373a994d1a0aa55f036e1382181af1565ae0b5e79cc0cd2320e",
           "size_bytes": 1071,
           "source": "repository:LICENSE"
+        },
+        {
+          "path": "notices/rustui-0.6.0-d92773f0fc41/02-NOTICE.md",
+          "sha256": "2144aa06b9f7c789d8fe33afc8824eb0ee182c51edc97c18cf72e191a8f1f99e",
+          "size_bytes": 539,
+          "source": "repository:crates/rustui/tests/fixtures/fonts/NOTICE.md"
         }
       ],
       "package_id": "path+repository:crates/rustui#0.6.0",
@@ -84,165 +71,165 @@
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-base/Cargo.toml",
-      "manifest_sha256": "60b4c05fad5014be1d25e042178db54f06627fc584eb97eea52ca38570f2d6ca",
+      "manifest_sha256": "5f1be9e07b26faa3c4148e763aee3db94bfa74fd04d143954a8c71a0f8f040d5",
       "name": "gpui-base",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-base-0.9.1-e7edf235c4f4/01-LICENSE-APACHE",
+          "path": "notices/gpui-base-0.12.0-c61f3169db8e/01-LICENSE-APACHE",
           "sha256": "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811",
           "size_bytes": 10305,
           "source": "repository:crates/rustui-gpui-base/LICENSE-APACHE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-base#gpui-base@0.9.1",
+      "package_id": "path+repository:crates/rustui-gpui-base#gpui-base@0.12.0",
       "source": null,
-      "version": "0.9.1",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-component/Cargo.toml",
-      "manifest_sha256": "73b94614f4f34f53ce0096d696b48409a4680f0f8a29005db07e1ce7dc4ff6e7",
+      "manifest_sha256": "12fac36eb0d803dc19dbdc87d2eb7e3c5eb309bc75c9f371f7237e193e3099c6",
       "name": "gpui-component",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-component-0.9.1-af4caf2992fe/01-LICENSE-APACHE",
+          "path": "notices/gpui-component-0.12.0-19eed428bee7/01-LICENSE-APACHE",
           "sha256": "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811",
           "size_bytes": 10305,
           "source": "repository:crates/rustui-gpui-component/LICENSE-APACHE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-component#gpui-component@0.9.1",
+      "package_id": "path+repository:crates/rustui-gpui-component#gpui-component@0.12.0",
       "source": null,
-      "version": "0.9.1",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast/Cargo.toml",
-      "manifest_sha256": "cca73034c1a461951afd0be43db634d7fe06d86b44b5211620aa627ff2694f9b",
+      "manifest_sha256": "0c1dfae1320a4b824d0066859d5f7766ffff811b67e0bb3de17dae674a470c96",
       "name": "gpui-fast",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-fast-0.1.14-622be076d078/01-LICENSE",
+          "path": "notices/gpui-fast-0.1.20-985c73de2972/01-LICENSE",
           "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
           "size_bytes": 10238,
           "source": "repository:crates/rustui-gpui-fast/LICENSE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-fast#gpui-fast@0.1.14",
+      "package_id": "path+repository:crates/rustui-gpui-fast#gpui-fast@0.1.20",
       "source": null,
-      "version": "0.1.14",
+      "version": "0.1.20",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast-apple/Cargo.toml",
-      "manifest_sha256": "14c8261c6278c021f1c14904bcdac6e3dd3a933e89e526284158c03a721b795c",
+      "manifest_sha256": "0f08426bd94a49abe0d50debec3623c3be6e82b3955f712af930152040688ef7",
       "name": "gpui-fast-apple",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-fast-apple-0.1.14-5affb5474f07/01-LICENSE",
+          "path": "notices/gpui-fast-apple-0.1.20-df64025804e4/01-LICENSE",
           "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
           "size_bytes": 10238,
           "source": "repository:crates/rustui-gpui-fast-apple/LICENSE"
         },
         {
-          "path": "notices/gpui-fast-apple-0.1.14-5affb5474f07/02-NOTICE",
+          "path": "notices/gpui-fast-apple-0.1.20-df64025804e4/02-NOTICE",
           "sha256": "c594f7da65e13f57a429bb105cf87c9a5294fc703d92b138d2faea9980013e7c",
           "size_bytes": 842,
           "source": "repository:crates/rustui-gpui-fast-apple/NOTICE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-fast-apple#gpui-fast-apple@0.1.14",
+      "package_id": "path+repository:crates/rustui-gpui-fast-apple#gpui-fast-apple@0.1.20",
       "source": null,
-      "version": "0.1.14",
+      "version": "0.1.20",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast-macos/Cargo.toml",
-      "manifest_sha256": "5c2e52e1766d71386abd7201d797f343e38a34c973826826e0c331c8db0a669e",
+      "manifest_sha256": "cc2c7f846d90e432f5238d618854567cf502302365fb4a8e2c826f4c00ba4349",
       "name": "gpui-fast-macos",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-fast-macos-0.1.14-f6646393a69d/01-LICENSE",
+          "path": "notices/gpui-fast-macos-0.1.20-fe9aabdeae49/01-LICENSE",
           "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
           "size_bytes": 10238,
           "source": "repository:crates/rustui-gpui-fast-macos/LICENSE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-fast-macos#gpui-fast-macos@0.1.14",
+      "package_id": "path+repository:crates/rustui-gpui-fast-macos#gpui-fast-macos@0.1.20",
       "source": null,
-      "version": "0.1.14",
+      "version": "0.1.20",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast-macros/Cargo.toml",
-      "manifest_sha256": "f1f0e0d1f9d479b20580681d020cd6476931b9e66223b73cb6ba86a9d1039e92",
+      "manifest_sha256": "ccffd03be7c3b000bfcf8eb7daef573cb6a44c24faaa9fc7096cd7d2dfefb225",
       "name": "gpui-fast-macros",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-fast-macros-0.1.14-e825f0e43423/01-LICENSE",
+          "path": "notices/gpui-fast-macros-0.1.20-cc5aef5e890b/01-LICENSE",
           "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
           "size_bytes": 10238,
           "source": "repository:crates/rustui-gpui-fast-macros/LICENSE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-fast-macros#gpui-fast-macros@0.1.14",
+      "package_id": "path+repository:crates/rustui-gpui-fast-macros#gpui-fast-macros@0.1.20",
       "source": null,
-      "version": "0.1.14",
+      "version": "0.1.20",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-fast-platform/Cargo.toml",
-      "manifest_sha256": "4580cb2fb1a2ceccbcf74b7ec30b7ca0feb5ffa20b744b135355078e86e9a80a",
+      "manifest_sha256": "8bb7f311e0f9b0e08d2d685d41b3f84a118a42e344d212aac743e25ea7cad7cd",
       "name": "gpui-fast-platform",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-fast-platform-0.1.14-525021ce9d15/01-LICENSE",
+          "path": "notices/gpui-fast-platform-0.1.20-d22c900ac07b/01-LICENSE",
           "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
           "size_bytes": 10238,
           "source": "repository:crates/rustui-gpui-fast-platform/LICENSE"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-fast-platform#gpui-fast-platform@0.1.14",
+      "package_id": "path+repository:crates/rustui-gpui-fast-platform#gpui-fast-platform@0.1.20",
       "source": null,
-      "version": "0.1.14",
+      "version": "0.1.20",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
       "manifest_path": "repository:crates/rustui-gpui-kit-assets/Cargo.toml",
-      "manifest_sha256": "bd6ed84f79e5c12ef8468249c20b7df92fd51e1b23c8d013b9a03500fa8471f7",
+      "manifest_sha256": "3626bbed0582b77f997c47a8b86d657ab9b65506a7a7f6f28d9b44f959bf840c",
       "name": "gpui-kit-assets",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-kit-assets-0.9.1-28ce67cf94de/01-LICENSE-LUCIDE",
+          "path": "notices/gpui-kit-assets-0.12.0-a87f84e8b809/01-LICENSE-LUCIDE",
           "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
           "size_bytes": 3208,
           "source": "repository:crates/rustui-gpui-kit-assets/LICENSE-LUCIDE"
         },
         {
-          "path": "notices/gpui-kit-assets-0.9.1-28ce67cf94de/02-copyright.svg",
+          "path": "notices/gpui-kit-assets-0.12.0-a87f84e8b809/02-copyright.svg",
           "sha256": "c48dd4821477080b092fcf209b3c45314c0405f0b5830a3f84b02ef02d0a7823",
           "size_bytes": 289,
           "source": "repository:crates/rustui-gpui-kit-assets/assets/icons/copyright.svg"
         }
       ],
-      "package_id": "path+repository:crates/rustui-gpui-kit-assets#gpui-kit-assets@0.9.1",
+      "package_id": "path+repository:crates/rustui-gpui-kit-assets#gpui-kit-assets@0.12.0",
       "source": null,
-      "version": "0.9.1",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
@@ -1079,31 +1066,6 @@
     },
     {
       "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/base64-0.22.1/Cargo.toml",
-      "manifest_sha256": "52bee6a418e14918d37058fd15fccfd0f417a06fe4f9668b6f97866bf7f991e3",
-      "name": "base64",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/base64-0.22.1-26575a7cc431/01-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/base64-0.22.1/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/base64-0.22.1-26575a7cc431/02-LICENSE-MIT",
-          "sha256": "0dd882e53de11566d50f8e8e2d5a651bcf3fabee4987d70f306233cf39094ba7",
-          "size_bytes": 1076,
-          "source": "repository:vendor/base64-0.22.1/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#base64@0.22.1",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.22.1",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
       "manifest_path": "repository:vendor/base64-0.23.1/Cargo.toml",
       "manifest_sha256": "3951a99756ac9b339501a149c547ce0e24248287a10830298ea319c006090790",
       "name": "base64",
@@ -1347,6 +1309,37 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck@1.25.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "1.25.2",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "Zlib OR Apache-2.0 OR MIT",
+      "manifest_path": "repository:vendor/bytemuck_derive-1.12.1/Cargo.toml",
+      "manifest_sha256": "96446976e0d2e124d1b0ec6cdd476db3ead08069affb0b101ecaa3d321409b5b",
+      "name": "bytemuck_derive",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/bytemuck_derive-1.12.1-bce563ee0a7d/01-LICENSE-APACHE",
+          "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+          "size_bytes": 10398,
+          "source": "repository:vendor/bytemuck_derive-1.12.1/LICENSE-APACHE"
+        },
+        {
+          "path": "notices/bytemuck_derive-1.12.1-bce563ee0a7d/02-LICENSE-MIT",
+          "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2",
+          "size_bytes": 1110,
+          "source": "repository:vendor/bytemuck_derive-1.12.1/LICENSE-MIT"
+        },
+        {
+          "path": "notices/bytemuck_derive-1.12.1-bce563ee0a7d/03-LICENSE-ZLIB",
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+          "size_bytes": 851,
+          "source": "repository:vendor/bytemuck_derive-1.12.1/LICENSE-ZLIB"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck_derive@1.12.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.12.1",
       "workspace_member": false
     },
     {
@@ -2706,25 +2699,6 @@
       "workspace_member": false
     },
     {
-      "license_expression": "MIT",
-      "manifest_path": "repository:vendor/float_next_after-1.0.0/Cargo.toml",
-      "manifest_sha256": "357fb754e17d77f7052a0eb65861bdf08d16af2a7c5544281518ee1717cd1702",
-      "name": "float_next_after",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/float_next_after-1.0.0-ce0a291c94f4/01-LICENSE",
-          "sha256": "0604d5817110dacc5c7d9b7de6b58b962794603d4823c357157bd5dec4198bc5",
-          "size_bytes": 1119,
-          "source": "repository:vendor/float_next_after-1.0.0/LICENSE"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#float_next_after@1.0.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.0",
-      "workspace_member": false
-    },
-    {
       "license_expression": "Apache-2.0 OR MIT",
       "manifest_path": "repository:vendor/fluent-bundle-0.16.0/Cargo.toml",
       "manifest_sha256": "47b7d82e31830a9a77cf79f4d40d22e6c19d2141ab0e4f052b36fee155609626",
@@ -2891,28 +2865,53 @@
       "workspace_member": false
     },
     {
+      "license_expression": "MIT OR Apache-2.0",
+      "manifest_path": "repository:vendor/font-types-0.12.7/Cargo.toml",
+      "manifest_sha256": "59bf8ca1c20f797b0a3d4390c6de727bfe999bff8cc6ee6fe7a5ccb7146f442e",
+      "name": "font-types",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/font-types-0.12.7-8f3535d98eed/01-LICENSE-APACHE",
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "size_bytes": 9701,
+          "source": "repository:vendor/font-types-0.12.7/LICENSE-APACHE"
+        },
+        {
+          "path": "notices/font-types-0.12.7-8f3535d98eed/02-LICENSE-MIT",
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "size_bytes": 1065,
+          "source": "repository:vendor/font-types-0.12.7/LICENSE-MIT"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#font-types@0.12.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.12.7",
+      "workspace_member": false
+    },
+    {
       "license_expression": "MIT",
-      "manifest_path": "repository:vendor/fontdb-0.23.0/Cargo.toml",
-      "manifest_sha256": "a219479a2c1f6bbb773fdec842b16565fe4d30b05d91605a9a87310afe99331d",
+      "manifest_path": "repository:vendor/fontdb-0.24.0/Cargo.toml",
+      "manifest_sha256": "0b61ebb7912c696fe7e83b80dd3aca28e47fec32f42155bb1da06ad820cdc2a3",
       "name": "fontdb",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/fontdb-0.23.0-bbcf8741488a/01-LICENSE",
+          "path": "notices/fontdb-0.24.0-5e060d6bf32c/01-LICENSE",
           "sha256": "59a1fdac3bd550043599bd159fd70f09a1108c2b09e3751d39b11e1ff8e51f00",
           "size_bytes": 1083,
-          "source": "repository:vendor/fontdb-0.23.0/LICENSE"
+          "source": "repository:vendor/fontdb-0.24.0/LICENSE"
         },
         {
-          "path": "notices/fontdb-0.23.0-bbcf8741488a/02-LICENSE.txt",
+          "path": "notices/fontdb-0.24.0-5e060d6bf32c/02-LICENSE.txt",
           "sha256": "b84fdd2c3da5db56385cdbb639795e90aa3e035c53bc3591135f18df3331451f",
           "size_bytes": 404,
-          "source": "repository:vendor/fontdb-0.23.0/tests/fonts/LICENSE.txt"
+          "source": "repository:vendor/fontdb-0.24.0/tests/fonts/LICENSE.txt"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#fontdb@0.23.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#fontdb@0.24.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "workspace_member": false
     },
     {
@@ -3013,25 +3012,6 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#form_urlencoded@1.2.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "1.2.2",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT",
-      "manifest_path": "repository:vendor/fsevent-sys-4.1.0/Cargo.toml",
-      "manifest_sha256": "de02da7a5e4e48b9efd8d5d03e26e7ed86b04e9a91396b2a3e89bebf8fb39a78",
-      "name": "fsevent-sys",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/fsevent-sys-4.1.0-9cd170dbfeff/01-LICENSE",
-          "sha256": "c4d64f0ce17c85d4a14e22d224fbbd76dbb1e03eb38f0d3c209fb38bdc8dc646",
-          "size_bytes": 1082,
-          "source": "repository:vendor/fsevent-sys-4.1.0/LICENSE"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#fsevent-sys@4.1.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "4.1.0",
       "workspace_member": false
     },
     {
@@ -3492,230 +3472,211 @@
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-component-macros-0.9.1/Cargo.toml",
-      "manifest_sha256": "b6628272bb9d0203e7cb89aaee3d5fef1be3580dae70104ebd431ffb736f7f7f",
+      "manifest_path": "repository:vendor/gpui-component-macros-0.12.0/Cargo.toml",
+      "manifest_sha256": "f3d9ede109d8c237d29a0a8aedc1f5103862fb2f0cd88d76bb492f1ffdde09c8",
       "name": "gpui-component-macros",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-component-macros-0.9.1-1014cdc172c9/01-LICENSE-APACHE",
+          "path": "notices/gpui-component-macros-0.12.0-1a2ce1196c28/01-LICENSE-APACHE",
           "sha256": "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811",
           "size_bytes": 10305,
-          "source": "repository:vendor/gpui-component-macros-0.9.1/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-component-macros-0.12.0/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-component-macros@0.9.1",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-component-macros@0.12.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.9.1",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-collections-0.3.12/Cargo.toml",
-      "manifest_sha256": "bf98717065892e0a1d7648d039be74d1d0975c7c84d9d3d4b328f13e2ecd282e",
+      "manifest_path": "repository:vendor/gpui-fast-scheduler-0.1.20/Cargo.toml",
+      "manifest_sha256": "9da43ce81c44ea6e26c66d174ef983e1a6df9e36694ddd501c4c8df7e25c83ec",
+      "name": "gpui-fast-scheduler",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/gpui-fast-scheduler-0.1.20-7de740681f69/01-LICENSE",
+          "sha256": "5f78a733701db49b73da93addad8cb74f816f3789ef30c3c0e959e943ecd99b4",
+          "size_bytes": 10238,
+          "source": "repository:vendor/gpui-fast-scheduler-0.1.20/LICENSE"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-fast-scheduler@0.1.20",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.1.20",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "Apache-2.0",
+      "manifest_path": "repository:vendor/gpui-pre-collections-0.3.15/Cargo.toml",
+      "manifest_sha256": "92b63c6b13bf9d3f00b0915fa92e00659cbcce4c54b4d3ec63ee82f1a53f72c6",
       "name": "gpui-pre-collections",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-collections-0.3.12-7becd52f8acf/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-collections-0.3.15-eaad56b46876/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-collections-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-collections-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-collections@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-collections@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-derive-refineable-0.3.12/Cargo.toml",
-      "manifest_sha256": "cff670e5ca1e364c60057fe92719427db71696c220917d07780477047d2b4680",
+      "manifest_path": "repository:vendor/gpui-pre-derive-refineable-0.3.15/Cargo.toml",
+      "manifest_sha256": "1a3c4428283b367777f64381be8023c3777a53852ef824aab901835220d7da31",
       "name": "gpui-pre-derive-refineable",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-derive-refineable-0.3.12-c93dfb4ac432/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-derive-refineable-0.3.15-bffe4b980b92/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-derive-refineable-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-derive-refineable-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-derive-refineable@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-derive-refineable@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-http-client-0.3.12/Cargo.toml",
-      "manifest_sha256": "08752e33902a0425886fa55acf8e49eb0c0185a16e48d94ca8d5cfde99a17bcd",
+      "manifest_path": "repository:vendor/gpui-pre-http-client-0.3.15/Cargo.toml",
+      "manifest_sha256": "baed4b46c64dd0b004af6a97857622c72a9cff06a62147b0679afeefeced8fe1",
       "name": "gpui-pre-http-client",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-http-client-0.3.12-636ec8de9102/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-http-client-0.3.15-3584d73a473f/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-http-client-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-http-client-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-http-client@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-http-client@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-macros-0.3.12/Cargo.toml",
-      "manifest_sha256": "ba07ac1c86630de3b723cc02c032318fb2c750428f06e84334ea44b42f2624f9",
-      "name": "gpui-pre-macros",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/gpui-pre-macros-0.3.12-95613bf6fd83/01-LICENSE-APACHE",
-          "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
-          "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-macros-0.3.12/LICENSE-APACHE"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-macros@0.3.12",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-refineable-0.3.12/Cargo.toml",
-      "manifest_sha256": "949aa177e558fff27257747d387bd0dcd82f05d24fd83380c4f2659d0b036850",
+      "manifest_path": "repository:vendor/gpui-pre-refineable-0.3.15/Cargo.toml",
+      "manifest_sha256": "90bde8b63e3c885445fa47d4e1eb4f3182108e860fe46ad24e3c4a54b4e0f69d",
       "name": "gpui-pre-refineable",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-refineable-0.3.12-0d8dadff2e6b/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-refineable-0.3.15-a1b0745cd9bf/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-refineable-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-refineable-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-refineable@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-refineable@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-scheduler-0.3.12/Cargo.toml",
-      "manifest_sha256": "cce8fe2e0520ee39eee0db0163c9ef74164083f65ed714e7549232e3cbe5ed14",
-      "name": "gpui-pre-scheduler",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/gpui-pre-scheduler-0.3.12-260af77f814a/01-LICENSE-APACHE",
-          "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
-          "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-scheduler-0.3.12/LICENSE-APACHE"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-scheduler@0.3.12",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-shared-string-0.3.12/Cargo.toml",
-      "manifest_sha256": "1aa83af36701a05a254c22b29b9a9b645733485c3d618591d646bf9d51544218",
+      "manifest_path": "repository:vendor/gpui-pre-shared-string-0.3.15/Cargo.toml",
+      "manifest_sha256": "8cce5b28ba845bb12d45cf7c3aaa39dfa530487e32505b22459ad89005b47c1d",
       "name": "gpui-pre-shared-string",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-shared-string-0.3.12-0d75f0b335d3/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-shared-string-0.3.15-e496704e8576/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-shared-string-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-shared-string-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-shared-string@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-shared-string@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-sum-tree-0.3.12/Cargo.toml",
-      "manifest_sha256": "6dbc32f4716634a93cb5513f323655e8c95d98de738ef86dcd8307db4f94df2d",
+      "manifest_path": "repository:vendor/gpui-pre-sum-tree-0.3.15/Cargo.toml",
+      "manifest_sha256": "70624f2204c719a775a71df09842159794f6be4d3b7f3607d334e497c36a19dd",
       "name": "gpui-pre-sum-tree",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-sum-tree-0.3.12-1417b1a3d476/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-sum-tree-0.3.15-82aab3f1589e/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-sum-tree-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-sum-tree-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-sum-tree@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-sum-tree@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-util-0.3.12/Cargo.toml",
-      "manifest_sha256": "23f00f7c3b165da0d05e448d4efdef61c49f3bbc127a0c84db70b3f92b4e7fdc",
+      "manifest_path": "repository:vendor/gpui-pre-util-0.3.15/Cargo.toml",
+      "manifest_sha256": "f4140cc97b89e57bac73a69cf5c133ac7a52e14255d5eced7f3ba685fb451a12",
       "name": "gpui-pre-util",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-util-0.3.12-75a6d857d15a/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-util-0.3.15-7028cad8c4ba/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-util-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-util-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-util@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-util@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-ztracing-macro-0.3.12/Cargo.toml",
-      "manifest_sha256": "2b719488465119446242b889fa2b2e3064211c4dd419287df097f390158dc324",
+      "manifest_path": "repository:vendor/gpui-pre-ztracing-macro-0.3.15/Cargo.toml",
+      "manifest_sha256": "fe78b6c41acebd06f9c0b19e097a2f94efc0bbc1cf5119e0c8c40735ddf3402a",
       "name": "gpui-pre-ztracing-macro",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-ztracing-macro-0.3.12-8149ffb3faef/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-ztracing-macro-0.3.15-afb1f3f8052b/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-ztracing-macro-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-ztracing-macro-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-ztracing-macro@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-ztracing-macro@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
       "license_expression": "Apache-2.0",
-      "manifest_path": "repository:vendor/gpui-pre-ztracing-0.3.12/Cargo.toml",
-      "manifest_sha256": "e66958f30d20c5eccdd8ee1c5ca73efd1d0f4b66acc3555f964e078d1e8797e4",
+      "manifest_path": "repository:vendor/gpui-pre-ztracing-0.3.15/Cargo.toml",
+      "manifest_sha256": "b3593de2e194a1214c8b78de4007a7a72fe087d9017c90001e5abb5ddea2dd73",
       "name": "gpui-pre-ztracing",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/gpui-pre-ztracing-0.3.12-d0489e821ef0/01-LICENSE-APACHE",
+          "path": "notices/gpui-pre-ztracing-0.3.15-a3c1f76546fb/01-LICENSE-APACHE",
           "sha256": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
           "size_bytes": 10768,
-          "source": "repository:vendor/gpui-pre-ztracing-0.3.12/LICENSE-APACHE"
+          "source": "repository:vendor/gpui-pre-ztracing-0.3.15/LICENSE-APACHE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-ztracing@0.3.12",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#gpui-pre-ztracing@0.3.15",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.3.12",
+      "version": "0.3.15",
       "workspace_member": false
     },
     {
@@ -3760,6 +3721,25 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#half@2.7.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "2.7.1",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "MIT",
+      "manifest_path": "repository:vendor/harfrust-0.12.0/Cargo.toml",
+      "manifest_sha256": "378275393dbaea196ae28ff8989d9ab84b93bf8a78fe1fe8f05bc9e37101b560",
+      "name": "harfrust",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/harfrust-0.12.0-dccd3f28e2c2/01-LICENSE",
+          "sha256": "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
+          "size_bytes": 1117,
+          "source": "repository:vendor/harfrust-0.12.0/LICENSE"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#harfrust@0.12.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
@@ -4582,21 +4562,21 @@
     },
     {
       "license_expression": "MIT",
-      "manifest_path": "repository:vendor/imagesize-0.14.0/Cargo.toml",
-      "manifest_sha256": "290183b9f0541fca7941669ddd1d5e0a947c2cc3aea40b66da8d7c4aee4ae67a",
+      "manifest_path": "repository:vendor/imagesize-0.15.0/Cargo.toml",
+      "manifest_sha256": "06e0962c34855fe68f0ed09c9d0f89eb2f68bfca5a6661874e899ee973e29368",
       "name": "imagesize",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/imagesize-0.14.0-8a285e2a0371/01-LICENSE",
-          "sha256": "436637bd4909fde7e14c899e9ff2cdd440b5968df12d431f1651f11db19bc2ef",
-          "size_bytes": 1085,
-          "source": "repository:vendor/imagesize-0.14.0/LICENSE"
+          "path": "notices/imagesize-0.15.0-26040a14afc1/01-LICENSE",
+          "sha256": "fa0d694967d5c279e70a5c7b7e4b9929e4c1c8c1b8506998e66fc2f1547b200a",
+          "size_bytes": 1064,
+          "source": "repository:vendor/imagesize-0.15.0/LICENSE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#imagesize@0.14.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#imagesize@0.15.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "workspace_member": false
     },
     {
@@ -4773,31 +4753,6 @@
     },
     {
       "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/itertools-0.13.0/Cargo.toml",
-      "manifest_sha256": "49abb2101a0dd9cb137df206454b6620d04929a4975921fab6682ba834435620",
-      "name": "itertools",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/itertools-0.13.0-674e9a0023a0/01-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/itertools-0.13.0/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/itertools-0.13.0-674e9a0023a0/02-LICENSE-MIT",
-          "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
-          "size_bytes": 1043,
-          "source": "repository:vendor/itertools-0.13.0/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#itertools@0.13.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.13.0",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
       "manifest_path": "repository:vendor/itertools-0.14.0/Cargo.toml",
       "manifest_sha256": "77735549383196a4156a2246dd1cd6742029b223679b3004531456d33562b0ce",
       "name": "itertools",
@@ -4844,6 +4799,68 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.18",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "1.0.18",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "Unlicense OR MIT",
+      "manifest_path": "repository:vendor/jiff-core-1.1.0/Cargo.toml",
+      "manifest_sha256": "00851819c98fedc4fbefb19f4c1b46607fb0a15ec52136ccd21d0cc351f9481c",
+      "name": "jiff-core",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/jiff-core-1.1.0-e1efa91fbd5c/01-COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "size_bytes": 126,
+          "source": "repository:vendor/jiff-core-1.1.0/COPYING"
+        },
+        {
+          "path": "notices/jiff-core-1.1.0-e1efa91fbd5c/02-LICENSE-MIT",
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "size_bytes": 1081,
+          "source": "repository:vendor/jiff-core-1.1.0/LICENSE-MIT"
+        },
+        {
+          "path": "notices/jiff-core-1.1.0-e1efa91fbd5c/03-UNLICENSE",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "size_bytes": 1211,
+          "source": "repository:vendor/jiff-core-1.1.0/UNLICENSE"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#jiff-core@1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.1.0",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "Unlicense OR MIT",
+      "manifest_path": "repository:vendor/jiff-1.1.0/Cargo.toml",
+      "manifest_sha256": "a015b8c190b62b0ae0012ef6a3d23388acbaada6a6296ed2a2d6bf6d27cdd329",
+      "name": "jiff",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/jiff-1.1.0-1146ab7dce28/01-COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "size_bytes": 126,
+          "source": "repository:vendor/jiff-1.1.0/COPYING"
+        },
+        {
+          "path": "notices/jiff-1.1.0-1146ab7dce28/02-LICENSE-MIT",
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "size_bytes": 1081,
+          "source": "repository:vendor/jiff-1.1.0/LICENSE-MIT"
+        },
+        {
+          "path": "notices/jiff-1.1.0-1146ab7dce28/03-UNLICENSE",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "size_bytes": 1211,
+          "source": "repository:vendor/jiff-1.1.0/UNLICENSE"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#jiff@1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.1.0",
       "workspace_member": false
     },
     {
@@ -5099,112 +5116,6 @@
     },
     {
       "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/lyon-1.0.19/Cargo.toml",
-      "manifest_sha256": "d0247358d21759f525010d1732021c966e3937d17723896c6d40291aaccf2b4a",
-      "name": "lyon",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/lyon-1.0.19-43f32734cb3d/01-216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-          "size_bytes": 554,
-          "source": "repository:docs/release/notice-supplements/texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-              "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-              "upstream_path": "LICENSE-APACHE",
-              "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/lyon",
-              "repository": "nical/lyon",
-              "revision": "56219c95c658d4f39de7b190d98e57d5773ba241"
-            }
-          }
-        },
-        {
-          "path": "notices/lyon-1.0.19-43f32734cb3d/02-80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-          "size_bytes": 1080,
-          "source": "repository:docs/release/notice-supplements/texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-              "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-              "upstream_path": "LICENSE-MIT",
-              "url": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/lyon",
-              "repository": "nical/lyon",
-              "revision": "56219c95c658d4f39de7b190d98e57d5773ba241"
-            }
-          }
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon@1.0.19",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.19",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/lyon_algorithms-1.0.21/Cargo.toml",
-      "manifest_sha256": "720190ce4c5bc91da57325dc7a51d3ac968352616272f3b036f4d16cc2166d0c",
-      "name": "lyon_algorithms",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/lyon_algorithms-1.0.21-ec4b2b486611/01-216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-          "size_bytes": 554,
-          "source": "repository:docs/release/notice-supplements/texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-              "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-              "upstream_path": "LICENSE-APACHE",
-              "url": "https://raw.githubusercontent.com/nical/lyon/994526f2766c7e9bc5bb16687232fd7e8999dbdf/LICENSE-APACHE"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/algorithms",
-              "repository": "nical/lyon",
-              "revision": "994526f2766c7e9bc5bb16687232fd7e8999dbdf"
-            }
-          }
-        },
-        {
-          "path": "notices/lyon_algorithms-1.0.21-ec4b2b486611/02-80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-          "size_bytes": 1080,
-          "source": "repository:docs/release/notice-supplements/texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-              "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-              "upstream_path": "LICENSE-MIT",
-              "url": "https://raw.githubusercontent.com/nical/lyon/994526f2766c7e9bc5bb16687232fd7e8999dbdf/LICENSE-MIT"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/algorithms",
-              "repository": "nical/lyon",
-              "revision": "994526f2766c7e9bc5bb16687232fd7e8999dbdf"
-            }
-          }
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_algorithms@1.0.21",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.21",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
       "manifest_path": "repository:vendor/lyon_geom-1.0.19/Cargo.toml",
       "manifest_sha256": "873e9c04bf5e64dd91c893b930bd79d5b6670e5147e8db896edee2038fc88b36",
       "name": "lyon_geom",
@@ -5307,59 +5218,6 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_path@1.0.19",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "1.0.19",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/lyon_tessellation-1.0.22/Cargo.toml",
-      "manifest_sha256": "065dd83441c47b65e0dc80ea496d3da8c1f91d4bde141d2e42947f7741ff0f3e",
-      "name": "lyon_tessellation",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/lyon_tessellation-1.0.22-ebe657501222/01-216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-          "size_bytes": 554,
-          "source": "repository:docs/release/notice-supplements/texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-              "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
-              "upstream_path": "LICENSE-APACHE",
-              "url": "https://raw.githubusercontent.com/nical/lyon/b456b143215a1942a617c4672776b68b9a30feee/LICENSE-APACHE"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/tessellation",
-              "repository": "nical/lyon",
-              "revision": "b456b143215a1942a617c4672776b68b9a30feee"
-            }
-          }
-        },
-        {
-          "path": "notices/lyon_tessellation-1.0.22-ebe657501222/02-80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-          "size_bytes": 1080,
-          "source": "repository:docs/release/notice-supplements/texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "supplement": {
-            "file": {
-              "path": "texts/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-              "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
-              "upstream_path": "LICENSE-MIT",
-              "url": "https://raw.githubusercontent.com/nical/lyon/b456b143215a1942a617c4672776b68b9a30feee/LICENSE-MIT"
-            },
-            "review_note": null,
-            "upstream": {
-              "package_path": "crates/tessellation",
-              "repository": "nical/lyon",
-              "revision": "b456b143215a1942a617c4672776b68b9a30feee"
-            }
-          }
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#lyon_tessellation@1.0.22",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.22",
       "workspace_member": false
     },
     {
@@ -5846,46 +5704,46 @@
     },
     {
       "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/notify-types-2.1.0/Cargo.toml",
-      "manifest_sha256": "7daf26bdc8221a29897bf1a703411f707819e4e4adfc1feb285d6fbc32c9471d",
+      "manifest_path": "repository:vendor/notify-types-2.3.1/Cargo.toml",
+      "manifest_sha256": "fa5a022c81b915f8777e17d172a1362394ea800dce86eaaae4071ac581806950",
       "name": "notify-types",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/notify-types-2.1.0-501ec2a16dd1/01-LICENSE-APACHE",
+          "path": "notices/notify-types-2.3.1-265ee97dbd9b/01-LICENSE-APACHE",
           "sha256": "b5b413d7421d728c14f33d78198d6e255a0018beef717d78c4c3f6188be3dfb4",
           "size_bytes": 10839,
-          "source": "repository:vendor/notify-types-2.1.0/LICENSE-APACHE"
+          "source": "repository:vendor/notify-types-2.3.1/LICENSE-APACHE"
         },
         {
-          "path": "notices/notify-types-2.1.0-501ec2a16dd1/02-LICENSE-MIT",
+          "path": "notices/notify-types-2.3.1-265ee97dbd9b/02-LICENSE-MIT",
           "sha256": "b63e167d61ced1d872a588c5ac764b0dda477d62209dc4f6b6bfea5517d0a24c",
           "size_bytes": 1063,
-          "source": "repository:vendor/notify-types-2.1.0/LICENSE-MIT"
+          "source": "repository:vendor/notify-types-2.3.1/LICENSE-MIT"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#notify-types@2.1.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#notify-types@2.3.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "2.1.0",
+      "version": "2.3.1",
       "workspace_member": false
     },
     {
       "license_expression": "CC0-1.0",
-      "manifest_path": "repository:vendor/notify-8.2.0/Cargo.toml",
-      "manifest_sha256": "c387b0552855e5e3d8581b58581f3c3282426b5d9e7d3366bb9cca7ede678a8f",
+      "manifest_path": "repository:vendor/notify-9.0.0/Cargo.toml",
+      "manifest_sha256": "79f16dc648e50e2d8b1aa4ebfab1b8d91ff76221791c98c11423389c29fd2ab9",
       "name": "notify",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/notify-8.2.0-baf5dda25b89/01-LICENSE-CC0",
+          "path": "notices/notify-9.0.0-d30683513de4/01-LICENSE-CC0",
           "sha256": "e0456cbab4f7b5e7203e678faff37eadbdfef02e822db3b7a52a1dd9d3dc514a",
           "size_bytes": 7007,
-          "source": "repository:vendor/notify-8.2.0/LICENSE-CC0"
+          "source": "repository:vendor/notify-9.0.0/LICENSE-CC0"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#notify@8.2.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#notify@9.0.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "8.2.0",
+      "version": "9.0.0",
       "workspace_member": false
     },
     {
@@ -6235,6 +6093,41 @@
         }
       ],
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#objc2-core-image@0.3.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.3.2",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "Zlib OR Apache-2.0 OR MIT",
+      "manifest_path": "repository:vendor/objc2-core-services-0.3.2/Cargo.toml",
+      "manifest_sha256": "3a8a1cd082ba4d328efb9e347584940f782eb6245ae179a6afd40750d31dc0c3",
+      "name": "objc2-core-services",
+      "notice_review_notes": [
+        "The exact revision provides licensing guidance and external license links, without full standalone permission texts. It also records Apple SDK derivation concerns. License-text and compatibility review remain open."
+      ],
+      "notices": [
+        {
+          "path": "notices/objc2-core-services-0.3.2-97c84909ddec/01-7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "size_bytes": 1339,
+          "source": "repository:docs/release/notice-supplements/texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "supplement": {
+            "file": {
+              "path": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+              "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+              "upstream_path": "LICENSE.md",
+              "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+            },
+            "review_note": "The exact revision provides licensing guidance and external license links, without full standalone permission texts. It also records Apple SDK derivation concerns. License-text and compatibility review remain open.",
+            "upstream": {
+              "package_path": "framework-crates/objc2-core-services",
+              "repository": "madsmtm/objc2",
+              "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+            }
+          }
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#objc2-core-services@0.3.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "0.3.2",
       "workspace_member": false
@@ -7156,31 +7049,6 @@
     },
     {
       "license_expression": "MIT OR Apache-2.0",
-      "manifest_path": "repository:vendor/png-0.17.16/Cargo.toml",
-      "manifest_sha256": "4005257603189350db6db75e67238a990f31ccbf0d2f54f24fc4877aea8b4b56",
-      "name": "png",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/png-0.17.16-91b48453cb4d/01-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/png-0.17.16/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/png-0.17.16-91b48453cb4d/02-LICENSE-MIT",
-          "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652",
-          "size_bytes": 1048,
-          "source": "repository:vendor/png-0.17.16/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#png@0.17.16",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.17.16",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT OR Apache-2.0",
       "manifest_path": "repository:vendor/png-0.18.1/Cargo.toml",
       "manifest_sha256": "642c5d3c2bf538404cf1d5c4aac254d033e0854af844610435fd13e910bf93aa",
       "name": "png",
@@ -7887,6 +7755,31 @@
       "workspace_member": false
     },
     {
+      "license_expression": "MIT OR Apache-2.0",
+      "manifest_path": "repository:vendor/read-fonts-0.41.0/Cargo.toml",
+      "manifest_sha256": "7f65d23f1f38deaedb00364ef284685edd96cbff7997c6e098099f2f58af85bd",
+      "name": "read-fonts",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/read-fonts-0.41.0-2a75c961feb1/01-LICENSE-APACHE",
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "size_bytes": 9701,
+          "source": "repository:vendor/read-fonts-0.41.0/LICENSE-APACHE"
+        },
+        {
+          "path": "notices/read-fonts-0.41.0-2a75c961feb1/02-LICENSE-MIT",
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "size_bytes": 1065,
+          "source": "repository:vendor/read-fonts-0.41.0/LICENSE-MIT"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#read-fonts@0.41.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.41.0",
+      "workspace_member": false
+    },
+    {
       "license_expression": "MIT",
       "manifest_path": "repository:vendor/reborrow-0.5.5/Cargo.toml",
       "manifest_sha256": "6f4b36de71f0becc8ee0b34f9fb1c6771991e6666a1d6ce25f3b0d77f59c9b3e",
@@ -8038,27 +7931,27 @@
     },
     {
       "license_expression": "Apache-2.0 OR MIT",
-      "manifest_path": "repository:vendor/resvg-0.46.0/Cargo.toml",
-      "manifest_sha256": "55a03ca71677af9853ef682a9e63eb5f29083328985e5453d5f52c40cabe2ab8",
+      "manifest_path": "repository:vendor/resvg-0.49.0/Cargo.toml",
+      "manifest_sha256": "b0652708f4d15c7a11cc7ef45c818d3cb1e378be7353c40483e1174437709c37",
       "name": "resvg",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/resvg-0.46.0-7566f4028a78/01-LICENSE-APACHE",
+          "path": "notices/resvg-0.49.0-3ff5260d7227/01-LICENSE-APACHE",
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
           "size_bytes": 10173,
-          "source": "repository:vendor/resvg-0.46.0/LICENSE-APACHE"
+          "source": "repository:vendor/resvg-0.49.0/LICENSE-APACHE"
         },
         {
-          "path": "notices/resvg-0.46.0-7566f4028a78/02-LICENSE-MIT",
+          "path": "notices/resvg-0.49.0-3ff5260d7227/02-LICENSE-MIT",
           "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d",
           "size_bytes": 1057,
-          "source": "repository:vendor/resvg-0.46.0/LICENSE-MIT"
+          "source": "repository:vendor/resvg-0.49.0/LICENSE-MIT"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#resvg@0.46.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#resvg@0.49.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.46.0",
+      "version": "0.49.0",
       "workspace_member": false
     },
     {
@@ -8407,31 +8300,6 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#rustversion@1.0.23",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "1.0.23",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT",
-      "manifest_path": "repository:vendor/rustybuzz-0.20.1/Cargo.toml",
-      "manifest_sha256": "c32af142d1ecb3bb436c396a90cdc0ec639cb035393387a7bb17ea83928897b6",
-      "name": "rustybuzz",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/rustybuzz-0.20.1-9a87eb4241b6/01-LICENSE",
-          "sha256": "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
-          "size_bytes": 1117,
-          "source": "repository:vendor/rustybuzz-0.20.1/LICENSE"
-        },
-        {
-          "path": "notices/rustybuzz-0.20.1-9a87eb4241b6/02-COPYING",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
-          "size_bytes": 1141,
-          "source": "repository:vendor/rustybuzz-0.20.1/scripts/ms-use/COPYING"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rustybuzz@0.20.1",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.20.1",
       "workspace_member": false
     },
     {
@@ -9107,6 +8975,31 @@
       "workspace_member": false
     },
     {
+      "license_expression": "MIT OR Apache-2.0",
+      "manifest_path": "repository:vendor/skrifa-0.44.0/Cargo.toml",
+      "manifest_sha256": "82e3c73ed2b2a9fe2b8584a3caea757d29c65da2cc0a60ef91267b1ea1764257",
+      "name": "skrifa",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/skrifa-0.44.0-4601f51a47b2/01-LICENSE-APACHE",
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "size_bytes": 9701,
+          "source": "repository:vendor/skrifa-0.44.0/LICENSE-APACHE"
+        },
+        {
+          "path": "notices/skrifa-0.44.0-4601f51a47b2/02-LICENSE-MIT",
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "size_bytes": 1065,
+          "source": "repository:vendor/skrifa-0.44.0/LICENSE-MIT"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#skrifa@0.44.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.44.0",
+      "workspace_member": false
+    },
+    {
       "license_expression": "MIT",
       "manifest_path": "repository:vendor/slab-0.4.12/Cargo.toml",
       "manifest_sha256": "11f31284be0c30b612f4e2c2e46aa14494a81639b12661f01f07394e270c0070",
@@ -9567,6 +9460,31 @@
       "workspace_member": false
     },
     {
+      "license_expression": "MIT OR Apache-2.0",
+      "manifest_path": "repository:vendor/sys-locale-0.3.2/Cargo.toml",
+      "manifest_sha256": "05107da8e8f26ad7178a481c9f3a52b59314de523d250e4f3189b60c976d6562",
+      "name": "sys-locale",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/sys-locale-0.3.2-49f1be53551d/01-LICENSE-APACHE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "size_bytes": 11357,
+          "source": "repository:vendor/sys-locale-0.3.2/LICENSE-APACHE"
+        },
+        {
+          "path": "notices/sys-locale-0.3.2-49f1be53551d/02-LICENSE-MIT",
+          "sha256": "5cc390ab5e5e6507f467368cbab1297552d64bfd863f4b496c7928508bcfefd8",
+          "size_bytes": 1066,
+          "source": "repository:vendor/sys-locale-0.3.2/LICENSE-MIT"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#sys-locale@0.3.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.3.2",
+      "workspace_member": false
+    },
+    {
       "license_expression": "MIT",
       "manifest_path": "repository:vendor/taffy-0.15.0/Cargo.toml",
       "manifest_sha256": "e9afa6bc7b121ffda29d8f25e5de28f68f1c2124bd1902a4b29ed43675b9f94d",
@@ -9726,40 +9644,40 @@
     },
     {
       "license_expression": "BSD-3-Clause",
-      "manifest_path": "repository:vendor/tiny-skia-path-0.11.4/Cargo.toml",
-      "manifest_sha256": "353de859699a92b541a06b08af74ae595c586aa4ae9eaaaf6193d3f4a2bd0393",
+      "manifest_path": "repository:vendor/tiny-skia-path-0.12.0/Cargo.toml",
+      "manifest_sha256": "57385d5a00ab54c415cd63a08ef1365e87b661019c74cccd4b50d6d9e6d659ad",
       "name": "tiny-skia-path",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/tiny-skia-path-0.11.4-26e8167ec775/01-LICENSE",
+          "path": "notices/tiny-skia-path-0.12.0-e3e737f8b090/01-LICENSE",
           "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
           "size_bytes": 1564,
-          "source": "repository:vendor/tiny-skia-path-0.11.4/LICENSE"
+          "source": "repository:vendor/tiny-skia-path-0.12.0/LICENSE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tiny-skia-path@0.11.4",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tiny-skia-path@0.12.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.11.4",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
       "license_expression": "BSD-3-Clause",
-      "manifest_path": "repository:vendor/tiny-skia-0.11.4/Cargo.toml",
-      "manifest_sha256": "76370c68002a8cf88f605f06e1d645d11045ae2bae97a7d8b490acf47362e6ad",
+      "manifest_path": "repository:vendor/tiny-skia-0.12.0/Cargo.toml",
+      "manifest_sha256": "07ef83606b1448bcbd70fd6065cd0b71a51f61ad377a642b7796e4ea0dab0b52",
       "name": "tiny-skia",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/tiny-skia-0.11.4-311ebdce147a/01-LICENSE",
+          "path": "notices/tiny-skia-0.12.0-59a4fcf67179/01-LICENSE",
           "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
           "size_bytes": 1564,
-          "source": "repository:vendor/tiny-skia-0.11.4/LICENSE"
+          "source": "repository:vendor/tiny-skia-0.12.0/LICENSE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tiny-skia@0.11.4",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tiny-skia@0.12.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.11.4",
+      "version": "0.12.0",
       "workspace_member": false
     },
     {
@@ -10187,33 +10105,27 @@
     },
     {
       "license_expression": "MIT",
-      "manifest_path": "repository:vendor/tree-sitter-0.27.1/Cargo.toml",
-      "manifest_sha256": "8ee753934eec22eba14dfd6def108e303cbfbabb700c2470f7af9b866abdc97d",
+      "manifest_path": "repository:vendor/tree-sitter-0.26.13/Cargo.toml",
+      "manifest_sha256": "f8e73b2a84bd1e26982c463d194b92c78e9dc8ee605cbcd872eac048447870ce",
       "name": "tree-sitter",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/tree-sitter-0.27.1-f6034d0bb222/01-LICENSE",
+          "path": "notices/tree-sitter-0.26.13-ba22e651da63/01-LICENSE",
           "sha256": "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
           "size_bytes": 1080,
-          "source": "repository:vendor/tree-sitter-0.27.1/LICENSE"
+          "source": "repository:vendor/tree-sitter-0.26.13/LICENSE"
         },
         {
-          "path": "notices/tree-sitter-0.27.1-f6034d0bb222/02-LICENSE",
+          "path": "notices/tree-sitter-0.26.13-ba22e651da63/02-LICENSE",
           "sha256": "6a18c5fac70d7860b57f5b72b4e2c9a1ba6b3d2741eef7ff9767c5379364f10d",
           "size_bytes": 21001,
-          "source": "repository:vendor/tree-sitter-0.27.1/src/unicode/LICENSE"
-        },
-        {
-          "path": "notices/tree-sitter-0.27.1-f6034d0bb222/03-LICENSE",
-          "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
-          "size_bytes": 6204,
-          "source": "repository:vendor/tree-sitter-0.27.1/src/wasm-stdlib/libc/LICENSE"
+          "source": "repository:vendor/tree-sitter-0.26.13/src/unicode/LICENSE"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tree-sitter@0.27.1",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tree-sitter@0.26.13",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.27.1",
+      "version": "0.26.13",
       "workspace_member": false
     },
     {
@@ -10398,31 +10310,6 @@
       "workspace_member": false
     },
     {
-      "license_expression": "MIT/Apache-2.0",
-      "manifest_path": "repository:vendor/unicode-bidi-mirroring-0.4.0/Cargo.toml",
-      "manifest_sha256": "f10b6c16e7e15784129e3fb1f240545b82ba97c7de39e79546ab9b786ca5b141",
-      "name": "unicode-bidi-mirroring",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/unicode-bidi-mirroring-0.4.0-f57f0574ea53/01-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/unicode-bidi-mirroring-0.4.0/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/unicode-bidi-mirroring-0.4.0-f57f0574ea53/02-LICENSE-MIT",
-          "sha256": "59a1fdac3bd550043599bd159fd70f09a1108c2b09e3751d39b11e1ff8e51f00",
-          "size_bytes": 1083,
-          "source": "repository:vendor/unicode-bidi-mirroring-0.4.0/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-bidi-mirroring@0.4.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.4.0",
-      "workspace_member": false
-    },
-    {
       "license_expression": "MIT OR Apache-2.0",
       "manifest_path": "repository:vendor/unicode-bidi-0.3.18/Cargo.toml",
       "manifest_sha256": "bcb0d64219014de87ea032f13929f6b532e85628ea774ba87ea262f63efab811",
@@ -10451,31 +10338,6 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-bidi@0.3.18",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "0.3.18",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT/Apache-2.0",
-      "manifest_path": "repository:vendor/unicode-ccc-0.4.0/Cargo.toml",
-      "manifest_sha256": "fab646a1c7f3ab3b3a78f5d433fae8efb6d86e01241f426b2b547ece317b8ed4",
-      "name": "unicode-ccc",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/unicode-ccc-0.4.0-73f0cbc7ac85/01-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/unicode-ccc-0.4.0/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/unicode-ccc-0.4.0-73f0cbc7ac85/02-LICENSE-MIT",
-          "sha256": "59a1fdac3bd550043599bd159fd70f09a1108c2b09e3751d39b11e1ff8e51f00",
-          "size_bytes": 1083,
-          "source": "repository:vendor/unicode-ccc-0.4.0/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-ccc@0.4.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.4.0",
       "workspace_member": false
     },
     {
@@ -10557,37 +10419,6 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-linebreak@0.1.5",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "0.1.5",
-      "workspace_member": false
-    },
-    {
-      "license_expression": "MIT/Apache-2.0",
-      "manifest_path": "repository:vendor/unicode-properties-0.1.3/Cargo.toml",
-      "manifest_sha256": "a19304f0364a6b4d62e6624295d7a62892683abfdb64b1a02bf0a56f5a73ad4e",
-      "name": "unicode-properties",
-      "notice_review_notes": [],
-      "notices": [
-        {
-          "path": "notices/unicode-properties-0.1.3-3292f065e75b/01-COPYRIGHT",
-          "sha256": "23860c2a7b5d96b21569afedf033469bab9fe14a1b24a35068b8641c578ce24d",
-          "size_bytes": 321,
-          "source": "repository:vendor/unicode-properties-0.1.3/COPYRIGHT"
-        },
-        {
-          "path": "notices/unicode-properties-0.1.3-3292f065e75b/02-LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "size_bytes": 10847,
-          "source": "repository:vendor/unicode-properties-0.1.3/LICENSE-APACHE"
-        },
-        {
-          "path": "notices/unicode-properties-0.1.3-3292f065e75b/03-LICENSE-MIT",
-          "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
-          "size_bytes": 1071,
-          "source": "repository:vendor/unicode-properties-0.1.3/LICENSE-MIT"
-        }
-      ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-properties@0.1.3",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.1.3",
       "workspace_member": false
     },
     {
@@ -10729,27 +10560,27 @@
     },
     {
       "license_expression": "Apache-2.0 OR MIT",
-      "manifest_path": "repository:vendor/usvg-0.46.0/Cargo.toml",
-      "manifest_sha256": "50f737ff2e041f09e142df38e0bea44f2f2216f107c764f4848af3e06fe6b08f",
+      "manifest_path": "repository:vendor/usvg-0.49.0/Cargo.toml",
+      "manifest_sha256": "c10c191fb8b4dbcec14c0215d3ea3904386c62f6cf393bdf0195b3928769b02e",
       "name": "usvg",
       "notice_review_notes": [],
       "notices": [
         {
-          "path": "notices/usvg-0.46.0-bdc04069d078/01-LICENSE-APACHE",
+          "path": "notices/usvg-0.49.0-3e8fdfc4be22/01-LICENSE-APACHE",
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
           "size_bytes": 10173,
-          "source": "repository:vendor/usvg-0.46.0/LICENSE-APACHE"
+          "source": "repository:vendor/usvg-0.49.0/LICENSE-APACHE"
         },
         {
-          "path": "notices/usvg-0.46.0-bdc04069d078/02-LICENSE-MIT",
+          "path": "notices/usvg-0.49.0-3e8fdfc4be22/02-LICENSE-MIT",
           "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d",
           "size_bytes": 1057,
-          "source": "repository:vendor/usvg-0.46.0/LICENSE-MIT"
+          "source": "repository:vendor/usvg-0.49.0/LICENSE-MIT"
         }
       ],
-      "package_id": "registry+https://github.com/rust-lang/crates.io-index#usvg@0.46.0",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#usvg@0.49.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.46.0",
+      "version": "0.49.0",
       "workspace_member": false
     },
     {
@@ -11063,6 +10894,25 @@
       "package_id": "registry+https://github.com/rust-lang/crates.io-index#xmlwriter@0.1.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "version": "0.1.0",
+      "workspace_member": false
+    },
+    {
+      "license_expression": "BSL-1.0",
+      "manifest_path": "repository:vendor/xxhash-rust-0.8.21/Cargo.toml",
+      "manifest_sha256": "36f4bf85d692080ef8fbb3501a84d9fb8138c698ec8ed7a83b285e3f44c5d35e",
+      "name": "xxhash-rust",
+      "notice_review_notes": [],
+      "notices": [
+        {
+          "path": "notices/xxhash-rust-0.8.21-d4e6d16dd267/01-LICENSE",
+          "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+          "size_bytes": 1338,
+          "source": "repository:vendor/xxhash-rust-0.8.21/LICENSE"
+        }
+      ],
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#xxhash-rust@0.8.21",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.8.21",
       "workspace_member": false
     },
     {

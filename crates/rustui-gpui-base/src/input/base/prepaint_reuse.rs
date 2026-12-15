@@ -24,6 +24,7 @@ pub(super) fn verify() -> bool {
 #[derive(PartialEq)]
 pub(super) struct ShapeSettings {
     pub(super) window: WindowId,
+    pub(super) align: gpui::TextAlign,
     pub(super) scale: f32,
     pub(super) font: Font,
     pub(super) size: Pixels,
@@ -42,13 +43,6 @@ pub(super) enum LayoutRows {
 }
 
 impl LayoutRows {
-    pub(super) fn damage_revision(&self, index: usize) -> Option<u64> {
-        match self {
-            Self::Cached(rows) => Some(rows.lines.get(index)?.damage_revision),
-            Self::Plain(_) => None,
-        }
-    }
-
     pub(super) fn plain(lines: Vec<LineLayout>) -> Self {
         Self::Plain(Rc::new(lines))
     }
@@ -85,7 +79,7 @@ impl std::ops::Index<usize> for LayoutRows {
 }
 
 struct CachedLine {
-    damage_revision: u64,
+    shaped_rows: Range<usize>,
     text: String,
     wraps: SmallVec<[Range<usize>; 1]>,
     indent: u32,
@@ -138,15 +132,23 @@ impl<'a> RowReuse<'a> {
         text: RopeSlice<'_>,
         wraps: &SmallVec<[Range<usize>; 1]>,
         indent: u32,
+        shaped_rows: Range<usize>,
         runs: impl Iterator<Item = (usize, &'r TextRun)> + Clone,
         shape: impl FnOnce(&str, &[TextRun]) -> LineLayout,
     ) {
+        // Most visible rows fit in a single rope leaf. Borrow its bytes once:
+        // the multiline fallback may compare this row with several old rows.
+        let contiguous = text.as_str();
         let matches = |cached: &&Rc<CachedLine>| {
-            cached.indent == indent
+            cached.shaped_rows == shaped_rows
+                && cached.indent == indent
                 && &cached.wraps == wraps
                 && text.len() == cached.text.len()
                 && runs_match(runs.clone(), &cached.runs)
-                && text.chunks().flat_map(str::bytes).eq(cached.text.bytes())
+                && match contiguous {
+                    Some(bytes) => bytes == cached.text,
+                    None => segmented_text_matches(text, &cached.text),
+                }
         };
         let prior = self.old.and_then(|(old, indices)| {
             indices
@@ -179,13 +181,7 @@ impl<'a> RowReuse<'a> {
                 .collect();
             let layout = shape(&text, &runs);
             self.output(index).push(Rc::new(CachedLine {
-                damage_revision: if gpui::Window::declared_damage_enabled() {
-                    static NEXT: std::sync::atomic::AtomicU64 =
-                        std::sync::atomic::AtomicU64::new(1);
-                    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-                } else {
-                    0
-                },
+                shaped_rows,
                 text,
                 wraps: wraps.clone(),
                 indent,
@@ -269,6 +265,18 @@ impl<'a> RunCursor<'a> {
     }
 }
 
+// RopeSlice equality compares whole UTF-8 chunks and visits every byte.
+fn segmented_text_matches(text: RopeSlice<'_>, cached: &str) -> bool {
+    #[cfg(test)]
+    SEGMENTED_COMPARISONS.set(SEGMENTED_COMPARISONS.get() + 1);
+    text == cached
+}
+
+#[cfg(test)]
+thread_local! {
+    static SEGMENTED_COMPARISONS: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};
+}
+
 fn run_key(
     (len, run): (usize, &TextRun),
 ) -> (
@@ -298,4 +306,126 @@ fn runs_match<'a>(
             .next()
             .is_some_and(|other| run_key(other) == run_key((run.len, run)))
     }) && incoming.next().is_none()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::{TextAlign, font, px};
+    use ropey::Rope;
+
+    #[gpui::test]
+    fn visible_row_reuse_borrows_contiguous_bytes_and_checks_segmented_tails(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let window = cx
+            .add_empty_window()
+            .update(|w, _| w.window_handle().window_id());
+        let settings = || ShapeSettings {
+            window,
+            align: TextAlign::Left,
+            scale: 2.,
+            font: font(".SystemUIFont"),
+            size: px(14.),
+            content_width: px(120.),
+            wrap_width: Some(px(120.)),
+            wrapping_indent: WrappingIndent::Same,
+            tab_size: 4,
+            whitespace_color: None,
+        };
+        let indices = [0];
+        let frame = |previous: Option<&LayoutRows>, rope: &Rope, style: &TextRun| {
+            let mut rows =
+                RowReuse::new(previous.map(|p| (p, indices.as_slice())), settings(), 1, 1);
+            rows.line(
+                0,
+                0,
+                rope.slice(..),
+                &smallvec::smallvec![0..rope.len()],
+                0,
+                0..1,
+                std::iter::once((rope.len(), style)),
+                |_, _| LineLayout::new(),
+            );
+            rows.finish()
+        };
+        let plain = TextRun::default();
+        let underlined = TextRun {
+            underline: Some(gpui::UnderlineStyle::default()),
+            ..plain.clone()
+        };
+        for text in ["office ffi 12".to_owned(), "office שלום ".repeat(500)] {
+            let first = Rope::from(text.as_str());
+            let contiguous = first.slice(..).as_str().is_some();
+            assert_eq!(contiguous, text.len() < 100);
+            let (saved, hits) = frame(None, &first, &plain);
+            assert_eq!(hits, 0);
+            SEGMENTED_COMPARISONS.set(0);
+            let (unchanged, hits) = frame(Some(&saved), &first, &plain);
+            assert_eq!(hits, 1);
+            assert!(std::ptr::eq(&saved[0], &unchanged[0]));
+            assert_eq!(SEGMENTED_COMPARISONS.get(), usize::from(!contiguous));
+
+            let mut edit = text;
+            edit.pop();
+            edit.push('!');
+            let changed = Rope::from(edit.as_str());
+            assert_eq!(changed.len(), first.len());
+            assert_eq!(frame(Some(&saved), &changed, &plain).1, 0);
+            assert_eq!(frame(Some(&saved), &first, &underlined).1, 0);
+        }
+    }
+
+    #[gpui::test]
+    fn visible_row_reuse_tracks_text_and_the_shaped_soft_wrap_viewport(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let window = cx
+            .add_empty_window()
+            .update(|w, _| w.window_handle().window_id());
+        let settings = || ShapeSettings {
+            window,
+            align: TextAlign::Left,
+            scale: 2.,
+            font: font(".SystemUIFont"),
+            size: px(14.),
+            content_width: px(120.),
+            wrap_width: Some(px(120.)),
+            wrapping_indent: WrappingIndent::Same,
+            tab_size: 4,
+            whitespace_color: None,
+        };
+        let visible = [3, 4];
+        let wraps = smallvec::smallvec![0..3, 3..6];
+        let frame = |prior: Option<&LayoutRows>, changed: &str, viewport: Range<usize>| {
+            let mut rows = RowReuse::new(prior.map(|p| (p, visible.as_slice())), settings(), 2, 10);
+            for (index, text) in ["abcdef", changed].into_iter().enumerate() {
+                let rope = Rope::from(text);
+                rows.line(
+                    index,
+                    visible[index],
+                    rope.slice(..),
+                    &wraps,
+                    0,
+                    viewport.clone(),
+                    std::iter::empty(),
+                    |_, _| LineLayout::new(),
+                );
+            }
+            rows.finish()
+        };
+        let (initial, n) = frame(None, "ghijkl", 0..2);
+        assert_eq!(n, 0);
+        let (same, n) = frame(Some(&initial), "ghijkl", 0..2);
+        assert_eq!(n, 2);
+        assert!(std::ptr::eq(&same[0], &initial[0]));
+        let (edit, n) = frame(Some(&same), "ghijk!", 0..2);
+        assert_eq!(n, 1);
+        assert!(!std::ptr::eq(&edit[1], &same[1]));
+        let (_, n) = frame(Some(&edit), "ghijk!", 1..2);
+        assert_eq!(
+            n, 0,
+            "an unshaped soft wrap cannot stand in for a visible row"
+        );
+    }
 }

@@ -16,3 +16,15 @@ replace-with = "vendored-sources"
 
 [source.vendored-sources]
 directory = "vendor"
+
+# Also applies when Cargo is invoked from here for the standalone consumer.
+[patch.crates-io]
+gpui-fast-wgpu = { path = "crates/rustui-gpui-fast-wgpu" }
+gpui-fast-windows = { path = "crates/rustui-gpui-fast-windows" }
+# Resolve transitive Fast edges to the same owned engine.
+gpui-fast = { path = "crates/rustui-gpui-fast" }
+gpui-fast-platform = { path = "crates/rustui-gpui-fast-platform" }
+gpui-fast-macos = { path = "crates/rustui-gpui-fast-macos" }
+gpui-fast-apple = { path = "crates/rustui-gpui-fast-apple" }
+gpui-fast-macros = { path = "crates/rustui-gpui-fast-macros" }
+cosmic-text = { path = "crates/cosmic-text" }

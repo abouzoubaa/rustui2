@@ -2,13 +2,18 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use chrono::{Datelike, NaiveDate, Weekday};
+use super::date_boundary::{chrono_date, kit_date};
+use chrono::{Datelike, NaiveDate};
 use gpui::{AnyElement, AppContext as _, IntoElement, SharedString};
 use gpui_component::{
     Disableable as _,
     calendar::Date as CalendarDate,
-    date_picker::{DatePicker as GpuiDatePicker, DatePickerEvent, DatePickerState, DateTime},
+    date_picker::{
+        DatePicker as GpuiDatePicker, DatePickerEvent, DatePickerState, DateTime,
+        WideDatePickerChange,
+    },
 };
+use jiff::civil::Weekday;
 use rustui_core::{Binding, Identity};
 use rustui_i18n::{
     CivilDate, DateLength, LayoutDirection, Locale, LocaleFormatter, Weekday as LocaleWeekday,
@@ -18,22 +23,23 @@ use crate::view::{EmptyView, RenderContext, View};
 
 type EventWriter<Value, Context> = Rc<dyn Fn(Value, &mut Context)>;
 type DateWriterSlot = Rc<RefCell<Option<EventWriter<Option<NaiveDate>, gpui::App>>>>;
+type WideDateWriterSlot = Rc<RefCell<Option<EventWriter<WideDatePickerChange, gpui::App>>>>;
 
 fn localized_calendar(
     locale: Option<&Locale>,
     value: Option<NaiveDate>,
 ) -> (Weekday, Option<String>) {
     let Some(formatter) = locale.and_then(|locale| LocaleFormatter::try_new(locale).ok()) else {
-        return (Weekday::Sun, None);
+        return (Weekday::Sunday, None);
     };
     let week_start = match formatter.first_weekday() {
-        Ok(LocaleWeekday::Monday) => Weekday::Mon,
-        Ok(LocaleWeekday::Tuesday) => Weekday::Tue,
-        Ok(LocaleWeekday::Wednesday) => Weekday::Wed,
-        Ok(LocaleWeekday::Thursday) => Weekday::Thu,
-        Ok(LocaleWeekday::Friday) => Weekday::Fri,
-        Ok(LocaleWeekday::Saturday) => Weekday::Sat,
-        Ok(LocaleWeekday::Sunday) | Err(_) => Weekday::Sun,
+        Ok(LocaleWeekday::Monday) => Weekday::Monday,
+        Ok(LocaleWeekday::Tuesday) => Weekday::Tuesday,
+        Ok(LocaleWeekday::Wednesday) => Weekday::Wednesday,
+        Ok(LocaleWeekday::Thursday) => Weekday::Thursday,
+        Ok(LocaleWeekday::Friday) => Weekday::Friday,
+        Ok(LocaleWeekday::Saturday) => Weekday::Saturday,
+        Ok(LocaleWeekday::Sunday) | Err(_) => Weekday::Sunday,
     };
     let title = value.and_then(|date| {
         formatter
@@ -99,6 +105,7 @@ fn year_range_around(date: NaiveDate) -> (i32, i32) {
 struct RetainedDatePicker {
     state: gpui::Entity<DatePickerState>,
     writer: DateWriterSlot,
+    wide_writer: WideDateWriterSlot,
 }
 
 /// A controlled optional date picker whose calendar state survives body rebuilds.
@@ -255,37 +262,42 @@ impl View for DatePickerView {
 
     fn into_element(&self, context: &mut RenderContext<'_>) -> AnyElement {
         let identity = self.identity(context);
-        let initial_value = self.value.value();
-        let (bridge, created) = context.retained_entity(identity.clone(), move |window, cx| {
+        let (bridge, created) = context.retained_entity(identity.clone(), |window, cx| {
             let state = cx.new(|cx| {
                 let mut state = DatePickerState::new(window, cx);
-                state.set_date(CalendarDate::Single(initial_value), window, cx);
-                if let Some(date) = initial_value {
-                    state.set_year_range(year_range_around(date), cx);
-                }
+                state.enable_wide_dates(window, cx);
                 state
             });
             RetainedDatePicker {
                 state,
                 writer: Rc::new(RefCell::new(None)),
+                wide_writer: Rc::new(RefCell::new(None)),
             }
         });
 
         let state = bridge.read(context.app()).state.clone();
         let current = self.value.value();
-        let (week_start, display_value) = localized_calendar(context.locale(), current);
+        let (week_start, mut display_value) = localized_calendar(context.locale(), current);
+        let current_kit = current.and_then(kit_date);
+        let current_wide = current.filter(|_| current_kit.is_none());
+        if let Some(date) = current_wide {
+            display_value.get_or_insert_with(|| date.format("%Y/%m/%d").to_string());
+        }
         if state.read(context.app()).week_start() != week_start {
             context.update_entity(&state, move |state, _window, cx| {
                 state.set_week_start(week_start, cx);
             });
         }
-        let retained = match state.read(context.app()).date() {
-            CalendarDate::Single(value) => value,
-            CalendarDate::Range(_, _) => unreachable!("RustUI DatePicker retains one date"),
-        };
-        if retained != current {
+        let picker_state = state.read(context.app());
+        if picker_state.date() != CalendarDate::Single(current_kit)
+            || picker_state.wide_date() != current_wide
+        {
             context.update_entity(&state, move |state, window, cx| {
-                state.set_date(CalendarDate::Single(current), window, cx);
+                if let Some(date) = current_wide {
+                    state.set_wide_date(date, cx);
+                } else {
+                    state.set_date(CalendarDate::Single(current_kit), window, cx);
+                }
                 if let Some(date) = current {
                     state.set_year_range(year_range_around(date), cx);
                 }
@@ -293,10 +305,33 @@ impl View for DatePickerView {
         }
 
         let writer = bridge.read(context.app()).writer.clone();
-        if self.disabled {
+        let wide_writer = bridge.read(context.app()).wide_writer.clone();
+        let disabled = self.disabled;
+        if disabled {
             *writer.borrow_mut() = None;
+            *wide_writer.borrow_mut() = None;
         } else {
-            replace_event_writer(&writer, context.binding_writer(self.value.clone()));
+            // The owner may replace the date between painting and a queued Kit event.
+            let current_writer =
+                context.binding_event_updater(self.value.clone(), |current, next| {
+                    if current.is_some_and(|date| kit_date(date).is_none()) {
+                        return false;
+                    }
+                    *current = next;
+                    true
+                });
+            replace_event_writer(&writer, current_writer);
+            let current_wide_writer = context.binding_event_updater(
+                self.value.clone(),
+                |current, change: WideDatePickerChange| {
+                    if *current != change.previous {
+                        return false;
+                    }
+                    *current = change.date;
+                    true
+                },
+            );
+            replace_event_writer(&wide_writer, current_wide_writer);
         }
 
         if created {
@@ -309,7 +344,7 @@ impl View for DatePickerView {
                     match *value {
                         DateTime::Single(value) => write_with_current_writer(
                             &current_writer,
-                            value.map(|value| value.date()),
+                            value.map(|value| chrono_date(value.date())),
                             cx,
                         ),
                         DateTime::Range(_, _) => {
@@ -318,13 +353,20 @@ impl View for DatePickerView {
                     }
                 },
             );
+            context.subscribe_retained(
+                &identity,
+                &state,
+                move |_state, event: &WideDatePickerChange, cx| {
+                    write_with_current_writer(&wide_writer, *event, cx);
+                },
+            );
         }
 
         context.update_entity(&state, |state, window, cx| {
             use gpui::Focusable as _;
             let focus = state.focus_handle(cx);
-            crate::components::input::leave_disabled_focus(self.disabled, &focus, window, cx);
-            focus.tab_stop(!self.disabled);
+            crate::components::input::leave_disabled_focus(disabled, &focus, window, cx);
+            focus.tab_stop(!disabled);
         });
         let mut picker = GpuiDatePicker::new(&state)
             .placeholder(self.visible_label(|id| context.localized_message(id)))
@@ -332,7 +374,7 @@ impl View for DatePickerView {
             .cleanable(self.cleanable)
             .number_of_months(self.number_of_months)
             .appearance(self.appearance)
-            .disabled(self.disabled);
+            .disabled(disabled);
         if let Some(display_value) = display_value {
             picker = picker.display_value(display_value);
         }
@@ -411,10 +453,13 @@ mod tests {
                 cx.notify();
             });
             let _ = window.draw(app);
-            assert_eq!(state.read(app).date(), CalendarDate::Single(Some(external)));
+            assert_eq!(
+                state.read(app).date(),
+                CalendarDate::Single(kit_date(external))
+            );
             state.update(app, |_, cx| {
                 cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
-                    late.and_hms_opt(0, 0, 0).unwrap(),
+                    kit_date(late).unwrap().at(0, 0, 0, 0),
                 ))))
             });
         });
@@ -428,12 +473,36 @@ mod tests {
             let _ = window.draw(app);
             state.update(app, |_, cx| {
                 cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
-                    late.and_hms_opt(0, 0, 0).unwrap(),
+                    kit_date(late).unwrap().at(0, 0, 0, 0),
                 ))))
             });
         });
         window.cx.run_until_parked();
         window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(late)));
+        for extreme in [NaiveDate::MIN, NaiveDate::MAX] {
+            window.update(|_, app| {
+                owner.update(app, |host, cx| {
+                    host.component_mut().date = Some(extreme);
+                    cx.notify();
+                });
+                // The registered picker still has the previously rendered writer.
+                state.update(app, |_, cx| {
+                    cx.emit(DatePickerEvent::Change(DateTime::Single(None)))
+                });
+            });
+            window.run_until_parked();
+            window.update(|window, app| {
+                assert_eq!(owner.read(app).component().date, Some(extreme));
+                window.draw(app).clear(app);
+                state.update(app, |_, cx| {
+                    cx.emit(DatePickerEvent::Change(DateTime::Single(Some(
+                        kit_date(late).unwrap().at(23, 59, 59, 0),
+                    ))))
+                });
+            });
+            window.run_until_parked();
+            window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(extreme)));
+        }
     }
 
     #[test]
@@ -447,40 +516,52 @@ mod tests {
         let (en_week, en_date) = localized_calendar(Some(&english), Some(date));
         assert_eq!(
             (fr_week, ar_week, en_week),
-            (Weekday::Mon, Weekday::Sat, Weekday::Sun)
+            (Weekday::Monday, Weekday::Saturday, Weekday::Sunday)
         );
         let (fr_date, ar_date, en_date) = (fr_date.unwrap(), ar_date.unwrap(), en_date.unwrap());
         assert_ne!(fr_date, en_date);
         assert_ne!(ar_date, en_date);
         assert_eq!(
             localized_calendar(Some(&french), None),
-            (Weekday::Mon, None)
+            (Weekday::Monday, None)
         );
-        assert_eq!(localized_calendar(None, Some(date)), (Weekday::Sun, None));
+        assert_eq!(
+            localized_calendar(None, Some(date)),
+            (Weekday::Sunday, None)
+        );
     }
 
-    #[gpui::test]
-    fn keyboard_can_select_the_next_day(cx: &mut gpui::TestAppContext) {
-        use gpui::Focusable as _;
-
-        struct Owner {
-            date: Option<NaiveDate>,
-        }
-        impl View for Owner {
-            fn body(&self) -> impl View {
+    struct KeyboardDateOwner {
+        date: Option<NaiveDate>,
+    }
+    impl View for KeyboardDateOwner {
+        fn body(&self) -> impl View {
+            crate::modifiers::frame::Frame(
                 DatePicker(
                     "Choose a date",
                     Binding::new(
                         self.date,
-                        |owner: &Owner| owner.date,
+                        |owner: &KeyboardDateOwner| owner.date,
                         |owner, value| {
                             owner.date = value;
                         },
                     ),
                 )
-                .id("keyboard-date")
-            }
+                .id("keyboard-date"),
+            )
+            .width(240.)
+            .height(32.)
         }
+    }
+
+    fn keyboard_date_window(
+        cx: &mut gpui::TestAppContext,
+        date: NaiveDate,
+    ) -> (
+        gpui::Entity<crate::runtime::ComponentHost<KeyboardDateOwner>>,
+        &mut gpui::VisualTestContext,
+    ) {
+        use gpui::Focusable as _;
 
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -492,9 +573,8 @@ mod tests {
             crate::theme::activate_theme(&theme, Some(crate::theme::AppearanceMode::Dark), app)
                 .unwrap();
         });
-        let date = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
         let (owner, window) = cx.add_window_view(|_, app| {
-            crate::runtime::ComponentHost::new(Owner { date: Some(date) }, app)
+            crate::runtime::ComponentHost::new(KeyboardDateOwner { date: Some(date) }, app)
         });
         window.update(|window, app| {
             let _ = window.draw(app);
@@ -508,6 +588,104 @@ mod tests {
             let state = retained.read(app).state.clone();
             state.read(app).focus_handle(app).focus(window, app);
         });
+        (owner, window)
+    }
+
+    // L-0191: moving inward must select a real neighboring chrono date at both limits.
+    fn assert_extreme_keyboard_step(
+        cx: &mut gpui::TestAppContext,
+        start: NaiveDate,
+        key: &str,
+        expected: NaiveDate,
+    ) {
+        let (owner, window) = keyboard_date_window(cx, start);
+        for stroke in ["enter", key, "enter"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| {
+                window.draw(app).clear(app);
+            });
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(expected)));
+    }
+
+    #[gpui::test]
+    fn keyboard_selects_day_after_chrono_minimum(cx: &mut gpui::TestAppContext) {
+        assert_extreme_keyboard_step(
+            cx,
+            NaiveDate::MIN,
+            "right",
+            NaiveDate::MIN.succ_opt().unwrap(),
+        );
+    }
+
+    #[gpui::test]
+    fn keyboard_selects_day_before_chrono_maximum(cx: &mut gpui::TestAppContext) {
+        assert_extreme_keyboard_step(
+            cx,
+            NaiveDate::MAX,
+            "left",
+            NaiveDate::MAX.pred_opt().unwrap(),
+        );
+    }
+
+    #[gpui::test]
+    fn keyboard_crosses_both_jiff_boundaries_in_both_directions(cx: &mut gpui::TestAppContext) {
+        let min = chrono_date(jiff::civil::Date::MIN);
+        let max = chrono_date(jiff::civil::Date::MAX);
+        let before = min.pred_opt().unwrap();
+        let after = max.succ_opt().unwrap();
+        for (start, key, expected) in [
+            (min, "left", before),
+            (before, "right", min),
+            (max, "right", after),
+            (after, "left", max),
+        ] {
+            assert_extreme_keyboard_step(cx, start, key, expected);
+        }
+    }
+
+    #[gpui::test]
+    fn wide_calendar_pages_cancels_and_clears(cx: &mut gpui::TestAppContext) {
+        let start = NaiveDate::from_ymd_opt(10000, 1, 31).unwrap();
+        let leap_day = NaiveDate::from_ymd_opt(10000, 2, 29).unwrap();
+        let (owner, window) = keyboard_date_window(cx, start);
+        for stroke in ["enter", "pagedown", "escape"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| window.draw(app).clear(app));
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(start)));
+
+        for stroke in ["enter", "pagedown", "enter"] {
+            window.simulate_keystrokes(stroke);
+            window.update(|window, app| window.draw(app).clear(app));
+        }
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(leap_day)));
+
+        window.simulate_keystrokes("backspace");
+        window.update(|window, app| {
+            window.draw(app).clear(app);
+            assert_eq!(owner.read(app).component().date, None);
+        });
+    }
+
+    #[gpui::test]
+    fn wide_calendar_day_is_selectable_by_pointer(cx: &mut gpui::TestAppContext) {
+        let start = NaiveDate::MAX.pred_opt().unwrap();
+        let target = NaiveDate::MAX;
+        let (owner, window) = keyboard_date_window(cx, start);
+        window.simulate_keystrokes("enter");
+        window.update(|window, app| window.draw(app).clear(app));
+        let bounds = window
+            .debug_bounds("calendar-day-0-+262142-12-31")
+            .expect("the last chrono day is rendered in the calendar grid");
+        window.simulate_click(bounds.center(), gpui::Modifiers::default());
+        window.update(|_, app| assert_eq!(owner.read(app).component().date, Some(target)));
+    }
+
+    #[gpui::test]
+    fn keyboard_can_select_the_next_day(cx: &mut gpui::TestAppContext) {
+        let date = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
+        let (owner, window) = keyboard_date_window(cx, date);
         window.simulate_keystrokes("enter");
         window.update(|window, app| {
             let _ = window.draw(app);
@@ -575,8 +753,8 @@ mod tests {
                 GpuiDatePicker::new(&self.state).right_to_left(true)
             }
         }
-        let initial = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
-        let disabled = initial.succ_opt().unwrap();
+        let initial = jiff::civil::Date::constant(2026, 10, 28);
+        let disabled = initial.tomorrow().ok().unwrap();
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -625,7 +803,7 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date(),
-                CalendarDate::Single(initial.succ_opt().unwrap().succ_opt())
+                CalendarDate::Single(initial.tomorrow().ok().unwrap().tomorrow().ok())
             );
         });
     }
@@ -642,8 +820,8 @@ mod tests {
                 GpuiDatePicker::new(&self.state)
             }
         }
-        let start = NaiveDate::from_ymd_opt(2026, 10, 28).unwrap();
-        let initial = CalendarDate::Range(Some(start), Some(start.succ_opt().unwrap()));
+        let start = jiff::civil::Date::constant(2026, 10, 28);
+        let initial = CalendarDate::Range(Some(start), Some(start.tomorrow().ok().unwrap()));
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -684,7 +862,10 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date(),
-                CalendarDate::Range(start.succ_opt(), start.succ_opt().unwrap().succ_opt())
+                CalendarDate::Range(
+                    start.tomorrow().ok(),
+                    start.tomorrow().ok().unwrap().tomorrow().ok()
+                )
             )
         });
     }
@@ -702,10 +883,7 @@ mod tests {
                 GpuiDatePicker::new(&self.state)
             }
         }
-        let initial = NaiveDate::from_ymd_opt(2026, 10, 28)
-            .unwrap()
-            .and_hms_opt(13, 45, 0)
-            .unwrap();
+        let initial = jiff::civil::Date::constant(2026, 10, 28).at(13, 45, 0, 0);
         let theme = crate::theme::parse_theme(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../themes/macos27.json"
@@ -740,7 +918,7 @@ mod tests {
         window.update(|_, app| {
             assert_eq!(
                 probe.read(app).state.read(app).date_time(),
-                DateTime::Single(Some(initial + chrono::Duration::days(1)))
+                DateTime::Single(Some(initial + jiff::Span::new().days(1)))
             )
         });
     }
@@ -960,27 +1138,27 @@ mod tests {
         let (probe, window) = cx.add_window_view(|window, cx| Probe {
             calendar: cx.new(|cx| CalendarState::new(window, cx)),
             items: Rc::new(RefCell::new(Vec::new())),
-            first_day: Weekday::Sun,
+            first_day: Weekday::Sunday,
         });
-        for date in [NaiveDate::MIN, NaiveDate::MAX] {
+        for date in [jiff::civil::Date::MIN, jiff::civil::Date::MAX] {
             window.update(|window, app| {
                 let calendar = probe.read(app).calendar.clone();
                 calendar.update(app, |calendar, cx| {
                     calendar.set_date(Date::Single(Some(date)), window, cx);
-                    if date == NaiveDate::MIN {
+                    if date == jiff::civil::Date::MIN {
                         calendar.prev_month();
                     } else {
                         calendar.next_month();
                     }
                     assert_eq!(
                         (calendar.current_year(), calendar.current_month()),
-                        (date.year(), date.month() as u8)
+                        (i32::from(date.year()), date.month() as u8)
                     );
                     assert!(calendar.days().iter().flatten().any(|day| *day == date));
                 });
                 let _ = window.draw(app);
                 let items = probe.read(app).items.borrow();
-                let disabled_kind = if date == NaiveDate::MIN {
+                let disabled_kind = if date == jiff::civil::Date::MIN {
                     CalendarItemKind::Previous
                 } else {
                     CalendarItemKind::Next
@@ -992,7 +1170,7 @@ mod tests {
                 );
             });
         }
-        for first_day in [Weekday::Mon, Weekday::Sat] {
+        for first_day in [Weekday::Monday, Weekday::Saturday] {
             window.update(|window, app| {
                 probe.update(app, |probe, cx| {
                     probe.first_day = first_day;

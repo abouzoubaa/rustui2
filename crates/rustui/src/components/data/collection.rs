@@ -466,13 +466,6 @@ enum VisitKind {
     },
 }
 
-impl IntoElement for CollectionElement {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for CollectionElement {
     type RequestLayoutState = ();
     type PrepaintState = ();

@@ -1,0 +1,264 @@
+{
+  "calendar": {
+    "tag": [
+      {
+        "whole_p10_ns": 176292,
+        "keys_at_or_below_cutoff": {
+          "pageup": 101,
+          "pagedown": 103
+        },
+        "p10_ns_by_key": {
+          "pagedown": 175959,
+          "right": 353500,
+          "pageup": 175958,
+          "left": 353209
+        }
+      },
+      {
+        "whole_p10_ns": 176542,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 93,
+          "pageup": 107
+        },
+        "p10_ns_by_key": {
+          "pagedown": 176167,
+          "right": 353625,
+          "pageup": 176083,
+          "left": 353500
+        }
+      },
+      {
+        "whole_p10_ns": 176292,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 120,
+          "pageup": 91
+        },
+        "p10_ns_by_key": {
+          "pagedown": 176041,
+          "right": 353416,
+          "pageup": 176125,
+          "left": 353333
+        }
+      },
+      {
+        "whole_p10_ns": 177333,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 111,
+          "pageup": 95
+        },
+        "p10_ns_by_key": {
+          "pagedown": 176959,
+          "right": 354917,
+          "pageup": 177041,
+          "left": 355125
+        }
+      },
+      {
+        "whole_p10_ns": 177042,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 108,
+          "pageup": 96
+        },
+        "p10_ns_by_key": {
+          "pagedown": 176541,
+          "right": 354667,
+          "pageup": 176666,
+          "left": 354167
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "whole_p10_ns": 171792,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 271000,
+          "right": 169375,
+          "pageup": 304333,
+          "left": 190708
+        }
+      },
+      {
+        "whole_p10_ns": 169708,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 268750,
+          "right": 167584,
+          "pageup": 301500,
+          "left": 188500
+        }
+      },
+      {
+        "whole_p10_ns": 168666,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 267958,
+          "right": 167417,
+          "pageup": 300833,
+          "left": 188584
+        }
+      },
+      {
+        "whole_p10_ns": 168458,
+        "keys_at_or_below_cutoff": {
+          "right": 202
+        },
+        "p10_ns_by_key": {
+          "pagedown": 268250,
+          "right": 167625,
+          "pageup": 301666,
+          "left": 188792
+        }
+      },
+      {
+        "whole_p10_ns": 168709,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 268875,
+          "right": 167542,
+          "pageup": 302083,
+          "left": 188541
+        }
+      }
+    ]
+  },
+  "calendar-wide": {
+    "tag": [
+      {
+        "whole_p10_ns": 197000,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 105,
+          "pageup": 104
+        },
+        "p10_ns_by_key": {
+          "pagedown": 196584,
+          "right": 394958,
+          "pageup": 196542,
+          "left": 395000
+        }
+      },
+      {
+        "whole_p10_ns": 197084,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 107,
+          "pageup": 96
+        },
+        "p10_ns_by_key": {
+          "pagedown": 196750,
+          "right": 395000,
+          "pageup": 196792,
+          "left": 395041
+        }
+      },
+      {
+        "whole_p10_ns": 196708,
+        "keys_at_or_below_cutoff": {
+          "pageup": 94,
+          "pagedown": 107
+        },
+        "p10_ns_by_key": {
+          "pagedown": 196375,
+          "right": 394042,
+          "pageup": 196333,
+          "left": 394208
+        }
+      },
+      {
+        "whole_p10_ns": 197375,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 120,
+          "pageup": 85
+        },
+        "p10_ns_by_key": {
+          "pagedown": 196958,
+          "right": 395375,
+          "pageup": 197084,
+          "left": 395500
+        }
+      },
+      {
+        "whole_p10_ns": 197750,
+        "keys_at_or_below_cutoff": {
+          "pagedown": 116,
+          "pageup": 101
+        },
+        "p10_ns_by_key": {
+          "pagedown": 197417,
+          "right": 396125,
+          "pageup": 197500,
+          "left": 396083
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "whole_p10_ns": 190583,
+        "keys_at_or_below_cutoff": {
+          "right": 201
+        },
+        "p10_ns_by_key": {
+          "pagedown": 310334,
+          "right": 189333,
+          "pageup": 341708,
+          "left": 209334
+        }
+      },
+      {
+        "whole_p10_ns": 191208,
+        "keys_at_or_below_cutoff": {
+          "right": 201
+        },
+        "p10_ns_by_key": {
+          "pagedown": 309958,
+          "right": 189625,
+          "pageup": 342083,
+          "left": 209583
+        }
+      },
+      {
+        "whole_p10_ns": 191417,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 310583,
+          "right": 189292,
+          "pageup": 342584,
+          "left": 209833
+        }
+      },
+      {
+        "whole_p10_ns": 191083,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 310417,
+          "right": 189208,
+          "pageup": 341917,
+          "left": 209459
+        }
+      },
+      {
+        "whole_p10_ns": 192375,
+        "keys_at_or_below_cutoff": {
+          "right": 200
+        },
+        "p10_ns_by_key": {
+          "pagedown": 311333,
+          "right": 189792,
+          "pageup": 342875,
+          "left": 209917
+        }
+      }
+    ]
+  }
+}

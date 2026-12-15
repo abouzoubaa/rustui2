@@ -60,7 +60,7 @@ fn fallback_m(
     if platform.glyph_for_char(font_id, 'm').is_some() {
         return None;
     }
-    let layout = platform.layout_line("m", font_size, &[FontRun { len: 1, font_id }]);
+    let layout = text_system.shape_for_metrics("m", font_size, &[FontRun { len: 1, font_id }]);
     layout
         .runs
         .iter()

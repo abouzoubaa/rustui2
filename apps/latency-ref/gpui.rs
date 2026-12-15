@@ -44,7 +44,7 @@ fn main() {
         .parse::<u64>()
         .unwrap();
     gpui_platform::application().run(move|cx|{
-  let options=gpui::WindowOptions{window_bounds:Some(gpui::WindowBounds::centered(gpui::size(gpui::px(1200.),gpui::px(800.)),cx)),..Default::default()};
+  let options=gpui::WindowOptions{window_bounds:Some(gpui::WindowBounds::centered(None, gpui::size(gpui::px(1200.),gpui::px(800.)),cx)),..Default::default()};
   let _handle=cx.open_window(options,|window,cx|{let view=cx.new(|cx|Input{focus:cx.focus_handle(),text:String::new()});let focus=view.read(cx).focus.clone();window.focus(&focus,cx);view}).unwrap();
   let handle = cx.windows().first().copied().expect("reference window");
   cx.activate(true);

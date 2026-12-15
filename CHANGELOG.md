@@ -2,6 +2,116 @@
 
 ## Unreleased
 
+- Add an owned macOS test target for Path 60 replacement coverage. Adil accepted the evidence as **OWNED-REPLACEMENT**. [PR #38](https://github.com/abouzoubaa/rustui2/pull/38) merged into foundation at `1b1f86d24c9d95100cc6c52a640b6512cfb50798` with parents `74962b2a` and `d1f07a24`. [Post-merge CI 49335933404](https://github.com/abouzoubaa/rustui2/actions/runs/49335933404) passed on hosted macOS Source, Linux and Windows, with $0 NoMac spend. Path 60 is resolved on foundation. The 18/18 real-Metal `path_60_coverage` rerun remains required before release.
+
+- Confirm PATCH-CLOSURE on foundation after PR #37. Path 60 remains open because the isolated Apple test target failed to compile after offline dependency resolution.
+
+  The Path 60 status in this checkpoint is superseded by the [PR #38 foundation receipt](docs/stage-r/IMPLEMENTATION-PLAN.md#path-60-foundation-receipt).
+
+- Track three shipping geometry failures for eight paths transferred to R-UNIFY. All eight remain open and block R-UNIFY completion and release.
+
+- Verify path 39 display sync on real AppKit base and overlay layers through fullscreen entry and exit. Five real-display timing pairs remain required for release.
+
+- Prepare one Path 39 identical-build control with 60-second windows and retain raw readings on rejection.
+
+- Prepare the 60-second PC-9 background sampler and the control-only comparison.
+
+- Record the PC-9 session 6 stop and prepare the control-only sampler precision check.
+
+- Fix the two stale module paths for the restored Apple layer test fixtures.
+
+- Prepare the clean-account pilot and evidence transfer for PC-9 timing qualification.
+
+- Record the missing vendored hdrhistogram dependency that blocks Apple fixture lock regeneration and the second inconclusive timing session.
+
+- Record the standalone Apple fixture blocker and the quiet-Mac preflight that stopped timing qualification.
+
+- Restore opt-in native frame diagnostics and the bounded G5 editor shortcuts, and recover the original Apple layer test fixtures.
+
+- Verify that native Rust highlighting clears styles from removed macros with scoped indexing enabled or disabled.
+
+- Verify that native diff syntax preparation runs on the background executor for each hunk side.
+
+- Attribute timer-driven caret blinks to their own scheduler wake cause.
+
+- Verify native editor syntax-context cache reuse and reparsing when the source changes.
+
+- Forward macOS accessibility focus queries from GPUI windows and panels to their focused controls.
+
+- Submit pending Metal texture uploads before another renderer can sample the previous pixels.
+
+- Move cosmic-text 0.19.0 to owned source and verify its approved bidi fix without replaying it in the checkout.
+
+- Document the Stage R foundation integration candidate and its inherited acceptance blockers.
+
+- Add coordinator-owned parallel ticket assignments and bounded, isolated core and macro test builds.
+
+- Add native pre-push checks and ticket timing receipts, and reuse verified crate archives during source checks.
+
+- Preserve paragraph direction through soft wraps, count native shaping work, and use painted text spans for mixed-direction selection and IME bounds.
+
+- Preserve logical soft breaks in mixed text and keep the native ligature spacing when expanding a tab at a shared glyph origin.
+
+- Align DirectWrite glyphs with RTL hits and keep wrapped link hitboxes, alignment and intrinsic sizing consistent on Cosmic.
+
+- Preserve shaped cluster boundaries and direction for mixed-text carets, pointer hits and tab stops in owned Fast and Kit.
+
+- Reproduce the open plain-line bidi caret regression with the original tagged and CoreText controls.
+
+- Route the WGPU and Windows Fast 0.1.20 adapters to byte-identical owned sources in the workspace, external consumer and Windows test fixture.
+
+- Consolidate the Stage R integration register and propose separate text, source ownership, performance and final validation tickets.
+
+- Audit historical CI assertions against live native tests and document the proposed CI job split.
+
+- Document the native build-tool trials, reusable Stage R handoff and historical CI coverage.
+
+- Harden Stage R screening, shared native locking, frozen references, CI receipts and exact PNG evidence.
+
+- Add a reproducible native Cargo build-loop comparison for Stage R screening.
+
+- Verified headless log append against v0.6.0 and Metal output across 141 append and scroll frames.
+
+- Add opt-in Stage R workflow commands for cached reference builds, stable work-budget fixtures, and existing native evidence tools.
+
+- Reuse native font styling across cold editor rows and sized fonts across adjacent syntax spans. Refresh the cached inputs when app fonts are registered.
+
+- Reuse the open calendar grid when its month count is unchanged and retain day identifiers and accessibility names during adjacent-month navigation.
+
+- Borrow contiguous editor row text for exact layout reuse and reuse the resolved font style and glyphs during native gutter digit probes.
+
+- Measure the editor’s tab stop on demand during wrapping so tab-free edits keep their first painted caret without shaping an unused space.
+
+- Add opt-in diagnostics for unsplit rounded quads and cached Metal interiors, with native pixel and work-count tests for clipping, overdraw and scrolling.
+
+- Cache unscaled CoreText face metrics across syntax runs and use single-word sort keys for glyph batches when the draw order, atlas texture and tile IDs, and input index each fit 16 bits.
+
+- Wire the native Linux Wayland backend with optional X11, add hosted Linux and Windows checks, and archive the inactive Zed-engine mirrors.
+
+- Keep the full chrono date range navigable in the Kit 0.12 date picker, including both jiff boundaries, and restore French and Arabic calendar labels.
+
+- Emit retained glyph layers directly from their recorded paint operations and insert styled ASCII source rows into CoreText in one operation.
+
+- Reuse editor fold and syntax data, and reduce primitive copies and clipping work in Fast scene batches.
+
+- Restore locale-safe color-picker focus and editing, reuse inactive Kit window layers, and guard syntax and folds against stale background results.
+
+- Restore list and tree accessibility semantics and window-scoped keyboard traversal on Kit 0.12. Dialogs open with focus on the first eligible child.
+
+- Restore the editor’s cheap-first Enter handling, scoped Rust highlighting and fold reuse on Kit 0.12, and correct plain Hebrew caret edges on Fast 0.1.20.
+
+- Port G5 frame admission, draw-first scheduling and late drawable acquisition to the Fast 0.1.20 view display link.
+
+- Add a measurement-only Metal presentation probe for the v0.6.0 and latest renderer comparison.
+
+- Port Stage G retained drawing, scroll repair and Kit editor damage to Fast 0.1.20, with native pixel comparisons against v0.6.0.
+
+- Build all native workspace targets on GPUI Fast 0.1.20 and Kit 0.12.0, retain chrono date bindings and align slider input on Kit’s minimum-relative grid.
+
+- Begin adapting RustUI callers and inspector reflection to Fast 0.1.20 and Kit 0.12.0.
+
+- Begin the GPUI Fast 0.1.20 and Kit 0.12.0 foundation with verified package ancestry and Fast-only dependency wiring.
+
 - Record the Fast macro migration, pin the v0.6.0 public API snapshots, and inventory consumer compatibility cases.
 
 - Docs: align Stage R with the owner-approved GPUI Fast-only architecture and R-UNIFY phase.

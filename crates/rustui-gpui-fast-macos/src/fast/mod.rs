@@ -9,10 +9,9 @@
 //! tests — is written here, one file per topic.
 
 pub(crate) mod composition;
-
-pub(crate) mod immediate_present;
-
-pub(crate) mod present_order;
-
+#[cfg(feature = "frame-observation")]
 pub(crate) mod display_sync;
 pub(crate) mod frame_pacing;
+pub(crate) mod immediate_present;
+pub(crate) mod marked_text;
+pub(crate) mod menu;

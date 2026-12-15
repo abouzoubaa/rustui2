@@ -125,6 +125,38 @@ pub(crate) fn clickable_stretches(
     clickable: impl Fn(usize) -> bool,
     mut stretch: impl FnMut(Bounds<Pixels>),
 ) {
+    if let Some(rows) = &line.backend_rows {
+        for (row_ix, row) in rows.iter().enumerate() {
+            let mut active: Option<(Pixels, Pixels)> = None;
+            let mut emit = |(start, end)| {
+                stretch(Bounds::new(
+                    point(start, line_height * row_ix),
+                    size(end - start, line_height),
+                ))
+            };
+            for cluster in row.clusters.iter().filter(|c| c.width > Pixels::ZERO) {
+                let right = cluster.x + cluster.width;
+                if clickable(cluster.bytes.start) {
+                    if let Some((_, end)) = &mut active
+                        && cluster.x <= *end
+                    {
+                        *end = (*end).max(right);
+                    } else {
+                        if let Some(span) = active.take() {
+                            emit(span);
+                        }
+                        active = Some((cluster.x, right));
+                    }
+                } else if let Some(span) = active.take() {
+                    emit(span);
+                }
+            }
+            if let Some(span) = active {
+                emit(span);
+            }
+        }
+        return;
+    }
     let layout = &line.unwrapped_layout;
     let steps = index_steps(line);
     let boundary_x = |boundary: &WrapBoundary| {

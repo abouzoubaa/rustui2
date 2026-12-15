@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "gpui-kit-assets"
-version = "0.9.1"
+version = "0.12.0"
 build = "build.rs"
 links = "gpui-kit-default-icons"
 publish = true
@@ -37,6 +37,7 @@ repository = "https://github.com/longbridge/gpui-kit"
 resolver = "2"
 
 [features]
+default = ["gpui-fast"]
 gpui-fast = ["dep:gpui-fast"]
 
 [lib]
@@ -62,28 +63,27 @@ path = "tests/icons.rs"
 [dependencies.anyhow]
 version = "1"
 
-[dependencies.gpui]
-version = "=0.3.12"
-path = "../rustui-gpui"
-package = "gpui-pre"
-optional = true
-
 [dependencies.gpui-fast]
+version = "=0.1.20"
 path = "../rustui-gpui-fast"
-version = "0.1.14"
+features = ["windows-manifest-provided-by-host"]
 optional = true
 package = "gpui-fast"
 
 [dependencies.log]
 version = "0.4"
 
-[dev-dependencies.gpui_platform]
-version = "=0.1.14"
+[dev-dependencies.gpui-fast-platform]
+version = "=0.1.20"
 path = "../rustui-gpui-fast-platform"
 features = [
     "font-kit",
+    "wayland",
     "runtime_shaders",
+    "multithreaded",
+    "x11",
 ]
+default-features = false
 package = "gpui-fast-platform"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.rust-embed]
@@ -112,3 +112,24 @@ version = "0.2"
 
 [target.'cfg(target_family = "wasm")'.dependencies.wasm-bindgen-futures]
 version = "0.4"
+
+[lints.clippy]
+almost_complete_range = "allow"
+arc_with_non_send_sync = "allow"
+borrowed_box = "allow"
+dbg_macro = "deny"
+let_underscore_future = "allow"
+manual_is_multiple_of = "allow"
+map_entry = "allow"
+module_inception = "allow"
+non_canonical_partial_ord_impl = "allow"
+redundant_clone = "deny"
+reversed_empty_ranges = "allow"
+single_range_in_vec_init = "allow"
+todo = "deny"
+type_complexity = "allow"
+useless_conversion = "allow"
+
+[lints.clippy.style]
+level = "allow"
+priority = -1

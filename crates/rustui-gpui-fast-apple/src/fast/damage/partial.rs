@@ -112,10 +112,10 @@ pub(crate) fn pass_scissor(
                 .color
                 .expect("partial main pass has its original clear color");
             if pass.magenta {
-                pass.pipelines.clear_in_encoder(encoder, [1., 0., 1., 1.]);
+                pass.pipelines.clear_scene_region(encoder, [1., 0., 1., 1.]);
                 pass.stats.prefills += 1;
             }
-            pass.pipelines.clear_in_encoder(
+            pass.pipelines.clear_scene_region(
                 encoder,
                 [
                     color.red as f32,
@@ -128,3 +128,6 @@ pub(crate) fn pass_scissor(
         }
     });
 }
+
+#[cfg(any(test, feature = "test-support"))]
+pub(super) mod proof;

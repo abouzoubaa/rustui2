@@ -17,4 +17,4 @@ class CandidateCiTests(unittest.TestCase):
                 if candidate:self.assertIn('--candidate-stack patches/candidate-fast-latency/latency-stack.json',result.stdout)
                 else:self.assertEqual(result.stdout.strip(),'approved source')
         self.assertNotIn('--candidate-stack',(ROOT/'scripts/verify-release.sh').read_text())
-        self.assertIn('branches: [main, g5-integration, r-latest]',workflow)
+        self.assertIn('branches: [main, g5-integration, r-latest, r-latest-foundation]',workflow)

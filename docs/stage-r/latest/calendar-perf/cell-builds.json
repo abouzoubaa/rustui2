@@ -1,0 +1,43 @@
+{
+  "candidate_commit": "ee7fe87757966f8af6b5c1f2c254ba19de6ace61",
+  "preceding_commit": "90f7fc6ab769b5a528af94f6f8359ec04ed11ecd",
+  "preceding_product_commit": "4d5362f5e8ca29754e60dc8e6b7571000dac9bf7",
+  "reference_commit": "b9a7a5040188eb7ff44677c3e7476fdb8022e594",
+  "binary_sha256": {
+    "tag": "63aaba79f0f1e1b51f5f4dab920b726143b31c36c7df44bfc22bb78e23aa58f6",
+    "previous": "a5018a435cfd8c974601280dbecac9ccd55044433c48d463181f5cb2320dc5f0",
+    "candidate": "00b11722ce2a8487c4195ce094f3b386d773a3e8f3848f876c86c7b6b5a2b225"
+  },
+  "observer_sha256": {
+    "labels": "f71f178320fb54ec7d4f995657d6fb077bbe16e31e00587617bcc99fadc5955d",
+    "cells": "068a5f7f22bff5066fdc5b2bc372530c4602fc2b7419f60a84b76cbb2353d295"
+  },
+  "host": {
+    "system": "Darwin",
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "host": "fb0469aaeb841925024b42fb7a8af923cabaecefb418c5bd350b9261bb63c81e",
+    "macos": "27.3",
+    "os_build": "26C5047e",
+    "toolchain": "1.100.1",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "power_source": "AC Power",
+    "power_mode": "0"
+  },
+  "bench_environment": {
+    "RUSTUI_G5_PROFILE": "1",
+    "RUSTUI_DAMAGE": "0",
+    "GPUI_FAST_NO_DISPLAY_SYNC": "0"
+  },
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "calendar_scoring_window_utc": {
+    "start": "2026-12-05T14:10:31+00:00",
+    "end": "2026-12-05T14:11:11+00:00"
+  },
+  "power_transition_during_subsequent_p3b": {
+    "source": "macOS powerd, subsystem com.apple.powerd:battery",
+    "time_utc": "2026-12-05T14:17:22.873Z",
+    "power_source": "AC \u2192 battery",
+    "power_mode": "0 \u2192 1"
+  }
+}

@@ -30,12 +30,13 @@ struct Entry {
 #[derive(Clone, Default)]
 pub(crate) struct Provenance {
     scroll_changed: bool,
-    pub(super) scrolls: Vec<super::scroll::FastScrollViewport>,
+    pub(crate) scrolls: Vec<super::scroll::FastScrollViewport>,
     pub(super) extra_damage: Vec<crate::Bounds<crate::ScaledPixels>>,
     pub(super) regions: Vec<super::declared::DamageRegion>,
     // Rounded-clip compilation retains original operations for future replay,
     // while its renderer-order primitives belong to the compiled scene.
     operation_regions: Option<Vec<super::declared::DamageRegion>>,
+    compiled: bool,
     operations: Vec<Source>,
     kinds: [Vec<Entry>; 8],
 }
@@ -58,8 +59,8 @@ fn enabled() -> bool {
     })
 }
 impl Provenance {
-    pub(super) fn declaration_start(&self) -> [usize; 8] {
-        std::array::from_fn(|i| self.kinds[i].len())
+    pub(super) fn declaration_start(&self) -> usize {
+        self.operations.len()
     }
     fn intern_region(&mut self, region: super::declared::DamageRegion) -> u32 {
         if self.regions.last() != Some(&region) {
@@ -67,13 +68,10 @@ impl Provenance {
         }
         u32::try_from(self.regions.len()).expect("too many declared damage regions")
     }
-    pub(super) fn declare(&mut self, start: [usize; 8], region: super::declared::DamageRegion) {
+    pub(super) fn declare(&mut self, start: usize, region: super::declared::DamageRegion) {
         let id = self.intern_region(region);
-        for (kind, start) in self.kinds.iter_mut().zip(start) {
-            for entry in &mut kind[start..] {
-                entry.source.region = id;
-                self.operations[entry.paint_index].region = id;
-            }
+        for source in &mut self.operations[start..] {
+            source.region = id;
         }
     }
     pub(super) fn region(
@@ -115,6 +113,7 @@ impl Provenance {
         self.operation_regions = None;
         self.scrolls.clear();
         self.scroll_changed = false;
+        self.compiled = false;
         self.operations.clear();
         for kind in &mut self.kinds {
             kind.clear();
@@ -122,6 +121,15 @@ impl Provenance {
     }
     pub(crate) fn finish(&mut self) {
         for kind in &mut self.kinds {
+            if !self.compiled {
+                for entry in kind.iter_mut() {
+                    entry.source = self
+                        .operations
+                        .get(entry.paint_index)
+                        .copied()
+                        .unwrap_or_default();
+                }
+            }
             let key = |e: &Entry| (e.order, e.texture, e.tile);
             if !kind.is_sorted_by_key(key) {
                 kind.sort_by_key(key);
@@ -129,6 +137,10 @@ impl Provenance {
         }
     }
     pub(crate) fn restore_operations(&mut self, original: Self) {
+        // The compiled kind arrays identify the renderer primitives; replay still
+        // indexes the original paint operations, including clip markers.
+        self.finish();
+        self.compiled = true;
         self.extra_damage = original.extra_damage;
         self.scrolls = original.scrolls;
         self.scroll_changed = original.scroll_changed;
@@ -136,20 +148,10 @@ impl Provenance {
         self.operations = original.operations;
     }
 }
-pub(crate) fn record(scene: &mut Scene, primitive: &Primitive) {
+pub(crate) fn record_operation(scene: &mut Scene) {
     if !enabled() {
         return;
     }
-    let (kind, order, texture, tile) = match primitive {
-        Primitive::Quad(p) => (0, p.order, 0, 0),
-        Primitive::Shadow(p) => (1, p.order, 0, 0),
-        Primitive::Underline(p) => (2, p.order, 0, 0),
-        Primitive::MonochromeSprite(p) => (3, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
-        Primitive::SubpixelSprite(p) => (4, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
-        Primitive::PolychromeSprite(p) => (5, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
-        Primitive::Path(p) => (6, p.order, 0, 0),
-        Primitive::Surface(p) => (7, p.order, 0, 0),
-    };
     let mut source = SOURCE.with(Cell::get);
     if source.id == 0 {
         static NEXT: AtomicU64 = AtomicU64::new(1);
@@ -160,12 +162,29 @@ pub(crate) fn record(scene: &mut Scene, primitive: &Primitive) {
         .operations
         .resize(scene.paint_operations.len() + 1, Source::default());
     scene.fast_damage.operations[scene.paint_operations.len()] = source;
+}
+
+pub(crate) fn emitted(scene: &mut Scene, primitive: &Primitive, order: u32, paint_index: usize) {
+    if !enabled() {
+        return;
+    }
+    let (kind, _, texture, tile) = match primitive {
+        Primitive::Quad(p) => (0, p.order, 0, 0),
+        Primitive::Shadow(p) => (1, p.order, 0, 0),
+        Primitive::Underline(p) => (2, p.order, 0, 0),
+        Primitive::MonochromeSprite(p) => (3, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
+        Primitive::SubpixelSprite(p) => (4, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
+        Primitive::PolychromeSprite(p) => (5, p.order, p.tile.texture_id.index, p.tile.tile_id.0),
+        Primitive::Path(p) => (6, p.order, 0, 0),
+        Primitive::NativeView(_) => return,
+        Primitive::Surface(p) => (7, p.order, 0, 0),
+    };
     scene.fast_damage.kinds[kind].push(Entry {
-        source,
+        source: Source::default(),
         order,
         texture,
         tile,
-        paint_index: scene.paint_operations.len(),
+        paint_index,
     });
 }
 struct Restore(Source);
@@ -201,20 +220,54 @@ fn insert(scene: &mut Scene, primitive: Primitive, source: Source) {
     let _restore = Restore(SOURCE.with(|s| s.replace(source)));
     scene.insert_primitive(primitive);
 }
-pub(crate) fn replay(scene: &mut Scene, primitive: Primitive, previous: &Scene, index: usize) {
+/// The optimized 0.1.20 replay may batch quad pieces or replay a whole flat layer.
+/// Import source identity after emission so neither operation changes the painter.
+pub(crate) fn replayed(
+    scene: &mut Scene,
+    start: usize,
+    previous: &Scene,
+    range: std::ops::Range<usize>,
+) {
     if !enabled() {
-        scene.insert_primitive(primitive);
         return;
     }
-    let mut source = previous
-        .fast_damage
-        .operations
-        .get(index)
-        .copied()
-        .unwrap_or_default();
-    source = scene.fast_damage.import(&previous.fast_damage, source);
-    source.replayed = source.id != 0;
-    insert(scene, primitive, source);
+    let prior = &previous.paint_operations[range.clone()];
+    if scene.paint_operations.len() - start != prior.len() {
+        // Culling changed the sequence. Retain fresh identities for this replay.
+        return;
+    }
+    let actual = &scene.paint_operations[start..];
+    if !actual.iter().zip(prior).all(|(a, b)| match (a, b) {
+        (
+            crate::scene::PaintOperation::Primitive(x),
+            crate::scene::PaintOperation::Primitive(y),
+        ) => std::mem::discriminant(x) == std::mem::discriminant(y),
+        _ => std::mem::discriminant(a) == std::mem::discriminant(b),
+    }) {
+        return;
+    }
+    for (offset, i) in range.enumerate() {
+        let Some(src) = previous
+            .fast_damage
+            .operations
+            .get(i)
+            .copied()
+            .filter(|s| s.id != 0)
+        else {
+            continue;
+        };
+        if scene
+            .fast_damage
+            .operations
+            .get(start + offset)
+            .is_none_or(|s| s.id == 0)
+        {
+            continue;
+        }
+        let mut src = scene.fast_damage.import(&previous.fast_damage, src);
+        src.replayed = true;
+        scene.fast_damage.operations[start + offset] = src;
+    }
 }
 pub(crate) fn compile(
     scene: &mut Scene,
@@ -250,16 +303,28 @@ impl Window {
         }
     }
 
-    pub(crate) fn fast_damage_insert_primitive(&mut self, primitive: impl Into<Primitive>) {
+    /// Keep one element identity across the deferred emission of a split quad.
+    pub(crate) fn with_fast_damage_paint_source<R>(
+        &mut self,
+        paint: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         if !Scene::fast_damage_order_probe_enabled() {
-            self.next_frame.scene.insert_primitive(primitive);
-            return;
+            return paint(self);
         }
-        let source = Source {
-            element: self.element_id_stack.hash(),
-            ..SOURCE.with(Cell::get)
-        };
-        insert(&mut self.next_frame.scene, primitive.into(), source);
+        let element = self.element_id_stack.hash().as_u64();
+        let _restore = Restore(SOURCE.with(|source| {
+            source.replace(Source {
+                element,
+                ..source.get()
+            })
+        }));
+        paint(self)
+    }
+
+    pub(crate) fn fast_damage_insert_primitive(&mut self, primitive: impl Into<Primitive>) {
+        self.with_fast_damage_paint_source(|window| {
+            window.next_frame.scene.insert_primitive(primitive)
+        });
     }
 }
 impl Scene {
@@ -331,6 +396,7 @@ impl Scene {
         scene.subpixel_sprites = self.subpixel_sprites.clone();
         scene.polychrome_sprites = self.polychrome_sprites.clone();
         scene.surfaces = self.surfaces.clone();
+        scene.native_views = self.native_views.clone();
         scene.layers.frames = self.layers.frames.clone();
         scene.fast_damage = self.fast_damage.clone();
         scene
@@ -375,10 +441,10 @@ impl Scene {
     }
 }
 
-pub(super) fn current_scroll_owner() -> u64 {
+pub(crate) fn current_scroll_owner() -> u64 {
     SOURCE.with(|s| s.get().scroll_owner)
 }
-pub(super) fn with_scroll_owner<R>(id: u64, paint: impl FnOnce() -> R) -> R {
+pub(crate) fn with_scroll_owner<R>(id: u64, paint: impl FnOnce() -> R) -> R {
     let _restore = Restore(SOURCE.with(|s| {
         s.replace(Source {
             scroll_owner: id,

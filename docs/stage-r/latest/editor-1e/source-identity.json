@@ -1,0 +1,33 @@
+{
+  "sha": "d857ac633393c88b45bfdf3ff10bb6f16e6f9492",
+  "parent": "09cfef33f8dc45932660ff689c7cf422cba514af",
+  "tag": "b9a7a5040188eb7ff44677c3e7476fdb8022e594",
+  "selector": "if !matches!(edit.name, \"block-close\" | \"string-close\" | \"newline-middle\") { continue; }",
+  "cargo": [
+    "cargo",
+    "bench",
+    "--no-run",
+    "-p",
+    "rustui-lab",
+    "--bench",
+    "headless",
+    "--features",
+    "headless-bench",
+    "--locked",
+    "--offline",
+    "--message-format=json-render-diagnostics"
+  ],
+  "pinned_rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "Cargo.lock_sha256": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa",
+  "timing_budgets_sha256": "0b884d821f9dc92231e8018a5595362b0735de7b8e3accf441f2e95d7c80862c",
+  "binaries": {
+    "filtered": {
+      "sha256": "461bba30a8ad452ff6e272fea2cd92171657806fc64b2247dd575b64d9ee949c",
+      "bytes": 42363688
+    },
+    "original": {
+      "sha256": "c56fe286803d0f49753ede4412092e9bd146e62d95d3aa64c7d7bb5cb9ab9f5b",
+      "bytes": 42363688
+    }
+  }
+}

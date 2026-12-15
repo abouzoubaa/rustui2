@@ -233,7 +233,11 @@ fn f0_tab_switch_keeps_rows_and_editor_text_and_caret(cx: &mut gpui::TestAppCont
     acceptance_tree(&mut window);
     acceptance_select_tab(&mut window, "Code editor");
     click_label(&mut window, "F0 large Rust source editor");
-    window.simulate_keystrokes("cmd-up");
+    window.simulate_keystrokes(if cfg!(target_os = "macos") {
+        "cmd-up"
+    } else {
+        "ctrl-home"
+    });
     window.simulate_input("// persisted");
     acceptance_tree(&mut window);
     acceptance_select_tab(&mut window, "Collection");

@@ -106,17 +106,11 @@ pub(super) fn visit(
         if base >= limit {
             break;
         }
-        let shaped = &line.unwrapped_layout;
-        let breaks = &line.wrap_boundaries;
-        let x = |b: &gpui::WrapBoundary| shaped.runs[b.run_ix].glyphs[b.glyph_ix].position.x;
-        for row in first.saturating_sub(base)..limit.saturating_sub(base).min(breaks.len() + 1) {
-            let start = row
-                .checked_sub(1)
-                .map_or(Pixels::ZERO, |prev| x(&breaks[prev]));
-            let width = breaks.get(row).map_or(shaped.width, x) - start;
+        for row in first.saturating_sub(base)..limit.saturating_sub(base).min(line.row_count()) {
+            let width = line.row_width(row);
             let left = aligned_row_left(align, bounds.size.width, width);
             emit(base + row, left, left + width);
         }
-        base += breaks.len() + 1;
+        base += line.row_count();
     }
 }

@@ -89,14 +89,6 @@ fn segment_id(kind: &str, value: &str) -> String {
     format!("rustui:{kind}:{}:{value}", value.len())
 }
 
-impl IntoElement for ScopedElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for ScopedElement {
     type RequestLayoutState = ();
     type PrepaintState = ();

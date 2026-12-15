@@ -118,15 +118,24 @@ def main():
             raise ValueError("budget workloads do not match the fixtures")
     errors = []
     for workload, (operations, fields) in WORKLOADS.items():
-        measured = capture(binary, workload, operations, fields)
-        print(f"{workload}: {measured}", flush=True)
-        if not args.observe:
-            errors += violations(workload, budgets[workload], measured)
-            over_budget = violations(workload, budgets[workload], capture(binary, workload, operations, fields, extra=True))
-            if not over_budget:
-                errors.append(f"{workload}: an additional scripted operation bypassed the work budget")
+        for extra in ([False] if args.observe else [False, True]):
+            try:
+                measured = capture(binary, workload, operations, fields, extra=extra)
+            except (RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+                sample = "negative control" if extra else "workload"
+                errors.append(f"{workload} {sample} failed: {error}")
+                continue
+            if not extra:
+                print(f"{workload}: {measured}", flush=True)
+                if not args.observe:
+                    errors.extend(violations(workload, budgets[workload], measured))
             else:
-                print(f"expected rejection: {over_budget[0]}", flush=True)
+                over_budget = violations(workload, budgets[workload], measured)
+                if over_budget:
+                    print(f"expected rejection: {over_budget[0]}", flush=True)
+                else:
+                    errors.append(f"{workload}: an additional scripted operation bypassed the work budget")
+        if not args.observe:
             # Prove the stored comparison fails for every metric, including
             # any zero limit and both tolerated allocation limits.
             for metric, baseline in budgets[workload].items():

@@ -6,6 +6,13 @@ import json
 from pathlib import Path
 import subprocess
 
+from patch_replay_fixture import (
+    check_fixture_tree,
+    fixture_git_environment,
+    fixture_target,
+    isolated_fixture_root,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "patches/approved/fast-retirement/archive-unused-mirrors-v1.json"
 
@@ -44,16 +51,26 @@ def check(root, archived):
     print(f"Legacy archive: {len(data['directories'])} directories; {len(data['moves'])} exact file images; archived={archived}")
 
 
-def operate(action, root=ROOT):
-    data, patch = load()
+def operate(action, root=None):
     if action == "--check":
-        check(root, archived=True)
+        check(ROOT if root is None else root.resolve(), archived=True)
         return
+
+    root = isolated_fixture_root(root, ROOT)
+    data, patch = load()
+    for move in data["moves"]:
+        fixture_target(root, move["source"])
+        fixture_target(root, move["destination"])
+    for relative in data["directories"]:
+        check_fixture_tree(fixture_target(root, relative))
+        check_fixture_tree(fixture_target(root, "archive/pre-fast/" + relative))
+
     reverse = action == "--reverse"
     check(root, archived=reverse)
+    env = fixture_git_environment()
     command = ["git", "apply"] + (["--reverse"] if reverse else [])
-    subprocess.run(command + ["--check", str(patch)], cwd=root, check=True)
-    subprocess.run(command + [str(patch)], cwd=root, check=True)
+    subprocess.run(command + ["--check", str(patch)], cwd=root, env=env, check=True)
+    subprocess.run(command + [str(patch)], cwd=root, env=env, check=True)
     check(root, archived=not reverse)
     for relative in data["directories"]:
         directory = root / ("archive/pre-fast/" + relative if reverse else relative)
@@ -66,13 +83,13 @@ def operate(action, root=ROOT):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--root", type=Path, help="explicit isolated temporary fixture for apply or reverse")
     group = parser.add_mutually_exclusive_group(required=True)
     for name in ("apply", "check", "reverse"):
         group.add_argument("--" + name, action="store_true")
     args = parser.parse_args()
     action = next("--" + name for name in ("apply", "check", "reverse") if getattr(args, name))
     try:
-        operate(action, args.root.resolve())
+        operate(action, args.root)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"error: {error}\n")

@@ -74,12 +74,13 @@ pub(super) fn primitives(scene: &Scene) -> (usize, usize) {
         subpixel_sprites,
         polychrome_sprites,
         paths,
+        native_views,
         surfaces
     );
     bytes += scene
         .paths
         .iter()
-        .map(|path| size_of_val(path.vertices.as_slice()))
+        .map(gpui::p2_work::path_geometry_bytes)
         .sum::<usize>();
     (count, bytes)
 }

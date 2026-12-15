@@ -1,0 +1,114 @@
+{
+  "tag": [
+    {
+      "row": 3,
+      "utf8_length": 239,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96,
+        127,
+        158,
+        189,
+        220
+      ]
+    },
+    {
+      "row": 4,
+      "utf8_length": 124,
+      "text": "🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        12,
+        43,
+        74,
+        105
+      ]
+    }
+  ],
+  "foundation": [
+    {
+      "row": 3,
+      "utf8_length": 239,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96,
+        127,
+        158,
+        189,
+        220
+      ]
+    },
+    {
+      "row": 4,
+      "utf8_length": 124,
+      "text": "🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        12,
+        43,
+        74,
+        105
+      ]
+    }
+  ],
+  "incoming": [
+    {
+      "row": 3,
+      "utf8_length": 248,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96,
+        127,
+        158,
+        189,
+        220
+      ]
+    },
+    {
+      "row": 4,
+      "utf8_length": 115,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "row": 3,
+      "utf8_length": 248,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96,
+        127,
+        158,
+        189,
+        220
+      ]
+    },
+    {
+      "row": 4,
+      "utf8_length": 115,
+      "text": "158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 🙂 ffi 158\tאבג office 712 ",
+      "tab_bytes": [
+        3,
+        34,
+        65,
+        96
+      ]
+    }
+  ]
+}

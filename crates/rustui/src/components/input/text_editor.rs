@@ -517,6 +517,144 @@ mod tests {
     }
 
     #[gpui::test]
+    fn arabic_and_japanese_preedit_preserve_utf16_caret_and_owner(cx: &mut gpui::TestAppContext) {
+        use crate::runtime::component_host::ComponentHost;
+        use gpui::Focusable as _;
+
+        struct Owner(String);
+        impl View for Owner {
+            fn body(&self) -> impl View {
+                TextEditor(
+                    "Notes",
+                    Binding::new(
+                        self.0.clone(),
+                        |owner: &Owner| owner.0.clone(),
+                        |owner, value| owner.0 = value,
+                    ),
+                )
+                .id("ime-language-editor")
+            }
+        }
+
+        let theme = crate::theme::parse_theme(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../themes/macos27.json"
+        )))
+        .unwrap();
+        cx.update(|app| {
+            gpui_component::init(app);
+            crate::theme::activate_theme(&theme, Some(crate::theme::AppearanceMode::Dark), app)
+                .unwrap();
+        });
+
+        for (language, reading, candidate) in
+            [("Arabic", "سلا", "سلام"), ("Japanese", "にほん", "日本")]
+        {
+            // A surrogate pair makes the document offset differ from UTF-8.
+            let prefix = "🙂\n";
+            let offset = prefix.encode_utf16().count();
+            let (owner, window) =
+                cx.add_window_view(|_, cx| ComponentHost::new(Owner(prefix.into()), cx));
+            let state = window.update(|window, app| {
+                window.draw(app).clear(app);
+                let retained = owner
+                    .read(app)
+                    .retained_entity_for_test::<RetainedTextEditor>(
+                        vec![],
+                        Identity::from("ime-language-editor"),
+                    )
+                    .unwrap();
+                let state = retained.read(app).state.clone();
+                let focus = state.read(app).focus_handle(app);
+                window.focus(&focus, app);
+                window.draw(app).clear(app);
+                assert!(focus.is_focused(window));
+                state
+            });
+            let check_preedit = |window: &mut gpui::VisualTestContext, text: &str, replacement| {
+                let length = text.encode_utf16().count();
+                window.update(|window, app| {
+                    state.update(app, |state, cx| {
+                        state.replace_and_mark_text_in_range(
+                            replacement,
+                            text,
+                            Some(1..1),
+                            window,
+                            cx,
+                        );
+                    });
+                    window.draw(app).clear(app);
+                    state.update(app, |state, cx| {
+                        assert_eq!(state.value().as_ref(), format!("{prefix}{text}"));
+                        assert_eq!(
+                            state.marked_text_range(window, cx),
+                            Some(offset..offset + length)
+                        );
+                        assert_eq!(
+                            state.selected_text_range(false, window, cx).unwrap().range,
+                            offset + 1..offset + 1
+                        );
+                        let input =
+                            gpui::Bounds::new(gpui::point(px(0.), px(0.)), window.viewport_size());
+                        let start = state
+                            .bounds_for_range(offset..offset, input, window, cx)
+                            .unwrap();
+                        let caret = state
+                            .bounds_for_range(offset + 1..offset + 1, input, window, cx)
+                            .unwrap();
+                        assert_eq!(caret.origin.y, start.origin.y);
+                        assert_ne!(
+                            caret.origin.x, start.origin.x,
+                            "{language}: interior caret must move"
+                        );
+                        assert!(
+                            caret.size.height > px(0.),
+                            "{language}: candidate rect has no height"
+                        );
+                    });
+                    assert_eq!(owner.read(app).component().0, prefix);
+                });
+            };
+
+            check_preedit(window, reading, Some(offset..offset));
+            // This supplies the choice a native candidate panel would send.
+            check_preedit(window, candidate, None);
+            window.update(|window, app| {
+                state.update(app, |state, cx| {
+                    state.replace_and_mark_text_in_range(None, "", None, window, cx);
+                    assert!(state.marked_text_range(window, cx).is_none());
+                    assert_eq!(state.value().as_ref(), prefix);
+                    assert_eq!(
+                        state.selected_text_range(false, window, cx).unwrap().range,
+                        offset..offset
+                    );
+                });
+            });
+            window.cx.run_until_parked();
+            check_preedit(window, candidate, Some(offset..offset));
+            window.update(|window, app| {
+                state.update(app, |state, cx| {
+                    state.replace_text_in_range(None, candidate, window, cx);
+                    let end = offset + candidate.encode_utf16().count();
+                    assert!(state.marked_text_range(window, cx).is_none());
+                    assert_eq!(
+                        state.selected_text_range(false, window, cx).unwrap().range,
+                        end..end
+                    );
+                });
+            });
+            window.cx.run_until_parked();
+            window.update(|window, app| {
+                window.draw(app).clear(app);
+                assert_eq!(
+                    owner.read(app).component().0,
+                    format!("{prefix}{candidate}")
+                );
+            });
+        }
+    }
+
+    #[gpui::test]
     fn retained_editor_preserves_preedit_then_applies_external_owner_value(
         cx: &mut gpui::TestAppContext,
     ) {

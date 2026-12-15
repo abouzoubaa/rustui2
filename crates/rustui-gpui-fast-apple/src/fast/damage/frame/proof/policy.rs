@@ -86,6 +86,8 @@ impl MetalRenderer {
 }
 #[cfg(test)]
 mod tests {
+    use super::MetalRenderer;
+
     #[test]
     fn large_and_unsupported_runs_do_not_alternate_retained_and_direct() -> Result<(), anyhow::Error>
     {

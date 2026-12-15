@@ -67,6 +67,11 @@ pub(crate) struct WindowBudget {
     warned: AtomicBool,
 }
 impl WindowBudget {
+    #[cfg(any(test, feature = "test-support"))]
+    pub(super) fn usage(&self) -> (u64, u64) {
+        *self.allocated.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub(super) fn reserve(
         self: &Arc<Self>,
         required: u64,
@@ -95,7 +100,7 @@ impl WindowBudget {
         if self.warned.swap(true, Ordering::Relaxed) {
             return false;
         }
-        super::log::line(format_args!("RUSTUI_DAMAGE_WARNING {failure}"));
+        eprintln!("RUSTUI_DAMAGE_WARNING {failure}");
         true
     }
 }

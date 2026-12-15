@@ -1,5 +1,6 @@
 //! A visual row whose offsets remain in source UTF-8 bytes.
 use gpui::{App, Pixels, Point, ShapedLine, SharedString, TextAlign, Window, point, px};
+use smallvec::SmallVec;
 use std::ops::Range;
 
 #[derive(Debug)]
@@ -17,12 +18,13 @@ pub(crate) struct InputLine {
     pub(crate) text: SharedString,
     content: Content,
 }
-// Keep the ordinary shaped row inline: boxing it would add an allocation to
-// every existing plain-text row. Only token rows allocate fragment storage.
-#[allow(clippy::large_enum_variant)]
+// A shaped row is boxed: `ShapedLine` keeps its decoration runs inline, kilobytes
+// per row, and a long wrapped line lays out tens of thousands of unshaped rows
+// that would otherwise each be that large. Only shaped rows near the viewport
+// pay the allocation.
 #[derive(Debug)]
 enum Content {
-    Text(ShapedLine),
+    Text(Box<ShapedLine>),
     Inline(Vec<InlineFragment>),
 }
 impl From<ShapedLine> for InputLine {
@@ -31,11 +33,22 @@ impl From<ShapedLine> for InputLine {
             len: line.len,
             width: line.width,
             text: line.text.clone(),
-            content: Content::Text(line),
+            content: Content::Text(Box::new(line)),
         }
     }
 }
 impl InputLine {
+    pub(super) fn is_shaped_text(&self) -> bool {
+        matches!(self.content, Content::Text(_))
+    }
+
+    pub(super) fn same_paint_as(&self, other: &Self) -> bool {
+        match (&self.content, &other.content) {
+            (Content::Text(a), Content::Text(b)) => a.same_paint_as(b),
+            _ => false,
+        }
+    }
+
     pub(crate) fn inline(text: SharedString, fragments: Vec<InlineFragment>) -> Self {
         let width = fragments.last().map_or(px(0.), |f| f.x + f.width);
         Self {
@@ -43,6 +56,18 @@ impl InputLine {
             text,
             width,
             content: Content::Inline(fragments),
+        }
+    }
+    /// A row away from the viewport, keeping its length without being shaped.
+    ///
+    /// It has no glyphs and no width: it is never painted where it can be seen, and only its
+    /// length is needed to place the rows after it.
+    pub(crate) fn unshaped(len: usize) -> Self {
+        Self {
+            len,
+            width: px(0.),
+            text: SharedString::default(),
+            content: Content::Inline(Vec::new()),
         }
     }
     pub(crate) fn x_for_index(&self, ix: usize) -> Pixels {
@@ -62,6 +87,60 @@ impl InputLine {
             }
         }
     }
+    /// Occupied horizontal intervals for a half-open logical selection. A bidi
+    /// range can have a hole even when both endpoints are on the same row.
+    pub(crate) fn range_spans(&self, range: Range<usize>) -> SmallVec<[Range<Pixels>; 2]> {
+        let mut spans = SmallVec::<[Range<Pixels>; 2]>::new();
+        let mut visit = |line: &ShapedLine, local: Range<usize>, x: Pixels| {
+            if let Some(clusters) = &line.bidi_clusters
+                && clusters.iter().any(|c| c.rtl)
+            {
+                for c in clusters
+                    .iter()
+                    .filter(|c| local.start < c.bytes.end && c.bytes.start < local.end)
+                {
+                    spans.push(x + c.x..x + c.x + c.width);
+                }
+            } else {
+                spans.push(x + line.x_for_index(local.start)..x + line.x_for_index(local.end));
+            }
+        };
+        match &self.content {
+            Content::Text(line) => visit(line, range, px(0.)),
+            Content::Inline(fragments) => {
+                for f in fragments {
+                    if let Some(line) = &f.text {
+                        let start = range.start.max(f.range.start);
+                        let end = range.end.min(f.range.end);
+                        if start < end {
+                            visit(line, start - f.range.start..end - f.range.start, f.x);
+                        }
+                    }
+                }
+                for f in fragments.iter().filter(|f| {
+                    f.text.is_none() && f.range.start < range.end && range.start < f.range.end
+                }) {
+                    spans.push(f.x..f.x + f.width);
+                }
+            }
+        }
+        if spans.len() <= 1 {
+            return spans;
+        }
+        spans.sort_unstable_by_key(|span| span.start);
+        let mut merged = SmallVec::<[Range<Pixels>; 2]>::new();
+        for span in spans {
+            if let Some(last) = merged.last_mut()
+                && span.start <= last.end + px(0.001)
+            {
+                last.end = last.end.max(span.end);
+            } else {
+                merged.push(span);
+            }
+        }
+        merged
+    }
+
     pub(crate) fn closest_index_for_x(&self, x: Pixels) -> usize {
         match &self.content {
             Content::Text(line) => line.closest_index_for_x(x),

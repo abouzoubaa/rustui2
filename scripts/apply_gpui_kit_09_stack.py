@@ -12,6 +12,13 @@ import tempfile
 import shutil
 from pathlib import Path
 
+from patch_replay_fixture import (
+    check_fixture_tree,
+    fixture_git_environment,
+    fixture_target,
+    isolated_fixture_root,
+)
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STACK = ROOT / "patches/approved/kit09/kit09-stack.json"
@@ -44,7 +51,7 @@ def load_stack() -> dict:
     return stack
 
 
-def refresh_mirrors(stack: dict) -> int:
+def mirror_paths(stack: dict, root: Path) -> list[tuple[Path, Path]]:
     version_by_package = {}
     for target in stack["files"]:
         parts = Path(target).parts
@@ -54,20 +61,31 @@ def refresh_mirrors(stack: dict) -> int:
                 if directory.startswith(package + "-"):
                     version_by_package[package] = directory[len(package) + 1 :]
                     break
-    refreshed = 0
+    mirrors = []
     for package, relative in MIRRORS.items():
         version = version_by_package.get(package)
         if version is None:
             continue
-        source = ROOT / "vendor" / f"{package}-{version}"
-        destination = ROOT / relative
+        source = fixture_target(root, f"vendor/{package}-{version}")
+        destination = fixture_target(root, relative)
         if not source.is_dir() or not destination.is_dir():
             raise RuntimeError(f"cannot refresh owned mirror: {source} -> {destination}")
+        check_fixture_tree(destination)
+        for child in destination.iterdir():
+            if child.name != "Cargo.toml":
+                fixture_target(root, child.relative_to(root))
+        mirrors.append((source, destination))
+    return mirrors
+
+
+def refresh_mirrors(stack: dict, root: Path | None = None) -> int:
+    root = isolated_fixture_root(root, ROOT)
+    mirrors = mirror_paths(stack, root)
+    for source, destination in mirrors:
         for child in list(destination.iterdir()):
             if child.name == "Cargo.toml":
                 continue
             if child.is_dir():
-                import shutil
                 shutil.rmtree(child)
             else:
                 child.unlink()
@@ -76,13 +94,10 @@ def refresh_mirrors(stack: dict) -> int:
                 continue
             target = destination / child.name
             if child.is_dir():
-                import shutil
                 shutil.copytree(child, target)
             else:
-                import shutil
                 shutil.copy2(child, target)
-        refreshed += 1
-    return refreshed
+    return len(mirrors)
 
 
 def approved_images(stack: dict, root: Path):
@@ -153,14 +168,21 @@ def approved_extensions(stack, root):
     return [(manifest, files) for manifest, _, files in entries]
 
 
-def check_postimages(stack: dict, root: Path = ROOT, candidate_stack: Path | None = None) -> None:
+def check_postimages(
+    stack: dict,
+    root: Path = ROOT,
+    candidate_stack: Path | None = None,
+    *,
+    artifact_root: Path | None = None,
+) -> None:
     """Default: approved bytes only. Candidates require an explicit integration option."""
     root = root.resolve()
-    approved, anchors, prefixes = approved_images(stack, root)
+    artifact_root = root if artifact_root is None else artifact_root.resolve()
+    approved, anchors, prefixes = approved_images(stack, artifact_root)
     from apply_f0_fast_candidate_patch import run as apply_candidate
     from check_fast_patch_stack import load_manifests
 
-    candidates = approved_extensions(stack, root)
+    candidates = approved_extensions(stack, artifact_root)
     if candidate_stack is not None:
         path = (root / candidate_stack).resolve()
         entries, _ = load_manifests(path)
@@ -193,7 +215,7 @@ def check_postimages(stack: dict, root: Path = ROOT, candidate_stack: Path | Non
                 prefix = "/".join(name.split("/")[:2])
                 overlay = OWNED_SOURCE_OVERLAYS.get(prefix, {}).get(name[len(prefix) + 1:])
                 if overlay and before != anchor:
-                    manifest = root / overlay
+                    manifest = artifact_root / overlay
                     evidence = json.loads(manifest.read_bytes())
                     if sha(manifest.parent / evidence["patch"]) != evidence["patch_sha256"]:
                         raise RuntimeError(f"invalid overlay patch hash: {name}")
@@ -245,7 +267,11 @@ def check_postimages(stack: dict, root: Path = ROOT, candidate_stack: Path | Non
     print("Kit patch chain: Cargo anchors, post-hashes and exact approved reverse=PASS")
 
 
-def operate(action: str, candidate_stack: Path | None = None) -> None:
+def operate(
+    action: str, candidate_stack: Path | None = None, *, fixture_root: Path | None = None
+) -> None:
+    if action != "--check":
+        fixture_root = isolated_fixture_root(fixture_root, ROOT)
     stack = load_stack()
     if action == "--check":
         check_postimages(stack, candidate_stack=candidate_stack)
@@ -254,10 +280,18 @@ def operate(action: str, candidate_stack: Path | None = None) -> None:
 
     from apply_f0_fast_candidate_patch import run as apply_extension
     extensions = approved_extensions(stack, ROOT)
+    mirror_paths(stack, fixture_root)
+    for entry in stack["patches"]:
+        for target in entry["files"]:
+            fixture_target(fixture_root, target)
+    for _, files in extensions:
+        for target in files:
+            fixture_target(fixture_root, target)
+    env = fixture_git_environment()
     if action == "--reverse":
-        check_postimages(stack)
+        check_postimages(stack, fixture_root, artifact_root=ROOT)
         for manifest, _ in reversed(extensions):
-            apply_extension(manifest, action, ROOT)
+            apply_extension(manifest, action, fixture_root)
 
     entries = list(reversed(stack["patches"])) if action == "--reverse" else stack["patches"]
     for entry in entries:
@@ -266,19 +300,19 @@ def operate(action: str, candidate_stack: Path | None = None) -> None:
         result_key = "pre_sha256" if action == "--reverse" else "post_sha256"
         command = ["git", "apply", "--reverse"] if action == "--reverse" else ["git", "apply"]
         for target, hashes in entry["files"].items():
-            path = ROOT / target
+            path = fixture_target(fixture_root, target)
             if not path.is_file() or sha(path) != hashes[expected_key]:
                 raise RuntimeError(f"{action} image mismatch: {target}")
-        subprocess.run(["git", "apply", "--check", *(command[2:]), str(patch)], cwd=ROOT, check=True)
-        subprocess.run([*command, str(patch)], cwd=ROOT, check=True)
+        subprocess.run(["git", "apply", "--check", *(command[2:]), str(patch)], cwd=fixture_root, env=env, check=True)
+        subprocess.run([*command, str(patch)], cwd=fixture_root, env=env, check=True)
         for target, hashes in entry["files"].items():
-            if sha(ROOT / target) != hashes[result_key]:
+            if sha(fixture_target(fixture_root, target)) != hashes[result_key]:
                 raise RuntimeError(f"{action} result mismatch: {target}")
-    refreshed = refresh_mirrors(stack)
+    refreshed = refresh_mirrors(stack, fixture_root)
     if action == "--apply":
         for manifest, _ in extensions:
-            apply_extension(manifest, action, ROOT)
-        check_postimages(stack)
+            apply_extension(manifest, action, fixture_root)
+        check_postimages(stack, fixture_root, artifact_root=ROOT)
     print(f"Kit 0.9 approved patches={len(entries)}; action={action}; hashes=PASS; mirrors refreshed={refreshed}")
 
 
@@ -289,12 +323,15 @@ def main() -> int:
     group.add_argument("--check", action="store_true")
     group.add_argument("--reverse", action="store_true")
     parser.add_argument("--candidate-stack", type=Path, help="explicit integration-only candidate chain; --check only")
+    parser.add_argument("--fixture-root", type=Path, help="explicit isolated temporary fixture for apply or reverse")
     args = parser.parse_args()
+    if args.fixture_root and args.check:
+        parser.error("--fixture-root is supported only with --apply or --reverse")
     if args.candidate_stack and not args.check:
         parser.error("--candidate-stack is supported only with --check")
     action = "--apply" if args.apply else "--reverse" if args.reverse else "--check"
     try:
-        operate(action, args.candidate_stack)
+        operate(action, args.candidate_stack, fixture_root=args.fixture_root)
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         print(f"GPUI Kit 0.9 patch stack failed: {error}", file=sys.stderr)
         return 1

@@ -330,4 +330,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.platform == "darwin":
+        from rustui_native import native_lock
+        with native_lock():
+            sys.exit(main())
+    sys.exit(main())

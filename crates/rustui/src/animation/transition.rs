@@ -754,6 +754,7 @@ mod focus_tests {
         before: FocusHandle,
         scope: FocusHandle,
         child: FocusHandle,
+        nested: FocusHandle,
         after: FocusHandle,
     }
 
@@ -766,9 +767,12 @@ mod focus_tests {
             div()
                 .child(div().track_focus(&self.before).tab_stop(true))
                 .child(
-                    div()
-                        .track_focus(&self.scope)
-                        .child(div().track_focus(&self.child).tab_stop(true)),
+                    div().track_focus(&self.scope).child(
+                        div()
+                            .track_focus(&self.child)
+                            .tab_stop(true)
+                            .child(div().track_focus(&self.nested).tab_stop(true)),
+                    ),
                 )
                 .child(div().track_focus(&self.after).tab_stop(true))
                 .into_any_element()
@@ -777,40 +781,46 @@ mod focus_tests {
 
     #[gpui::test]
     fn inert_scope_skips_tab_and_rejects_direct_focus(cx: &mut gpui::TestAppContext) {
-        let (before, scope, child, after) = cx.update(|app| {
+        let owner = cx.update(|app| {
             gpui_component::init(app);
-            (
-                app.focus_handle().tab_stop(true),
-                app.focus_handle(),
-                app.focus_handle().tab_stop(true),
-                app.focus_handle().tab_stop(true),
-            )
+            ScopeOwner {
+                before: app.focus_handle().tab_stop(true),
+                scope: app.focus_handle(),
+                child: app.focus_handle().tab_stop(true),
+                nested: app.focus_handle().tab_stop(true),
+                after: app.focus_handle().tab_stop(true),
+            }
         });
-        let (b, s, c, a) = (before.clone(), scope.clone(), child.clone(), after.clone());
+        let before = owner.before.clone();
+        let scope = owner.scope.clone();
+        let child = owner.child.clone();
+        let nested = owner.nested.clone();
+        let after = owner.after.clone();
         let (_, window) = cx.add_window_view(move |window, cx| {
-            let owner = cx.new(|cx| {
-                ComponentHost::new(
-                    ScopeOwner {
-                        before: b,
-                        scope: s,
-                        child: c,
-                        after: a,
-                    },
-                    cx,
-                )
-            });
+            let owner = cx.new(|cx| ComponentHost::new(owner, cx));
             Root::new(owner, window, cx)
         });
         draw(window);
         window.update(|window, app| {
+            before.focus(window, app);
+            window.focus_next(app);
+            assert_eq!(window.focused(app), Some(child.clone()));
+            after.focus(window, app);
+            window.focus_prev(app);
+            assert_eq!(window.focused(app), Some(nested.clone()));
+
             window.set_focus_scope_inert(&scope, true);
             before.focus(window, app);
-            child.focus(window, app);
-            assert_eq!(window.focused(app), Some(before.clone()));
             window.focus_next(app);
             assert_eq!(window.focused(app), Some(after.clone()));
             window.focus_prev(app);
             assert_eq!(window.focused(app), Some(before.clone()));
+
+            for handle in [&scope, &child, &nested] {
+                handle.focus(window, app);
+                assert_eq!(window.focused(app), Some(before.clone()));
+            }
+
             window.set_focus_scope_inert(&scope, false);
             window.focus_next(app);
             assert_eq!(window.focused(app), Some(child.clone()));

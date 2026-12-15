@@ -19,16 +19,15 @@
 //! are shaped by the platform as well, and a font and size where the two
 //! differ is left to the platform from then on.
 
-use crate::{
-    FontId, FontRun, GlyphId, LineLayout, Pixels, PlatformTextSystem, ShapedGlyph, ShapedRun,
-    point, px,
-};
+use crate::{FontId, FontRun, GlyphId, LineLayout, Pixels, ShapedGlyph, ShapedRun, point, px};
 use collections::FxHashMap;
 
+type Shape<'a> = dyn Fn(&str, Pixels, &[FontRun]) -> LineLayout + 'a;
+
 /// The characters numbers are put together from. Letters other than the
-/// units `K`, `M`, `B` and `T`, and anything a font might shape in context,
-/// like `:` or `x` between digits, are left to the platform.
-const CHARACTERS: &[u8] = b"0123456789.,+-%$KMBT";
+/// units `K`, `M`, `G`, `B` and `T`, and anything a font might shape in
+/// context, like `:` or `x` between digits, are left to the platform.
+const CHARACTERS: &[u8] = b"0123456789.,+-%$KMGBT";
 
 /// The longest line put together here; longer lines are rarely numbers.
 const MAX_LEN: usize = 64;
@@ -110,9 +109,25 @@ pub(crate) struct NumberShaping {
 impl NumberShaping {
     /// `text` shaped in the one run `runs` holds, if it is a number this can
     /// put together; `None` leaves it to the platform.
+    #[cfg(test)]
     pub(crate) fn shape(
         &mut self,
-        platform: &dyn PlatformTextSystem,
+        platform: &dyn crate::PlatformTextSystem,
+        text: &str,
+        font_size: Pixels,
+        runs: &[FontRun],
+    ) -> Option<LineLayout> {
+        self.shape_with(
+            &|text, size, runs| platform.layout_line(text, size, runs),
+            text,
+            font_size,
+            runs,
+        )
+    }
+
+    pub(crate) fn shape_with(
+        &mut self,
+        shape: &Shape<'_>,
         text: &str,
         font_size: Pixels,
         runs: &[FontRun],
@@ -145,10 +160,24 @@ impl NumberShaping {
             return None;
         }
 
-        let layout = put_together(font, platform, bytes, font_id, font_size)?;
+        // A cold one- or two-character line is also a digit or pair probe.
+        // Keep that native layout for validation or fallback.
+        let whole = std::cell::OnceCell::new();
+        let measure = |part: &str, size, runs: &[FontRun]| {
+            if part == text {
+                crate::fast::text::copy_layout(whole.get_or_init(|| shape(part, size, runs)))
+            } else {
+                shape(part, size, runs)
+            }
+        };
+        let Some(layout) = put_together(font, &measure, bytes, font_id, font_size) else {
+            return whole.into_inner();
+        };
         font.lines += 1;
         if font.checked < CHECKED_FIRST || font.lines.is_multiple_of(CHECKED_EVERY) {
-            let shaped = platform.layout_line(text, font_size, runs);
+            let shaped = whole
+                .into_inner()
+                .unwrap_or_else(|| shape(text, font_size, runs));
             if !agree(&layout, &shaped) {
                 log::debug!(
                     "numbers in font {font_id:?} at {font_size:?} are left to the platform: \
@@ -167,7 +196,7 @@ impl NumberShaping {
 /// measuring what it has not measured yet.
 fn put_together(
     font: &mut Font,
-    platform: &dyn PlatformTextSystem,
+    shape: &Shape<'_>,
     bytes: &[u8],
     font_id: FontId,
     font_size: Pixels,
@@ -177,9 +206,16 @@ fn put_together(
     let mut previous: Option<(usize, Glyph)> = None;
     for (index, &byte) in bytes.iter().enumerate() {
         let slot = SLOTS[byte as usize] as usize;
-        let glyph = glyph(font, platform, slot, font_id, font_size)?;
+        let glyph = glyph(font, shape, slot, font_id, font_size)?;
         if let Some((previous_slot, previous_glyph)) = previous {
-            let kerning = kerning(font, platform, previous_slot, slot, font_id, font_size)?;
+            let kerning = kerning(
+                font,
+                shape,
+                (previous_slot, previous_glyph),
+                (slot, glyph),
+                font_id,
+                font_size,
+            )?;
             x += previous_glyph.advance + kerning;
         }
         glyphs.push(ShapedGlyph {
@@ -192,6 +228,7 @@ fn put_together(
     }
     let (_, last) = previous?;
     Some(LineLayout {
+        bidi_clusters: None,
         font_size,
         width: px(x + last.advance),
         ascent: font.ascent,
@@ -204,7 +241,7 @@ fn put_together(
 /// The character in `slot` on its own, as the platform shapes it.
 fn glyph(
     font: &mut Font,
-    platform: &dyn PlatformTextSystem,
+    shape: &Shape<'_>,
     slot: usize,
     font_id: FontId,
     font_size: Pixels,
@@ -213,7 +250,7 @@ fn glyph(
         return glyph;
     }
     let text = &CHARACTERS[slot..slot + 1];
-    let layout = platform.layout_line(
+    let layout = shape(
         std::str::from_utf8(text).ok()?,
         font_size,
         &[FontRun { len: 1, font_id }],
@@ -241,9 +278,9 @@ fn glyph(
 /// than their advances would, if the pair is just the two glyphs moved.
 fn kerning(
     font: &mut Font,
-    platform: &dyn PlatformTextSystem,
-    left: usize,
-    right: usize,
+    shape: &Shape<'_>,
+    (left, left_glyph): (usize, Glyph),
+    (right, right_glyph): (usize, Glyph),
     font_id: FontId,
     font_size: Pixels,
 ) -> Option<f32> {
@@ -251,10 +288,8 @@ fn kerning(
     if let Some(kerning) = font.kerning[pair] {
         return kerning;
     }
-    let left_glyph = glyph(font, platform, left, font_id, font_size)?;
-    let right_glyph = glyph(font, platform, right, font_id, font_size)?;
     let text = [CHARACTERS[left], CHARACTERS[right]];
-    let layout = platform.layout_line(
+    let layout = shape(
         std::str::from_utf8(&text).ok()?,
         font_size,
         &[FontRun { len: 2, font_id }],

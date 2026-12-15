@@ -70,7 +70,7 @@ fn preacquisition_instances_match_normal_frame() -> Result<()> {
 
     let (writer, bindings) = renderer.prepare_frame_instances(&scene)?;
     let later = retained::texture(&renderer.device, 64, 64)?;
-    let command = renderer.encode_frame(&scene, &later, size, writer, bindings)?;
+    let command = renderer.encode_frame(&scene, &later, size, writer, bindings, None)?;
     let actual = finish(&renderer, &command, &later)?;
     assert!(actual.iter().any(|byte| *byte != 0));
     assert_eq!(actual, expected);
@@ -195,50 +195,27 @@ fn skip_drawable() -> Result<()> {
     renderer.damage.enabled_override = Some(true);
     renderer.update_drawable_size(gpui::size(DevicePixels(64), DevicePixels(64)));
     let scene = scene();
-    renderer.set_display_link_attached(true);
-    let drawable = renderer
-        .layer()
-        .unwrap()
-        .nextDrawable()
-        .context("prime display-link drawable")?;
-    renderer.set_frame_drawable(Some(drawable));
     renderer.draw(&scene);
     assert_eq!(renderer.damage.last_mode, Mode::Retained);
-    assert!(
-        renderer.set_frame_drawable(None).is_none(),
-        "draw must consume its drawable"
-    );
-    let fence = renderer
-        .command_queue
-        .commandBuffer()
-        .context("completion fence")?;
-    fence.commit();
-    fence.waitUntilCompleted();
-    let drawable = renderer
-        .layer()
-        .unwrap()
-        .nextDrawable()
-        .context("skip display-link drawable")?;
-    renderer.set_frame_drawable(Some(drawable.clone()));
+    assert_eq!(renderer.damage.acquisitions, 1);
     gpui::with_fast_present_required(false, || renderer.draw(&scene));
+    assert_eq!(renderer.damage.last_mode, Mode::Same);
     assert_eq!(
-        renderer.damage.last_mode,
-        Mode::Same,
-        "the skip path must actually run"
+        renderer.damage.acquisitions, 1,
+        "skip must never acquire a drawable"
     );
-    let unused = renderer
-        .set_frame_drawable(None)
-        .context("Skip consumed the drawable")?;
-    assert!(
-        std::ptr::eq(&*unused, &*drawable),
-        "Skip must return the untouched drawable"
+    gpui::with_fast_present_required(true, || renderer.draw(&scene));
+    assert_eq!(renderer.damage.last_mode, Mode::Copy);
+    assert_eq!(
+        renderer.damage.acquisitions, 2,
+        "required presentation needs a drawable"
     );
     Ok(())
 }
 impl MetalRenderer {
     /// Real headless Copy, device-budget fallback, live-resize and drawable Skip proofs.
     pub fn test_damage_frames() -> Result<()> {
-        let _serial = PROOF_LOCK.lock().unwrap();
+        let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         objc2::rc::autoreleasepool(|_| {
             super::super::budget::test_budget();
             preacquisition_instances_match_normal_frame()?;
@@ -249,7 +226,7 @@ impl MetalRenderer {
 }
 #[cfg(test)]
 pub(crate) fn test_skip_leaves_drawable_unused() -> Result<()> {
-    let _serial = PROOF_LOCK.lock().unwrap();
+    let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     objc2::rc::autoreleasepool(|_| skip_drawable())
 }
 #[cfg(test)]
@@ -278,86 +255,7 @@ fn quad(scene: &mut Scene, x: f32, y: f32, w: f32, h: f32, color: gpui::Hsla, ra
         ..Default::default()
     });
 }
-fn partial_scene(case: &str, changed: bool) -> Result<Scene> {
-    let mut scene = Scene::default();
-    let color = |h, a| gpui::Hsla {
-        h,
-        s: 0.6,
-        l: 0.45,
-        a,
-    };
-    quad(
-        &mut scene,
-        0.,
-        0.,
-        256.,
-        256.,
-        color(0.6, if case == "translucent" { 0.2 } else { 1. }),
-        0.,
-    );
-    match case {
-        "row hover" => {
-            for row in 0..3 {
-                quad(
-                    &mut scene,
-                    12.,
-                    32. + row as f32 * 24.,
-                    220.,
-                    18.,
-                    color(if row == 1 && changed { 0.1 } else { 0.7 }, 1.),
-                    0.,
-                );
-                // Text-shaped unchanged foreground strokes cross the highlight.
-                quad(
-                    &mut scene,
-                    24.,
-                    38. + row as f32 * 24.,
-                    72.,
-                    3.,
-                    color(0.9, 1.),
-                    0.,
-                );
-            }
-        }
-        "caret blink" => {
-            quad(&mut scene, 20., 40., 100., 3., color(0.8, 1.), 0.);
-            if !changed {
-                quad(&mut scene, 124., 36., 2., 14., color(0.2, 1.), 0.);
-            }
-        }
-        "card move" | "translucent" => {
-            quad(
-                &mut scene,
-                if changed { 54. } else { 40. },
-                100.,
-                48.,
-                36.,
-                color(0.15, 0.55),
-                6.,
-            );
-            quad(&mut scene, 60., 112., 60., 40., color(0.8, 0.65), 8.);
-        }
-        "path restart" => {
-            let path = |x: f32, color: gpui::Hsla| -> Result<gpui::Path<gpui::ScaledPixels>> {
-                let mut builder = gpui::PathBuilder::fill();
-                builder.move_to(gpui::point(gpui::px(x), gpui::px(x)));
-                builder.line_to(gpui::point(gpui::px(x + 30.), gpui::px(x)));
-                builder.line_to(gpui::point(gpui::px(x), gpui::px(x + 30.)));
-                builder.close();
-                let mut path = builder.build()?.scale(1.);
-                path.content_mask.bounds = box_at(0., 0., 256., 256.);
-                path.color = color.into();
-                Ok(path)
-            };
-            scene.insert_primitive(path(12., color(0.1, 0.7))?);
-            quad(&mut scene, 8., 8., 40., 40., color(0.9, 0.3), 0.);
-            scene.insert_primitive(path(16., color(if changed { 0.6 } else { 0.3 }, 0.7))?);
-        }
-        _ => anyhow::bail!("unknown partial proof"),
-    }
-    scene.finish();
-    Ok(scene)
-}
+use super::super::partial::proof::partial_scene;
 fn partial_pixels(case: &str) -> Result<()> {
     let mut renderer = MetalRenderer::new_headless(Default::default())?;
     renderer.update_transparency(case == "translucent");
@@ -404,7 +302,7 @@ fn partial_pixels(case: &str) -> Result<()> {
         "{case} must execute Partial"
     );
     assert!(
-        renderer.damage.last_partial_passes >= if case == "path restart" { 2 } else { 1 },
+        renderer.damage.last_partial_passes == 1,
         "{case} must reach every main encoder hook"
     );
     assert_eq!(
@@ -492,14 +390,16 @@ fn hover_ordinal_pixels() -> Result<()> {
 impl MetalRenderer {
     /// Magenta-prefilled Partial proofs; each case asserts the actual frame mode.
     pub fn test_damage_partials() -> Result<()> {
-        let _serial = PROOF_LOCK.lock().unwrap();
+        let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         objc2::rc::autoreleasepool(|_| {
             for case in [
+                "gradient interpolation",
+                "path gradient interpolation",
                 "row hover",
                 "caret blink",
                 "card move",
                 "translucent",
-                "path restart",
+                "interleaved tiled paths",
             ] {
                 partial_pixels(case)?;
             }
@@ -728,7 +628,7 @@ fn verify_failure_falls_back() -> Result<()> {
 impl MetalRenderer {
     /// Full-reference oracle, deliberate bad-box detection and window isolation.
     pub fn test_damage_verify() -> Result<()> {
-        let _serial = PROOF_LOCK.lock().unwrap();
+        let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         objc2::rc::autoreleasepool(|_| {
             assert_eq!(config(None), Config::Off);
             assert_eq!(config(Some("0")), Config::Off);
@@ -896,7 +796,7 @@ fn replay_budget_proof() -> Result<()> {
 impl MetalRenderer {
     pub fn test_damage_cpu_budget() -> Result<()> {
         super::super::log::test_records();
-        let _serial = PROOF_LOCK.lock().unwrap();
+        let _serial = PROOF_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         objc2::rc::autoreleasepool(|_| Scene::with_fast_damage_provenance(replay_budget_proof))
     }
 }

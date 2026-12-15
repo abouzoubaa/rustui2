@@ -1,0 +1,71 @@
+{
+  "revisions": {
+    "tag": "b9a7a5040188eb7ff44677c3e7476fdb8022e594",
+    "before": "ac7d36c481da9840af15ec1b936cf6aaf9ae11d2",
+    "after": "ea8d92966b543b745955dd4dba1cbed26c158cee"
+  },
+  "bench_inputs": {
+    "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.3\nBuildVersion:\t\t26C5047e",
+    "arch": "arm64",
+    "flags": [
+      "bench",
+      "--no-run",
+      "-p",
+      "rustui-lab",
+      "--bench",
+      "headless",
+      "--features",
+      "headless-bench",
+      "--locked",
+      "--offline"
+    ],
+    "plain_environment": {
+      "RUSTUI_G5_PROFILE": "1",
+      "GPUI_FAST_NO_DISPLAY_SYNC": "0",
+      "RUSTUI_DAMAGE": "0"
+    },
+    "warmup": {
+      "delimiters": 10,
+      "warm_typing": 200
+    },
+    "samples_per_arm": {
+      "delimiters": 100,
+      "warm_typing": 2000
+    },
+    "control": "A/A on the same binary, then five alternating matched blocks on workloads qualified on both arms.",
+    "before_binary_provenance": "Frozen R-PERF-1c release binary from c3f566681. Its only subsequent crates/, apps/ or Cargo.lock difference through pre-ticket ac7d36c48 is formatting in crates/rustui/tests/rendering_parity.rs. The measured program is identical. The same case selector runs outside the timer on all three releases.",
+    "release_identity": {
+      "tag": {
+        "sha256": "dcd6025c2cc727966c9af1b6629668cd76f6429b6985efe3cf8bcffe74a5ced9",
+        "bytes": 38237144,
+        "lock_sha256": "64725a40aca6678ee317b48722135e8406eed0ad88b73e78885ec6a87108f0b5"
+      },
+      "before": {
+        "sha256": "e5002b82f764cb8f453d525f7dfeec962242c8e49de0a52218c62cca17e0ee6b",
+        "bytes": 42380360,
+        "lock_sha256": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa"
+      },
+      "after": {
+        "sha256": "f2aa9c1735a521036e6b043e2483b27986179286e9e91b1ab6d8855e2bc1d90c",
+        "bytes": 42380600,
+        "lock_sha256": "647c980340b399097bf7af8331b3c875d7f7161bb0dbf35029358afed75a71fa"
+      }
+    }
+  },
+  "diagnostic_bins": {
+    "tag": {
+      "phase": "3b8e9a590e41d3d133c497f793bef50a731948cbca482bce9862959abca8b272",
+      "pixel": "db3df1b9d8428fe55a2d50c2fcfe22fcf30787be6af6d5a746e2f011a5b2d658"
+    },
+    "before": {
+      "phase": "948cafe0cca18ebef2b30729024467b0c70ea86bc36c98028b2a6bee5a210352",
+      "pixel": "187d267b7452c832fe70e5270bac63d3399941d1091a51e3c9690785b2e363d8"
+    },
+    "after": {
+      "phase": "2103966de629f74889dc27cb9a9611bf87f253ecfe1f8ad3c0d9d0a2147d180b",
+      "pixel": "f48d948a105660e2e9fe41b8d28e6a6c6d83107193d92a9d7a6c6a27b75acca5"
+    }
+  }
+}
