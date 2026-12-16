@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, g5-integration, r-latest, r-latest-foundation]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
     inputs:
       include_web:
@@ -19,11 +20,62 @@ permissions:
   contents: read
 
 concurrency:
-  group: rustui-${{ github.workflow }}-${{ github.ref }}
+  # Unrelated label changes must not cancel a real validation run.
+  group: >-
+    rustui-${{ github.workflow }}-${{ github.ref }}-${{
+      (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
+      (github.event.label.name != 'stage-r-phase-close' ||
+        (github.base_ref != 'r-latest-foundation' &&
+          !(github.base_ref == 'main' && github.head_ref == 'r-latest-foundation' &&
+            github.event.pull_request.head.repo.id == github.event.repository.id))) &&
+      github.run_id || 'validation' }}
   cancel-in-progress: true
 
 jobs:
+  phase-cadence:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+    steps:
+      - name: Decide whether full validation is due
+        id: select
+        shell: bash
+        env:
+          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+          PR_ACTION: ${{ github.event.action }}
+          CHANGED_LABEL: ${{ github.event.label.name }}
+          PHASE_CLOSE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'stage-r-phase-close') }}
+        run: |
+          full=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            stage_r=false
+            if [[ "$GITHUB_BASE_REF" == r-latest-foundation ]] ||
+               [[ "$GITHUB_BASE_REF" == main && "$GITHUB_HEAD_REF" == r-latest-foundation &&
+                  "$PR_HEAD_REPO_ID" == "$GITHUB_REPOSITORY_ID" ]]; then
+              stage_r=true
+            fi
+
+            if [[ "$PR_ACTION" == labeled || "$PR_ACTION" == unlabeled ]]; then
+              if [[ "$stage_r" != true || "$CHANGED_LABEL" != stage-r-phase-close ||
+                    "$PR_ACTION" == unlabeled ]]; then
+                full=false
+              fi
+            fi
+
+            if [[ "$stage_r" == true ]] &&
+               [[ "$PR_HEAD_REPO_ID" != "$GITHUB_REPOSITORY_ID" || "$PHASE_CLOSE_LABEL" != true ]]; then
+              full=false
+            fi
+          fi
+          printf 'full=%s\n' "$full" >> "$GITHUB_OUTPUT"
+          if [[ "$full" == false ]]; then
+            echo "Full CI not requested; skipped checks are not a phase-close receipt."
+          fi
+
   source-routing:
+    needs: phase-cadence
+    if: needs.phase-cadence.outputs.full == 'true'
     runs-on: ubuntu-24.04
     permissions: {}
     outputs:
@@ -55,8 +107,8 @@ jobs:
           printf 'runner=%s\n' "$runner" >> "$GITHUB_OUTPUT"
 
   source:
-    needs: source-routing
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only) }}
+    needs: [phase-cadence, source-routing]
+    if: ${{ !cancelled() && needs.phase-cadence.outputs.full == 'true' && needs.source-routing.result == 'success' && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only) }}
     runs-on: ${{ needs.source-routing.outputs.runner == 'nomac' && 'nomac' || 'macos-15' }}
     permissions:
       contents: read
@@ -347,7 +399,8 @@ jobs:
           PY
 
   linux:
-    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    needs: phase-cadence
+    if: needs.phase-cadence.outputs.full == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -401,7 +454,8 @@ jobs:
         run: bash scripts/run-linux-platform-window.sh x11 --features x11
 
   windows:
-    if: github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only
+    needs: phase-cadence
+    if: needs.phase-cadence.outputs.full == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.native_smoke_only)
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -455,7 +509,8 @@ jobs:
   # Run only after a maintainer selects a trusted revision. Never execute PR
   # code automatically on the persistent runner/toolchain cache.
   macos-and-web-builds:
-    if: github.event_name == 'workflow_dispatch' && !inputs.native_smoke_only
+    needs: phase-cadence
+    if: needs.phase-cadence.outputs.full == 'true' && github.event_name == 'workflow_dispatch' && !inputs.native_smoke_only
     runs-on: [self-hosted, macOS, ARM64, rustui-headstart]
     timeout-minutes: 120
     steps:
@@ -482,7 +537,8 @@ jobs:
         run: ./scripts/verify-release.sh web
 
   native-mvp-smoke:
-    if: github.event_name == 'workflow_dispatch' && inputs.native_smoke_only
+    needs: phase-cadence
+    if: needs.phase-cadence.outputs.full == 'true' && github.event_name == 'workflow_dispatch' && inputs.native_smoke_only
     runs-on: [self-hosted, macOS, ARM64, rustui-headstart]
     timeout-minutes: 120
     steps:

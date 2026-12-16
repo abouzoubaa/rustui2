@@ -1,0 +1,5 @@
+##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+##[endgroup]
+[command]/usr/bin/git checkout --progress --force refs/remotes/pull/41/merge
+[command]/usr/bin/git log -1 --format=%H
+cdf10e3e6652b10124c4fbe527654a43df882689
